@@ -253,6 +253,44 @@ class Whatsapp_requests extends Sk_Base {
         return $this->json($result, !empty($result['ok']) ? 200 : 400);
     }
 
+    /**
+     * Facebook catalog login for one WhatsApp account.
+     * Writes products into that account's Commerce Manager catalog only.
+     */
+    public function catalog_exchange() {
+        if (!$this->is_super_admin()) {
+            return $this->json(['ok' => false, 'error' => 'Admin only'], 403);
+        }
+        $accountId = (int)$this->input->post('account_id');
+        $code = trim((string)$this->input->post('code', FALSE));
+        if ($accountId < 1) {
+            return $this->json(['ok' => false, 'error' => 'Choose the WhatsApp account before catalog sign-in.'], 400);
+        }
+        if ($code === '') {
+            return $this->json(['ok' => false, 'error' => 'Facebook did not return an auth code.'], 400);
+        }
+        $settings = $this->Sk_Admin_model->get_settings();
+        $exchanged = sk_wa_meta_exchange_code($code, '', $settings);
+        if (!$exchanged['ok']) {
+            return $this->json(['ok' => false, 'error' => 'Catalog token exchange failed: ' . $exchanged['error']], 400);
+        }
+        $short = (string)($exchanged['data']['access_token'] ?? '');
+        $long = sk_wa_meta_long_lived($short, $settings);
+        $token = (string)($long['ok'] ? ($long['data']['access_token'] ?? '') : $short);
+        if ($token === '') {
+            return $this->json(['ok' => false, 'error' => 'Meta did not return a catalog access token.'], 400);
+        }
+        $this->load->helper('sk_meta_catalog');
+        $result = sk_meta_catalog_apply_account_login($accountId, $token, $settings);
+        if (!empty($result['ok'])) {
+            $this->activity_log->log_admin('wa_accounts', 'catalog_signin', $accountId, null, [
+                'catalog_id' => (string)($result['catalog_id'] ?? ''),
+                'catalog_name' => (string)($result['catalog_name'] ?? ''),
+            ]);
+        }
+        return $this->json($result, !empty($result['ok']) ? 200 : 400);
+    }
+
     public function set_account_status($id = 0) {
         if (!$this->is_super_admin()) {
             show_error('Admin only', 403);
@@ -467,10 +505,19 @@ class Whatsapp_requests extends Sk_Base {
             $seedNote = ' Order templates are ready under Order templates.';
         }
 
+        $catalogNote = ' This login can send WhatsApp. It does not include catalog permission — sign in with the Facebook user that owns the product catalog.';
+        $permRes = sk_wa_meta_graph('GET', 'me/permissions', [], null, $token, $settings);
+        foreach (($permRes['data']['data'] ?? []) as $perm) {
+            if (($perm['status'] ?? '') === 'granted' && ($perm['permission'] ?? '') === 'catalog_management') {
+                $catalogNote = ' Catalog permission is on this login.';
+                break;
+            }
+        }
+
         return [
             'ok'      => true,
             'error'   => '',
-            'message' => 'WhatsApp connected. Phone ID: ' . $phone . ' · WABA: ' . ($waba ?: '—') . $seedNote,
+            'message' => 'WhatsApp connected. Phone ID: ' . $phone . ' · WABA: ' . ($waba ?: '—') . $seedNote . $catalogNote,
             'saved'   => [
                 'phone_number_id' => $phone,
                 'waba_id'         => $waba,

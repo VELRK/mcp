@@ -113,11 +113,19 @@ function sk_meta_catalog_resolve_phone_for_vendor(int $vendorId): ?string {
  */
 function sk_meta_catalog_candidate_tokens(int $vendorId, string $phoneNumberId, ?array $settings = null): array {
     $tokens = [];
+    // The shop WhatsApp token can send messages without catalog_management.
+    // Catalog reads must try the platform system user first when it is a different token.
+    if (function_exists('sk_meta_ba_config_array')) {
+        $platform = trim((string)(sk_meta_ba_config_array()['system_user_token'] ?? ''));
+        if ($platform !== '') {
+            $tokens[] = $platform;
+        }
+    }
     $system = '';
     if (function_exists('sk_meta_ba_access_token')) {
         $system = trim((string)sk_meta_ba_access_token($phoneNumberId, $settings));
     }
-    if ($system !== '') {
+    if ($system !== '' && !in_array($system, $tokens, true)) {
         $tokens[] = $system;
     }
     $vendorId = (int)$vendorId;
@@ -129,6 +137,10 @@ function sk_meta_catalog_candidate_tokens(int $vendorId, string $phoneNumberId, 
         }
         $account = $CI->Sk_Vendor_whatsapp_account_model->get_by_phone($phoneNumberId, true);
         if ((int)($account['vendor_id'] ?? 0) === $vendorId) {
+            $catalogTok = trim((string)($account['catalog_access_token'] ?? ''));
+            if ($catalogTok !== '' && !in_array($catalogTok, $tokens, true)) {
+                array_unshift($tokens, $catalogTok);
+            }
             $vendorTok = trim((string)($account['access_token'] ?? ''));
             if ($vendorTok !== '' && !in_array($vendorTok, $tokens, true)) {
                 $tokens[] = $vendorTok;
@@ -930,7 +942,17 @@ function sk_meta_catalog_sync_vendor_products(int $vendorId, ?string $phoneNumbe
 
     // Remove Meta catalog items that no longer exist (or are inactive) in this shop.
     $deleted = [];
-    $remote = sk_meta_catalog_list_items($catalogId, $token);
+    $remote = ['ok' => false, 'error' => 'Could not list Meta catalog products.', 'items' => []];
+    foreach ($tokens ?: [$token] as $candidateToken) {
+        if ($candidateToken === '') {
+            continue;
+        }
+        $remote = sk_meta_catalog_list_items($catalogId, $candidateToken);
+        if (!empty($remote['ok'])) {
+            $token = $candidateToken;
+            break;
+        }
+    }
     if (!$remote['ok']) {
         return [
             'ok' => false,
@@ -997,5 +1019,197 @@ function sk_meta_catalog_sync_vendor_products(int $vendorId, ?string $phoneNumbe
         'deleted' => $deleted,
         'kept' => count($keepRetailerIds),
         'removed' => count($deleted),
+    ];
+}
+
+/**
+ * Save a Facebook catalog login on one WhatsApp account and push that shop's
+ * products into the Commerce Manager catalog linked to that account.
+ *
+ * @return array{ok:bool,error?:string,message?:string,catalog_id?:string,catalog_name?:string}
+ */
+function sk_meta_catalog_apply_account_login(int $accountId, string $token, ?array $settings = null): array {
+    $accountId = (int)$accountId;
+    $token = trim($token);
+    if ($accountId < 1 || $token === '' || !function_exists('get_instance') || get_instance() === null) {
+        return ['ok' => false, 'error' => 'Catalog sign-in is missing the account or token.'];
+    }
+    $CI =& get_instance();
+    if (!isset($CI->Sk_Vendor_whatsapp_account_model)) {
+        $CI->load->model('Sk_Vendor_whatsapp_account_model');
+    }
+    $CI->Sk_Vendor_whatsapp_account_model->ensure_schema();
+    $account = $CI->Sk_Vendor_whatsapp_account_model->get_by_id($accountId);
+    if (!$account) {
+        return ['ok' => false, 'error' => 'WhatsApp account not found.'];
+    }
+    $vendorId = (int)($account['vendor_id'] ?? 0);
+    $phoneNumberId = trim((string)($account['phone_number_id'] ?? ''));
+    $wabaId = trim((string)($account['waba_id'] ?? ''));
+    $businessId = trim((string)($account['business_id'] ?? ''));
+    $display = trim((string)($account['display_phone'] ?? ''));
+    if ($vendorId < 1 || $phoneNumberId === '') {
+        return ['ok' => false, 'error' => 'This WhatsApp account is not linked to a shop.'];
+    }
+
+    $permRes = sk_meta_catalog_http('GET', 'https://graph.facebook.com/v21.0/me/permissions', $token, null, 20);
+    $hasCatalog = false;
+    foreach (($permRes['data']['data'] ?? []) as $perm) {
+        if (($perm['status'] ?? '') === 'granted' && ($perm['permission'] ?? '') === 'catalog_management') {
+            $hasCatalog = true;
+            break;
+        }
+    }
+    if (!$hasCatalog) {
+        return ['ok' => false, 'error' => 'This Facebook login can open WhatsApp, but Commerce Manager did not grant catalog access. Approve catalog access for this account and sign in again.'];
+    }
+
+    $shopName = 'Shop Catalog';
+    if (!isset($CI->Sk_Vendor_model)) {
+        $CI->load->model('Sk_Vendor_model');
+    }
+    $vendor = $CI->Sk_Vendor_model->get_by_id($vendorId);
+    $named = trim((string)($vendor['business_name'] ?? ''));
+    if ($named !== '') {
+        $shopName = $named;
+    }
+
+    $listed = [];
+    if ($wabaId !== '') {
+        $wabaRes = sk_meta_catalog_http(
+            'GET',
+            'https://graph.facebook.com/v21.0/' . rawurlencode($wabaId) . '/product_catalogs?fields=id,name,product_count',
+            $token,
+            null,
+            30
+        );
+        if (!empty($wabaRes['ok'])) {
+            foreach (($wabaRes['data']['data'] ?? []) as $row) {
+                if (is_array($row) && trim((string)($row['id'] ?? '')) !== '') {
+                    $row['_on_waba'] = true;
+                    $listed[] = $row;
+                }
+            }
+        }
+    }
+    if (!$listed) {
+        $assigned = sk_meta_catalog_list_assigned($token);
+        if (!empty($assigned['ok'])) {
+            foreach (($assigned['data']['data'] ?? []) as $row) {
+                if (is_array($row) && trim((string)($row['id'] ?? '')) !== '') {
+                    $listed[] = $row;
+                }
+            }
+        }
+    }
+    if (!$listed && $businessId !== '') {
+        $owned = sk_meta_catalog_http(
+            'GET',
+            'https://graph.facebook.com/v21.0/' . rawurlencode($businessId) . '/owned_product_catalogs?fields=id,name,product_count',
+            $token,
+            null,
+            30
+        );
+        if (!empty($owned['ok'])) {
+            foreach (($owned['data']['data'] ?? []) as $row) {
+                if (is_array($row) && trim((string)($row['id'] ?? '')) !== '') {
+                    $listed[] = $row;
+                }
+            }
+        }
+    }
+
+    $picked = ['id' => '', 'name' => '', 'on_waba' => false];
+    $onWaba = array_values(array_filter($listed, static function ($row) {
+        return !empty($row['_on_waba']);
+    }));
+    $pool = $onWaba ?: $listed;
+    foreach ($pool as $row) {
+        $id = trim((string)($row['id'] ?? ''));
+        $name = trim((string)($row['name'] ?? ''));
+        if ($picked['id'] === '') {
+            $picked = ['id' => $id, 'name' => $name, 'on_waba' => !empty($row['_on_waba'])];
+        }
+        if ($shopName !== '' && strcasecmp($name, $shopName) === 0) {
+            $picked = ['id' => $id, 'name' => $name, 'on_waba' => !empty($row['_on_waba'])];
+            break;
+        }
+    }
+
+    if ($picked['id'] === '' && $businessId !== '') {
+        $createRes = sk_meta_catalog_http(
+            'POST',
+            'https://graph.facebook.com/v21.0/' . rawurlencode($businessId) . '/owned_product_catalogs',
+            $token,
+            ['name' => $shopName, 'vertical' => 'commerce'],
+            30
+        );
+        $picked['id'] = trim((string)($createRes['data']['id'] ?? ''));
+        $picked['name'] = $picked['id'] !== '' ? $shopName : '';
+        if ($picked['id'] === '') {
+            return ['ok' => false, 'error' => sk_meta_catalog_error_message('Opening Commerce Manager for this account', $createRes)];
+        }
+    }
+    if ($picked['id'] === '') {
+        return ['ok' => false, 'error' => 'This Facebook login has no Commerce Manager catalog for this WhatsApp account.'];
+    }
+
+    $linked = !empty($picked['on_waba']);
+    $linkWarning = '';
+    if (!$linked && $wabaId !== '') {
+        $linkRes = sk_meta_catalog_http(
+            'POST',
+            'https://graph.facebook.com/v21.0/' . rawurlencode($wabaId) . '/product_catalogs',
+            $token,
+            ['catalog_id' => $picked['id']],
+            30
+        );
+        $linked = !empty($linkRes['ok']);
+        if (!$linked) {
+            $err = strtolower((string)($linkRes['error'] ?? ''));
+            if (strpos($err, 'already') !== false || strpos($err, 'exist') !== false) {
+                $linked = true;
+            } else {
+                $linkWarning = trim((string)($linkRes['error'] ?? 'Could not link the catalog to this WhatsApp number.'));
+            }
+        }
+    }
+    sk_meta_catalog_http(
+        'POST',
+        'https://graph.facebook.com/v21.0/' . rawurlencode($phoneNumberId) . '/whatsapp_commerce_settings',
+        $token,
+        ['is_catalog_visible' => true, 'is_cart_enabled' => true],
+        20
+    );
+
+    $CI->db->where('id', $accountId)->update('vendor_whatsapp_accounts', [
+        'catalog_access_token' => $token,
+        'updated_at' => date('Y-m-d H:i:s'),
+    ]);
+    sk_meta_catalog_store_catalog_id($vendorId, $phoneNumberId, $picked['id'], $picked['name']);
+
+    $sync = sk_meta_catalog_sync_vendor_products($vendorId, $phoneNumberId, $settings);
+    $who = $display !== '' ? $display : $phoneNumberId;
+    if (empty($sync['ok'])) {
+        return [
+            'ok' => false,
+            'error' => 'Catalog ' . ($picked['name'] !== '' ? $picked['name'] : $picked['id']) . ' is saved for ' . $who
+                . ', but Commerce Manager was not updated. ' . (string)($sync['error'] ?? ''),
+            'catalog_id' => $picked['id'],
+            'catalog_name' => $picked['name'],
+        ];
+    }
+    $kept = (int)($sync['kept'] ?? 0);
+    $removed = (int)($sync['removed'] ?? 0);
+    $message = 'Commerce Manager updated for ' . $who . '. Catalog ' . ($picked['name'] !== '' ? $picked['name'] : $picked['id'])
+        . ' (' . $picked['id'] . '): ' . $kept . ' product(s) upserted, ' . $removed . ' removed.';
+    if ($linkWarning !== '') {
+        $message .= ' ' . $linkWarning;
+    }
+    return [
+        'ok' => true,
+        'message' => $message,
+        'catalog_id' => $picked['id'],
+        'catalog_name' => $picked['name'],
     ];
 }

@@ -18,7 +18,7 @@ $selected = (int)($selected_request_id ?? 0);
       <?php endif; ?>
     </h5>
     <div class="small text-muted">
-      Embed Login → token exchange → store Phone ID / WABA → create templates for that number.
+      Reconnect signs in WhatsApp. Sign in catalog updates Commerce Manager for that number only.
     </div>
   </div>
   <div class="d-flex flex-wrap gap-2">
@@ -137,6 +137,22 @@ $selected = (int)($selected_request_id ?? 0);
                 <td class="font-monospace small"><?= htmlspecialchars($a['waba_id'] ?: '—') ?></td>
                 <td class="small text-muted"><?= htmlspecialchars($a['updated_at'] ?? '') ?></td>
                 <td class="text-end text-nowrap">
+                  <button type="button"
+                          class="btn btn-sm btn-primary wa-embed-btn"
+                          data-request-id="0"
+                          data-account-id="<?= (int)$a['id'] ?>"
+                          data-vendor-id="<?= (int)$a['vendor_id'] ?>"
+                          data-vendor-name="<?= htmlspecialchars($a['vendor_name'] ?? '', ENT_QUOTES) ?>"
+                          <?= ($appId === '' || !$hasSecret) ? 'disabled' : '' ?>>
+                    <i class="bi bi-facebook me-1"></i> Reconnect
+                  </button>
+                  <button type="button"
+                          class="btn btn-sm btn-outline-primary wa-catalog-btn"
+                          data-account-id="<?= (int)$a['id'] ?>"
+                          data-vendor-name="<?= htmlspecialchars(($a['vendor_name'] ?? '') . ' ' . ($a['display_phone'] ?? ''), ENT_QUOTES) ?>"
+                          <?= ($appId === '' || !$hasSecret) ? 'disabled' : '' ?>>
+                    <i class="bi bi-shop me-1"></i> Sign in catalog
+                  </button>
                   <a class="btn btn-sm btn-success"
                      href="<?= site_url('admin/whatsapp/templates?vendor_id='.(int)$a['vendor_id']) ?>">
                     <i class="bi bi-file-earmark-plus me-1"></i> Templates
@@ -266,10 +282,14 @@ function skWaPostCode(code) {
   }).then(function (r) { return r.json(); }).then(function (res) {
     if (res && res.ok) {
       skWaStatus(res.message || 'Saved.');
-      var url = (res.saved && res.saved.templates_url)
-        ? res.saved.templates_url
-        : <?= json_encode(site_url('admin/whatsapp_requests/pending')) ?>;
-      window.location = url;
+      var log = document.getElementById('waSessionLog');
+      if (log) log.textContent = res.message || 'Saved.';
+      if (window.skWaCtx.requestId) {
+        var url = (res.saved && res.saved.templates_url)
+          ? res.saved.templates_url
+          : <?= json_encode(site_url('admin/whatsapp_requests/pending')) ?>;
+        window.location = url;
+      }
       return;
     }
     skWaStatus((res && res.error) ? res.error : 'Embed login failed.');
@@ -287,6 +307,45 @@ function skWaOnLogin(response) {
     return;
   }
   skWaStatus('Facebook did not return an authorization code.');
+}
+
+function skWaLaunchCatalog(btn) {
+  var accountId = parseInt(btn.getAttribute('data-account-id') || '0', 10) || 0;
+  var name = btn.getAttribute('data-vendor-name') || 'this account';
+  skWaStatus('Opening Commerce Manager sign-in for ' + name + '…');
+  if (!window.FB) {
+    skWaStatus('Facebook SDK still loading… try again.');
+    return;
+  }
+  FB.login(function (response) {
+    var auth = response && response.authResponse ? response.authResponse : {};
+    if (!auth.code) {
+      skWaStatus('Catalog sign-in was cancelled.');
+      return;
+    }
+    skWaStatus('Saving catalog login and updating Commerce Manager for ' + name + '…');
+    var body = new URLSearchParams();
+    body.set('code', auth.code);
+    body.set('account_id', String(accountId));
+    fetch(<?= json_encode(site_url('admin/whatsapp_requests/catalog_exchange')) ?>, {
+      method: 'POST',
+      headers: { 'Accept': 'application/json' },
+      body: body,
+      credentials: 'same-origin'
+    }).then(function (r) { return r.json(); }).then(function (res) {
+      var log = document.getElementById('waSessionLog');
+      var text = (res && (res.message || res.error)) ? (res.message || res.error) : 'Catalog sign-in failed.';
+      skWaStatus(text);
+      if (log) log.textContent = text;
+    }).catch(function () {
+      skWaStatus('Network error during catalog sign-in.');
+    });
+  }, {
+    scope: 'catalog_management,business_management',
+    auth_type: 'rerequest',
+    response_type: 'code',
+    override_default_response_type: true
+  });
 }
 
 function skWaLaunchEmbed(btn) {
@@ -324,6 +383,9 @@ window.fbAsyncInit = function () {
   });
   document.querySelectorAll('.wa-embed-btn').forEach(function (btn) {
     btn.addEventListener('click', function () { skWaLaunchEmbed(btn); });
+  });
+  document.querySelectorAll('.wa-catalog-btn').forEach(function (btn) {
+    btn.addEventListener('click', function () { skWaLaunchCatalog(btn); });
   });
 };
 </script>

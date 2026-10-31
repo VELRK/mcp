@@ -105,6 +105,18 @@ $status_badges = [
               <div class="small text-muted mb-2">WABA: <span class="font-monospace text-dark"><?= htmlspecialchars($acc['waba_id'] ?: '—') ?></span></div>
               <div class="d-flex flex-wrap gap-1">
                 <?php if (!$isInactive): ?>
+                  <button type="button" class="btn btn-primary btn-sm wa-vendor-embed-btn"
+                          data-account-id="<?= (int)$acc['id'] ?>"
+                          data-vendor-id="<?= (int)$vendor['id'] ?>"
+                          <?= ($appId === '' || !$hasSecret) ? 'disabled' : '' ?>>
+                    <i class="bi bi-facebook me-1"></i>Reconnect
+                  </button>
+                  <button type="button" class="btn btn-outline-primary btn-sm wa-vendor-catalog-btn"
+                          data-account-id="<?= (int)$acc['id'] ?>"
+                          data-label="<?= htmlspecialchars(trim(($acc['display_phone'] ?: 'this number')), ENT_QUOTES) ?>"
+                          <?= ($appId === '' || !$hasSecret) ? 'disabled' : '' ?>>
+                    <i class="bi bi-shop me-1"></i>Sign in catalog
+                  </button>
                   <a href="<?= site_url('admin/whatsapp/templates?vendor_id='.(int)$vendor['id']) ?>" class="btn btn-success btn-sm">Templates</a>
                   <a href="<?= site_url('shopkart/whatsapp/ai?vendor_id='.(int)$vendor['id']) ?>" class="btn btn-outline-success btn-sm">AI keys</a>
                   <a href="<?= site_url('admin/vendors/whatsapp_report/'.$acc['id']) ?>" class="btn btn-outline-secondary btn-sm">Report</a>
@@ -241,7 +253,6 @@ function skVendorWaPostCode(code) {
     }).then(function (r) { return r.json(); }).then(function (res) {
       if (res && res.ok) {
         skVendorWaStatus(res.message || 'Saved.');
-        window.location.reload();
         return;
       }
       skVendorWaStatus((res && res.error) ? res.error : 'Embed login failed.');
@@ -258,6 +269,41 @@ function skVendorWaOnLogin(response) {
     return;
   }
   skVendorWaStatus('No authorization code returned.');
+}
+function skVendorWaLaunchCatalog(btn) {
+  var accountId = parseInt(btn.getAttribute('data-account-id') || '0', 10) || 0;
+  var label = btn.getAttribute('data-label') || 'this number';
+  skVendorWaStatus('Opening Commerce Manager sign-in for ' + label + '…');
+  if (!window.FB) {
+    skVendorWaStatus('Facebook SDK loading… try again.');
+    return;
+  }
+  FB.login(function (response) {
+    var auth = response && response.authResponse ? response.authResponse : {};
+    if (!auth.code) {
+      skVendorWaStatus('Catalog sign-in was cancelled.');
+      return;
+    }
+    skVendorWaStatus('Saving catalog login and updating Commerce Manager for ' + label + '…');
+    var body = new URLSearchParams();
+    body.set('code', auth.code);
+    body.set('account_id', String(accountId));
+    fetch(<?= json_encode(site_url('admin/whatsapp_requests/catalog_exchange')) ?>, {
+      method: 'POST',
+      headers: { 'Accept': 'application/json' },
+      body: body,
+      credentials: 'same-origin'
+    }).then(function (r) { return r.json(); }).then(function (res) {
+      skVendorWaStatus((res && (res.message || res.error)) ? (res.message || res.error) : 'Catalog sign-in failed.');
+    }).catch(function () {
+      skVendorWaStatus('Network error during catalog sign-in.');
+    });
+  }, {
+    scope: 'catalog_management,business_management',
+    auth_type: 'rerequest',
+    response_type: 'code',
+    override_default_response_type: true
+  });
 }
 function skVendorWaLaunch(btn) {
   window.skVendorWaCtx.accountId = parseInt(btn.getAttribute('data-account-id') || '0', 10) || 0;
@@ -284,6 +330,9 @@ window.fbAsyncInit = function () {
   });
   document.querySelectorAll('.wa-vendor-embed-btn').forEach(function (btn) {
     btn.addEventListener('click', function () { skVendorWaLaunch(btn); });
+  });
+  document.querySelectorAll('.wa-vendor-catalog-btn').forEach(function (btn) {
+    btn.addEventListener('click', function () { skVendorWaLaunchCatalog(btn); });
   });
 };
 </script>

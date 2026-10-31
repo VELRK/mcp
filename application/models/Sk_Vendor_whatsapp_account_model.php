@@ -49,6 +49,9 @@ class Sk_Vendor_whatsapp_account_model extends CI_Model {
         if (!$this->db->field_exists('ba_account_id', $this->table)) {
             $this->db->query("ALTER TABLE `{$this->table}` ADD COLUMN `ba_account_id` VARCHAR(64) NULL");
         }
+        if (!$this->db->field_exists('catalog_access_token', $this->table)) {
+            $this->db->query("ALTER TABLE `{$this->table}` ADD COLUMN `catalog_access_token` MEDIUMTEXT NULL");
+        }
         foreach (['access_token', 'refresh_token'] as $col) {
             if (!$this->db->field_exists($col, $this->table)) {
                 $this->db->query("ALTER TABLE `{$this->table}` ADD COLUMN `{$col}` MEDIUMTEXT NULL");

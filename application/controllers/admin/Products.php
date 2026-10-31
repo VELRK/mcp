@@ -83,17 +83,35 @@ class Products extends Sk_Base {
         return $data;
     }
 
+    private function _catalog_sync_wants_json(): bool {
+        $accept = (string)$this->input->get_request_header('Accept', true);
+        $xhr = (string)$this->input->get_request_header('X-Requested-With', true);
+        return stripos($accept, 'application/json') !== false || strcasecmp($xhr, 'XMLHttpRequest') === 0;
+    }
+
+    private function _catalog_sync_json(int $status, array $payload): void {
+        $this->output
+            ->set_status_header($status)
+            ->set_content_type('application/json')
+            ->set_output(json_encode($payload, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES));
+    }
+
     public function sync_catalog() {
         $vendorId = (int)($this->input->get('vendor_id') ?: $this->current_vendor_id() ?: $this->input->post('vendor_id'));
+        $wantsJson = $this->_catalog_sync_wants_json();
         if ($vendorId < 1) {
-            $this->session->set_flashdata('error', 'Select a vendor before syncing the catalog.');
-            redirect('admin/products');
+            $message = 'Select a vendor before syncing the catalog.';
+            if ($wantsJson) {
+                $this->_catalog_sync_json(400, ['success' => false, 'message' => $message]);
+                return;
+            }
+            $this->session->set_flashdata('error', $message);
+            redirect('shopkart/products');
             return;
         }
 
         $result = sk_meta_catalog_sync_vendor_products($vendorId, null, $this->Sk_Admin_model->get_settings());
-        $accept = (string)$this->input->get_request_header('Accept', true);
-        if (stripos($accept, 'application/json') !== false) {
+        if ($wantsJson) {
             $status = !empty($result['ok']) ? 200 : 502;
             $payload = [
                 'success' => !empty($result['ok']),
@@ -109,10 +127,7 @@ class Products extends Sk_Base {
                     : (string)($result['error'] ?? 'Unable to sync the Meta catalog.'),
                 'result' => $result,
             ];
-            $this->output
-                ->set_status_header($status)
-                ->set_content_type('application/json')
-                ->set_output(json_encode($payload, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES));
+            $this->_catalog_sync_json($status, $payload);
             return;
         }
 
@@ -122,7 +137,7 @@ class Products extends Sk_Base {
             $this->session->set_flashdata('error', $result['error'] ?? 'Unable to sync the Meta catalog.');
         }
 
-        redirect('admin/products');
+        redirect('shopkart/products');
     }
 
     public function add() {

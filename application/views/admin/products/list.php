@@ -353,7 +353,22 @@ $this->load->view('admin/partials/page_title', compact('page_title', 'breadcrumb
       syncButton.innerHTML = '<span class="spinner-border spinner-border-sm me-1" aria-hidden="true"></span>Syncing...';
       syncResult.className = 'alert alert-info';
       syncResult.textContent = 'Syncing products to the Meta catalog...';
-      fetch(syncButton.dataset.url, {
+      var url = syncButton.dataset.url.split('?')[0];
+      var vendorSel = document.querySelector('#productFilterForm [name="vendor_id"]');
+      if (vendorSel) {
+        if (!vendorSel.value) {
+          syncResult.className = 'alert alert-danger';
+          syncResult.textContent = 'Select a vendor before syncing the catalog.';
+          syncButton.disabled = false;
+          syncButton.innerHTML = originalHtml;
+          return;
+        }
+        url += '?vendor_id=' + encodeURIComponent(vendorSel.value);
+      } else {
+        url = syncButton.dataset.url;
+      }
+      fetch(url, {
+        credentials: 'same-origin',
         headers: { 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest' }
       })
         .then(function(response) {

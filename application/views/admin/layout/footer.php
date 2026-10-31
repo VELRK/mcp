@@ -17,6 +17,7 @@
 
 <!-- JAVASCRIPT -->
 <script src="<?= base_url('assets/aquiry/libs/jquery/jquery.min.js') ?>"></script>
+<script src="<?= base_url('assets/admin/js/admin.js') ?>"></script>
 <script src="<?= base_url('assets/aquiry/libs/bootstrap/js/bootstrap.bundle.min.js') ?>"></script>
 <script src="<?= base_url('assets/aquiry/libs/metismenu/metisMenu.min.js') ?>"></script>
 <script src="<?= base_url('assets/aquiry/libs/simplebar/simplebar.min.js') ?>"></script>
