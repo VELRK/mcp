@@ -831,7 +831,7 @@
               </blockquote>
             </div>
             <div class="testi-author">
-              <img class="testi-avatar" src="https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=120&q=80" alt="Meera Sundaram">
+              <span class="testi-avatar" aria-hidden="true">MS</span>
               <div>
                 <div class="testi-name">Meera Sundaram</div>
                 <div class="testi-title">Founder, Sundaram Silk Handlooms</div>
@@ -847,7 +847,7 @@
               </blockquote>
             </div>
             <div class="testi-author">
-              <img class="testi-avatar" src="https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=120&q=80" alt="Rajiv Kapoor">
+              <span class="testi-avatar" aria-hidden="true">RK</span>
               <div>
                 <div class="testi-name">Rajiv Kapoor</div>
                 <div class="testi-title">Growth Director, UrbanFootwear D2C</div>
@@ -863,7 +863,7 @@
               </blockquote>
             </div>
             <div class="testi-author">
-              <img class="testi-avatar" src="https://images.unsplash.com/photo-1494790108377-be9c29b29330?auto=format&fit=crop&w=120&q=80" alt="Priya Verma">
+              <span class="testi-avatar" aria-hidden="true">PV</span>
               <div>
                 <div class="testi-name">Priya Verma</div>
                 <div class="testi-title">Head of Customer Experience, CareDental</div>
