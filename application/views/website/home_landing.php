@@ -34,6 +34,7 @@
   
   <!-- Stylesheet -->
   <link rel="stylesheet" href="<?= base_url('assets/website/css/landing.css') ?>">
+  <link rel="stylesheet" href="<?= base_url('assets/website/css/landing-home.css') ?>">
 
   <!-- JSON-LD SEO Structured Data -->
   <script type="application/ld+json">
@@ -112,7 +113,7 @@
   }
   </script>
 </head>
-<body>
+<body class="page-home">
 
   <!-- Top Robotic AI Announcement Banner -->
   <div class="promo">
