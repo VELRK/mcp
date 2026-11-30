@@ -83,10 +83,11 @@ $open = static function (array $keys) use ($uri) {
                             <li><a href="<?= site_url('admin/meta/agent') ?>" class="<?= ($uri === 'meta' && $uri3 === 'agent') ? 'active' : '' ?>">Meta Business Agent</a></li>
                             <?php endif; ?>
                             <?php if ($is_super): ?>
-                            <li><a href="<?= site_url('admin/whatsapp_requests/pending') ?>">Numbers</a></li>
+                            <li><a href="<?= site_url('admin/whatsapp_requests/pending') ?>" class="<?= ($uri === 'whatsapp_requests') ? 'active' : '' ?>">Vendor number requests</a></li>
                             <li><a href="<?= site_url('admin/meta') ?>">Meta connect</a></li>
-                            <?php else: ?>
-                            <li><a href="<?= site_url('admin/whatsapp_requests') ?>">My numbers</a></li>
+                            <?php endif; ?>
+                            <?php if ($is_vendor): ?>
+                            <li><a href="<?= site_url('admin/whatsapp_requests') ?>" class="<?= ($uri === 'whatsapp_requests') ? 'active' : '' ?>">Request WhatsApp number</a></li>
                             <?php endif; ?>
                         </ul>
                     </li>
@@ -99,6 +100,12 @@ $open = static function (array $keys) use ($uri) {
 
                     <?php if ($is_vendor): ?>
                     <li class="menu-title">My Store</li>
+                    <li class="<?= $open(['whatsapp_requests']) ?>">
+                        <a href="<?= site_url('admin/whatsapp_requests') ?>" class="<?= sk_active($uri, 'whatsapp_requests') ?>">
+                            <i data-eva="phone-call-outline"></i>
+                            <span>Request WhatsApp number</span>
+                        </a>
+                    </li>
                     <li>
                         <a href="<?= site_url('admin/stores/edit/'.($vendor_context->vendor_id() ?? '')) ?>" class="<?= sk_active($uri, 'stores') ?>">
                             <i data-eva="home-outline"></i>
