@@ -338,13 +338,40 @@ class Whatsapp_flow_studio extends Sk_Base {
             return $this->_publish_result($wantsJson, $id, false, 'Meta did not return a Flow ID.', []);
         }
 
+        // Always upload current Flow JSON before publish (fixes reused drafts with stale/invalid JSON).
+        $flowJson = json_decode((string)($row['generated_json'] ?? ''), true);
+        if (!is_array($flowJson)) {
+            return $this->_publish_result($wantsJson, $id, false, 'Missing generated Flow JSON.', []);
+        }
+        if (!$needsEndpoint) {
+            unset($flowJson['data_api_version']);
+        }
+        $uploaded = sk_wa_flow_studio_meta_upload_json((string)$row['meta_flow_id'], $flowJson, $settings, $ownerVid > 0 ? $ownerVid : null);
+        sk_wa_flow_studio_log($ownerVid, $id, 'upload_json', $uploaded);
+        if (empty($uploaded['ok'])) {
+            $ve = $uploaded['validation_errors'] ?? [];
+            $metaErrs = array_values(array_unique(array_filter(array_merge(
+                [(string)($uploaded['text'] ?? 'Flow JSON upload failed.')],
+                is_array($ve) ? $ve : []
+            ))));
+            $this->Sk_Wa_Flow_studio_model->save([
+                'meta_validation_errors' => json_encode($metaErrs, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES),
+            ], $id);
+            return $this->_publish_result($wantsJson, $id, false, (string)($uploaded['text'] ?? 'Flow JSON invalid.'), $metaErrs, [
+                'meta_errors' => $metaErrs,
+                'meta' => $uploaded['data'] ?? null,
+                'meta_flow_id' => (string)$row['meta_flow_id'],
+                'step' => 'upload_json',
+            ]);
+        }
+
         $pub = sk_wa_flow_studio_meta_publish((string)$row['meta_flow_id'], $settings, $ownerVid > 0 ? $ownerVid : null);
         sk_wa_flow_studio_log($ownerVid, $id, 'publish', $pub);
 
-        // Meta error 139002: endpoint health check failed. For static Flows, recreate without endpoint under a unique name.
+        // Meta error 139002 / 4233014: endpoint health check failed. For static Flows, recreate without endpoint under a unique name.
         $pubCode = (int)($pub['data']['error']['code'] ?? 0);
         $pubSub = (int)($pub['data']['error']['error_subcode'] ?? 0);
-        if (empty($pub['ok']) && !$needsEndpoint && ($pubCode === 139002 || $pubSub === 4233014)) {
+        if (empty($pub['ok']) && !$needsEndpoint && $pubSub === 4233014) {
             $baseName = trim((string)($row['name'] ?? 'Flow'));
             $uniqueName = $baseName . ' ' . date('Ymd-His');
             $this->Sk_Wa_Flow_studio_model->save([
@@ -366,6 +393,12 @@ class Whatsapp_flow_studio extends Sk_Base {
                 ], $id);
                 $row['meta_flow_id'] = $metaId;
                 if ($metaId !== '') {
+                    $row = $this->Sk_Wa_Flow_studio_model->get($id);
+                    $flowJson2 = json_decode((string)($row['generated_json'] ?? ''), true);
+                    if (is_array($flowJson2)) {
+                        unset($flowJson2['data_api_version']);
+                        sk_wa_flow_studio_meta_upload_json($metaId, $flowJson2, $settings, $ownerVid > 0 ? $ownerVid : null);
+                    }
                     $pub = sk_wa_flow_studio_meta_publish($metaId, $settings, $ownerVid > 0 ? $ownerVid : null);
                     sk_wa_flow_studio_log($ownerVid, $id, 'publish_recreate_no_endpoint', $pub);
                 }
@@ -436,7 +469,7 @@ class Whatsapp_flow_studio extends Sk_Base {
             $out[] = $text;
         }
         $data = is_array($res['data'] ?? null) ? $res['data'] : [];
-        $ve = $data['validation_errors'] ?? ($data['error']['error_user_msg'] ?? null);
+        $ve = $data['validation_errors'] ?? null;
         if (is_string($ve) && $ve !== '' && !in_array($ve, $out, true)) {
             $out[] = $ve;
         }
@@ -445,12 +478,23 @@ class Whatsapp_flow_studio extends Sk_Base {
                 if (is_string($item) && $item !== '') {
                     $out[] = $item;
                 } elseif (is_array($item)) {
-                    $msg = (string)($item['message'] ?? $item['error'] ?? $item['error_user_msg'] ?? json_encode($item));
+                    $msg = trim((string)($item['message'] ?? $item['error'] ?? $item['error_user_msg'] ?? ''));
+                    $pathHint = '';
+                    if (!empty($item['pointers'][0]['path'])) {
+                        $pathHint = ' @ ' . $item['pointers'][0]['path'];
+                    }
+                    if ($msg === '') {
+                        $msg = json_encode($item, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+                    }
                     if ($msg !== '') {
-                        $out[] = $msg;
+                        $out[] = $msg . $pathHint;
                     }
                 }
             }
+        }
+        $userMsg = trim((string)($data['error']['error_user_msg'] ?? ''));
+        if ($userMsg !== '' && !in_array($userMsg, $out, true)) {
+            $out[] = $userMsg;
         }
         $err = is_array($data['error'] ?? null) ? $data['error'] : [];
         if ($err) {
@@ -468,10 +512,14 @@ class Whatsapp_flow_studio extends Sk_Base {
                 $out[] = 'Flow draft is saved (Meta ID kept). After Meta clears integrity, click Publish again.';
                 $out[] = 'If still blocked: Meta Direct Support → https://business.facebook.com/direct-support (quote error 139000 / subcode ' . ($sub ?: '4233020') . ').';
             }
-            if ($code === 139002 || $sub === 4233014) {
-                $out[] = 'Meta could not health-check the Flow data endpoint (ping must return encrypted {data:{status:\"active\"}}).';
-                $out[] = 'For SEO / static Flows: clear Data endpoint + data_api_version, then Publish again (app will recreate without endpoint).';
-                $out[] = 'For dynamic Flows: ensure HTTPS endpoint is public, business encryption key is uploaded, and ping works.';
+            if ($sub === 4233014) {
+                $out[] = 'Meta could not health-check the Flow data endpoint (ping must return encrypted {data:{status:"active"}}).';
+                $out[] = 'For SEO / static Flows: leave Data endpoint empty, then Publish again (app recreates without endpoint).';
+                $out[] = 'For dynamic Flows: ensure HTTPS endpoint is public, encryption key uploaded, and ping works.';
+            }
+            if ($sub === 4016011) {
+                $out[] = 'Meta says this Flow JSON still has validation errors. The app uploads JSON before publish — see validation details above.';
+                $out[] = 'Common fixes: remove data_api_version for static Flows, fix Footer/terminal, fix ${data.*} field names.';
             }
             if ($sub === 4016019 || $code === 100) {
                 $title = strtolower((string)($err['error_user_title'] ?? ''));

@@ -45,7 +45,7 @@ function sk_wa_seo_report_flow_json(): array {
                     ],
                     [
                         'type' => 'TextBody',
-                        'text' => 'Reporting period: ${data.start_date} – ${data.end_date}.',
+                        'text' => 'Reporting period: ${data.start_date} - ${data.end_date}.',
                     ],
                     [
                         'type' => 'TextBody',
@@ -73,17 +73,14 @@ function sk_wa_seo_report_flow_json(): array {
                     ],
                     [
                         'type' => 'TextCaption',
-                        'text' => '${data.shop_name} – ${data.tagline}',
+                        'text' => '${data.shop_name} - ${data.tagline}',
                     ],
                     [
                         'type'            => 'Footer',
                         'label'           => 'Done',
                         'on-click-action' => [
                             'name'    => 'complete',
-                            'payload' => [
-                                'opened'      => '1',
-                                'client_name' => '${data.client_name}',
-                            ],
+                            'payload' => new stdClass(),
                         ],
                     ],
                 ],

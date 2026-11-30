@@ -497,6 +497,87 @@ function sk_wa_flow_studio_meta_find_by_name(string $name, array $settings, ?int
 }
 
 /**
+ * Upload / replace Flow JSON on an existing Meta Flow (multipart assets API).
+ * Returns Meta validation_errors so they can be shown before publish.
+ *
+ * @param array<string,mixed> $flowJson
+ * @return array{ok:bool,text:string,validation_errors:array,data?:array}
+ */
+function sk_wa_flow_studio_meta_upload_json(string $metaFlowId, array $flowJson, array $settings, ?int $vendorId = null): array {
+    $CI =& get_instance();
+    $CI->load->helper('sk_whatsapp_cloud');
+    $cfg = sk_wa_cloud_config($settings, $vendorId);
+    $token = trim((string)($cfg['access_token'] ?? ''));
+    if ($token === '' || $metaFlowId === '') {
+        return ['ok' => false, 'text' => 'Missing Meta Flow ID or token.', 'validation_errors' => []];
+    }
+    // Static Flows must not carry data_api_version (forces endpoint health check).
+    if (empty($flowJson['data_api_version'])) {
+        unset($flowJson['data_api_version']);
+    }
+    $jsonStr = json_encode($flowJson, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+    if ($jsonStr === false || $jsonStr === '') {
+        return ['ok' => false, 'text' => 'Could not encode Flow JSON.', 'validation_errors' => []];
+    }
+    $tmp = tempnam(sys_get_temp_dir(), 'waflow');
+    if ($tmp === false) {
+        return ['ok' => false, 'text' => 'Could not create temp file for Flow JSON upload.', 'validation_errors' => []];
+    }
+    $path = $tmp . '.json';
+    @rename($tmp, $path);
+    file_put_contents($path, $jsonStr);
+    $file = new CURLFile($path, 'application/json', 'flow.json');
+    $res = sk_wa_meta_graph('POST', $metaFlowId . '/assets', [], [
+        'file'       => $file,
+        'name'       => 'flow.json',
+        'asset_type' => 'FLOW_JSON',
+    ], $token, $settings);
+    @unlink($path);
+    $data = is_array($res['data'] ?? null) ? $res['data'] : [];
+    $ve = [];
+    if (!empty($data['validation_errors']) && is_array($data['validation_errors'])) {
+        foreach ($data['validation_errors'] as $item) {
+            if (is_string($item) && $item !== '') {
+                $ve[] = $item;
+            } elseif (is_array($item)) {
+                $msg = trim((string)($item['message'] ?? $item['error'] ?? ''));
+                $pathHint = '';
+                if (!empty($item['pointers'][0]['path'])) {
+                    $pathHint = ' @ ' . $item['pointers'][0]['path'];
+                }
+                if ($msg !== '') {
+                    $ve[] = $msg . $pathHint;
+                } else {
+                    $ve[] = json_encode($item, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+                }
+            }
+        }
+    }
+    if (empty($res['ok']) && empty($data['success'])) {
+        return [
+            'ok' => false,
+            'text' => (string)($res['error'] ?? 'Flow JSON upload failed.'),
+            'validation_errors' => $ve,
+            'data' => $data,
+        ];
+    }
+    if ($ve) {
+        return [
+            'ok' => false,
+            'text' => 'Meta rejected Flow JSON — fix validation errors before publish.',
+            'validation_errors' => $ve,
+            'data' => $data,
+        ];
+    }
+    return [
+        'ok' => true,
+        'text' => 'Flow JSON uploaded to Meta.',
+        'validation_errors' => [],
+        'data' => $data,
+    ];
+}
+
+/**
  * @return array{ok:bool,text:string,data?:array}
  */
 function sk_wa_flow_studio_meta_publish(string $metaFlowId, array $settings, ?int $vendorId = null): array {
@@ -509,7 +590,16 @@ function sk_wa_flow_studio_meta_publish(string $metaFlowId, array $settings, ?in
     }
     $res = sk_wa_meta_graph('POST', $metaFlowId . '/publish', [], '{}', $token, $settings);
     if (empty($res['ok'])) {
-        return ['ok' => false, 'text' => (string)($res['error'] ?? 'Meta publish failed.'), 'data' => $res['data'] ?? []];
+        // Pull stored validation_errors for clearer AJAX banner
+        $details = sk_wa_meta_graph('GET', $metaFlowId, ['fields' => 'id,name,status,validation_errors,endpoint_uri'], null, $token, $settings);
+        $data = is_array($res['data'] ?? null) ? $res['data'] : [];
+        if (!empty($details['data']['validation_errors'])) {
+            $data['validation_errors'] = $details['data']['validation_errors'];
+        }
+        if (!empty($details['data']['endpoint_uri'])) {
+            $data['endpoint_uri'] = $details['data']['endpoint_uri'];
+        }
+        return ['ok' => false, 'text' => (string)($res['error'] ?? 'Meta publish failed.'), 'data' => $data];
     }
     return ['ok' => true, 'text' => 'Publish requested. Status must be confirmed from Meta.', 'data' => is_array($res['data'] ?? null) ? $res['data'] : []];
 }

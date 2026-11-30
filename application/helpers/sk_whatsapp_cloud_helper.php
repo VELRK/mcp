@@ -954,7 +954,20 @@ function sk_wa_meta_graph(string $method, string $path, array $query = [], $body
     );
     if ($body !== null) {
         if (is_array($body)) {
-            $opts[CURLOPT_POSTFIELDS] = http_build_query($body);
+            $multipart = false;
+            foreach ($body as $v) {
+                if ($v instanceof CURLFile || (is_object($v) && get_class($v) === 'CURLFile')) {
+                    $multipart = true;
+                    break;
+                }
+            }
+            if ($multipart) {
+                // Let cURL set multipart boundary — do not force application/json.
+                $opts[CURLOPT_POSTFIELDS] = $body;
+                $opts[CURLOPT_TIMEOUT] = 60;
+            } else {
+                $opts[CURLOPT_POSTFIELDS] = http_build_query($body);
+            }
         } else {
             $opts[CURLOPT_POSTFIELDS] = $body;
             $headers[] = 'Content-Type: application/json';
