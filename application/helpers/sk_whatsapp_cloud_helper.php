@@ -97,6 +97,9 @@ function sk_wa_cloud_ensure_schema_inner($CI): void {
     if ($CI->db->table_exists('wa_cloud_campaigns') && !$CI->db->field_exists('var_overrides', 'wa_cloud_campaigns')) {
         $CI->db->query("ALTER TABLE `wa_cloud_campaigns` ADD COLUMN `var_overrides` TEXT NULL AFTER `media_id`");
     }
+    if ($CI->db->table_exists('wa_cloud_campaign_recipients') && !$CI->db->field_exists('media_url', 'wa_cloud_campaign_recipients')) {
+        $CI->db->query("ALTER TABLE `wa_cloud_campaign_recipients` ADD COLUMN `media_url` VARCHAR(512) NULL AFTER `variables_json`");
+    }
 
     if (!$CI->db->table_exists('wa_cloud_campaign_recipients')) {
         $CI->db->query("CREATE TABLE `wa_cloud_campaign_recipients` (
@@ -1567,6 +1570,126 @@ function sk_wa_admin_seed_vendor(int $vendorId, bool $push = false): array {
         }
     }
     return $out;
+}
+
+/**
+ * Weekly SEO report document template (PDF header + dynamic body vars).
+ * Preview shape: Hi {client}, report ready, period, PDF attached, brand URL.
+ *
+ * @return array<string,mixed>
+ */
+function sk_wa_cloud_seo_report_template_def(): array {
+    $body = "Hi {{1}},\n\n"
+        . "Your {{2}} Weekly SEO Performance Report is ready!\n\n"
+        . "Reporting period: {{3}} – {{4}}.\n\n"
+        . "Your detailed weekly SEO report is attached as a PDF.\n\n"
+        . "Thank you for choosing {{2}}!\n\n"
+        . "{{5}}";
+    return [
+        'name'         => 'weekly_seo_report',
+        'language'     => 'en',
+        'category'     => 'MARKETING',
+        'kind'         => 'document',
+        'body_text'    => $body,
+        'footer_text'  => 'SEO, AEO & GEO Performance',
+        'header_text'  => '',
+        'variable_map' => json_encode([
+            '1' => 'client_name',
+            '2' => 'shop_name',
+            '3' => 'start_date',
+            '4' => 'end_date',
+            '5' => 'custom_1',
+        ], JSON_UNESCAPED_UNICODE),
+        'event_key'    => 'weekly_seo_report',
+    ];
+}
+
+/**
+ * Ensure vendor has weekly_seo_report document template (sample PDF for Meta approval).
+ *
+ * @return array{ok:bool,id:int,text:string,created:bool}
+ */
+function sk_wa_cloud_ensure_seo_report_template(int $vendorId, bool $submitMeta = true): array {
+    sk_wa_cloud_ensure_schema();
+    $CI =& get_instance();
+    $CI->load->model('Sk_Whatsapp_cloud_model');
+    $CI->load->model('Sk_Admin_model');
+    $def = sk_wa_cloud_seo_report_template_def();
+    $existing = null;
+    if (method_exists($CI->Sk_Whatsapp_cloud_model, 'find_template_by_name')) {
+        $existing = $CI->Sk_Whatsapp_cloud_model->find_template_by_name($vendorId, $def['name']);
+    }
+    if (!$existing && $CI->db->field_exists('event_key', 'wa_cloud_templates')) {
+        $existing = $CI->Sk_Whatsapp_cloud_model->find_template_by_event($vendorId, 'weekly_seo_report');
+    }
+    $created = false;
+    if ($existing) {
+        $id = (int)$existing['id'];
+    } else {
+        // Copy sample PDF into uploads so Meta DOCUMENT header has a file.
+        $sample = sk_wa_sample_pdf_path();
+        $dir = sk_wa_cloud_upload_dir();
+        $safe = 'wa_seo_sample_' . $vendorId . '_' . date('YmdHis') . '.pdf';
+        $dest = $dir . $safe;
+        @copy($sample, $dest);
+        $mediaUrl = is_file($dest) ? sk_wa_cloud_public_url($safe) : '';
+        $payload = [
+            'vendor_id'    => $vendorId,
+            'name'         => $def['name'],
+            'language'     => $def['language'],
+            'category'     => $def['category'],
+            'kind'         => 'document',
+            'body_text'    => $def['body_text'],
+            'footer_text'  => $def['footer_text'],
+            'header_text'  => '',
+            'variable_map' => $def['variable_map'],
+            'media_url'    => $mediaUrl !== '' ? $mediaUrl : null,
+            'status'       => 'DRAFT',
+        ];
+        if ($CI->db->field_exists('event_key', 'wa_cloud_templates')) {
+            $payload['event_key'] = 'weekly_seo_report';
+        }
+        $id = $CI->Sk_Whatsapp_cloud_model->save_template($payload, 0);
+        $created = true;
+    }
+    $text = $created ? 'Weekly SEO report template created.' : 'Weekly SEO report template already exists.';
+    if ($submitMeta && $id > 0) {
+        $msg = sk_wa_cloud_submit_template($id, $vendorId);
+        $text .= ' ' . ($msg['text'] ?? '');
+        return ['ok' => !empty($msg['ok']) || !$created, 'id' => $id, 'text' => $text, 'created' => $created];
+    }
+    return ['ok' => true, 'id' => $id, 'text' => $text, 'created' => $created];
+}
+
+/**
+ * Build a public-looking report filename for the document header.
+ */
+function sk_wa_cloud_seo_report_filename(string $clientName): string {
+    $safe = preg_replace('/[^A-Za-z0-9]+/', '_', trim($clientName)) ?: 'Client';
+    $safe = trim($safe, '_');
+    if ($safe === '') {
+        $safe = 'Client';
+    }
+    return $safe . '_Weekly_SEO_Report.pdf';
+}
+
+/**
+ * Resolve a PDF path from a campaign recipient media_url (local upload or https).
+ */
+function sk_wa_cloud_resolve_recipient_pdf(string $mediaUrl): string {
+    $mediaUrl = trim($mediaUrl);
+    if ($mediaUrl === '') {
+        return '';
+    }
+    $local = sk_wa_cloud_local_media_path($mediaUrl);
+    if ($local !== '') {
+        return $local;
+    }
+    // Absolute local path under uploads
+    if (is_file($mediaUrl)) {
+        return $mediaUrl;
+    }
+    return '';
 }
 
 function sk_wa_sample_pdf_path(): string {

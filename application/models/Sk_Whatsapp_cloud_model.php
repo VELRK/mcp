@@ -363,7 +363,7 @@ class Sk_Whatsapp_cloud_model extends CI_Model {
         $this->db->insert('wa_cloud_campaigns', $row);
         $id = (int)$this->db->insert_id();
         foreach ($recipients as $r) {
-            $this->db->insert('wa_cloud_campaign_recipients', [
+            $rec = [
                 'campaign_id'    => $id,
                 'user_id'        => (int)($r['user_id'] ?? 0) ?: null,
                 'phone'          => (string)($r['phone'] ?? ''),
@@ -371,7 +371,11 @@ class Sk_Whatsapp_cloud_model extends CI_Model {
                 'status'         => 'queued',
                 'variables_json' => isset($r['variables']) ? json_encode($r['variables'], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) : null,
                 'updated_at'     => $now,
-            ]);
+            ];
+            if ($this->db->field_exists('media_url', 'wa_cloud_campaign_recipients') && !empty($r['media_url'])) {
+                $rec['media_url'] = (string)$r['media_url'];
+            }
+            $this->db->insert('wa_cloud_campaign_recipients', $rec);
         }
         return $id;
     }

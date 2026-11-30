@@ -17,8 +17,15 @@
     <a href="<?= site_url('shopkart/whatsapp') ?>" class="btn btn-sm btn-outline-secondary">Inbox</a>
     <a href="<?= site_url('shopkart/whatsapp/campaigns') ?>" class="btn btn-sm btn-outline-success">Campaigns</a>
     <a href="<?= site_url('shopkart/whatsapp/templates') ?><?= !empty($vendor_id) ? '?vendor_id='.(int)$vendor_id : '' ?>" class="btn btn-sm btn-outline-success">Refresh status</a>
+    <a href="<?= site_url('shopkart/whatsapp/templates/seed-seo-report') ?><?= !empty($vendor_id) ? '?vendor_id='.(int)$vendor_id : '' ?>" class="btn btn-sm btn-outline-primary">Weekly SEO report (PDF)</a>
     <a href="<?= site_url('shopkart/whatsapp/templates/add') ?><?= !empty($vendor_id) ? '?vendor_id='.(int)$vendor_id : '' ?>" class="btn btn-sm btn-success">New template</a>
   </div>
+</div>
+<div class="alert alert-light border small mb-3">
+  <strong>Dynamic PDF reports:</strong> create <em>Weekly SEO report (PDF)</em>, wait for Meta <code>APPROVED</code>,
+  then Campaign → audience <strong>CSV</strong> with columns
+  <code>phone,client_name,start_date,end_date,pdf_url,custom_1</code>
+  (each client gets their own PDF, e.g. <code>ABC_Weekly_SEO_Report.pdf</code>).
 </div>
 
 <?php if (empty($ready)): ?>

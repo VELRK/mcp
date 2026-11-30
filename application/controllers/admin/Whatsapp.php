@@ -476,9 +476,10 @@ class Whatsapp extends Sk_Base {
             $file = $this->_store_upload($kind === 'document' ? 'document' : $kind);
             if (empty($file['error']) && !empty($file['url'])) {
                 $mediaUrl = $file['url'];
-            } elseif ($mediaUrl === '') {
+            } elseif ($mediaUrl === '' && $audience !== 'csv') {
+                // CSV audience can supply per-row pdf_url (dynamic PDFs).
                 $this->session->set_flashdata('error', $kind === 'document'
-                    ? 'Upload a PDF for this campaign (or save it on the template first).'
+                    ? 'Upload a PDF, or choose CSV audience with a pdf_url column for each client.'
                     : 'Upload header media for this campaign (or save it on the template first).');
                 redirect('admin/whatsapp/campaigns/add?template_id=' . $templateId);
                 return;
@@ -497,36 +498,130 @@ class Whatsapp extends Sk_Base {
         }
         $settings = $this->Sk_Admin_model->get_settings();
         $this->load->helper('sk_whatsapp');
-        if ($audience === 'all') {
+        $recipients = [];
+        $seen = [];
+
+        // CSV audience: phone,client_name,start_date,end_date,pdf_url,custom_1
+        // Each row can carry its own dynamic PDF (per-client report).
+        if ($audience === 'csv') {
+            $csvFile = $_FILES['audience_csv'] ?? null;
+            if (empty($csvFile['tmp_name']) || !is_uploaded_file($csvFile['tmp_name'])) {
+                $this->session->set_flashdata('error', 'Upload a CSV for dynamic PDF reports (phone, client_name, start_date, end_date, pdf_url).');
+                redirect('admin/whatsapp/campaigns/add?template_id=' . $templateId);
+                return;
+            }
+            $fh = fopen($csvFile['tmp_name'], 'r');
+            if (!$fh) {
+                $this->session->set_flashdata('error', 'Could not read CSV.');
+                redirect('admin/whatsapp/campaigns/add?template_id=' . $templateId);
+                return;
+            }
+            $header = fgetcsv($fh);
+            $mapCols = [];
+            if (is_array($header)) {
+                foreach ($header as $i => $col) {
+                    $key = preg_replace('/[^a-z0-9_]/', '', strtolower(trim((string)$col)));
+                    if ($key !== '') {
+                        $mapCols[$key] = $i;
+                    }
+                }
+            }
+            while (($line = fgetcsv($fh)) !== false) {
+                $get = static function (string $k) use ($mapCols, $line): string {
+                    if (!isset($mapCols[$k])) {
+                        return '';
+                    }
+                    return trim((string)($line[$mapCols[$k]] ?? ''));
+                };
+                $phone = sk_whatsapp_normalize_phone($get('phone') ?: $get('mobile'), $settings);
+                if (strlen($phone) < 8 || isset($seen[$phone])) {
+                    continue;
+                }
+                $seen[$phone] = true;
+                $client = $get('client_name') ?: $get('name');
+                $rowOverrides = array_merge($overrides, array_filter([
+                    'client_name' => $client,
+                    'start_date'  => $get('start_date') ?: $get('start'),
+                    'end_date'    => $get('end_date') ?: $get('end'),
+                    'custom_1'    => $get('custom_1') ?: $get('url') ?: $get('website'),
+                    'shop_name'   => $get('shop_name') ?: ($overrides['shop_name'] ?? ''),
+                ], static function ($v) {
+                    return $v !== '';
+                }));
+                $ctx = array_merge(sk_wa_cloud_load_customer_context([
+                    'name'  => $client,
+                    'phone' => $phone,
+                ], $settings), $rowOverrides);
+                $built = sk_wa_cloud_send_components($tpl, $ctx);
+                $pdfUrl = $get('pdf_url') ?: $get('pdf') ?: $get('media_url');
+                // Optional: upload PDF column as local file named in CSV path under uploads — store URL as-is if https or /assets/
+                $recipients[] = [
+                    'user_id'   => 0,
+                    'phone'     => $phone,
+                    'name'      => $client,
+                    'variables' => $built['resolved'],
+                    'media_url' => $pdfUrl !== '' ? $pdfUrl : null,
+                ];
+            }
+            fclose($fh);
+        } elseif ($audience === 'all') {
             $users = $this->Sk_Whatsapp_cloud_model->get_customers_by_ids(
                 $this->Sk_Whatsapp_cloud_model->list_customer_ids_with_phone($vid),
                 $vid
             );
+            foreach ($users as $user) {
+                $phone = sk_whatsapp_normalize_phone((string)($user['phone'] ?? ''), $settings);
+                if (strlen($phone) < 8 || isset($seen[$phone])) {
+                    continue;
+                }
+                $seen[$phone] = true;
+                $ctx = array_merge(sk_wa_cloud_load_customer_context($user, $settings), $overrides);
+                $built = sk_wa_cloud_send_components($tpl, $ctx);
+                $recipients[] = [
+                    'user_id'   => (int)$user['id'],
+                    'phone'     => $phone,
+                    'name'      => (string)($user['name'] ?? ''),
+                    'variables' => $built['resolved'],
+                ];
+            }
         } else {
             $ids = $this->input->post('customer_ids');
             $users = $this->Sk_Whatsapp_cloud_model->get_customers_by_ids(is_array($ids) ? $ids : [], $vid);
-        }
-        $recipients = [];
-        $seen = [];
-        foreach ($users as $user) {
-            $phone = sk_whatsapp_normalize_phone((string)($user['phone'] ?? ''), $settings);
-            if (strlen($phone) < 8 || isset($seen[$phone])) {
-                continue;
+            foreach ($users as $user) {
+                $phone = sk_whatsapp_normalize_phone((string)($user['phone'] ?? ''), $settings);
+                if (strlen($phone) < 8 || isset($seen[$phone])) {
+                    continue;
+                }
+                $seen[$phone] = true;
+                $ctx = array_merge(sk_wa_cloud_load_customer_context($user, $settings), $overrides);
+                $built = sk_wa_cloud_send_components($tpl, $ctx);
+                $recipients[] = [
+                    'user_id'   => (int)$user['id'],
+                    'phone'     => $phone,
+                    'name'      => (string)($user['name'] ?? ''),
+                    'variables' => $built['resolved'],
+                ];
             }
-            $seen[$phone] = true;
-            $ctx = array_merge(sk_wa_cloud_load_customer_context($user, $settings), $overrides);
-            $built = sk_wa_cloud_send_components($tpl, $ctx);
-            $recipients[] = [
-                'user_id'   => (int)$user['id'],
-                'phone'     => $phone,
-                'name'      => (string)($user['name'] ?? ''),
-                'variables' => $built['resolved'],
-            ];
         }
         if (!$recipients) {
-            $this->session->set_flashdata('error', 'No customers with a valid phone number were selected.');
+            $this->session->set_flashdata('error', 'No recipients found. For dynamic PDFs use CSV with phone + pdf_url columns.');
             redirect('admin/whatsapp/campaigns/add');
             return;
+        }
+        // Document + CSV: shared media optional when every row has pdf_url
+        if ($kind === 'document' && $mediaUrl === '') {
+            $anyPdf = false;
+            foreach ($recipients as $r) {
+                if (!empty($r['media_url'])) {
+                    $anyPdf = true;
+                    break;
+                }
+            }
+            if (!$anyPdf) {
+                $this->session->set_flashdata('error', 'Upload a shared PDF or provide pdf_url per row in the CSV.');
+                redirect('admin/whatsapp/campaigns/add?template_id=' . $templateId);
+                return;
+            }
         }
         $id = $this->Sk_Whatsapp_cloud_model->create_campaign($name, $templateId, $recipients, $vid, [
             'media_url'     => $mediaUrl !== '' ? $mediaUrl : null,
@@ -593,8 +688,9 @@ class Whatsapp extends Sk_Base {
                 $overrides = $decoded;
             }
         }
+        // Shared campaign PDF (fallback when recipient has no personal PDF).
         if ($kind === 'document' && $mediaId === '' && $mediaUrl !== '') {
-            $local = sk_wa_cloud_local_media_path($mediaUrl);
+            $local = sk_wa_cloud_resolve_recipient_pdf($mediaUrl);
             if ($local !== '') {
                 $up = $this->whatsapp_cloud->upload_media($local, 'application/pdf');
                 if (!empty($up['success']) && !empty($up['id'])) {
@@ -616,15 +712,77 @@ class Whatsapp extends Sk_Base {
         $processed = 0;
         $okN = 0;
         $failN = 0;
+        // Cache Meta media ids for repeated recipient PDF URLs in this batch.
+        $pdfIdCache = [];
         foreach ($batch as $row) {
             $user = !empty($row['user_id']) ? $this->Sk_User_model->get_by_id((int)$row['user_id']) : null;
             $ctx = array_merge(sk_wa_cloud_load_customer_context($user ?: [
                 'name'  => (string)($row['name'] ?? ''),
                 'phone' => (string)$row['phone'],
             ], $settings), $overrides);
-            if ($kind === 'document' && $mediaId !== '') {
-                $ctx['_wa_document_id'] = $mediaId;
-                $ctx['_wa_document_filename'] = basename(parse_url($mediaUrl, PHP_URL_PATH) ?: 'report.pdf') ?: 'report.pdf';
+            // Prefer saved resolved vars from campaign create (CSV client/dates).
+            if (!empty($row['variables_json'])) {
+                $savedVars = json_decode((string)$row['variables_json'], true);
+                if (is_array($savedVars)) {
+                    $map = sk_wa_cloud_decode_variable_map($tpl['variable_map'] ?? '');
+                    foreach ($savedVars as $idx => $val) {
+                        $field = (string)($map[(string)$idx] ?? '');
+                        if ($field !== '' && trim((string)$val) !== '') {
+                            $ctx[$field] = (string)$val;
+                        }
+                    }
+                }
+            }
+            if ($kind === 'document') {
+                $rowPdf = trim((string)($row['media_url'] ?? ''));
+                $docId = '';
+                $docName = sk_wa_cloud_seo_report_filename((string)($ctx['client_name'] ?? $row['name'] ?? 'Client'));
+                if ($rowPdf !== '') {
+                    if (isset($pdfIdCache[$rowPdf])) {
+                        $docId = $pdfIdCache[$rowPdf];
+                    } else {
+                        $local = sk_wa_cloud_resolve_recipient_pdf($rowPdf);
+                        if ($local !== '') {
+                            $up = $this->whatsapp_cloud->upload_media($local, 'application/pdf');
+                            if (!empty($up['success']) && !empty($up['id'])) {
+                                $docId = (string)$up['id'];
+                                $pdfIdCache[$rowPdf] = $docId;
+                            }
+                        } elseif (preg_match('#^https?://#i', $rowPdf)) {
+                            // Remote HTTPS PDF: download to temp then upload to Meta media.
+                            $tmp = rtrim(sys_get_temp_dir(), DIRECTORY_SEPARATOR) . DIRECTORY_SEPARATOR . 'wa_pdf_' . md5($rowPdf) . '.pdf';
+                            $bin = @file_get_contents($rowPdf);
+                            if (is_string($bin) && strlen($bin) > 100) {
+                                file_put_contents($tmp, $bin);
+                                $up = $this->whatsapp_cloud->upload_media($tmp, 'application/pdf');
+                                @unlink($tmp);
+                                if (!empty($up['success']) && !empty($up['id'])) {
+                                    $docId = (string)$up['id'];
+                                    $pdfIdCache[$rowPdf] = $docId;
+                                }
+                            }
+                        }
+                    }
+                    $base = basename(parse_url($rowPdf, PHP_URL_PATH) ?: '');
+                    if ($base !== '' && preg_match('/\.pdf$/i', $base)) {
+                        $docName = $base;
+                    }
+                }
+                if ($docId === '' && $mediaId !== '') {
+                    $docId = $mediaId;
+                }
+                if ($docId === '') {
+                    $this->Sk_Whatsapp_cloud_model->update_recipient((int)$row['id'], [
+                        'status'     => 'failed',
+                        'error_text' => 'Missing PDF for this recipient (set pdf_url or campaign PDF).',
+                        'sent_at'    => date('Y-m-d H:i:s'),
+                    ]);
+                    $processed++;
+                    $failN++;
+                    continue;
+                }
+                $ctx['_wa_document_id'] = $docId;
+                $ctx['_wa_document_filename'] = $docName;
             }
             if (($kind === 'image' || $kind === 'video') && $mediaUrl !== '') {
                 $ctx['_wa_media_link'] = $mediaUrl;
@@ -697,6 +855,23 @@ class Whatsapp extends Sk_Base {
         $msg = sk_wa_cloud_submit_template((int)$id, $vid);
         $this->session->set_flashdata($msg['ok'] ? 'success' : 'error', $msg['text']);
         redirect('shopkart/whatsapp/templates' . ($vid > 0 ? '?vendor_id=' . $vid : ''));
+    }
+
+    /** Create weekly SEO report document template (dynamic PDF campaigns). */
+    public function template_seed_seo_report() {
+        $vid = $this->_resolve_ops_vendor_id();
+        if ($vid < 1) {
+            $this->session->set_flashdata('error', 'Select a vendor / shop context first.');
+            redirect('shopkart/whatsapp/templates');
+            return;
+        }
+        $res = sk_wa_cloud_ensure_seo_report_template($vid, true);
+        $this->session->set_flashdata($res['ok'] ? 'success' : 'error', $res['text']);
+        if (!empty($res['id'])) {
+            redirect('shopkart/whatsapp/templates/edit/' . (int)$res['id'] . ($vid > 0 ? '?vendor_id=' . $vid : ''));
+            return;
+        }
+        $this->_templates_redirect($vid);
     }
 
     /** Shared order create / update / cancel / delivery templates for this shop. */

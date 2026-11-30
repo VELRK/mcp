@@ -68,6 +68,19 @@ $reportFields = ['client_name', 'start_date', 'end_date', 'report_title', 'custo
             <input class="form-check-input" type="radio" name="audience" value="selected" id="audSel">
             <span class="form-check-label">Selected customers</span>
           </label>
+          <label class="form-check">
+            <input class="form-check-input" type="radio" name="audience" value="csv" id="audCsv">
+            <span class="form-check-label">CSV (dynamic PDF per client)</span>
+          </label>
+        </div>
+      </div>
+      <div class="col-12" id="waCsvWrap" style="display:none;">
+        <label class="form-label">Audience CSV</label>
+        <input type="file" name="audience_csv" class="form-control" accept=".csv,text/csv">
+        <div class="form-text">
+          Columns: <code>phone,client_name,start_date,end_date,pdf_url,custom_1</code>.
+          <code>pdf_url</code> can be an HTTPS link to that client’s report PDF (dynamic attachment).
+          Example preview filename: <code>ABC_Weekly_SEO_Report.pdf</code>.
         </div>
       </div>
     </div>
@@ -207,10 +220,16 @@ $reportFields = ['client_name', 'start_date', 'end_date', 'report_title', 'custo
 
   var audAll = document.getElementById('audAll');
   var audSel = document.getElementById('audSel');
+  var audCsv = document.getElementById('audCsv');
   var wrap = document.getElementById('waCustWrap');
-  function syncAud() { wrap.style.display = audSel.checked ? '' : 'none'; }
+  var csvWrap = document.getElementById('waCsvWrap');
+  function syncAud() {
+    wrap.style.display = audSel.checked ? '' : 'none';
+    csvWrap.style.display = audCsv.checked ? '' : 'none';
+  }
   audAll.addEventListener('change', syncAud);
   audSel.addEventListener('change', syncAud);
+  audCsv.addEventListener('change', syncAud);
   syncAud();
 
   var filter = document.getElementById('waCustFilter');
