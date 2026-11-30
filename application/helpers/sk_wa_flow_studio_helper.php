@@ -338,11 +338,84 @@ function sk_wa_flow_studio_generate_json(array $builder): array {
     if (!empty($builder['routing_model']) && is_array($builder['routing_model'])) {
         $out['routing_model'] = $builder['routing_model'];
     }
+    $fixed = sk_wa_flow_studio_fix_empty_objects($out);
+    if (is_array($fixed)) {
+        $out = $fixed;
+    }
     return ['ok' => $errors === [], 'json' => $out, 'errors' => $errors];
 }
 
 function sk_wa_flow_studio_endpoint_url(): string {
     return site_url('shopkart-api/whatsapp/flow/studio');
+}
+
+/**
+ * Meta Flow JSON requires object types for payload/data — PHP json_decode(..., true) turns {} into [].
+ *
+ * @param mixed $node
+ * @param string|null $parentKey
+ * @return mixed
+ */
+function sk_wa_flow_studio_fix_empty_objects($node, ?string $parentKey = null) {
+    if ($node instanceof stdClass) {
+        $arr = (array)$node;
+        if ($arr === []) {
+            return new stdClass();
+        }
+        $node = $arr;
+    }
+    if (!is_array($node)) {
+        return $node;
+    }
+
+    // Empty array under object-typed keys must become {}
+    if ($node === [] && ($parentKey === 'payload' || $parentKey === 'data')) {
+        return new stdClass();
+    }
+    if ($node === []) {
+        return []; // list (e.g. routing targets, children)
+    }
+
+    $isList = array_keys($node) === range(0, count($node) - 1);
+    $out = [];
+    foreach ($node as $k => $v) {
+        $key = is_string($k) ? $k : null;
+        if ($key === 'routing_model' && is_array($v)) {
+            $rm = [];
+            foreach ($v as $sid => $targets) {
+                $rm[$sid] = is_array($targets) ? array_values($targets) : [];
+            }
+            $out[$k] = $rm;
+            continue;
+        }
+        if (($key === 'payload' || $key === 'data') && (is_array($v) || $v instanceof stdClass || $v === null)) {
+            if ($v === null || $v === [] || ($v instanceof stdClass && (array)$v === [])) {
+                $out[$k] = new stdClass();
+                continue;
+            }
+            if (is_array($v) && $v === []) {
+                $out[$k] = new stdClass();
+                continue;
+            }
+            // Assoc map → keep walking; empty result → object
+            $walked = sk_wa_flow_studio_fix_empty_objects($v, $key);
+            if (is_array($walked) && $walked === []) {
+                $out[$k] = new stdClass();
+            } elseif (is_array($walked) && array_keys($walked) === range(0, count($walked) - 1) && count($walked) === 0) {
+                $out[$k] = new stdClass();
+            } else {
+                $out[$k] = $walked;
+            }
+            continue;
+        }
+        $out[$k] = is_array($v) || $v instanceof stdClass
+            ? sk_wa_flow_studio_fix_empty_objects($v, $key)
+            : $v;
+    }
+    if ($isList) {
+        return array_values($out);
+    }
+    return $out;
 }
 
 /**
@@ -514,6 +587,10 @@ function sk_wa_flow_studio_meta_upload_json(string $metaFlowId, array $flowJson,
     // Static Flows must not carry data_api_version (forces endpoint health check).
     if (empty($flowJson['data_api_version'])) {
         unset($flowJson['data_api_version']);
+    }
+    $flowJson = sk_wa_flow_studio_fix_empty_objects($flowJson);
+    if (!is_array($flowJson)) {
+        return ['ok' => false, 'text' => 'Flow JSON normalize failed.', 'validation_errors' => []];
     }
     $jsonStr = json_encode($flowJson, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
     if ($jsonStr === false || $jsonStr === '') {

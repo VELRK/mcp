@@ -264,6 +264,7 @@ $statusCls = $status === 'PUBLISHED' ? 'fs-pill-live' : ($status === 'DEPRECATED
     Footer: { type: 'Footer', label: 'Continue', 'on-click-action': { name: 'complete', payload: {} } },
     EmbeddedLink: { type: 'EmbeddedLink', text: 'Open link', 'on-click-action': { name: 'open_url', url: 'https://example.com' } }
   };
+  // Meta requires payload to be a JSON object {}. Keep empty objects as {} in JSON.stringify.
 
   var state = {
     builder: null,
