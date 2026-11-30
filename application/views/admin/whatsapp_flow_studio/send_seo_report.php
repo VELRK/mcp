@@ -77,7 +77,8 @@ $ready = !empty($ready);
 </div>
 
 <!-- Send modal -->
-<div class="modal fade sf-modal" id="sfSendModal" tabindex="-1" aria-hidden="true">
+<div class="modal fade sf-modal" id="sfSendModal" tabindex="-1" role="dialog"
+     aria-modal="true" aria-labelledby="sfModalTitle" aria-hidden="true">
   <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable">
     <div class="modal-content">
       <div class="modal-header">
@@ -143,8 +144,58 @@ $ready = !empty($ready);
   var custLoadUrl = <?= json_encode(site_url('admin/whatsapp/flow-studio/send-customer')) ?>;
   var select = document.getElementById('sfFlowSelect');
   var modalEl = document.getElementById('sfSendModal');
-  var modal = window.bootstrap ? new bootstrap.Modal(modalEl) : null;
+  var modal = window.bootstrap ? new bootstrap.Modal(modalEl, { focus: true }) : null;
   var state = { flowId: 0, preview: null, examples: {} };
+
+  function blurIfInsideModal() {
+    var active = document.activeElement;
+    if (active && modalEl.contains(active)) {
+      active.blur();
+    }
+  }
+
+  function revealModalA11y() {
+    modalEl.removeAttribute('aria-hidden');
+    modalEl.setAttribute('aria-modal', 'true');
+    modalEl.removeAttribute('inert');
+  }
+
+  function hideModalA11y() {
+    blurIfInsideModal();
+    modalEl.setAttribute('aria-hidden', 'true');
+    modalEl.removeAttribute('aria-modal');
+    if ('inert' in HTMLElement.prototype) {
+      modalEl.inert = true;
+    }
+  }
+
+  // Prevent Chrome "aria-hidden on focused descendant" when Bootstrap toggles the dialog
+  modalEl.addEventListener('show.bs.modal', function () {
+    revealModalA11y();
+    if (document.activeElement === select) {
+      select.blur();
+    }
+  });
+  modalEl.addEventListener('shown.bs.modal', function () {
+    revealModalA11y();
+    var focusEl = document.getElementById('sfPhone') || modalEl.querySelector('.btn-close');
+    if (focusEl && typeof focusEl.focus === 'function') {
+      focusEl.focus();
+    }
+  });
+  modalEl.addEventListener('hide.bs.modal', function () {
+    blurIfInsideModal();
+  });
+  modalEl.addEventListener('hidden.bs.modal', function () {
+    hideModalA11y();
+    select.value = '';
+    if (select && typeof select.focus === 'function') {
+      select.focus();
+    }
+  });
+
+  // Start hidden for a11y (also before first open)
+  hideModalA11y();
 
   function esc(s) {
     return String(s == null ? '' : s)
@@ -242,17 +293,23 @@ $ready = !empty($ready);
         document.getElementById('sfPdfFile').value = '';
         buildFields(j.preview);
         renderPreview();
-        if (modal) modal.show();
-        else modalEl.style.display = 'block';
+        if (document.activeElement === select) {
+          select.blur();
+        }
+        if (modal) {
+          modal.show();
+        } else {
+          revealModalA11y();
+          modalEl.style.display = 'block';
+          modalEl.classList.add('show');
+          var focusEl = document.getElementById('sfPhone');
+          if (focusEl) focusEl.focus();
+        }
       })
       .catch(function (e) {
         alert(e.message || 'Load failed');
         select.value = '';
       });
-  });
-
-  modalEl.addEventListener('hidden.bs.modal', function () {
-    select.value = '';
   });
 
   function applyCustomerData(data, phoneHint) {
