@@ -468,7 +468,7 @@ function sk_wa_flow_studio_meta_create(array $flow, array $settings, ?int $vendo
         if (!empty($retry['ok'])) {
             $data = is_array($retry['data'] ?? null) ? $retry['data'] : [];
             $data['name'] = $payload['name'];
-            return ['ok' => true, 'text' => 'Flow created on Meta as “‘ . $payload['name'] . '”.', 'data' => $data];
+            return ['ok' => true, 'text' => 'Flow created on Meta as "' . $payload['name'] . '".', 'data' => $data];
         }
         return ['ok' => false, 'text' => (string)($retry['error'] ?? $res['error'] ?? 'Meta create Flow failed.'), 'data' => $retry['data'] ?? $errData];
     }
