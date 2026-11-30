@@ -125,9 +125,10 @@ $statusCls = $status === 'PUBLISHED' ? 'fs-pill-live' : ($status === 'DEPRECATED
     <div class="fs-top-actions">
       <button type="button" class="fs-btn" id="fsValidate"><i class="bi bi-shield-check"></i> Validate</button>
       <button type="submit" form="fsForm" class="fs-btn" name="action" value="save"><i class="bi bi-floppy"></i> Save draft</button>
-      <a class="fs-btn fs-btn-primary" href="<?= site_url('admin/whatsapp/flow-studio/publish/'.$id) ?>" onclick="return confirm('Publish this Flow to Meta?')"><i class="bi bi-cloud-upload"></i> Publish</a>
+      <button type="submit" form="fsReleaseForm" class="fs-btn fs-btn-primary" onclick="return confirm('Publish this Flow to Meta?')"><i class="bi bi-cloud-upload"></i> Publish</button>
     </div>
   </div>
+  <form method="post" action="<?= site_url('admin/whatsapp/flow-studio/release/'.$id) ?>" id="fsReleaseForm" class="d-none" aria-hidden="true"></form>
 
   <?php if ($this->session->flashdata('success')): ?>
     <div class="alert alert-success fs-alert mb-0"><?= htmlspecialchars($this->session->flashdata('success')) ?></div>

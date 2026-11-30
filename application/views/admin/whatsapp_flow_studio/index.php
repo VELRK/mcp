@@ -27,7 +27,9 @@
       <p>Build Flows the Meta way — screens, content blocks, and a phone preview. No JSON editing required.</p>
     </div>
     <div class="fs-actions">
-      <a href="<?= site_url('admin/whatsapp/flow-studio/seed-seo-report') ?>" class="btn btn-sm btn-outline-primary">Weekly SEO Report</a>
+      <form method="post" action="<?= site_url('admin/whatsapp/flow-studio/seed-seo-report') ?>" class="d-inline">
+        <button type="submit" class="btn btn-sm btn-outline-primary">Weekly SEO Report</button>
+      </form>
       <a href="<?= site_url('admin/whatsapp/flow-studio/send-seo-report') ?>" class="btn btn-sm btn-outline-primary">Send SEO Report</a>
       <a href="<?= site_url('admin/whatsapp/flow-studio/sync') ?>" class="btn btn-sm btn-outline-secondary">Sync Meta</a>
       <a href="<?= site_url('admin/whatsapp/flow-studio/submissions') ?>" class="btn btn-sm btn-outline-secondary">Submissions</a>

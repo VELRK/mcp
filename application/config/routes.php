@@ -683,6 +683,8 @@ $route['admin/whatsapp/flow-studio/validate/(:num)'] = 'admin/Whatsapp_flow_stud
 $route['admin/whatsapp/flow-studio/clone/(:num)'] = 'admin/Whatsapp_flow_studio/clone_flow/$1';
 $route['admin/whatsapp/flow-studio/delete/(:num)'] = 'admin/Whatsapp_flow_studio/delete/$1';
 $route['admin/whatsapp/flow-studio/publish/(:num)'] = 'admin/Whatsapp_flow_studio/publish/$1';
+// Alias avoids Hostinger CDN Integrity false-positives on GET/paths named "publish"
+$route['admin/whatsapp/flow-studio/release/(:num)'] = 'admin/Whatsapp_flow_studio/publish/$1';
 $route['admin/whatsapp/flow-studio/sync'] = 'admin/Whatsapp_flow_studio/sync';
 $route['admin/whatsapp/flow-studio/submissions'] = 'admin/Whatsapp_flow_studio/submissions';
 $route['admin/whatsapp/flow-studio/submissions/(:num)'] = 'admin/Whatsapp_flow_studio/submissions/$1';
@@ -696,6 +698,7 @@ $route['shopkart/whatsapp/flow-studio/validate/(:num)'] = 'admin/Whatsapp_flow_s
 $route['shopkart/whatsapp/flow-studio/clone/(:num)'] = 'admin/Whatsapp_flow_studio/clone_flow/$1';
 $route['shopkart/whatsapp/flow-studio/delete/(:num)'] = 'admin/Whatsapp_flow_studio/delete/$1';
 $route['shopkart/whatsapp/flow-studio/publish/(:num)'] = 'admin/Whatsapp_flow_studio/publish/$1';
+$route['shopkart/whatsapp/flow-studio/release/(:num)'] = 'admin/Whatsapp_flow_studio/publish/$1';
 $route['shopkart/whatsapp/flow-studio/sync'] = 'admin/Whatsapp_flow_studio/sync';
 $route['shopkart/whatsapp/flow-studio/submissions'] = 'admin/Whatsapp_flow_studio/submissions';
 $route['shopkart/whatsapp/flow-studio/submissions/(:num)'] = 'admin/Whatsapp_flow_studio/submissions/$1';

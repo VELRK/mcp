@@ -187,6 +187,12 @@ class Whatsapp_flow_studio extends Sk_Base {
     }
 
     public function publish($id = 0) {
+        // Hostinger CDN "Integrity" often blocks GET /publish/ — require POST.
+        if (strtoupper((string)$this->input->server('REQUEST_METHOD')) !== 'POST') {
+            $this->session->set_flashdata('error', 'Use the Publish button (POST). Direct open of /publish/ is blocked by Hostinger CDN Integrity.');
+            redirect('admin/whatsapp/flow-studio/edit/' . (int)$id);
+            return;
+        }
         $vid = $this->_vid();
         $row = $this->Sk_Wa_Flow_studio_model->get((int)$id, $vid > 0 ? $vid : 0);
         if (!$row) {
@@ -326,7 +332,14 @@ class Whatsapp_flow_studio extends Sk_Base {
             return;
         }
         $this->load->helper('sk_wa_seo_report_flow');
-        $res = sk_wa_seo_report_flow_ensure($vid, true);
+        // Create/update local draft only. Meta publish must be POST from the editor
+        // (Hostinger CDN Integrity blocks GET /publish/ and long Meta calls on GET).
+        $doMeta = strtoupper((string)$this->input->server('REQUEST_METHOD')) === 'POST'
+            && (string)$this->input->post('release_meta', TRUE) === '1';
+        $res = sk_wa_seo_report_flow_ensure($vid, $doMeta);
+        if ($res['ok'] && !$doMeta) {
+            $res['text'] .= ' Open the Flow and click Publish to release it on Meta.';
+        }
         $this->session->set_flashdata($res['ok'] ? 'success' : 'error', $res['text']);
         if (!empty($res['flow_id'])) {
             redirect('admin/whatsapp/flow-studio/edit/' . (int)$res['flow_id']);
