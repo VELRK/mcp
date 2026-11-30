@@ -1,18 +1,24 @@
-<div class="sk-page-header">
-  <h5 class="sk-page-title"><i class="bi bi-gear me-2 text-warning"></i>Settings</h5>
-</div>
+<div class="sk-settings">
+  <div class="sk-page-header sk-settings-header">
+    <div>
+      <h5 class="sk-page-title mb-1"><i class="bi bi-sliders me-2 text-warning"></i>Settings</h5>
+      <p class="text-muted small mb-0">Store, messaging, payments, and platform configuration</p>
+    </div>
+  </div>
 
-<form action="<?= site_url('admin/settings/update') ?>" method="POST" enctype="multipart/form-data">
+<form action="<?= site_url('admin/settings/update') ?>" method="POST" enctype="multipart/form-data" class="sk-settings-form">
   <input type="hidden" name="settings_tab" id="settingsTabInput" value="general">
 
   <!-- Contact fields first so phone/email always POST (large settings form can drop late fields). -->
-  <div class="card sk-table-card shadow-sm mb-3 border-warning">
-    <div class="card-body py-3">
-      <div class="d-flex align-items-center justify-content-between mb-2">
-        <h6 class="mb-0"><i class="bi bi-telephone me-1 text-warning"></i> Invoice phone / email / address</h6>
-        <span class="text-muted small">Saved with Settings — used on every invoice</span>
+  <div class="sk-settings-contact card sk-table-card mb-3">
+    <div class="card-body">
+      <div class="sk-settings-section-head">
+        <div>
+          <h6 class="mb-0">Invoice contact</h6>
+          <span class="text-muted small">Shown on every invoice</span>
+        </div>
       </div>
-      <div class="row g-2">
+      <div class="row g-3">
         <div class="col-md-4">
           <label class="form-label mb-1">Phone</label>
           <input type="text" name="site_phone" id="site_phone" class="form-control" value="<?= htmlspecialchars($settings['site_phone'] ?? '') ?>" placeholder="03-6242 2232" autocomplete="tel">
@@ -29,27 +35,71 @@
     </div>
   </div>
 
-  <!-- Nav Tabs -->
-  <ul class="nav nav-tabs mb-3 flex-wrap" id="settingsTabs">
-    <li class="nav-item"><button type="button" class="nav-link active" data-bs-toggle="tab" data-bs-target="#tab-general">General</button></li>
-    <?php if (empty($vendor_logged_in)): ?>
-    <li class="nav-item"><button type="button" class="nav-link" data-bs-toggle="tab" data-bs-target="#tab-whatsapp"><i class="bi bi-whatsapp me-1"></i>Order WhatsApp</button></li>
-    <li class="nav-item"><button type="button" class="nav-link" data-bs-toggle="tab" data-bs-target="#tab-wacloud"><i class="bi bi-cloud me-1"></i>WhatsApp Cloud</button></li>
-    <li class="nav-item"><button type="button" class="nav-link" data-bs-toggle="tab" data-bs-target="#tab-invoice">Invoice</button></li>
-    <li class="nav-item"><button type="button" class="nav-link" data-bs-toggle="tab" data-bs-target="#tab-payment">Payment</button></li>
-    <li class="nav-item"><button type="button" class="nav-link" data-bs-toggle="tab" data-bs-target="#tab-email">Email</button></li>
-    <li class="nav-item"><button type="button" class="nav-link" data-bs-toggle="tab" data-bs-target="#tab-sms">SMS OTP (iSMS)</button></li>
-    <li class="nav-item"><button type="button" class="nav-link" data-bs-toggle="tab" data-bs-target="#tab-sql"><i class="bi bi-database me-1"></i>SQL</button></li>
-    <li class="nav-item"><button type="button" class="nav-link" data-bs-toggle="tab" data-bs-target="#tab-seo">SEO</button></li>
-    <?php endif; ?>
-  </ul>
+  <div class="sk-settings-layout">
+    <aside class="sk-settings-nav-wrap">
+      <ul class="nav sk-settings-nav flex-column" id="settingsTabs" role="tablist">
+        <li class="nav-item">
+          <button type="button" class="nav-link active" data-bs-toggle="tab" data-bs-target="#tab-general" role="tab">
+            <i class="bi bi-building"></i><span>General</span>
+          </button>
+        </li>
+        <?php if (empty($vendor_logged_in)): ?>
+        <li class="nav-item">
+          <button type="button" class="nav-link" data-bs-toggle="tab" data-bs-target="#tab-whatsapp" role="tab">
+            <i class="bi bi-whatsapp"></i><span>Order WhatsApp</span>
+          </button>
+        </li>
+        <li class="nav-item">
+          <button type="button" class="nav-link" data-bs-toggle="tab" data-bs-target="#tab-wacloud" role="tab">
+            <i class="bi bi-cloud"></i><span>WhatsApp Cloud</span>
+          </button>
+        </li>
+        <li class="nav-item">
+          <button type="button" class="nav-link" data-bs-toggle="tab" data-bs-target="#tab-invoice" role="tab">
+            <i class="bi bi-receipt"></i><span>Invoice</span>
+          </button>
+        </li>
+        <li class="nav-item">
+          <button type="button" class="nav-link" data-bs-toggle="tab" data-bs-target="#tab-payment" role="tab">
+            <i class="bi bi-credit-card"></i><span>Payment</span>
+          </button>
+        </li>
+        <li class="nav-item">
+          <button type="button" class="nav-link" data-bs-toggle="tab" data-bs-target="#tab-email" role="tab">
+            <i class="bi bi-envelope"></i><span>Email</span>
+          </button>
+        </li>
+        <li class="nav-item">
+          <button type="button" class="nav-link" data-bs-toggle="tab" data-bs-target="#tab-sms" role="tab">
+            <i class="bi bi-phone"></i><span>SMS OTP</span>
+          </button>
+        </li>
+        <li class="nav-item">
+          <button type="button" class="nav-link" data-bs-toggle="tab" data-bs-target="#tab-seo" role="tab">
+            <i class="bi bi-search"></i><span>SEO</span>
+          </button>
+        </li>
+        <li class="nav-item">
+          <button type="button" class="nav-link" data-bs-toggle="tab" data-bs-target="#tab-sql" role="tab">
+            <i class="bi bi-database"></i><span>SQL</span>
+          </button>
+        </li>
+        <?php endif; ?>
+      </ul>
+    </aside>
 
-  <div class="tab-content">
+    <div class="sk-settings-panels tab-content">
 
     <!-- General -->
     <div class="tab-pane fade show active" id="tab-general">
-      <div class="card sk-table-card shadow-sm">
+      <div class="card sk-table-card sk-settings-panel">
         <div class="card-body">
+          <div class="sk-settings-section-head">
+            <div>
+              <h6 class="mb-0">Store profile</h6>
+              <span class="text-muted small">Name, currency, tax, and storefront chrome</span>
+            </div>
+          </div>
           <div class="row g-3">
             <div class="col-md-6">
               <label class="form-label">Site Name</label>
@@ -89,8 +139,8 @@
               <div class="form-text">One per line: Name | rate % | goods or order. Applied after GST (same-state CGST+SGST / other-state IGST).</div>
             </div>
             <div class="col-12">
-              <div class="alert alert-secondary small mb-0 py-2">
-                Phone, email and address are edited in the yellow box above this form (always visible). Shop same/other/India delivery tiers are under Store settings.
+              <div class="sk-settings-note">
+                Phone, email and address are in the contact card above. Delivery tiers are under Store settings.
               </div>
             </div>
             <div class="col-md-6">
@@ -176,9 +226,14 @@
     <!-- Order WhatsApp (Meta templates) -->
     <?php if (empty($vendor_logged_in)): ?>
     <div class="tab-pane fade" id="tab-whatsapp">
-      <div class="card sk-table-card shadow-sm">
+      <div class="card sk-table-card sk-settings-panel">
         <div class="card-body">
-          <h6 class="mb-1"><i class="bi bi-whatsapp text-success me-1"></i>Order WhatsApp</h6>
+          <div class="sk-settings-section-head">
+            <div>
+              <h6 class="mb-0">Order WhatsApp</h6>
+              <span class="text-muted small">Order status messages via each shop’s Meta templates</span>
+            </div>
+          </div>
           <p class="text-muted small mb-3">Order created, updated, cancelled, and delivered messages are sent with each shop's Meta template. Delivery status is recorded on the delivery report when WhatsApp accepts, delivers, or marks the message read.</p>
           <a class="btn btn-sm btn-outline-success" href="<?= site_url('admin/whatsapp/order-templates') ?>">Open order templates</a>
           <a class="btn btn-sm btn-outline-secondary" href="<?= site_url('admin/whatsapp-report') ?>">Delivery report</a>
@@ -188,23 +243,30 @@
 
     <!-- Meta WhatsApp Cloud API -->
     <div class="tab-pane fade" id="tab-wacloud">
-      <div class="card sk-table-card shadow-sm">
+      <div class="card sk-table-card sk-settings-panel">
         <div class="card-body">
-          <h6 class="mb-1"><i class="bi bi-whatsapp text-success me-1"></i>WhatsApp Cloud API (Meta)</h6>
+          <div class="sk-settings-section-head">
+            <div>
+              <h6 class="mb-0">WhatsApp Cloud API</h6>
+              <span class="text-muted small">Webhook, verify token, Meta Business Agent, SaaS billing</span>
+            </div>
+          </div>
           <p class="text-muted small mb-3">
             Register this webhook in Meta Developer → WhatsApp → Configuration.
             Phone Number ID, WABA, and tokens are filled dynamically from Meta login / inbound webhook metadata — not typed here.
           </p>
-          <div class="alert alert-info small mb-3">
-            <div class="mb-2"><strong>Webhook callback URL</strong> (copy into Meta)</div>
+          <div class="sk-settings-callout mb-3">
+            <div class="mb-2 fw-semibold small">Webhook callback URL</div>
             <div class="input-group input-group-sm mb-2">
               <input type="text" class="form-control font-monospace" id="waCloudWebhookUrl" readonly
                      value="<?= htmlspecialchars(site_url('shopkart-api/whatsapp/webhook')) ?>">
               <button type="button" class="btn btn-outline-secondary" onclick="navigator.clipboard.writeText(document.getElementById('waCloudWebhookUrl').value)">Copy</button>
             </div>
-            Callback fields: <code>messages</code>, <code>standby</code>, <code>messaging_handovers</code>
-            · App ID / secret / connect:
-            <a href="<?= site_url('admin/meta') ?>">Facebook / WhatsApp login</a>
+            <div class="small text-muted">
+              Callback fields: <code>messages</code>, <code>standby</code>, <code>messaging_handovers</code>
+              · App ID / secret / connect:
+              <a href="<?= site_url('admin/meta') ?>">Facebook / WhatsApp login</a>
+            </div>
           </div>
           <div class="form-check form-switch mb-3">
             <input class="form-check-input" type="checkbox" name="wa_cloud_enabled" value="1" id="waCloudOn"
@@ -270,9 +332,14 @@
 
     <!-- Invoice (platform default) -->
     <div class="tab-pane fade" id="tab-invoice">
-      <div class="card sk-table-card shadow-sm">
+      <div class="card sk-table-card sk-settings-panel">
         <div class="card-body">
-          <p class="text-muted small mb-3">Company legal name and tax IDs for invoices. Phone / email / address are in the yellow box at the top of this page.</p>
+          <div class="sk-settings-section-head">
+            <div>
+              <h6 class="mb-0">Invoice details</h6>
+              <span class="text-muted small">Legal name and tax IDs — contact is in the card above</span>
+            </div>
+          </div>
           <div class="row g-3">
             <div class="col-md-6">
               <label class="form-label">Legal / Company Name</label>
@@ -305,16 +372,19 @@
 
     <!-- Payment -->
     <div class="tab-pane fade" id="tab-payment">
-      <div class="card sk-table-card shadow-sm">
+      <div class="card sk-table-card sk-settings-panel">
         <div class="card-body">
-          <div class="alert alert-info small">
-            <i class="bi bi-info-circle me-1"></i>
-            Checkout uses the <strong>Razorpay</strong> Orders API
-            (<a href="https://razorpay.com/docs/api/orders/" target="_blank">api.razorpay.com/v1/orders</a>)
-            in <strong><?= htmlspecialchars(sk_currency_code($settings)) ?></strong> from Settings → General.
+          <div class="sk-settings-section-head">
+            <div>
+              <h6 class="mb-0">Payment</h6>
+              <span class="text-muted small">Platform Razorpay keys (vendors may also use payment connect)</span>
+            </div>
+          </div>
+          <div class="sk-settings-callout mb-3">
+            Checkout uses the <strong>Razorpay</strong> Orders API in
+            <strong><?= htmlspecialchars(sk_currency_code($settings)) ?></strong>.
             Get keys from the
-            <a href="https://dashboard.razorpay.com/app/website-app-settings/api-keys" target="_blank">Razorpay Dashboard</a>
-            (<code>rzp_test_...</code> / <code>rzp_live_...</code>). Prefill needs a valid Indian mobile.
+            <a href="https://dashboard.razorpay.com/app/website-app-settings/api-keys" target="_blank" rel="noopener">Razorpay Dashboard</a>.
           </div>
           <div class="row g-3">
             <div class="col-md-6">
@@ -353,8 +423,14 @@
 
     <!-- Email -->
     <div class="tab-pane fade" id="tab-email">
-      <div class="card sk-table-card shadow-sm">
+      <div class="card sk-table-card sk-settings-panel">
         <div class="card-body">
+          <div class="sk-settings-section-head">
+            <div>
+              <h6 class="mb-0">Email (SMTP)</h6>
+              <span class="text-muted small">Outgoing mail for orders and admin digests</span>
+            </div>
+          </div>
           <div class="row g-3">
             <div class="col-md-6">
               <label class="form-label">SMTP Host</label>
@@ -382,10 +458,9 @@
               <div class="form-text">Every customer mail also notifies this inbox with a separate admin summary.</div>
             </div>
             <div class="col-12">
-              <div class="alert alert-info small mb-0">
-                Use your mailbox SMTP (e.g. Hostinger: <code>smtp.hostinger.com</code>, port <code>465</code> SSL or <code>587</code> TLS).
-                <strong>Site Email</strong> (General tab) must match the mailbox address you send from.
-                Set <strong>Admin Email</strong> to receive admin digests for orders, invoices, status, contact, etc.
+              <div class="sk-settings-callout mb-0">
+                Use mailbox SMTP (e.g. Hostinger <code>smtp.hostinger.com</code>, port <code>465</code> or <code>587</code>).
+                Site email above should match the send-from mailbox. Admin email receives digests.
               </div>
             </div>
             <div class="col-12">
@@ -400,16 +475,17 @@
 
     <!-- iSMS Malaysia OTP -->
     <div class="tab-pane fade" id="tab-sms">
-      <div class="card sk-table-card shadow-sm">
+      <div class="card sk-table-card sk-settings-panel">
         <div class="card-body">
-          <div class="alert alert-info small">
-            <i class="bi bi-phone me-1"></i>
-            Login OTP via <a href="https://www.isms.com.my/" target="_blank" rel="noopener">iSMS Malaysia</a>.
-            Use sub-account <strong>Username</strong> <code>2DEAL1</code> (or main portal username — not your email) plus either your
-            <strong>portal login password</strong> or the <strong>API Key</strong> from your iSMS account page (both are sent as <code>pwd</code> to iSMS).
-            If the portal lets you sign in with <em>email</em>, open your iSMS profile and copy the <strong>Username</strong> field for API use.
-            Buy SMS credits in the iSMS portal before sending OTPs.
-            <br><span class="text-muted">Test phone <code>0180000000</code> always uses OTP <code>1234</code> without sending SMS.</span>
+          <div class="sk-settings-section-head">
+            <div>
+              <h6 class="mb-0">SMS OTP (iSMS)</h6>
+              <span class="text-muted small">Login OTP via iSMS Malaysia</span>
+            </div>
+          </div>
+          <div class="sk-settings-callout mb-3">
+            Use the iSMS <strong>Username</strong> (not email) plus portal password or API key.
+            Buy credits in the <a href="https://www.isms.com.my/" target="_blank" rel="noopener">iSMS portal</a> before sending OTPs.
           </div>
           <div class="row g-3">
             <div class="col-md-4">
@@ -505,12 +581,16 @@
 
     <!-- SQL -->
     <div class="tab-pane fade" id="tab-sql">
-      <div class="card sk-table-card shadow-sm">
+      <div class="card sk-table-card sk-settings-panel">
         <div class="card-body">
-          <div class="alert alert-warning small mb-3">
-            <i class="bi bi-shield-lock me-1"></i>
-            Read-only queries only. The runner allows <strong>SELECT</strong>, <strong>SHOW</strong>, <strong>DESCRIBE</strong>/<strong>DESC</strong>, and <strong>EXPLAIN</strong>.
-            No updates, deletes, or multi-statement execution are permitted.
+          <div class="sk-settings-section-head">
+            <div>
+              <h6 class="mb-0">SQL runner</h6>
+              <span class="text-muted small">Read-only SELECT / SHOW / DESCRIBE / EXPLAIN</span>
+            </div>
+          </div>
+          <div class="sk-settings-callout sk-settings-callout-warn mb-3">
+            No updates, deletes, or multi-statement queries.
           </div>
           <div class="row g-3">
             <div class="col-12">
@@ -563,8 +643,14 @@
 
     <!-- SEO -->
     <div class="tab-pane fade" id="tab-seo">
-      <div class="card sk-table-card shadow-sm">
+      <div class="card sk-table-card sk-settings-panel">
         <div class="card-body">
+          <div class="sk-settings-section-head">
+            <div>
+              <h6 class="mb-0">SEO defaults</h6>
+              <span class="text-muted small">Global meta, OG image, and site scripts</span>
+            </div>
+          </div>
           <div class="row g-3">
             <div class="col-md-6">
               <label class="form-label">Default Meta Title</label>
@@ -600,8 +686,7 @@
               <textarea name="footer_scripts" class="form-control font-monospace small" rows="4"><?= htmlspecialchars($settings['footer_scripts'] ?? '') ?></textarea>
             </div>
           </div>
-          <div class="alert alert-info small mt-3 mb-0">
-            <i class="bi bi-info-circle me-1"></i>
+          <div class="sk-settings-callout mt-3 mb-0">
             Manage per-page SEO in <a href="<?= site_url('admin/seo') ?>">SEO Manager</a>.
           </div>
         </div>
@@ -609,15 +694,18 @@
     </div>
 
     <?php endif; ?>
-  </div><!-- end tab-content -->
+    </div><!-- end sk-settings-panels -->
+  </div><!-- end sk-settings-layout -->
 
-  <div class="mt-3">
+  <div class="sk-settings-savebar">
+    <span class="text-muted small d-none d-md-inline">Changes apply after save</span>
     <button type="submit" class="btn btn-warning fw-semibold px-4">
       <i class="bi bi-check-lg me-1"></i> Save Settings
     </button>
   </div>
 
 </form>
+</div><!-- end sk-settings -->
 
 <script>
 window.addEventListener('load', function () {
@@ -669,7 +757,7 @@ window.addEventListener('load', function () {
       el.classList.remove('active');
       el.setAttribute('aria-selected', 'false');
     });
-    document.querySelectorAll('#settingsTabs ~ .tab-content > .tab-pane, .tab-content > .tab-pane').forEach(function (el) {
+    document.querySelectorAll('.sk-settings-panels > .tab-pane, .tab-content > .tab-pane').forEach(function (el) {
       el.classList.remove('show', 'active');
     });
 
