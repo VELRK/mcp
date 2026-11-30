@@ -3,9 +3,11 @@
 ## Flow
 
 1. You push to `main` on GitHub  
-2. GitHub Actions SSHs to **Hostinger** (dev host for now)  
-3. Server pulls `main` into `public_html` (preserves `database.php`, `.env`, uploads)  
-4. Live site updates: https://talkaipilot.com
+2. GitHub Actions checks out the repo on the runner  
+3. **rsync** copies code to Hostinger `public_html` (excludes `.env`, `database.php`, uploads, `assets/images`)  
+4. Live site updates: https://talkaipilot.com  
+
+Private repos cannot `git pull` on Hostinger without a deploy token; rsync avoids that.
 
 ## What deploy never overwrites (server wins)
 
