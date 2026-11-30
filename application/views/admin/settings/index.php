@@ -1,7 +1,7 @@
 <div class="sk-settings">
   <div class="sk-page-header sk-settings-header">
     <div>
-      <h5 class="sk-page-title mb-1"><i class="bi bi-sliders me-2 text-warning"></i>Settings</h5>
+      <h5 class="sk-page-title mb-1"><i class="bi bi-sliders me-2 text-primary"></i>Settings</h5>
       <p class="text-muted small mb-0">Store, messaging, payments, and platform configuration</p>
     </div>
   </div>
