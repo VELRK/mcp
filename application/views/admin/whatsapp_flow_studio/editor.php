@@ -125,11 +125,11 @@ $statusCls = $status === 'PUBLISHED' ? 'fs-pill-live' : ($status === 'DEPRECATED
     <div class="fs-top-actions">
       <button type="button" class="fs-btn" id="fsValidate"><i class="bi bi-shield-check"></i> Validate</button>
       <button type="submit" form="fsForm" class="fs-btn" name="action" value="save"><i class="bi bi-floppy"></i> Save draft</button>
-      <button type="submit" form="fsReleaseForm" class="fs-btn fs-btn-primary" onclick="return confirm('Publish this Flow to Meta?')"><i class="bi bi-cloud-upload"></i> Publish</button>
+      <button type="button" class="fs-btn fs-btn-primary" id="fsPublish"><i class="bi bi-cloud-upload"></i> Publish</button>
     </div>
   </div>
-  <form method="post" action="<?= site_url('admin/whatsapp/flow-studio/release/'.$id) ?>" id="fsReleaseForm" class="d-none" aria-hidden="true"></form>
 
+  <div id="fsAjaxBanner" class="d-none"></div>
   <?php if ($this->session->flashdata('success')): ?>
     <div class="alert alert-success fs-alert mb-0"><?= htmlspecialchars($this->session->flashdata('success')) ?></div>
   <?php endif; ?>
@@ -247,6 +247,7 @@ $statusCls = $status === 'PUBLISHED' ? 'fs-pill-live' : ($status === 'DEPRECATED
 <script>
 (function () {
   var validateUrl = <?= json_encode(site_url('admin/whatsapp/flow-studio/validate/'.$id)) ?>;
+  var releaseUrl = <?= json_encode(site_url('admin/whatsapp/flow-studio/release/'.$id)) ?>;
   var stubs = {
     TextHeading: { type: 'TextHeading', text: 'Heading' },
     TextSubheading: { type: 'TextSubheading', text: 'Subheading' },
@@ -785,6 +786,36 @@ $statusCls = $status === 'PUBLISHED' ? 'fs-pill-live' : ($status === 'DEPRECATED
     syncHidden();
   });
 
+  function showBanner(ok, title, lines) {
+    var box = document.getElementById('fsAjaxBanner');
+    if (!box) return;
+    var list = (lines || []).filter(Boolean);
+    box.className = 'alert fs-alert mb-0 ' + (ok ? 'alert-success' : 'alert-danger');
+    box.innerHTML = '<strong>' + esc(title || (ok ? 'OK' : 'Error')) + '</strong>'
+      + (list.length ? '<ul class="mb-0 mt-2 small">' + list.map(function (l) {
+          return '<li style="white-space:pre-wrap">' + esc(l) + '</li>';
+        }).join('') + '</ul>' : '');
+    box.classList.remove('d-none');
+    box.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  }
+
+  function updateMetaChrome(j) {
+    var pill = document.querySelector('.fs-top-title .fs-pill');
+    if (pill && j.meta_status) {
+      pill.textContent = j.meta_status;
+      pill.className = 'fs-pill ' + (String(j.meta_status).toUpperCase() === 'PUBLISHED' ? 'fs-pill-live' : 'fs-pill-draft');
+    }
+    if (j.meta_flow_id) {
+      var metaLine = document.querySelector('.fs-top-title .small.text-muted');
+      if (metaLine && metaLine.innerHTML.indexOf('Meta') < 0) {
+        metaLine.insertAdjacentHTML('beforeend', ' · Meta <code>' + esc(j.meta_flow_id) + '</code>');
+      } else if (metaLine) {
+        var code = metaLine.querySelector('code');
+        if (code) code.textContent = j.meta_flow_id;
+      }
+    }
+  }
+
   document.getElementById('fsValidate').addEventListener('click', function () {
     applyCompFromForm();
     syncHidden();
@@ -809,6 +840,66 @@ $statusCls = $status === 'PUBLISHED' ? 'fs-pill-live' : ($status === 'DEPRECATED
       .catch(function (e) {
         elErrors.className = 'small text-danger text-center';
         elErrors.textContent = e.message;
+      });
+  });
+
+  document.getElementById('fsPublish').addEventListener('click', function (ev) {
+    ev.preventDefault();
+    ev.stopPropagation();
+    applyCompFromForm();
+    syncHidden();
+    var btn = document.getElementById('fsPublish');
+    if (btn.disabled) return;
+    btn.disabled = true;
+    var oldHtml = btn.innerHTML;
+    btn.innerHTML = '<span class="spinner-border spinner-border-sm" role="status"></span> Publishing…';
+    showBanner(true, 'Publishing to Meta…', ['Please wait — page will not reload.']);
+
+    var fd = new FormData(document.getElementById('fsForm'));
+    fd.set('builder_json', elBuilder.value);
+    fd.set('ajax', '1');
+
+    fetch(releaseUrl, {
+      method: 'POST',
+      body: fd,
+      credentials: 'same-origin',
+      redirect: 'follow',
+      headers: {
+        'X-Requested-With': 'XMLHttpRequest',
+        'Accept': 'application/json'
+      }
+    })
+      .then(function (r) {
+        return r.text().then(function (t) {
+          var j = null;
+          try { j = JSON.parse(t); } catch (e) { j = null; }
+          if (!j) {
+            throw new Error(t && t.length < 500 ? t.replace(/<[^>]+>/g, ' ').trim() : ('Server returned HTTP ' + r.status + ' (not JSON).'));
+          }
+          return j;
+        });
+      })
+      .then(function (j) {
+        updateMetaChrome(j);
+        var lines = [];
+        (j.errors || []).forEach(function (e) { lines.push(e); });
+        (j.meta_errors || []).forEach(function (e) { if (lines.indexOf(e) < 0) lines.push(e); });
+        if (!j.ok && j.error && lines.indexOf(j.error) < 0) lines.unshift(j.error);
+        if (j.ok) {
+          showBanner(true, j.message || 'Published to Meta', lines.length ? lines : null);
+          toast('Published');
+        } else {
+          showBanner(false, 'Meta publish failed', lines.length ? lines : [j.error || j.message || 'Unknown error']);
+          elErrors.className = 'small text-danger text-center';
+          elErrors.textContent = lines.join(' · ');
+        }
+      })
+      .catch(function (e) {
+        showBanner(false, 'Publish request failed', [e.message || String(e)]);
+      })
+      .finally(function () {
+        btn.disabled = false;
+        btn.innerHTML = oldHtml;
       });
   });
 

@@ -187,42 +187,96 @@ class Whatsapp_flow_studio extends Sk_Base {
     }
 
     public function publish($id = 0) {
-        // Hostinger CDN "Integrity" often blocks GET /publish/ — require POST.
+        $id = (int)$id;
+        $wantsJson = $this->input->is_ajax_request()
+            || stripos((string)$this->input->get_request_header('Accept', TRUE), 'application/json') !== false
+            || (string)$this->input->post('ajax', TRUE) === '1';
+
         if (strtoupper((string)$this->input->server('REQUEST_METHOD')) !== 'POST') {
-            $this->session->set_flashdata('error', 'Use the Publish button (POST). Direct open of /publish/ is blocked by Hostinger CDN Integrity.');
-            redirect('admin/whatsapp/flow-studio/edit/' . (int)$id);
-            return;
-        }
-        $vid = $this->_vid();
-        $row = $this->Sk_Wa_Flow_studio_model->get((int)$id, $vid > 0 ? $vid : 0);
-        if (!$row) {
-            show_404();
-        }
-        $builder = json_decode((string)($row['builder_json'] ?? ''), true) ?: [];
-        $gen = sk_wa_flow_studio_generate_json($builder);
-        if (!$gen['ok']) {
-            $this->session->set_flashdata('error', 'Fix validation errors before publish: ' . implode(' ', $gen['errors']));
+            if ($wantsJson) {
+                return $this->json(['ok' => false, 'error' => 'Publish must be POST.'], 405);
+            }
+            $this->session->set_flashdata('error', 'Use the Publish button.');
             redirect('admin/whatsapp/flow-studio/edit/' . $id);
             return;
         }
-        $this->Sk_Wa_Flow_studio_model->save([
-            'generated_json' => json_encode($gen['json'], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES),
-            'meta_validation_errors' => null,
-        ], (int)$id);
-        $row = $this->Sk_Wa_Flow_studio_model->get((int)$id);
+
+        $vid = $this->_vid();
+        $row = $this->Sk_Wa_Flow_studio_model->get($id, $vid > 0 ? $vid : 0);
+        if (!$row) {
+            if ($wantsJson) {
+                return $this->json(['ok' => false, 'error' => 'Flow not found.'], 404);
+            }
+            show_404();
+            return;
+        }
+
+        // Optional: save latest builder from editor before Meta call
+        $builderRaw = (string)$this->input->post('builder_json', FALSE);
+        if ($builderRaw !== '') {
+            $builder = json_decode($builderRaw, true);
+            if (!is_array($builder)) {
+                return $this->_publish_result($wantsJson, $id, false, 'Invalid builder JSON.', []);
+            }
+            $name = trim((string)$this->input->post('name', TRUE));
+            if ($name === '') {
+                $name = (string)$row['name'];
+            }
+            $builder['version'] = (string)($this->input->post('flow_json_version', TRUE) ?: ($builder['version'] ?? '7.0'));
+            $builder['data_api_version'] = (string)($this->input->post('data_api_version', TRUE) ?: ($builder['data_api_version'] ?? '3.0'));
+            $gen = sk_wa_flow_studio_generate_json($builder);
+            $endpoint = trim((string)$this->input->post('endpoint_uri', TRUE));
+            if ($endpoint === '') {
+                $endpoint = (string)($row['endpoint_uri'] ?? sk_wa_flow_studio_endpoint_url());
+            }
+            $this->Sk_Wa_Flow_studio_model->save([
+                'name'              => $name,
+                'categories'        => trim((string)$this->input->post('categories', TRUE)) ?: ((string)($row['categories'] ?? 'OTHER')),
+                'flow_json_version' => $builder['version'],
+                'data_api_version'  => $builder['data_api_version'],
+                'endpoint_uri'      => $endpoint,
+                'builder_json'      => json_encode($builder, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES),
+                'generated_json'    => json_encode($gen['json'], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES),
+                'meta_validation_errors' => $gen['ok'] ? null : json_encode($gen['errors'], JSON_UNESCAPED_UNICODE),
+            ], $id);
+            $row = $this->Sk_Wa_Flow_studio_model->get($id);
+            if (!$gen['ok']) {
+                return $this->_publish_result($wantsJson, $id, false, 'Fix validation errors before publish.', $gen['errors'], [
+                    'meta_errors' => $gen['errors'],
+                ]);
+            }
+        } else {
+            $builder = json_decode((string)($row['builder_json'] ?? ''), true) ?: [];
+            $gen = sk_wa_flow_studio_generate_json($builder);
+            if (!$gen['ok']) {
+                return $this->_publish_result($wantsJson, $id, false, 'Fix validation errors before publish.', $gen['errors'], [
+                    'meta_errors' => $gen['errors'],
+                ]);
+            }
+            $this->Sk_Wa_Flow_studio_model->save([
+                'generated_json' => json_encode($gen['json'], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES),
+                'meta_validation_errors' => null,
+            ], $id);
+            $row = $this->Sk_Wa_Flow_studio_model->get($id);
+        }
+
         $settings = $this->Sk_Admin_model->get_settings();
         $ownerVid = (int)$row['vendor_id'];
 
         if (empty($row['meta_flow_id'])) {
             $created = sk_wa_flow_studio_meta_create($row, $settings, $ownerVid);
             if (empty($created['ok'])) {
-                $errs = $created['data']['validation_errors'] ?? null;
+                $metaErrs = $this->_meta_error_list($created);
                 $this->Sk_Wa_Flow_studio_model->save([
-                    'meta_validation_errors' => $errs ? json_encode($errs, JSON_UNESCAPED_UNICODE) : null,
-                ], (int)$id);
-                $this->session->set_flashdata('error', $created['text']);
-                redirect('admin/whatsapp/flow-studio/edit/' . $id);
-                return;
+                    'meta_validation_errors' => $metaErrs
+                        ? json_encode($metaErrs, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES)
+                        : null,
+                ], $id);
+                return $this->_publish_result($wantsJson, $id, false, (string)($created['text'] ?? 'Meta create failed.'), $metaErrs, [
+                    'meta_errors' => $metaErrs,
+                    'meta' => $created['data'] ?? null,
+                    'step' => 'create',
+                ]);
             }
             $metaId = (string)($created['data']['id'] ?? '');
             $this->Sk_Wa_Flow_studio_model->save([
@@ -230,39 +284,104 @@ class Whatsapp_flow_studio extends Sk_Base {
                 'meta_status'  => 'DRAFT',
                 'meta_validation_errors' => !empty($created['data']['validation_errors'])
                     ? json_encode($created['data']['validation_errors'], JSON_UNESCAPED_UNICODE) : null,
-            ], (int)$id);
+            ], $id);
             $row['meta_flow_id'] = $metaId;
         }
 
-        if (!empty($row['meta_flow_id'])) {
-            // Upload updated JSON via update endpoint when already created
-            $cfg = sk_wa_cloud_config($settings, $ownerVid > 0 ? $ownerVid : null);
-            $token = trim((string)($cfg['access_token'] ?? ''));
-            if ($token !== '') {
-                sk_wa_meta_graph(
-                    'POST',
-                    $row['meta_flow_id'] . '/assets',
-                    [],
-                    null,
-                    $token,
-                    $settings
-                );
-                // Prefer documented update: POST /{FLOW-ID} with name; JSON via assets multipart is complex —
-                // create-with-flow_json path already sent JSON on first create. For updates, re-create not used.
-            }
-            $pub = sk_wa_flow_studio_meta_publish((string)$row['meta_flow_id'], $settings, $ownerVid > 0 ? $ownerVid : null);
-            if (empty($pub['ok'])) {
-                $this->session->set_flashdata('error', $pub['text']);
-            } else {
-                $this->Sk_Wa_Flow_studio_model->save([
-                    'meta_status'    => 'PUBLISHED',
-                    'publish_status' => 'published',
-                ], (int)$id);
-                $this->session->set_flashdata('success', $pub['text'] . ' Confirm status with Sync from Meta.');
-            }
-            sk_wa_flow_studio_log($ownerVid, (int)$id, 'publish', $pub);
+        if (empty($row['meta_flow_id'])) {
+            return $this->_publish_result($wantsJson, $id, false, 'Meta did not return a Flow ID.', []);
         }
+
+        $pub = sk_wa_flow_studio_meta_publish((string)$row['meta_flow_id'], $settings, $ownerVid > 0 ? $ownerVid : null);
+        sk_wa_flow_studio_log($ownerVid, $id, 'publish', $pub);
+        if (empty($pub['ok'])) {
+            $metaErrs = $this->_meta_error_list($pub);
+            $this->Sk_Wa_Flow_studio_model->save([
+                'meta_validation_errors' => $metaErrs
+                    ? json_encode($metaErrs, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES)
+                    : null,
+            ], $id);
+            return $this->_publish_result($wantsJson, $id, false, (string)($pub['text'] ?? 'Meta publish failed.'), $metaErrs, [
+                'meta_errors' => $metaErrs,
+                'meta' => $pub['data'] ?? null,
+                'meta_flow_id' => (string)$row['meta_flow_id'],
+                'step' => 'publish',
+            ]);
+        }
+
+        $this->Sk_Wa_Flow_studio_model->save([
+            'meta_status'    => 'PUBLISHED',
+            'publish_status' => 'published',
+            'meta_validation_errors' => null,
+        ], $id);
+
+        return $this->_publish_result($wantsJson, $id, true, (string)($pub['text'] ?? 'Published to Meta.'), [], [
+            'meta_flow_id' => (string)$row['meta_flow_id'],
+            'meta_status'  => 'PUBLISHED',
+            'meta' => $pub['data'] ?? null,
+            'step' => 'publish',
+        ]);
+    }
+
+    /**
+     * @param list<string> $errors
+     * @param array<string,mixed> $extra
+     */
+    private function _publish_result(bool $wantsJson, int $id, bool $ok, string $text, array $errors = [], array $extra = []) {
+        if ($wantsJson) {
+            $row = $this->Sk_Wa_Flow_studio_model->get($id);
+            return $this->json(array_merge([
+                'ok'           => $ok,
+                'error'        => $ok ? null : $text,
+                'message'      => $text,
+                'errors'       => array_values($errors),
+                'meta_flow_id' => (string)($row['meta_flow_id'] ?? ($extra['meta_flow_id'] ?? '')),
+                'meta_status'  => (string)($row['meta_status'] ?? ($extra['meta_status'] ?? 'DRAFT')),
+            ], $extra), $ok ? 200 : 422);
+        }
+        $this->session->set_flashdata($ok ? 'success' : 'error', $text);
         redirect('admin/whatsapp/flow-studio/edit/' . $id);
+    }
+
+    /**
+     * Flatten Meta Graph / Flow validation errors into readable strings.
+     *
+     * @param array<string,mixed> $res
+     * @return list<string>
+     */
+    private function _meta_error_list(array $res): array {
+        $out = [];
+        $text = trim((string)($res['text'] ?? ''));
+        if ($text !== '') {
+            $out[] = $text;
+        }
+        $data = is_array($res['data'] ?? null) ? $res['data'] : [];
+        $ve = $data['validation_errors'] ?? ($data['error']['error_user_msg'] ?? null);
+        if (is_string($ve) && $ve !== '' && !in_array($ve, $out, true)) {
+            $out[] = $ve;
+        }
+        if (is_array($ve)) {
+            foreach ($ve as $item) {
+                if (is_string($item) && $item !== '') {
+                    $out[] = $item;
+                } elseif (is_array($item)) {
+                    $msg = (string)($item['message'] ?? $item['error'] ?? $item['error_user_msg'] ?? json_encode($item));
+                    if ($msg !== '') {
+                        $out[] = $msg;
+                    }
+                }
+            }
+        }
+        $err = $data['error'] ?? null;
+        if (is_array($err)) {
+            foreach (['message', 'error_user_msg', 'error_user_title'] as $k) {
+                $m = trim((string)($err[$k] ?? ''));
+                if ($m !== '' && !in_array($m, $out, true)) {
+                    $out[] = $m;
+                }
+            }
+        }
+        return array_values(array_unique(array_filter($out)));
     }
 
     public function sync() {
