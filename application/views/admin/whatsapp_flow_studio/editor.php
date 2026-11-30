@@ -174,7 +174,7 @@ $statusCls = $status === 'PUBLISHED' ? 'fs-pill-live' : ($status === 'DEPRECATED
         </div>
         <div class="fs-side-sec">
           <h6>Customer fields</h6>
-          <p class="small text-muted mb-2" style="font-size:.72rem">Add dynamic values from your customers table (filled when you send).</p>
+          <p class="small text-muted mb-2" style="font-size:.72rem">Click to add. Select a TextBody first to put <strong>multiple</strong> fields in the same text.</p>
           <?php
           $custGroups = [];
           foreach ($customerFields as $key => $meta) {
@@ -506,7 +506,9 @@ $statusCls = $status === 'PUBLISHED' ? 'fs-pill-live' : ($status === 'DEPRECATED
       + '<div class="sub">Block ' + (state.compIdx + 1) + ' of ' + kids.length + '</div>';
 
     if (['TextHeading','TextSubheading','TextBody','TextCaption'].indexOf(t) >= 0) {
-      html += field('Text', '<textarea class="form-control form-control-sm" id="propText" rows="3">' + esc(c.text || '') + '</textarea>');
+      html += field('Text', '<textarea class="form-control form-control-sm" id="propText" rows="4">' + esc(c.text || '') + '</textarea>',
+        'You can include many ${data.field} tokens in this same block.');
+      html += customerInsertChipsHtml();
     }
     if (t === 'Image') {
       html += field('Image URL', '<input type="url" class="form-control form-control-sm" id="propSrc" value="' + esc(c.src || '') + '">');
@@ -711,6 +713,14 @@ $statusCls = $status === 'PUBLISHED' ? 'fs-pill-live' : ($status === 'DEPRECATED
         elErrors.textContent = e.message;
       }
     });
+
+    elProps.querySelectorAll('.fs-insert-cust').forEach(function (btn) {
+      btn.addEventListener('click', function (e) {
+        e.preventDefault();
+        e.stopPropagation();
+        insertCustomerField(btn.getAttribute('data-cust-key'));
+      });
+    });
   }
 
   function renderAll() {
@@ -745,39 +755,72 @@ $statusCls = $status === 'PUBLISHED' ? 'fs-pill-live' : ($status === 'DEPRECATED
   }
 
   function ensureScreenData(screen) {
-    if (!screen.data || Array.isArray(screen.data)) {
+    if (!screen.data || typeof screen.data !== 'object' || Array.isArray(screen.data)) {
       screen.data = {};
     }
     return screen.data;
   }
 
-  function insertCustomerField(key) {
+  function registerCustomerDataKey(screen, key, meta) {
+    var data = ensureScreenData(screen);
+    data[key] = {
+      type: 'string',
+      __example__: (meta && meta.example) || (meta && meta.label) || key
+    };
+    if (!state.builder.customer_field_map || typeof state.builder.customer_field_map !== 'object' || Array.isArray(state.builder.customer_field_map)) {
+      state.builder.customer_field_map = {};
+    }
+    state.builder.customer_field_map[key] = {
+      source: (meta && meta.source) || 'users',
+      column: (meta && meta.column) || key,
+      label: (meta && meta.label) || key
+    };
+  }
+
+  function customerToken(key, meta, asLine) {
+    var label = (meta && meta.label) || key;
+    if (key === 'customer_name' && !asLine) {
+      return 'Hi ${data.' + key + '},';
+    }
+    return label + ': ${data.' + key + '}';
+  }
+
+  function isTextBlock(c) {
+    return c && ['TextHeading', 'TextSubheading', 'TextBody', 'TextCaption'].indexOf(c.type) >= 0;
+  }
+
+  /**
+   * Add customer field to screen data model.
+   * If a text block is selected → append into that same TextBody (multiple items OK).
+   * Otherwise create a new TextBody.
+   */
+  function insertCustomerField(key, opts) {
+    opts = opts || {};
     var meta = customerFields[key];
     if (!meta) return;
     var screen = currentScreen();
     if (!screen) return;
-    var data = ensureScreenData(screen);
-    data[key] = {
-      type: 'string',
-      __example__: meta.example || meta.label || key
-    };
-    if (!state.builder.customer_field_map || Array.isArray(state.builder.customer_field_map)) {
-      state.builder.customer_field_map = {};
-    }
-    state.builder.customer_field_map[key] = {
-      source: meta.source || 'users',
-      column: meta.column || key,
-      label: meta.label || key
-    };
+    registerCustomerDataKey(screen, key, meta);
+
     var kids = childrenOf(screen);
-    var stub = {
-      type: 'TextBody',
-      text: meta.label + ': ${data.' + key + '}'
-    };
-    // Prefer greeting for name
-    if (key === 'customer_name') {
-      stub = { type: 'TextBody', text: 'Hi ${data.' + key + '},' };
+    var selected = (state.compIdx >= 0 && kids[state.compIdx]) ? kids[state.compIdx] : null;
+    var token = customerToken(key, meta, !!(selected && isTextBlock(selected)));
+
+    if (selected && isTextBlock(selected) && !opts.forceNew) {
+      var cur = String(selected.text || '');
+      // Avoid duplicate same token in one body
+      if (cur.indexOf('${data.' + key + '}') >= 0) {
+        toast((meta.label || key) + ' already in this text');
+        syncHidden(); renderAll();
+        return;
+      }
+      selected.text = cur.trim() === '' ? token : (cur.replace(/\s+$/, '') + '\n' + token);
+      syncHidden(); renderAll();
+      toast('Added ' + (meta.label || key) + ' into same text');
+      return;
     }
+
+    var stub = { type: 'TextBody', text: token };
     var idx = kids.length;
     for (var i = 0; i < kids.length; i++) {
       if (kids[i] && kids[i].type === 'Footer') { idx = i; break; }
@@ -786,6 +829,19 @@ $statusCls = $status === 'PUBLISHED' ? 'fs-pill-live' : ($status === 'DEPRECATED
     state.compIdx = idx;
     syncHidden(); renderAll();
     toast('Added ' + (meta.label || key) + ' (${data.' + key + '})');
+  }
+
+  function customerInsertChipsHtml() {
+    var keys = Object.keys(customerFields || {});
+    if (!keys.length) return '';
+    var chips = keys.map(function (k) {
+      var m = customerFields[k] || {};
+      return '<button type="button" class="fs-btn fs-insert-cust" data-cust-key="' + esc(k) + '" style="padding:4px 8px;font-size:.7rem">'
+        + esc(m.label || k) + '</button>';
+    }).join('');
+    return '<div class="fs-field mt-2"><label>Insert customer fields into this text</label>'
+      + '<div class="d-flex flex-wrap gap-1 mt-1">' + chips + '</div>'
+      + '<div class="fs-field-help">Click several times to add multiple fields in the same TextBody.</div></div>';
   }
 
   document.querySelectorAll('.fs-comp-btn').forEach(function (btn) {
