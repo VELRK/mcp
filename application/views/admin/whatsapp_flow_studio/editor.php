@@ -8,173 +8,810 @@ $groups = [];
 foreach ($registry as $type => $meta) {
     $groups[$meta['group'] ?? 'Other'][$type] = $meta;
 }
-$builderJson = json_encode($builder, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+$builderJson = json_encode($builder, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+$status = strtoupper((string)($row['meta_status'] ?? 'DRAFT'));
+$statusCls = $status === 'PUBLISHED' ? 'fs-pill-live' : ($status === 'DEPRECATED' || $status === 'BLOCKED' ? 'fs-pill-bad' : 'fs-pill-draft');
 ?>
 <link rel="stylesheet" href="<?= base_url('assets/admin/css/whatsapp-cloud.css') ?>">
 <style>
-.fs-shell{display:grid;grid-template-columns:220px 1fr 320px;gap:12px;min-height:70vh}
-.fs-panel{background:#fff;border:1px solid #e5e7eb;border-radius:8px;padding:12px;overflow:auto}
-.fs-panel h6{font-size:.85rem;text-transform:uppercase;letter-spacing:.04em;color:#6b7280}
-.fs-comp{display:block;width:100%;text-align:left;margin-bottom:6px}
-.fs-canvas{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12px;min-height:420px}
-@media(max-width:992px){.fs-shell{grid-template-columns:1fr}}
+:root{
+  --fs-bg:#f0f2f5;--fs-panel:#fff;--fs-line:#e4e6eb;--fs-muted:#65676b;--fs-ink:#050505;
+  --fs-accent:#00a884;--fs-accent-dark:#008069;--fs-wa:#128c7e;--fs-soft:#e7f8f2;
+  --fs-danger:#e11d48;--fs-warn:#f59e0b;--fs-radius:12px;
+}
+.fs-app{margin:-4px -4px 0;background:var(--fs-bg);border-radius:14px;border:1px solid var(--fs-line);overflow:hidden}
+.fs-top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;padding:12px 16px;background:var(--fs-panel);border-bottom:1px solid var(--fs-line)}
+.fs-top-title{display:flex;align-items:center;gap:10px;min-width:0}
+.fs-top-title h1{font-size:1.05rem;margin:0;font-weight:700;color:var(--fs-ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fs-pill{font-size:.72rem;font-weight:600;padding:3px 8px;border-radius:999px;letter-spacing:.02em}
+.fs-pill-draft{background:#eef0f2;color:#4b5563}
+.fs-pill-live{background:#d1fae5;color:#065f46}
+.fs-pill-bad{background:#fee2e2;color:#991b1b}
+.fs-top-actions{display:flex;flex-wrap:wrap;gap:8px}
+.fs-btn{border:1px solid var(--fs-line);background:#fff;color:var(--fs-ink);border-radius:8px;padding:7px 12px;font-size:.82rem;font-weight:600;text-decoration:none;cursor:pointer;display:inline-flex;align-items:center;gap:6px}
+.fs-btn:hover{background:#f7f8fa;color:var(--fs-ink);text-decoration:none}
+.fs-btn-primary{background:var(--fs-accent);border-color:var(--fs-accent);color:#fff}
+.fs-btn-primary:hover{background:var(--fs-accent-dark);border-color:var(--fs-accent-dark);color:#fff}
+.fs-btn-ghost{background:transparent}
+.fs-meta-row{display:grid;grid-template-columns:2fr 1fr 1fr 2fr;gap:10px;padding:12px 16px;background:#fafbfc;border-bottom:1px solid var(--fs-line)}
+.fs-meta-row label{display:block;font-size:.7rem;font-weight:600;color:var(--fs-muted);margin-bottom:4px;text-transform:uppercase;letter-spacing:.04em}
+.fs-meta-row .form-control{border-radius:8px;border-color:var(--fs-line);font-size:.85rem}
+.fs-body{display:grid;grid-template-columns:240px minmax(0,1fr) 300px;min-height:72vh}
+.fs-side,.fs-props{background:var(--fs-panel);border-right:1px solid var(--fs-line);overflow:auto}
+.fs-props{border-right:0;border-left:1px solid var(--fs-line)}
+.fs-side-sec{padding:14px 12px 8px;border-bottom:1px solid var(--fs-line)}
+.fs-side-sec h6{margin:0 0 10px;font-size:.72rem;text-transform:uppercase;letter-spacing:.06em;color:var(--fs-muted);font-weight:700}
+.fs-screen-list{display:flex;flex-direction:column;gap:6px}
+.fs-screen-item{display:flex;align-items:center;gap:8px;padding:9px 10px;border:1px solid transparent;border-radius:10px;cursor:pointer;background:#f7f8fa;text-align:left;width:100%}
+.fs-screen-item:hover{background:#eef0f2}
+.fs-screen-item.active{background:var(--fs-soft);border-color:#b6e7d8;box-shadow:0 0 0 1px #b6e7d8}
+.fs-screen-item .fs-si-id{font-size:.68rem;color:var(--fs-muted);font-family:ui-monospace,Menlo,monospace}
+.fs-screen-item .fs-si-title{font-size:.85rem;font-weight:600;color:var(--fs-ink);line-height:1.2}
+.fs-screen-item .fs-si-meta{font-size:.68rem;color:var(--fs-muted)}
+.fs-comp-group{margin-bottom:10px}
+.fs-comp-group-title{font-size:.68rem;font-weight:700;color:var(--fs-muted);margin:8px 2px 6px;text-transform:uppercase;letter-spacing:.05em}
+.fs-comp-grid{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.fs-comp-btn{display:flex;flex-direction:column;align-items:flex-start;gap:2px;padding:8px 9px;border:1px solid var(--fs-line);border-radius:10px;background:#fff;cursor:pointer;text-align:left;transition:.12s ease}
+.fs-comp-btn:hover{border-color:var(--fs-accent);background:var(--fs-soft)}
+.fs-comp-btn i{color:var(--fs-accent-dark);font-size:.95rem}
+.fs-comp-btn span{font-size:.72rem;font-weight:600;color:var(--fs-ink);line-height:1.2}
+.fs-canvas-wrap{padding:18px 16px 28px;display:flex;flex-direction:column;align-items:center;gap:12px;background:linear-gradient(180deg,#e8ebf0 0%,#f0f2f5 40%)}
+.fs-canvas-toolbar{width:100%;max-width:380px;display:flex;justify-content:space-between;align-items:center;gap:8px}
+.fs-canvas-toolbar .hint{font-size:.75rem;color:var(--fs-muted)}
+.fs-phone{width:min(100%,360px);background:#111b21;border-radius:28px;padding:10px;box-shadow:0 18px 50px rgba(15,23,42,.22)}
+.fs-phone-notch{width:110px;height:8px;background:#0b141a;border-radius:999px;margin:4px auto 10px}
+.fs-phone-screen{background:#efeae2;border-radius:20px;overflow:hidden;min-height:520px;display:flex;flex-direction:column}
+.fs-phone-header{background:var(--fs-wa);color:#fff;padding:12px 14px;display:flex;align-items:center;gap:10px}
+.fs-phone-header .back{opacity:.85;font-size:1.1rem}
+.fs-phone-header .titles{min-width:0}
+.fs-phone-header .titles strong{display:block;font-size:.92rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fs-phone-header .titles small{opacity:.85;font-size:.7rem}
+.fs-phone-body{padding:14px 12px 16px;flex:1;display:flex;flex-direction:column;gap:8px}
+.fs-block{background:#fff;border:1px solid transparent;border-radius:12px;padding:10px 12px;cursor:pointer;position:relative;box-shadow:0 1px 1px rgba(0,0,0,.04)}
+.fs-block:hover{border-color:#cbd5e1}
+.fs-block.selected{border-color:var(--fs-accent);box-shadow:0 0 0 2px rgba(0,168,132,.25)}
+.fs-block-type{font-size:.62rem;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:var(--fs-muted);margin-bottom:4px}
+.fs-block-heading{font-size:1.05rem;font-weight:700;color:#111;line-height:1.25}
+.fs-block-sub{font-size:.9rem;font-weight:600;color:#1f2937}
+.fs-block-body{font-size:.86rem;color:#374151;white-space:pre-wrap}
+.fs-block-caption{font-size:.75rem;color:#6b7280}
+.fs-block-field label{display:block;font-size:.78rem;font-weight:600;margin-bottom:4px;color:#111}
+.fs-fake-input{border:1px solid #d1d5db;border-radius:8px;padding:8px 10px;font-size:.82rem;color:#9ca3af;background:#f9fafb}
+.fs-fake-options{display:flex;flex-direction:column;gap:6px;margin-top:4px}
+.fs-fake-opt{display:flex;align-items:center;gap:8px;font-size:.8rem;color:#374151}
+.fs-fake-opt i{color:#9ca3af}
+.fs-block-link{color:#027eb5;font-size:.85rem;font-weight:600;text-decoration:underline}
+.fs-block-img{width:100%;height:90px;border-radius:8px;background:linear-gradient(135deg,#d1d5db,#9ca3af);display:flex;align-items:center;justify-content:center;color:#fff;font-size:.75rem}
+.fs-footer-btn{margin-top:auto;background:var(--fs-accent);color:#fff;border:none;border-radius:24px;padding:12px 16px;font-weight:700;font-size:.9rem;width:100%;text-align:center}
+.fs-block.footer-block{background:transparent;border:0;box-shadow:none;padding:4px 0 0}
+.fs-block.footer-block.selected{box-shadow:none;outline:2px solid rgba(0,168,132,.35);outline-offset:2px;border-radius:28px}
+.fs-empty{text-align:center;color:var(--fs-muted);padding:40px 12px;font-size:.85rem}
+.fs-props-inner{padding:14px 14px 24px}
+.fs-props-inner h6{margin:0 0 4px;font-size:.95rem;font-weight:700}
+.fs-props-inner .sub{font-size:.75rem;color:var(--fs-muted);margin-bottom:14px}
+.fs-field{margin-bottom:12px}
+.fs-field label{display:block;font-size:.75rem;font-weight:600;margin-bottom:4px;color:#374151}
+.fs-field .form-control,.fs-field .form-select,.fs-field textarea{border-radius:8px;border-color:var(--fs-line);font-size:.85rem}
+.fs-field-help{font-size:.7rem;color:var(--fs-muted);margin-top:3px}
+.fs-prop-actions{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.fs-prop-actions .fs-btn{padding:6px 10px;font-size:.75rem}
+.fs-alert{margin:0;border-radius:0;border-left:0;border-right:0}
+.fs-advanced{margin-top:16px;border-top:1px solid var(--fs-line);padding-top:12px}
+.fs-advanced summary{cursor:pointer;font-size:.78rem;font-weight:700;color:var(--fs-muted)}
+.fs-advanced textarea{font-family:ui-monospace,Menlo,monospace;font-size:11px;min-height:160px}
+.fs-toast{position:fixed;right:18px;bottom:18px;background:#111827;color:#fff;padding:10px 14px;border-radius:10px;font-size:.82rem;z-index:50;opacity:0;transform:translateY(8px);transition:.2s ease;pointer-events:none}
+.fs-toast.show{opacity:1;transform:none}
+@media(max-width:1100px){
+  .fs-body{grid-template-columns:1fr}
+  .fs-side,.fs-props{border:0;border-bottom:1px solid var(--fs-line);max-height:none}
+  .fs-meta-row{grid-template-columns:1fr 1fr}
+}
 </style>
 
-<div class="sk-page-header d-flex flex-wrap align-items-center justify-content-between gap-2">
-  <div>
-    <h5 class="sk-page-title mb-0">Flow Studio</h5>
-    <div class="small text-muted">
-      Meta status: <strong><?= htmlspecialchars($row['meta_status'] ?? 'DRAFT') ?></strong>
-      <?php if (!empty($row['meta_flow_id'])): ?>
-        · ID <code><?= htmlspecialchars($row['meta_flow_id']) ?></code>
-      <?php endif; ?>
+<div class="fs-app">
+  <div class="fs-top">
+    <div class="fs-top-title">
+      <a class="fs-btn fs-btn-ghost" href="<?= site_url('admin/whatsapp/flow-studio') ?>" title="All Flows"><i class="bi bi-arrow-left"></i></a>
+      <div style="min-width:0">
+        <h1 id="fsTitleDisplay"><?= htmlspecialchars($row['name'] ?? 'Flow') ?></h1>
+        <div class="small text-muted" style="font-size:.72rem">
+          <span class="fs-pill <?= $statusCls ?>"><?= htmlspecialchars($row['meta_status'] ?? 'DRAFT') ?></span>
+          <?php if (!empty($row['meta_flow_id'])): ?>
+            · Meta <code><?= htmlspecialchars($row['meta_flow_id']) ?></code>
+          <?php endif; ?>
+        </div>
+      </div>
+    </div>
+    <div class="fs-top-actions">
+      <button type="button" class="fs-btn" id="fsValidate"><i class="bi bi-shield-check"></i> Validate</button>
+      <button type="submit" form="fsForm" class="fs-btn" name="action" value="save"><i class="bi bi-floppy"></i> Save draft</button>
+      <a class="fs-btn fs-btn-primary" href="<?= site_url('admin/whatsapp/flow-studio/publish/'.$id) ?>" onclick="return confirm('Publish this Flow to Meta?')"><i class="bi bi-cloud-upload"></i> Publish</a>
     </div>
   </div>
-  <div class="d-flex flex-wrap gap-2">
-    <a class="btn btn-sm btn-outline-secondary" href="<?= site_url('admin/whatsapp/flow-studio') ?>">All Flows</a>
-    <button type="submit" form="fsForm" class="btn btn-sm btn-outline-success" name="action" value="save">Save draft</button>
-    <button type="button" class="btn btn-sm btn-outline-secondary" id="fsValidate">Validate</button>
-    <a class="btn btn-sm btn-success" href="<?= site_url('admin/whatsapp/flow-studio/publish/'.$id) ?>" onclick="return confirm('Create/publish on Meta only if JSON is valid?')">Publish to Meta</a>
-  </div>
+
+  <?php if ($this->session->flashdata('success')): ?>
+    <div class="alert alert-success fs-alert mb-0"><?= htmlspecialchars($this->session->flashdata('success')) ?></div>
+  <?php endif; ?>
+  <?php if ($this->session->flashdata('error')): ?>
+    <div class="alert alert-danger fs-alert mb-0"><?= htmlspecialchars($this->session->flashdata('error')) ?></div>
+  <?php endif; ?>
+  <?php if (!empty($row['meta_validation_errors'])): ?>
+    <div class="alert alert-warning fs-alert mb-0 small"><pre class="mb-0"><?= htmlspecialchars($row['meta_validation_errors']) ?></pre></div>
+  <?php endif; ?>
+
+  <form method="post" action="<?= site_url('admin/whatsapp/flow-studio/save/'.$id) ?>" id="fsForm">
+    <div class="fs-meta-row">
+      <div>
+        <label>Flow name</label>
+        <input type="text" name="name" id="fsName" class="form-control form-control-sm" value="<?= htmlspecialchars($row['name'] ?? '') ?>" required>
+      </div>
+      <div>
+        <label>Categories</label>
+        <input type="text" name="categories" class="form-control form-control-sm" value="<?= htmlspecialchars($row['categories'] ?? 'OTHER') ?>" placeholder="OTHER,SURVEY">
+      </div>
+      <div>
+        <label>JSON version</label>
+        <input type="text" name="flow_json_version" class="form-control form-control-sm" value="<?= htmlspecialchars($row['flow_json_version'] ?? '7.0') ?>">
+      </div>
+      <div>
+        <label>Data endpoint</label>
+        <input type="url" name="endpoint_uri" class="form-control form-control-sm" value="<?= htmlspecialchars($row['endpoint_uri'] ?? '') ?>">
+      </div>
+    </div>
+
+    <div class="fs-body">
+      <aside class="fs-side">
+        <div class="fs-side-sec">
+          <div class="d-flex align-items-center justify-content-between mb-2">
+            <h6 class="mb-0">Screens</h6>
+            <button type="button" class="fs-btn" id="fsAddScreen" style="padding:4px 8px;font-size:.72rem"><i class="bi bi-plus-lg"></i> Add</button>
+          </div>
+          <div class="fs-screen-list" id="fsScreenList"></div>
+        </div>
+        <div class="fs-side-sec">
+          <h6>Add content</h6>
+          <p class="small text-muted mb-2" style="font-size:.72rem">Click a block to place it on the selected screen.</p>
+          <?php
+          $icons = [
+            'TextHeading' => 'bi-type-h1',
+            'TextSubheading' => 'bi-type-h2',
+            'TextBody' => 'bi-text-paragraph',
+            'TextCaption' => 'bi-chat-left-quote',
+            'Image' => 'bi-image',
+            'EmbeddedLink' => 'bi-link-45deg',
+            'TextInput' => 'bi-input-cursor-text',
+            'TextArea' => 'bi-textarea-t',
+            'Dropdown' => 'bi-menu-button-wide',
+            'RadioButtonsGroup' => 'bi-ui-radios',
+            'CheckboxGroup' => 'bi-ui-checks',
+            'DatePicker' => 'bi-calendar-date',
+            'OptIn' => 'bi-check2-square',
+            'Footer' => 'bi-box-arrow-in-right',
+          ];
+          foreach ($groups as $g => $items): ?>
+            <div class="fs-comp-group">
+              <div class="fs-comp-group-title"><?= htmlspecialchars($g) ?></div>
+              <div class="fs-comp-grid">
+                <?php foreach ($items as $type => $meta): ?>
+                  <button type="button" class="fs-comp-btn" data-type="<?= htmlspecialchars($type) ?>">
+                    <i class="bi <?= htmlspecialchars($icons[$type] ?? 'bi-puzzle') ?>"></i>
+                    <span><?= htmlspecialchars($meta['label'] ?? $type) ?></span>
+                  </button>
+                <?php endforeach; ?>
+              </div>
+            </div>
+          <?php endforeach; ?>
+        </div>
+      </aside>
+
+      <main class="fs-canvas-wrap">
+        <div class="fs-canvas-toolbar">
+          <div class="hint" id="fsCanvasHint">Select a screen, then add content.</div>
+          <div class="d-flex gap-2">
+            <button type="button" class="fs-btn" id="fsDupScreen" title="Duplicate screen"><i class="bi bi-copy"></i></button>
+            <button type="button" class="fs-btn" id="fsDelScreen" title="Delete screen" style="color:var(--fs-danger)"><i class="bi bi-trash"></i></button>
+          </div>
+        </div>
+        <div class="fs-phone">
+          <div class="fs-phone-notch"></div>
+          <div class="fs-phone-screen">
+            <div class="fs-phone-header">
+              <i class="bi bi-arrow-left back"></i>
+              <div class="titles">
+                <strong id="fsPhoneTitle">Start</strong>
+                <small>WhatsApp Flow preview</small>
+              </div>
+            </div>
+            <div class="fs-phone-body" id="fsPhoneBody"></div>
+          </div>
+        </div>
+        <div id="fsErrors" class="small text-center" style="max-width:380px"></div>
+      </main>
+
+      <aside class="fs-props">
+        <div class="fs-props-inner" id="fsPropsPanel">
+          <h6>Properties</h6>
+          <div class="sub">Select a content block on the phone to edit it.</div>
+          <div id="fsPropsFields"></div>
+        </div>
+      </aside>
+    </div>
+
+    <textarea name="builder_json" id="fsBuilder" class="d-none" aria-hidden="true"><?= htmlspecialchars($builderJson) ?></textarea>
+    <input type="hidden" name="data_api_version" value="<?= htmlspecialchars($row['data_api_version'] ?? '3.0') ?>">
+  </form>
 </div>
-
-<?php if ($this->session->flashdata('success')): ?>
-  <div class="alert alert-success"><?= htmlspecialchars($this->session->flashdata('success')) ?></div>
-<?php endif; ?>
-<?php if ($this->session->flashdata('error')): ?>
-  <div class="alert alert-danger"><?= htmlspecialchars($this->session->flashdata('error')) ?></div>
-<?php endif; ?>
-<?php if (!empty($row['meta_validation_errors'])): ?>
-  <div class="alert alert-warning small"><pre class="mb-0"><?= htmlspecialchars($row['meta_validation_errors']) ?></pre></div>
-<?php endif; ?>
-
-<form method="post" action="<?= site_url('admin/whatsapp/flow-studio/save/'.$id) ?>" id="fsForm">
-  <div class="row g-2 mb-3">
-    <div class="col-md-4">
-      <label class="form-label small">Flow name</label>
-      <input type="text" name="name" class="form-control form-control-sm" value="<?= htmlspecialchars($row['name'] ?? '') ?>" required>
-    </div>
-    <div class="col-md-2">
-      <label class="form-label small">Categories</label>
-      <input type="text" name="categories" class="form-control form-control-sm" value="<?= htmlspecialchars($row['categories'] ?? 'OTHER') ?>" placeholder="OTHER,SURVEY">
-    </div>
-    <div class="col-md-2">
-      <label class="form-label small">Flow JSON ver</label>
-      <input type="text" name="flow_json_version" class="form-control form-control-sm" value="<?= htmlspecialchars($row['flow_json_version'] ?? '7.0') ?>">
-    </div>
-    <div class="col-md-4">
-      <label class="form-label small">Data exchange endpoint (HTTPS)</label>
-      <input type="url" name="endpoint_uri" class="form-control form-control-sm" value="<?= htmlspecialchars($row['endpoint_uri'] ?? '') ?>">
-    </div>
-  </div>
-
-  <div class="fs-shell">
-    <div class="fs-panel">
-      <h6>Components</h6>
-      <p class="small text-muted">Click to insert a Meta component stub into the JSON canvas (Flow JSON — not HTML).</p>
-      <?php foreach ($groups as $g => $items): ?>
-        <div class="small fw-semibold mt-2 mb-1"><?= htmlspecialchars($g) ?></div>
-        <?php foreach ($items as $type => $meta): ?>
-          <button type="button" class="btn btn-sm btn-outline-secondary fs-comp" data-type="<?= htmlspecialchars($type) ?>">
-            <?= htmlspecialchars($meta['label'] ?? $type) ?>
-          </button>
-        <?php endforeach; ?>
-      <?php endforeach; ?>
-    </div>
-
-    <div class="fs-panel">
-      <h6>Screen canvas (builder JSON)</h6>
-      <textarea name="builder_json" id="fsBuilder" class="form-control fs-canvas" rows="22"><?= htmlspecialchars($builderJson) ?></textarea>
-      <div class="form-text">Edit screens[].layout.children. Max 50 components per screen. Footer required on terminal screens.</div>
-    </div>
-
-    <div class="fs-panel">
-      <h6>Properties / preview</h6>
-      <div id="fsProps" class="small text-muted mb-2">Select or insert a component. Live Meta preview requires a published Flow; use Validate for structure checks.</div>
-      <pre id="fsPreview" class="small bg-light border rounded p-2" style="max-height:360px;overflow:auto;white-space:pre-wrap"></pre>
-      <div id="fsErrors" class="text-danger small mt-2"></div>
-    </div>
-  </div>
-  <input type="hidden" name="data_api_version" value="<?= htmlspecialchars($row['data_api_version'] ?? '3.0') ?>">
-</form>
+<div class="fs-toast" id="fsToast"></div>
 
 <script>
 (function () {
-  var ta = document.getElementById('fsBuilder');
-  var preview = document.getElementById('fsPreview');
-  var errors = document.getElementById('fsErrors');
+  var validateUrl = <?= json_encode(site_url('admin/whatsapp/flow-studio/validate/'.$id)) ?>;
   var stubs = {
     TextHeading: { type: 'TextHeading', text: 'Heading' },
     TextSubheading: { type: 'TextSubheading', text: 'Subheading' },
-    TextBody: { type: 'TextBody', text: 'Body text' },
+    TextBody: { type: 'TextBody', text: 'Body text goes here.' },
     TextCaption: { type: 'TextCaption', text: 'Caption' },
     Image: { type: 'Image', src: 'https://example.com/image.jpg', width: 400, height: 200 },
-    TextInput: { type: 'TextInput', name: 'field_name', label: 'Label', required: true, 'input-type': 'text' },
-    TextArea: { type: 'TextArea', name: 'notes', label: 'Notes', required: false },
-    Dropdown: { type: 'Dropdown', name: 'choice', label: 'Choice', required: true, 'data-source': [{ id: 'a', title: 'Option A' }] },
-    RadioButtonsGroup: { type: 'RadioButtonsGroup', name: 'pick', label: 'Pick one', required: true, 'data-source': [{ id: 'a', title: 'A' }, { id: 'b', title: 'B' }] },
-    CheckboxGroup: { type: 'CheckboxGroup', name: 'multi', label: 'Select', 'data-source': [{ id: 'a', title: 'A' }] },
+    TextInput: { type: 'TextInput', name: 'field_name', label: 'Label', required: true, 'input-type': 'text', 'helper-text': '' },
+    TextArea: { type: 'TextArea', name: 'notes', label: 'Notes', required: false, 'helper-text': '' },
+    Dropdown: { type: 'Dropdown', name: 'choice', label: 'Choice', required: true, 'data-source': [{ id: 'a', title: 'Option A' }, { id: 'b', title: 'Option B' }] },
+    RadioButtonsGroup: { type: 'RadioButtonsGroup', name: 'pick', label: 'Pick one', required: true, 'data-source': [{ id: 'a', title: 'Option A' }, { id: 'b', title: 'Option B' }] },
+    CheckboxGroup: { type: 'CheckboxGroup', name: 'multi', label: 'Select', required: false, 'data-source': [{ id: 'a', title: 'Option A' }, { id: 'b', title: 'Option B' }] },
     DatePicker: { type: 'DatePicker', name: 'date', label: 'Date', required: false },
-    OptIn: { type: 'OptIn', name: 'consent', label: 'I agree', required: true },
+    OptIn: { type: 'OptIn', name: 'consent', label: 'I agree to the terms', required: true },
     Footer: { type: 'Footer', label: 'Continue', 'on-click-action': { name: 'complete', payload: {} } },
-    EmbeddedLink: { type: 'EmbeddedLink', text: 'Learn more', 'on-click-action': { name: 'open_url', url: 'https://example.com' } }
+    EmbeddedLink: { type: 'EmbeddedLink', text: 'Open link', 'on-click-action': { name: 'open_url', url: 'https://example.com' } }
   };
 
-  function refreshPreview() {
-    try {
-      var obj = JSON.parse(ta.value);
-      preview.textContent = JSON.stringify(obj, null, 2);
-      errors.textContent = '';
-    } catch (e) {
-      errors.textContent = 'JSON parse error: ' + e.message;
-    }
-  }
-  ta.addEventListener('input', refreshPreview);
-  refreshPreview();
+  var state = {
+    builder: null,
+    screenIdx: 0,
+    compIdx: -1
+  };
 
-  document.querySelectorAll('.fs-comp').forEach(function (btn) {
-    btn.addEventListener('click', function () {
-      var type = btn.getAttribute('data-type');
-      var stub = stubs[type];
-      if (!stub) return;
+  var elBuilder = document.getElementById('fsBuilder');
+  var elScreenList = document.getElementById('fsScreenList');
+  var elPhoneBody = document.getElementById('fsPhoneBody');
+  var elPhoneTitle = document.getElementById('fsPhoneTitle');
+  var elProps = document.getElementById('fsPropsFields');
+  var elErrors = document.getElementById('fsErrors');
+  var elHint = document.getElementById('fsCanvasHint');
+  var elToast = document.getElementById('fsToast');
+  var elName = document.getElementById('fsName');
+
+  function toast(msg) {
+    elToast.textContent = msg;
+    elToast.classList.add('show');
+    clearTimeout(toast._t);
+    toast._t = setTimeout(function () { elToast.classList.remove('show'); }, 2200);
+  }
+
+  function clone(o) { return JSON.parse(JSON.stringify(o)); }
+
+  function ensureBuilder() {
+    var b;
+    try { b = JSON.parse(elBuilder.value || '{}'); } catch (e) { b = null; }
+    if (!b || !Array.isArray(b.screens) || !b.screens.length) {
+      b = {
+        version: '7.0',
+        data_api_version: '3.0',
+        routing_model: { START: [] },
+        screens: [{
+          id: 'START', title: 'Start', terminal: true, success: true, data: {},
+          layout: { type: 'SingleColumnLayout', children: [
+            { type: 'TextHeading', text: 'New screen' },
+            { type: 'TextBody', text: 'Add content from the left panel.' },
+            { type: 'Footer', label: 'Done', 'on-click-action': { name: 'complete', payload: {} } }
+          ]}
+        }]
+      };
+    }
+    if (!b.routing_model) b.routing_model = {};
+    b.screens.forEach(function (s) {
+      if (!s.layout) s.layout = { type: 'SingleColumnLayout', children: [] };
+      if (!Array.isArray(s.layout.children)) s.layout.children = [];
+      if (!s.id) s.id = 'SCREEN_' + Math.random().toString(36).slice(2, 7).toUpperCase();
+      if (s.title == null) s.title = s.id;
+      if (!Object.prototype.hasOwnProperty.call(b.routing_model, s.id)) b.routing_model[s.id] = [];
+    });
+    state.builder = b;
+    if (state.screenIdx >= b.screens.length) state.screenIdx = 0;
+  }
+
+  function syncHidden() {
+    rebuildRouting();
+    elBuilder.value = JSON.stringify(state.builder);
+  }
+
+  function rebuildRouting() {
+    var ids = state.builder.screens.map(function (s) { return s.id; });
+    var rm = {};
+    ids.forEach(function (id) { rm[id] = []; });
+    state.builder.screens.forEach(function (s) {
+      var kids = (s.layout && s.layout.children) || [];
+      kids.forEach(function (c) {
+        var act = c && c['on-click-action'];
+        if (act && act.name === 'navigate' && act.next && act.next.name && rm[s.id] && rm[s.id].indexOf(act.next.name) < 0) {
+          rm[s.id].push(act.next.name);
+        }
+      });
+    });
+    state.builder.routing_model = rm;
+  }
+
+  function currentScreen() {
+    return state.builder.screens[state.screenIdx] || null;
+  }
+
+  function childrenOf(screen) {
+    return (screen && screen.layout && screen.layout.children) ? screen.layout.children : [];
+  }
+
+  function esc(s) {
+    return String(s == null ? '' : s)
+      .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  }
+
+  function renderScreenList() {
+    elScreenList.innerHTML = '';
+    state.builder.screens.forEach(function (s, i) {
+      var btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'fs-screen-item' + (i === state.screenIdx ? ' active' : '');
+      var n = childrenOf(s).length;
+      btn.innerHTML = '<div style="flex:1;min-width:0">'
+        + '<div class="fs-si-title">' + esc(s.title || s.id) + '</div>'
+        + '<div class="fs-si-id">' + esc(s.id) + '</div>'
+        + '<div class="fs-si-meta">' + n + ' block' + (n === 1 ? '' : 's')
+        + (s.terminal ? ' · terminal' : '') + '</div></div>';
+      btn.addEventListener('click', function () {
+        state.screenIdx = i;
+        state.compIdx = -1;
+        renderAll();
+      });
+      elScreenList.appendChild(btn);
+    });
+  }
+
+  function previewHtml(c) {
+    var t = c.type;
+    if (t === 'TextHeading') return '<div class="fs-block-type">Heading</div><div class="fs-block-heading">' + esc(c.text || '') + '</div>';
+    if (t === 'TextSubheading') return '<div class="fs-block-type">Subheading</div><div class="fs-block-sub">' + esc(c.text || '') + '</div>';
+    if (t === 'TextBody') return '<div class="fs-block-type">Body</div><div class="fs-block-body">' + esc(c.text || '') + '</div>';
+    if (t === 'TextCaption') return '<div class="fs-block-type">Caption</div><div class="fs-block-caption">' + esc(c.text || '') + '</div>';
+    if (t === 'Image') return '<div class="fs-block-type">Image</div><div class="fs-block-img">Image</div>';
+    if (t === 'EmbeddedLink') return '<div class="fs-block-type">Link</div><div class="fs-block-link">' + esc(c.text || 'Link') + '</div>';
+    if (t === 'TextInput' || t === 'TextArea' || t === 'DatePicker') {
+      return '<div class="fs-block-field"><label>' + esc(c.label || t) + (c.required ? ' *' : '') + '</label>'
+        + '<div class="fs-fake-input">' + (t === 'DatePicker' ? 'Select date' : (c['helper-text'] || 'Enter text')) + '</div></div>';
+    }
+    if (t === 'Dropdown' || t === 'RadioButtonsGroup' || t === 'CheckboxGroup') {
+      var opts = Array.isArray(c['data-source']) ? c['data-source'] : [];
+      var rows = opts.slice(0, 4).map(function (o) {
+        var icon = t === 'CheckboxGroup' ? 'bi-square' : (t === 'Dropdown' ? 'bi-chevron-down' : 'bi-circle');
+        return '<div class="fs-fake-opt"><i class="bi ' + icon + '"></i><span>' + esc(o.title || o.id) + '</span></div>';
+      }).join('');
+      return '<div class="fs-block-field"><label>' + esc(c.label || t) + (c.required ? ' *' : '') + '</label>'
+        + (t === 'Dropdown' ? '<div class="fs-fake-input">Select…</div>' : '<div class="fs-fake-options">' + rows + '</div>') + '</div>';
+    }
+    if (t === 'OptIn') {
+      return '<div class="fs-fake-opt"><i class="bi bi-square"></i><span>' + esc(c.label || 'Opt-in') + '</span></div>';
+    }
+    if (t === 'Footer') {
+      return '<div class="fs-footer-btn">' + esc(c.label || 'Continue') + '</div>';
+    }
+    return '<div class="fs-block-type">' + esc(t) + '</div>';
+  }
+
+  function renderPhone() {
+    var screen = currentScreen();
+    elPhoneBody.innerHTML = '';
+    if (!screen) {
+      elPhoneTitle.textContent = '—';
+      elPhoneBody.innerHTML = '<div class="fs-empty">No screens yet.</div>';
+      return;
+    }
+    elPhoneTitle.textContent = screen.title || screen.id;
+    elHint.textContent = 'Editing “' + (screen.title || screen.id) + '” · click a block to edit';
+    var kids = childrenOf(screen);
+    if (!kids.length) {
+      elPhoneBody.innerHTML = '<div class="fs-empty">Empty screen.<br>Pick a content type on the left.</div>';
+      return;
+    }
+    kids.forEach(function (c, i) {
+      var div = document.createElement('div');
+      div.className = 'fs-block' + (c.type === 'Footer' ? ' footer-block' : '') + (i === state.compIdx ? ' selected' : '');
+      div.innerHTML = previewHtml(c);
+      div.addEventListener('click', function (e) {
+        e.stopPropagation();
+        state.compIdx = i;
+        renderAll();
+      });
+      elPhoneBody.appendChild(div);
+    });
+  }
+
+  function optionsToText(arr) {
+    if (!Array.isArray(arr)) return '';
+    return arr.map(function (o) { return (o.id || '') + '|' + (o.title || ''); }).join('\n');
+  }
+
+  function textToOptions(txt) {
+    return String(txt || '').split(/\r?\n/).map(function (line) {
+      line = line.trim();
+      if (!line) return null;
+      var parts = line.split('|');
+      var id = (parts[0] || '').trim();
+      var title = (parts.slice(1).join('|') || id).trim();
+      if (!id) id = title.toLowerCase().replace(/\s+/g, '_').slice(0, 24) || 'opt';
+      return { id: id, title: title || id };
+    }).filter(Boolean);
+  }
+
+  function field(label, html, help) {
+    return '<div class="fs-field"><label>' + esc(label) + '</label>' + html
+      + (help ? '<div class="fs-field-help">' + help + '</div>' : '') + '</div>';
+  }
+
+  function renderProps() {
+    var screen = currentScreen();
+    var kids = childrenOf(screen);
+    var html = '';
+
+    html += '<div class="fs-field"><label>Screen title</label>'
+      + '<input type="text" class="form-control form-control-sm" id="propScreenTitle" value="' + esc(screen ? screen.title : '') + '"></div>';
+    html += '<div class="fs-field"><label>Screen ID</label>'
+      + '<input type="text" class="form-control form-control-sm" id="propScreenId" value="' + esc(screen ? screen.id : '') + '"></div>';
+    html += '<div class="fs-field"><label class="d-flex align-items-center gap-2" style="font-weight:600">'
+      + '<input type="checkbox" id="propTerminal" ' + (screen && screen.terminal ? 'checked' : '') + '> Terminal screen</label>'
+      + '<div class="fs-field-help">Last screen in the Flow (required for complete).</div></div>';
+
+    if (state.compIdx < 0 || !kids[state.compIdx]) {
+      html += '<hr class="my-3"><div class="sub mb-0">Select a content block on the phone preview to edit its text, fields, and button.</div>';
+      elProps.innerHTML = html;
+      bindScreenProps();
+      return;
+    }
+
+    var c = kids[state.compIdx];
+    var t = c.type;
+    html += '<hr class="my-3"><h6 style="font-size:.9rem;font-weight:700;margin-bottom:2px">' + esc(t) + '</h6>'
+      + '<div class="sub">Block ' + (state.compIdx + 1) + ' of ' + kids.length + '</div>';
+
+    if (['TextHeading','TextSubheading','TextBody','TextCaption'].indexOf(t) >= 0) {
+      html += field('Text', '<textarea class="form-control form-control-sm" id="propText" rows="3">' + esc(c.text || '') + '</textarea>');
+    }
+    if (t === 'Image') {
+      html += field('Image URL', '<input type="url" class="form-control form-control-sm" id="propSrc" value="' + esc(c.src || '') + '">');
+      html += field('Width', '<input type="number" class="form-control form-control-sm" id="propWidth" value="' + esc(c.width || 400) + '">');
+      html += field('Height', '<input type="number" class="form-control form-control-sm" id="propHeight" value="' + esc(c.height || 200) + '">');
+    }
+    if (['TextInput','TextArea','Dropdown','RadioButtonsGroup','CheckboxGroup','DatePicker','OptIn'].indexOf(t) >= 0) {
+      html += field('Field name', '<input type="text" class="form-control form-control-sm" id="propName" value="' + esc(c.name || '') + '">', 'Used in Flow response payload');
+      html += field('Label', '<input type="text" class="form-control form-control-sm" id="propLabel" value="' + esc(c.label || '') + '">');
+      html += '<div class="fs-field"><label class="d-flex align-items-center gap-2"><input type="checkbox" id="propRequired" ' + (c.required ? 'checked' : '') + '> Required</label></div>';
+    }
+    if (t === 'TextInput') {
+      html += field('Input type', '<select class="form-select form-select-sm" id="propInputType">'
+        + ['text','number','email','password','passcode','phone'].map(function (v) {
+          return '<option value="' + v + '"' + ((c['input-type'] || 'text') === v ? ' selected' : '') + '>' + v + '</option>';
+        }).join('') + '</select>');
+      html += field('Helper text', '<input type="text" class="form-control form-control-sm" id="propHelper" value="' + esc(c['helper-text'] || '') + '">');
+    }
+    if (t === 'TextArea') {
+      html += field('Helper text', '<input type="text" class="form-control form-control-sm" id="propHelper" value="' + esc(c['helper-text'] || '') + '">');
+    }
+    if (['Dropdown','RadioButtonsGroup','CheckboxGroup'].indexOf(t) >= 0) {
+      html += field('Options', '<textarea class="form-control form-control-sm" id="propOptions" rows="5">' + esc(optionsToText(c['data-source'])) + '</textarea>',
+        'One per line: id|Title');
+    }
+    if (t === 'Footer') {
+      html += field('Button label', '<input type="text" class="form-control form-control-sm" id="propLabel" value="' + esc(c.label || '') + '">');
+      var act = c['on-click-action'] || { name: 'complete', payload: {} };
+      var actName = act.name || 'complete';
+      html += field('When tapped', '<select class="form-select form-select-sm" id="propAction">'
+        + '<option value="complete"' + (actName === 'complete' ? ' selected' : '') + '>Complete flow</option>'
+        + '<option value="navigate"' + (actName === 'navigate' ? ' selected' : '') + '>Go to another screen</option>'
+        + '<option value="open_url"' + (actName === 'open_url' ? ' selected' : '') + '>Open URL</option>'
+        + '</select>');
+      var nextId = (act.next && act.next.name) ? act.next.name : '';
+      var screenOpts = state.builder.screens.map(function (s) {
+        return '<option value="' + esc(s.id) + '"' + (s.id === nextId ? ' selected' : '') + '>' + esc(s.title || s.id) + '</option>';
+      }).join('');
+      html += '<div class="fs-field" id="propNavWrap" style="' + (actName === 'navigate' ? '' : 'display:none') + '"><label>Next screen</label>'
+        + '<select class="form-select form-select-sm" id="propNext">' + screenOpts + '</select></div>';
+      html += '<div class="fs-field" id="propUrlWrap" style="' + (actName === 'open_url' ? '' : 'display:none') + '"><label>URL</label>'
+        + '<input type="text" class="form-control form-control-sm" id="propUrl" value="' + esc(act.url || '') + '">'
+        + '<div class="fs-field-help">Use ${data.pdf_url} for dynamic links from the send payload.</div></div>';
+    }
+    if (t === 'EmbeddedLink') {
+      html += field('Link text', '<input type="text" class="form-control form-control-sm" id="propText" value="' + esc(c.text || '') + '">');
+      var lact = c['on-click-action'] || { name: 'open_url', url: '' };
+      html += field('URL', '<input type="text" class="form-control form-control-sm" id="propUrl" value="' + esc(lact.url || '') + '">',
+        'Supports ${data.field_name} placeholders');
+    }
+
+    html += '<div class="fs-prop-actions">'
+      + '<button type="button" class="fs-btn" id="propUp"><i class="bi bi-arrow-up"></i> Up</button>'
+      + '<button type="button" class="fs-btn" id="propDown"><i class="bi bi-arrow-down"></i> Down</button>'
+      + '<button type="button" class="fs-btn" id="propDel" style="color:var(--fs-danger)"><i class="bi bi-trash"></i> Remove</button>'
+      + '</div>';
+
+    html += '<details class="fs-advanced"><summary>Advanced JSON (optional)</summary>'
+      + '<textarea class="form-control mt-2" id="propRawJson" rows="8">' + esc(JSON.stringify(c, null, 2)) + '</textarea>'
+      + '<button type="button" class="fs-btn mt-2" id="propApplyRaw">Apply JSON</button></details>';
+
+    elProps.innerHTML = html;
+    bindScreenProps();
+    bindCompProps();
+  }
+
+  function bindScreenProps() {
+    var title = document.getElementById('propScreenTitle');
+    var sid = document.getElementById('propScreenId');
+    var term = document.getElementById('propTerminal');
+    if (title) title.addEventListener('input', function () {
+      var s = currentScreen(); if (!s) return;
+      s.title = title.value;
+      syncHidden(); renderScreenList(); elPhoneTitle.textContent = s.title || s.id;
+    });
+    if (sid) sid.addEventListener('change', function () {
+      var s = currentScreen(); if (!s) return;
+      var next = sid.value.trim().replace(/[^A-Za-z0-9_]/g, '_').toUpperCase() || s.id;
+      var old = s.id;
+      if (next !== old) {
+        var clash = state.builder.screens.some(function (x, i) { return i !== state.screenIdx && x.id === next; });
+        if (clash) { toast('Screen ID already used'); sid.value = old; return; }
+        s.id = next;
+        Object.keys(state.builder.routing_model || {}).forEach(function (k) {
+          state.builder.routing_model[k] = (state.builder.routing_model[k] || []).map(function (x) { return x === old ? next : x; });
+        });
+      }
+      syncHidden(); renderAll();
+    });
+    if (term) term.addEventListener('change', function () {
+      var s = currentScreen(); if (!s) return;
+      s.terminal = !!term.checked;
+      if (s.terminal) s.success = true;
+      syncHidden(); renderScreenList();
+    });
+  }
+
+  function applyCompFromForm() {
+    var screen = currentScreen();
+    if (!screen || state.compIdx < 0) return;
+    var c = childrenOf(screen)[state.compIdx];
+    if (!c) return;
+    var t = c.type;
+    var get = function (id) { var n = document.getElementById(id); return n ? n.value : null; };
+    var chk = function (id) { var n = document.getElementById(id); return n ? !!n.checked : false; };
+
+    if (['TextHeading','TextSubheading','TextBody','TextCaption'].indexOf(t) >= 0) c.text = get('propText') || '';
+    if (t === 'Image') {
+      c.src = get('propSrc') || '';
+      c.width = parseInt(get('propWidth'), 10) || 400;
+      c.height = parseInt(get('propHeight'), 10) || 200;
+    }
+    if (['TextInput','TextArea','Dropdown','RadioButtonsGroup','CheckboxGroup','DatePicker','OptIn'].indexOf(t) >= 0) {
+      if (get('propName') != null) c.name = get('propName');
+      if (get('propLabel') != null) c.label = get('propLabel');
+      c.required = chk('propRequired');
+    }
+    if (t === 'TextInput') {
+      c['input-type'] = get('propInputType') || 'text';
+      c['helper-text'] = get('propHelper') || '';
+    }
+    if (t === 'TextArea') c['helper-text'] = get('propHelper') || '';
+    if (['Dropdown','RadioButtonsGroup','CheckboxGroup'].indexOf(t) >= 0) {
+      c['data-source'] = textToOptions(get('propOptions'));
+    }
+    if (t === 'Footer') {
+      c.label = get('propLabel') || 'Continue';
+      var actName = get('propAction') || 'complete';
+      if (actName === 'complete') {
+        c['on-click-action'] = { name: 'complete', payload: {} };
+      } else if (actName === 'navigate') {
+        c['on-click-action'] = { name: 'navigate', next: { type: 'screen', name: get('propNext') || 'START' }, payload: {} };
+      } else {
+        c['on-click-action'] = { name: 'open_url', url: get('propUrl') || 'https://example.com' };
+      }
+    }
+    if (t === 'EmbeddedLink') {
+      c.text = get('propText') || 'Link';
+      c['on-click-action'] = { name: 'open_url', url: get('propUrl') || 'https://example.com' };
+    }
+    syncHidden();
+  }
+
+  function bindCompProps() {
+    elProps.querySelectorAll('input, textarea, select').forEach(function (node) {
+      if (['propScreenTitle','propScreenId','propTerminal'].indexOf(node.id) >= 0) return;
+      node.addEventListener('input', function () {
+        if (node.id === 'propAction') {
+          document.getElementById('propNavWrap').style.display = node.value === 'navigate' ? '' : 'none';
+          document.getElementById('propUrlWrap').style.display = node.value === 'open_url' ? '' : 'none';
+        }
+        applyCompFromForm();
+        renderPhone();
+        renderScreenList();
+      });
+      node.addEventListener('change', function () {
+        applyCompFromForm();
+        renderPhone();
+        renderScreenList();
+      });
+    });
+
+    var up = document.getElementById('propUp');
+    var down = document.getElementById('propDown');
+    var del = document.getElementById('propDel');
+    var rawBtn = document.getElementById('propApplyRaw');
+
+    if (up) up.addEventListener('click', function () {
+      var kids = childrenOf(currentScreen());
+      if (state.compIdx <= 0) return;
+      var tmp = kids[state.compIdx - 1];
+      kids[state.compIdx - 1] = kids[state.compIdx];
+      kids[state.compIdx] = tmp;
+      state.compIdx--;
+      syncHidden(); renderAll();
+    });
+    if (down) down.addEventListener('click', function () {
+      var kids = childrenOf(currentScreen());
+      if (state.compIdx < 0 || state.compIdx >= kids.length - 1) return;
+      var tmp = kids[state.compIdx + 1];
+      kids[state.compIdx + 1] = kids[state.compIdx];
+      kids[state.compIdx] = tmp;
+      state.compIdx++;
+      syncHidden(); renderAll();
+    });
+    if (del) del.addEventListener('click', function () {
+      var kids = childrenOf(currentScreen());
+      if (state.compIdx < 0) return;
+      kids.splice(state.compIdx, 1);
+      state.compIdx = -1;
+      syncHidden(); renderAll();
+      toast('Block removed');
+    });
+    if (rawBtn) rawBtn.addEventListener('click', function () {
       try {
-        var obj = JSON.parse(ta.value);
-        if (!obj.screens || !obj.screens[0] || !obj.screens[0].layout) {
-          errors.textContent = 'Builder needs screens[0].layout.children';
-          return;
-        }
-        var kids = obj.screens[0].layout.children || [];
-        // Insert before Footer if present
-        var idx = kids.length;
-        for (var i = 0; i < kids.length; i++) {
-          if (kids[i] && kids[i].type === 'Footer') { idx = i; break; }
-        }
-        kids.splice(idx, 0, JSON.parse(JSON.stringify(stub)));
-        obj.screens[0].layout.children = kids;
-        ta.value = JSON.stringify(obj, null, 2);
-        refreshPreview();
-        document.getElementById('fsProps').textContent = 'Inserted ' + type + ' into screen ' + (obj.screens[0].id || '0');
+        var obj = JSON.parse(document.getElementById('propRawJson').value);
+        childrenOf(currentScreen())[state.compIdx] = obj;
+        syncHidden(); renderAll();
+        toast('Block JSON applied');
       } catch (e) {
-        errors.textContent = e.message;
+        elErrors.className = 'small text-danger text-center';
+        elErrors.textContent = e.message;
       }
     });
+  }
+
+  function renderAll() {
+    ensureBuilder();
+    syncHidden();
+    renderScreenList();
+    renderPhone();
+    renderProps();
+  }
+
+  function insertComponent(type) {
+    var stub = stubs[type];
+    if (!stub) return;
+    var screen = currentScreen();
+    if (!screen) return;
+    var kids = childrenOf(screen);
+    if (type === 'Footer') {
+      var hasFooter = kids.some(function (c) { return c.type === 'Footer'; });
+      if (hasFooter) { toast('This screen already has a Footer'); return; }
+      kids.push(clone(stub));
+      state.compIdx = kids.length - 1;
+    } else {
+      var idx = kids.length;
+      for (var i = 0; i < kids.length; i++) {
+        if (kids[i] && kids[i].type === 'Footer') { idx = i; break; }
+      }
+      kids.splice(idx, 0, clone(stub));
+      state.compIdx = idx;
+    }
+    syncHidden(); renderAll();
+    toast('Added ' + type);
+  }
+
+  document.querySelectorAll('.fs-comp-btn').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      insertComponent(btn.getAttribute('data-type'));
+    });
+  });
+
+  document.getElementById('fsAddScreen').addEventListener('click', function () {
+    var n = state.builder.screens.length + 1;
+    var id = 'SCREEN_' + n;
+    while (state.builder.screens.some(function (s) { return s.id === id; })) {
+      n++; id = 'SCREEN_' + n;
+    }
+    state.builder.screens.push({
+      id: id,
+      title: 'Screen ' + n,
+      terminal: false,
+      data: {},
+      layout: {
+        type: 'SingleColumnLayout',
+        children: [
+          { type: 'TextHeading', text: 'Screen ' + n },
+          { type: 'TextBody', text: 'Add your content here.' },
+          { type: 'Footer', label: 'Continue', 'on-click-action': { name: 'complete', payload: {} } }
+        ]
+      }
+    });
+    state.screenIdx = state.builder.screens.length - 1;
+    state.compIdx = -1;
+    syncHidden(); renderAll();
+    toast('Screen added');
+  });
+
+  document.getElementById('fsDupScreen').addEventListener('click', function () {
+    var s = currentScreen();
+    if (!s) return;
+    var copy = clone(s);
+    var base = (copy.id || 'SCREEN') + '_COPY';
+    var id = base; var i = 2;
+    while (state.builder.screens.some(function (x) { return x.id === id; })) { id = base + '_' + i; i++; }
+    copy.id = id;
+    copy.title = (copy.title || 'Screen') + ' copy';
+    state.builder.screens.splice(state.screenIdx + 1, 0, copy);
+    state.screenIdx++;
+    state.compIdx = -1;
+    syncHidden(); renderAll();
+    toast('Screen duplicated');
+  });
+
+  document.getElementById('fsDelScreen').addEventListener('click', function () {
+    if (state.builder.screens.length <= 1) { toast('Keep at least one screen'); return; }
+    if (!confirm('Delete this screen?')) return;
+    state.builder.screens.splice(state.screenIdx, 1);
+    if (state.screenIdx >= state.builder.screens.length) state.screenIdx = state.builder.screens.length - 1;
+    state.compIdx = -1;
+    syncHidden(); renderAll();
+    toast('Screen deleted');
+  });
+
+  elName.addEventListener('input', function () {
+    document.getElementById('fsTitleDisplay').textContent = elName.value || 'Flow';
+  });
+
+  document.getElementById('fsForm').addEventListener('submit', function () {
+    applyCompFromForm();
+    syncHidden();
   });
 
   document.getElementById('fsValidate').addEventListener('click', function () {
-    fetch(<?= json_encode(site_url('admin/whatsapp/flow-studio/validate/'.$id)) ?>, {
+    applyCompFromForm();
+    syncHidden();
+    var fd = new FormData();
+    fd.append('builder_json', elBuilder.value);
+    fetch(validateUrl, {
+      method: 'POST',
+      body: fd,
       headers: { 'X-Requested-With': 'XMLHttpRequest', 'Accept': 'application/json' }
-    }).then(function (r) { return r.json(); }).then(function (j) {
-      if (j.ok) {
-        errors.className = 'text-success small mt-2';
-        errors.textContent = 'Structure OK for Flow JSON registry checks.';
-        if (j.json) preview.textContent = JSON.stringify(j.json, null, 2);
-      } else {
-        errors.className = 'text-danger small mt-2';
-        errors.textContent = (j.errors || []).join(' · ');
-      }
-    }).catch(function (e) {
-      errors.textContent = e.message;
-    });
+    })
+      .then(function (r) { return r.json(); })
+      .then(function (j) {
+        if (j.ok) {
+          elErrors.className = 'small text-success text-center';
+          elErrors.textContent = 'Looks good — ready to publish.';
+          toast('Validated');
+        } else {
+          elErrors.className = 'small text-danger text-center';
+          elErrors.textContent = (j.errors || ['Validation failed']).join(' · ');
+        }
+      })
+      .catch(function (e) {
+        elErrors.className = 'small text-danger text-center';
+        elErrors.textContent = e.message;
+      });
   });
+
+  ensureBuilder();
+  renderAll();
 })();
 </script>
