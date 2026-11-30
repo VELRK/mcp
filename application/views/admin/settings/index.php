@@ -698,8 +698,8 @@
   </div><!-- end sk-settings-layout -->
 
   <div class="sk-settings-savebar">
-    <span class="text-muted small d-none d-md-inline">Changes apply after save</span>
-    <button type="submit" class="btn btn-warning fw-semibold px-4">
+    <span class="text-muted small d-none d-md-inline">Scroll freely — save stays here</span>
+    <button type="submit" class="btn btn-primary fw-semibold px-4">
       <i class="bi bi-check-lg me-1"></i> Save Settings
     </button>
   </div>
