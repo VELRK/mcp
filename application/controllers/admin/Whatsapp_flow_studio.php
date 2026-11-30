@@ -372,13 +372,21 @@ class Whatsapp_flow_studio extends Sk_Base {
                 }
             }
         }
-        $err = $data['error'] ?? null;
-        if (is_array($err)) {
+        $err = is_array($data['error'] ?? null) ? $data['error'] : [];
+        if ($err) {
             foreach (['message', 'error_user_msg', 'error_user_title'] as $k) {
                 $m = trim((string)($err[$k] ?? ''));
                 if ($m !== '' && !in_array($m, $out, true)) {
                     $out[] = $m;
                 }
+            }
+            $code = (int)($err['code'] ?? 0);
+            $sub = (int)($err['error_subcode'] ?? 0);
+            if ($code === 139000 || $sub === 4233020 || $sub === 4233019) {
+                $out[] = 'This is a Meta WABA account block (not a bug in Flow Studio / not Hostinger).';
+                $out[] = 'Fix in Meta Business Manager: (1) Business verification complete (not “in progress”), (2) WhatsApp display name approved, (3) High message quality, (4) messaging limit ideally 2,000+/day.';
+                $out[] = 'Flow draft is saved (Meta ID kept). After Meta clears integrity, click Publish again.';
+                $out[] = 'If still blocked: Meta Direct Support → https://business.facebook.com/direct-support (quote error 139000 / subcode ' . ($sub ?: '4233020') . ').';
             }
         }
         return array_values(array_unique(array_filter($out)));
