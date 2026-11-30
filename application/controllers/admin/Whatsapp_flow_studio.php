@@ -341,21 +341,26 @@ class Whatsapp_flow_studio extends Sk_Base {
         $pub = sk_wa_flow_studio_meta_publish((string)$row['meta_flow_id'], $settings, $ownerVid > 0 ? $ownerVid : null);
         sk_wa_flow_studio_log($ownerVid, $id, 'publish', $pub);
 
-        // Meta error 139002: endpoint health check failed. For static Flows, recreate without endpoint.
+        // Meta error 139002: endpoint health check failed. For static Flows, recreate without endpoint under a unique name.
         $pubCode = (int)($pub['data']['error']['code'] ?? 0);
         $pubSub = (int)($pub['data']['error']['error_subcode'] ?? 0);
         if (empty($pub['ok']) && !$needsEndpoint && ($pubCode === 139002 || $pubSub === 4233014)) {
+            $baseName = trim((string)($row['name'] ?? 'Flow'));
+            $uniqueName = $baseName . ' ' . date('Ymd-His');
             $this->Sk_Wa_Flow_studio_model->save([
-                'meta_flow_id' => null,
-                'meta_status'  => 'DRAFT',
-                'endpoint_uri' => null,
+                'name'             => $uniqueName,
+                'meta_flow_id'     => null,
+                'meta_status'      => 'DRAFT',
+                'endpoint_uri'     => null,
                 'data_api_version' => '',
             ], $id);
             $row = $this->Sk_Wa_Flow_studio_model->get($id);
             $created = sk_wa_flow_studio_meta_create($row, $settings, $ownerVid);
             if (!empty($created['ok'])) {
                 $metaId = (string)($created['data']['id'] ?? '');
+                $savedName = (string)($created['data']['name'] ?? $uniqueName);
                 $this->Sk_Wa_Flow_studio_model->save([
+                    'name'         => $savedName !== '' ? $savedName : $uniqueName,
                     'meta_flow_id' => $metaId !== '' ? $metaId : null,
                     'meta_status'  => 'DRAFT',
                 ], $id);
@@ -467,6 +472,12 @@ class Whatsapp_flow_studio extends Sk_Base {
                 $out[] = 'Meta could not health-check the Flow data endpoint (ping must return encrypted {data:{status:\"active\"}}).';
                 $out[] = 'For SEO / static Flows: clear Data endpoint + data_api_version, then Publish again (app will recreate without endpoint).';
                 $out[] = 'For dynamic Flows: ensure HTTPS endpoint is public, business encryption key is uploaded, and ping works.';
+            }
+            if ($sub === 4016019 || $code === 100) {
+                $title = strtolower((string)($err['error_user_title'] ?? ''));
+                if ($sub === 4016019 || strpos($title, 'not unique') !== false) {
+                    $out[] = 'A Flow with this name already exists on this WABA. Publish again — the app will link the existing Meta Flow or create with a unique name.';
+                }
             }
         }
         return array_values(array_unique(array_filter($out)));

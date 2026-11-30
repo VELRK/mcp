@@ -445,10 +445,55 @@ function sk_wa_flow_studio_meta_create(array $flow, array $settings, ?int $vendo
         $payload['endpoint_uri'] = $endpoint;
     }
     $res = sk_wa_meta_graph('POST', $waba . '/flows', [], json_encode($payload, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES), $token, $settings);
-    if (empty($res['ok'])) {
-        return ['ok' => false, 'text' => (string)($res['error'] ?? 'Meta create Flow failed.'), 'data' => $res['data'] ?? []];
+    if (!empty($res['ok'])) {
+        return ['ok' => true, 'text' => 'Flow created on Meta (DRAFT).', 'data' => is_array($res['data'] ?? null) ? $res['data'] : []];
     }
-    return ['ok' => true, 'text' => 'Flow created on Meta (DRAFT).', 'data' => is_array($res['data'] ?? null) ? $res['data'] : []];
+
+    // Name already used on this WABA — reuse existing Meta Flow id.
+    $errData = is_array($res['data'] ?? null) ? $res['data'] : [];
+    $sub = (int)($errData['error']['error_subcode'] ?? 0);
+    $msg = strtolower((string)($res['error'] ?? '') . ' ' . (string)($errData['error']['error_user_msg'] ?? ''));
+    if ($sub === 4016019 || strpos($msg, 'not unique') !== false || strpos($msg, 'unique within') !== false) {
+        $found = sk_wa_flow_studio_meta_find_by_name((string)$payload['name'], $settings, $vid > 0 ? $vid : null);
+        if ($found !== '') {
+            return [
+                'ok'   => true,
+                'text' => 'Flow name already on Meta — linked existing Flow ID ' . $found . '.',
+                'data' => ['id' => $found, 'reused' => true],
+            ];
+        }
+        // Create under a unique name so publish can continue.
+        $payload['name'] = rtrim((string)$payload['name']) . ' ' . date('Ymd-His');
+        $retry = sk_wa_meta_graph('POST', $waba . '/flows', [], json_encode($payload, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES), $token, $settings);
+        if (!empty($retry['ok'])) {
+            $data = is_array($retry['data'] ?? null) ? $retry['data'] : [];
+            $data['name'] = $payload['name'];
+            return ['ok' => true, 'text' => 'Flow created on Meta as “‘ . $payload['name'] . '”.', 'data' => $data];
+        }
+        return ['ok' => false, 'text' => (string)($retry['error'] ?? $res['error'] ?? 'Meta create Flow failed.'), 'data' => $retry['data'] ?? $errData];
+    }
+
+    return ['ok' => false, 'text' => (string)($res['error'] ?? 'Meta create Flow failed.'), 'data' => $errData];
+}
+
+/**
+ * Find a Meta Flow id by exact name (case-insensitive).
+ */
+function sk_wa_flow_studio_meta_find_by_name(string $name, array $settings, ?int $vendorId = null): string {
+    $name = trim($name);
+    if ($name === '') {
+        return '';
+    }
+    $listed = sk_wa_flow_studio_meta_list($settings, $vendorId);
+    foreach ($listed['flows'] as $f) {
+        if (!is_array($f)) {
+            continue;
+        }
+        if (strcasecmp(trim((string)($f['name'] ?? '')), $name) === 0) {
+            return trim((string)($f['id'] ?? ''));
+        }
+    }
+    return '';
 }
 
 /**
