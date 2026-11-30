@@ -339,6 +339,22 @@ class Whatsapp_flow_studio extends Sk_Base {
         }
 
         // Always upload current Flow JSON before publish (fixes reused drafts with stale/invalid JSON).
+        if ((string)($row['slug'] ?? '') === 'weekly_seo_report_flow') {
+            $this->load->helper('sk_wa_seo_report_flow');
+            $seoBuilder = sk_wa_seo_report_flow_json();
+            $seoGen = sk_wa_flow_studio_generate_json($seoBuilder);
+            if (!empty($seoGen['ok'])) {
+                unset($seoGen['json']['data_api_version']);
+                $this->Sk_Wa_Flow_studio_model->save([
+                    'data_api_version' => '',
+                    'endpoint_uri'     => null,
+                    'builder_json'     => json_encode($seoBuilder, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES),
+                    'generated_json'   => json_encode($seoGen['json'], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES),
+                ], $id);
+                $row = $this->Sk_Wa_Flow_studio_model->get($id);
+                $needsEndpoint = false;
+            }
+        }
         $flowJson = json_decode((string)($row['generated_json'] ?? ''), true);
         if (!is_array($flowJson)) {
             return $this->_publish_result($wantsJson, $id, false, 'Missing generated Flow JSON.', []);
