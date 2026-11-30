@@ -9,6 +9,8 @@ foreach ($registry as $type => $meta) {
     $groups[$meta['group'] ?? 'Other'][$type] = $meta;
 }
 $builderJson = json_encode($builder, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+$customerFields = $customer_fields ?? [];
+$customerFieldsJson = json_encode($customerFields, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
 $status = strtoupper((string)($row['meta_status'] ?? 'DRAFT'));
 $statusCls = $status === 'PUBLISHED' ? 'fs-pill-live' : ($status === 'DEPRECATED' || $status === 'BLOCKED' ? 'fs-pill-bad' : 'fs-pill-draft');
 ?>
@@ -171,6 +173,28 @@ $statusCls = $status === 'PUBLISHED' ? 'fs-pill-live' : ($status === 'DEPRECATED
           <div class="fs-screen-list" id="fsScreenList"></div>
         </div>
         <div class="fs-side-sec">
+          <h6>Customer fields</h6>
+          <p class="small text-muted mb-2" style="font-size:.72rem">Add dynamic values from your customers table (filled when you send).</p>
+          <?php
+          $custGroups = [];
+          foreach ($customerFields as $key => $meta) {
+              $custGroups[$meta['group'] ?? 'Customer'][$key] = $meta;
+          }
+          foreach ($custGroups as $cg => $citems): ?>
+            <div class="fs-comp-group">
+              <div class="fs-comp-group-title"><?= htmlspecialchars($cg) ?></div>
+              <div class="fs-comp-grid">
+                <?php foreach ($citems as $ckey => $cmeta): ?>
+                  <button type="button" class="fs-comp-btn fs-cust-field" data-cust-key="<?= htmlspecialchars($ckey) ?>" title="${data.<?= htmlspecialchars($ckey) ?>}">
+                    <i class="bi bi-person-badge"></i>
+                    <span><?= htmlspecialchars($cmeta['label'] ?? $ckey) ?></span>
+                  </button>
+                <?php endforeach; ?>
+              </div>
+            </div>
+          <?php endforeach; ?>
+        </div>
+        <div class="fs-side-sec">
           <h6>Add content</h6>
           <p class="small text-muted mb-2" style="font-size:.72rem">Click a block to place it on the selected screen.</p>
           <?php
@@ -248,6 +272,7 @@ $statusCls = $status === 'PUBLISHED' ? 'fs-pill-live' : ($status === 'DEPRECATED
 (function () {
   var validateUrl = <?= json_encode(site_url('admin/whatsapp/flow-studio/validate/'.$id)) ?>;
   var releaseUrl = <?= json_encode(site_url('admin/whatsapp/flow-studio/release/'.$id)) ?>;
+  var customerFields = <?= $customerFieldsJson ?: '{}' ?>;
   var stubs = {
     TextHeading: { type: 'TextHeading', text: 'Heading' },
     TextSubheading: { type: 'TextSubheading', text: 'Subheading' },
@@ -719,8 +744,56 @@ $statusCls = $status === 'PUBLISHED' ? 'fs-pill-live' : ($status === 'DEPRECATED
     toast('Added ' + type);
   }
 
+  function ensureScreenData(screen) {
+    if (!screen.data || Array.isArray(screen.data)) {
+      screen.data = {};
+    }
+    return screen.data;
+  }
+
+  function insertCustomerField(key) {
+    var meta = customerFields[key];
+    if (!meta) return;
+    var screen = currentScreen();
+    if (!screen) return;
+    var data = ensureScreenData(screen);
+    data[key] = {
+      type: 'string',
+      __example__: meta.example || meta.label || key
+    };
+    if (!state.builder.customer_field_map || Array.isArray(state.builder.customer_field_map)) {
+      state.builder.customer_field_map = {};
+    }
+    state.builder.customer_field_map[key] = {
+      source: meta.source || 'users',
+      column: meta.column || key,
+      label: meta.label || key
+    };
+    var kids = childrenOf(screen);
+    var stub = {
+      type: 'TextBody',
+      text: meta.label + ': ${data.' + key + '}'
+    };
+    // Prefer greeting for name
+    if (key === 'customer_name') {
+      stub = { type: 'TextBody', text: 'Hi ${data.' + key + '},' };
+    }
+    var idx = kids.length;
+    for (var i = 0; i < kids.length; i++) {
+      if (kids[i] && kids[i].type === 'Footer') { idx = i; break; }
+    }
+    kids.splice(idx, 0, stub);
+    state.compIdx = idx;
+    syncHidden(); renderAll();
+    toast('Added ' + (meta.label || key) + ' (${data.' + key + '})');
+  }
+
   document.querySelectorAll('.fs-comp-btn').forEach(function (btn) {
     btn.addEventListener('click', function () {
+      if (btn.classList.contains('fs-cust-field')) {
+        insertCustomerField(btn.getAttribute('data-cust-key'));
+        return;
+      }
       insertComponent(btn.getAttribute('data-type'));
     });
   });

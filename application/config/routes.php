@@ -691,6 +691,8 @@ $route['admin/whatsapp/flow-studio/submissions/(:num)'] = 'admin/Whatsapp_flow_s
 $route['admin/whatsapp/flow-studio/seed-seo-report'] = 'admin/Whatsapp_flow_studio/seed_seo_report';
 $route['admin/whatsapp/flow-studio/send-seo-report'] = 'admin/Whatsapp_flow_studio/send_seo_report';
 $route['admin/whatsapp/flow-studio/send-preview/(:num)'] = 'admin/Whatsapp_flow_studio/send_preview/$1';
+$route['admin/whatsapp/flow-studio/send-customers'] = 'admin/Whatsapp_flow_studio/send_customers';
+$route['admin/whatsapp/flow-studio/send-customer/(:num)'] = 'admin/Whatsapp_flow_studio/send_customer/$1';
 $route['admin/whatsapp/flow-studio/send-upload-pdf'] = 'admin/Whatsapp_flow_studio/send_upload_pdf';
 $route['admin/whatsapp/flow-studio/send-one'] = 'admin/Whatsapp_flow_studio/send_one';
 $route['shopkart/whatsapp/flow-studio'] = 'admin/Whatsapp_flow_studio/index';
@@ -708,6 +710,8 @@ $route['shopkart/whatsapp/flow-studio/submissions/(:num)'] = 'admin/Whatsapp_flo
 $route['shopkart/whatsapp/flow-studio/seed-seo-report'] = 'admin/Whatsapp_flow_studio/seed_seo_report';
 $route['shopkart/whatsapp/flow-studio/send-seo-report'] = 'admin/Whatsapp_flow_studio/send_seo_report';
 $route['shopkart/whatsapp/flow-studio/send-preview/(:num)'] = 'admin/Whatsapp_flow_studio/send_preview/$1';
+$route['shopkart/whatsapp/flow-studio/send-customers'] = 'admin/Whatsapp_flow_studio/send_customers';
+$route['shopkart/whatsapp/flow-studio/send-customer/(:num)'] = 'admin/Whatsapp_flow_studio/send_customer/$1';
 $route['shopkart/whatsapp/flow-studio/send-upload-pdf'] = 'admin/Whatsapp_flow_studio/send_upload_pdf';
 $route['shopkart/whatsapp/flow-studio/send-one'] = 'admin/Whatsapp_flow_studio/send_one';
 

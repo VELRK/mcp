@@ -77,6 +77,7 @@ class Whatsapp_flow_studio extends Sk_Base {
         $data['row'] = $row;
         $data['builder'] = $builder;
         $data['registry'] = sk_wa_flow_studio_component_registry((string)($row['flow_json_version'] ?? '7.0'));
+        $data['customer_fields'] = sk_wa_flow_studio_customer_fields();
         $data['vendor_id'] = $vid;
         $data['ready'] = sk_wa_cloud_is_ready($this->Sk_Admin_model->get_settings(), (int)$row['vendor_id'] ?: null);
         $this->render('whatsapp_flow_studio/editor', $data);
@@ -713,6 +714,56 @@ class Whatsapp_flow_studio extends Sk_Base {
 
         $this->session->set_flashdata('error', 'Use the Send modal or upload a CSV.');
         redirect('admin/whatsapp/flow-studio/send-seo-report');
+    }
+
+    /** AJAX: search customers for send-modal auto-fill. */
+    public function send_customers() {
+        $vid = $this->_vid();
+        $q = trim((string)$this->input->get('q', TRUE));
+        $this->load->model('Sk_Whatsapp_cloud_model');
+        $rows = $this->Sk_Whatsapp_cloud_model->list_customers_with_phone($q, 40, $vid > 0 ? $vid : 0);
+        $out = [];
+        foreach ($rows as $r) {
+            $out[] = [
+                'id'    => (int)$r['id'],
+                'name'  => (string)($r['name'] ?? ''),
+                'phone' => (string)($r['phone'] ?? ''),
+                'email' => (string)($r['email'] ?? ''),
+                'label' => trim((string)($r['name'] ?? 'Customer')) . ' · ' . (string)($r['phone'] ?? ''),
+            ];
+        }
+        return $this->json(['ok' => true, 'customers' => $out]);
+    }
+
+    /** AJAX: load one customer → Flow payload fields. */
+    public function send_customer($id = 0) {
+        $vid = $this->_vid();
+        $id = (int)$id;
+        if ($id < 1) {
+            return $this->json(['ok' => false, 'error' => 'Customer id required.']);
+        }
+        $this->load->helper('sk_wa_flow_studio');
+        $user = $this->db->where('id', $id)->get('users')->row_array();
+        if (!$user) {
+            return $this->json(['ok' => false, 'error' => 'Customer not found.'], 404);
+        }
+        $address = [];
+        if ($this->db->table_exists('addresses')) {
+            $address = $this->db->where('user_id', $id)->order_by('id', 'ASC')->get('addresses')->row_array() ?: [];
+        } elseif ($this->db->table_exists('user_addresses')) {
+            $address = $this->db->where('user_id', $id)->order_by('id', 'ASC')->get('user_addresses')->row_array() ?: [];
+        }
+        $payload = sk_wa_flow_studio_customer_payload($user, is_array($address) ? $address : []);
+        return $this->json([
+            'ok'       => true,
+            'customer' => [
+                'id'    => $id,
+                'name'  => (string)($user['name'] ?? ''),
+                'phone' => (string)($user['phone'] ?? ''),
+                'email' => (string)($user['email'] ?? ''),
+            ],
+            'data'     => $payload,
+        ]);
     }
 
     /** AJAX: flow preview + example field values for send modal. */

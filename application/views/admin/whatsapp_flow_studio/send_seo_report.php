@@ -99,6 +99,17 @@ $ready = !empty($ready);
           </div>
           <div class="col-md-7">
             <div class="mb-3">
+              <label class="form-label">Load from customers table</label>
+              <div class="input-group">
+                <input type="text" class="form-control" id="sfCustSearch" placeholder="Search name / phone / email" autocomplete="off">
+                <button type="button" class="btn btn-outline-secondary" id="sfCustSearchBtn">Search</button>
+              </div>
+              <select class="form-select mt-2" id="sfCustSelect" size="4">
+                <option value="">— Search then pick a customer —</option>
+              </select>
+              <div class="form-text">Fills name, phone, address fields used in this Flow.</div>
+            </div>
+            <div class="mb-3">
               <label class="form-label">Customer WhatsApp number</label>
               <input type="text" class="form-control" id="sfPhone" placeholder="e.g. 60123456789" required>
             </div>
@@ -128,6 +139,8 @@ $ready = !empty($ready);
   var previewUrl = <?= json_encode(site_url('admin/whatsapp/flow-studio/send-preview')) ?>;
   var uploadUrl = <?= json_encode(site_url('admin/whatsapp/flow-studio/send-upload-pdf')) ?>;
   var sendUrl = <?= json_encode(site_url('admin/whatsapp/flow-studio/send-one')) ?>;
+  var custSearchUrl = <?= json_encode(site_url('admin/whatsapp/flow-studio/send-customers')) ?>;
+  var custLoadUrl = <?= json_encode(site_url('admin/whatsapp/flow-studio/send-customer')) ?>;
   var select = document.getElementById('sfFlowSelect');
   var modalEl = document.getElementById('sfSendModal');
   var modal = window.bootstrap ? new bootstrap.Modal(modalEl) : null;
@@ -240,6 +253,78 @@ $ready = !empty($ready);
 
   modalEl.addEventListener('hidden.bs.modal', function () {
     select.value = '';
+  });
+
+  function applyCustomerData(data, phoneHint) {
+    Object.keys(data || {}).forEach(function (k) {
+      var inp = document.querySelector('#sfFields [data-key="' + k + '"]');
+      if (inp && data[k] != null && String(data[k]) !== '') {
+        inp.value = String(data[k]);
+      }
+    });
+    // Map common aliases into existing SEO fields
+    var aliases = {
+      client_name: data.customer_name || data.client_name || data.name,
+      name: data.customer_name || data.name
+    };
+    Object.keys(aliases).forEach(function (k) {
+      var inp = document.querySelector('#sfFields [data-key="' + k + '"]');
+      if (inp && aliases[k]) inp.value = aliases[k];
+    });
+    if (phoneHint) {
+      document.getElementById('sfPhone').value = phoneHint;
+    } else if (data.customer_phone) {
+      document.getElementById('sfPhone').value = data.customer_phone;
+    }
+    renderPreview();
+  }
+
+  function searchCustomers() {
+    var q = document.getElementById('sfCustSearch').value.trim();
+    var sel = document.getElementById('sfCustSelect');
+    sel.innerHTML = '<option value="">Searching…</option>';
+    fetch(custSearchUrl + '?q=' + encodeURIComponent(q), {
+      headers: { 'X-Requested-With': 'XMLHttpRequest', 'Accept': 'application/json' }
+    })
+      .then(function (r) { return r.json(); })
+      .then(function (j) {
+        sel.innerHTML = '';
+        if (!j.ok || !(j.customers || []).length) {
+          sel.innerHTML = '<option value="">No customers found</option>';
+          return;
+        }
+        sel.appendChild(new Option('— Pick a customer —', ''));
+        (j.customers || []).forEach(function (c) {
+          sel.appendChild(new Option(c.label || (c.name + ' · ' + c.phone), String(c.id)));
+        });
+      })
+      .catch(function () {
+        sel.innerHTML = '<option value="">Search failed</option>';
+      });
+  }
+
+  document.getElementById('sfCustSearchBtn').addEventListener('click', searchCustomers);
+  document.getElementById('sfCustSearch').addEventListener('keydown', function (e) {
+    if (e.key === 'Enter') { e.preventDefault(); searchCustomers(); }
+  });
+  document.getElementById('sfCustSelect').addEventListener('change', function () {
+    var id = parseInt(this.value, 10) || 0;
+    if (!id) return;
+    fetch(custLoadUrl + '/' + id, {
+      headers: { 'X-Requested-With': 'XMLHttpRequest', 'Accept': 'application/json' }
+    })
+      .then(function (r) { return r.json(); })
+      .then(function (j) {
+        if (!j.ok) {
+          showAlert(false, j.error || 'Could not load customer');
+          return;
+        }
+        applyCustomerData(j.data || {}, (j.customer && j.customer.phone) || '');
+        showAlert(true, 'Loaded ' + ((j.customer && j.customer.name) || 'customer') + ' into Flow fields.');
+      })
+      .catch(function (e) {
+        showAlert(false, e.message || 'Load failed');
+      });
   });
 
   document.getElementById('sfPdfFile').addEventListener('change', function () {

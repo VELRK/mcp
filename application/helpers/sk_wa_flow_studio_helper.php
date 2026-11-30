@@ -350,6 +350,56 @@ function sk_wa_flow_studio_endpoint_url(): string {
 }
 
 /**
+ * Customer / address table fields that can be bound as Flow ${data.*} dynamics.
+ * `source` = users|address column used when sending to a selected customer.
+ *
+ * @return array<string,array{label:string,example:string,source:string,column:string,group:string}>
+ */
+function sk_wa_flow_studio_customer_fields(): array {
+    return [
+        'customer_name'  => ['label' => 'Customer name', 'example' => 'Priya Sharma', 'source' => 'users', 'column' => 'name', 'group' => 'Customer'],
+        'customer_phone' => ['label' => 'Customer phone', 'example' => '9876543210', 'source' => 'users', 'column' => 'phone', 'group' => 'Customer'],
+        'customer_email' => ['label' => 'Customer email', 'example' => 'priya@example.com', 'source' => 'users', 'column' => 'email', 'group' => 'Customer'],
+        'company_name'   => ['label' => 'Company', 'example' => 'ABC Traders', 'source' => 'address', 'column' => 'company_name', 'group' => 'Address'],
+        'address_line1'  => ['label' => 'Address line 1', 'example' => '12 MG Road', 'source' => 'address', 'column' => 'line1', 'group' => 'Address'],
+        'address_line2'  => ['label' => 'Address line 2', 'example' => 'Near City Mall', 'source' => 'address', 'column' => 'line2', 'group' => 'Address'],
+        'city'           => ['label' => 'City', 'example' => 'Chennai', 'source' => 'address', 'column' => 'city', 'group' => 'Address'],
+        'state'          => ['label' => 'State', 'example' => 'Tamil Nadu', 'source' => 'address', 'column' => 'state', 'group' => 'Address'],
+        'pincode'        => ['label' => 'PIN code', 'example' => '600001', 'source' => 'address', 'column' => 'pincode', 'group' => 'Address'],
+        'country'        => ['label' => 'Country', 'example' => 'India', 'source' => 'address', 'column' => 'country', 'group' => 'Address'],
+    ];
+}
+
+/**
+ * Resolve Flow payload values from a customer (users + primary address).
+ *
+ * @param array<string,mixed> $user
+ * @param array<string,mixed> $address
+ * @return array<string,string>
+ */
+function sk_wa_flow_studio_customer_payload(array $user, array $address = []): array {
+    $map = sk_wa_flow_studio_customer_fields();
+    $out = [];
+    foreach ($map as $flowKey => $meta) {
+        $col = (string)($meta['column'] ?? '');
+        if (($meta['source'] ?? '') === 'users') {
+            $out[$flowKey] = trim((string)($user[$col] ?? ''));
+        } else {
+            $out[$flowKey] = trim((string)($address[$col] ?? ''));
+        }
+        if ($out[$flowKey] === '' && !empty($meta['example'])) {
+            // keep empty — send form can fall back to example if needed
+        }
+    }
+    // Aliases used by SEO / common Flows
+    if (!empty($out['customer_name'])) {
+        $out['client_name'] = $out['customer_name'];
+        $out['name'] = $out['customer_name'];
+    }
+    return $out;
+}
+
+/**
  * Meta Flow JSON requires object types for payload/data — PHP json_decode(..., true) turns {} into [].
  *
  * @param mixed $node
