@@ -64,13 +64,14 @@ $open = static function (array $keys) use ($uri) {
                     </li>
 
                     <li class="menu-title">Apps</li>
-                    <li class="<?= $open(['whatsapp', 'whatsapp-report', 'whatsapp_requests', 'meta']) ?>">
+                    <li class="<?= $open(['whatsapp', 'whatsapp-report', 'whatsapp_requests', 'meta', 'whatsapp_flow_studio']) ?>">
                         <a href="javascript:void(0);" class="has-arrow">
                             <i data-eva="message-circle-outline"></i>
                             <span>WhatsApp</span>
                         </a>
                         <ul class="sub-menu" aria-expanded="false">
                             <li><a href="<?= site_url('admin/whatsapp') ?>" class="<?= ($uri === 'whatsapp' && $uri3 === '') ? 'active' : '' ?>">Inbox</a></li>
+                            <li><a href="<?= site_url('admin/whatsapp/flow-studio') ?>" class="<?= ($uri === 'whatsapp' && $uri3 === 'flow-studio') || ($uri === 'whatsapp_flow_studio') ? 'active' : '' ?>">Flow Studio</a></li>
                             <li><a href="<?= site_url('admin/whatsapp/templates') ?>">Templates</a></li>
                             <li><a href="<?= site_url('admin/whatsapp/order-templates') ?>" class="<?= ($uri === 'whatsapp' && $uri3 === 'order-templates') ? 'active' : '' ?>">Order templates</a></li>
                             <li><a href="<?= site_url('admin/whatsapp/campaigns') ?>">Campaigns</a></li>

@@ -1,0 +1,444 @@
+<?php
+defined('BASEPATH') OR exit('No direct script access allowed');
+
+/**
+ * WhatsApp Flow Studio — schema, component registry (Flow JSON v7.0), JSON generate/validate, Meta sync.
+ * Reuses sk_wa_cloud_config + sk_wa_meta_graph. Does not replace address/menu Flow helpers.
+ */
+
+function sk_wa_flow_studio_ensure_schema(): void {
+    static $done = false;
+    if ($done) {
+        return;
+    }
+    $done = true;
+    $CI =& get_instance();
+    if (!isset($CI->db)) {
+        $CI->load->database();
+    }
+    $sqlFile = FCPATH . 'database/wa_flow_studio.sql';
+    if (is_file($sqlFile)) {
+        $raw = file_get_contents($sqlFile);
+        if (is_string($raw) && $raw !== '') {
+            foreach (preg_split('/;\s*\n/', $raw) as $stmt) {
+                $stmt = trim($stmt);
+                if ($stmt === '' || strpos($stmt, '--') === 0 && strpos($stmt, 'CREATE') === false) {
+                    continue;
+                }
+                if (stripos($stmt, 'CREATE TABLE') === false) {
+                    continue;
+                }
+                try {
+                    $CI->db->query($stmt);
+                } catch (Throwable $e) {
+                    // table may already exist
+                }
+            }
+        }
+    }
+    $tables = [
+        'wa_flows' => "CREATE TABLE `wa_flows` (
+            `id` INT UNSIGNED NOT NULL AUTO_INCREMENT,
+            `vendor_id` INT UNSIGNED NOT NULL DEFAULT 0,
+            `wa_account_id` INT UNSIGNED NULL,
+            `name` VARCHAR(190) NOT NULL,
+            `slug` VARCHAR(120) NOT NULL DEFAULT '',
+            `categories` VARCHAR(255) NOT NULL DEFAULT 'OTHER',
+            `flow_json_version` VARCHAR(16) NOT NULL DEFAULT '7.0',
+            `data_api_version` VARCHAR(16) NOT NULL DEFAULT '3.0',
+            `endpoint_uri` VARCHAR(512) NULL,
+            `builder_json` MEDIUMTEXT NULL,
+            `generated_json` MEDIUMTEXT NULL,
+            `meta_flow_id` VARCHAR(64) NULL,
+            `meta_status` VARCHAR(32) NOT NULL DEFAULT 'DRAFT',
+            `meta_validation_errors` MEDIUMTEXT NULL,
+            `publish_status` VARCHAR(32) NOT NULL DEFAULT 'draft',
+            `clone_of` INT UNSIGNED NULL,
+            `notes` VARCHAR(500) NULL,
+            `created_at` DATETIME NOT NULL,
+            `updated_at` DATETIME NOT NULL,
+            PRIMARY KEY (`id`),
+            KEY `idx_wa_flows_vendor` (`vendor_id`)
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4",
+        'wa_flow_versions' => "CREATE TABLE `wa_flow_versions` (
+            `id` INT UNSIGNED NOT NULL AUTO_INCREMENT,
+            `flow_id` INT UNSIGNED NOT NULL,
+            `version_no` INT UNSIGNED NOT NULL DEFAULT 1,
+            `builder_json` MEDIUMTEXT NULL,
+            `generated_json` MEDIUMTEXT NULL,
+            `meta_status` VARCHAR(32) NULL,
+            `created_by` INT UNSIGNED NULL,
+            `created_at` DATETIME NOT NULL,
+            PRIMARY KEY (`id`),
+            KEY `idx_wa_flow_ver` (`flow_id`, `version_no`)
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4",
+        'wa_flow_media' => "CREATE TABLE `wa_flow_media` (
+            `id` INT UNSIGNED NOT NULL AUTO_INCREMENT,
+            `vendor_id` INT UNSIGNED NOT NULL DEFAULT 0,
+            `flow_id` INT UNSIGNED NULL,
+            `file_name` VARCHAR(255) NOT NULL,
+            `mime` VARCHAR(80) NOT NULL,
+            `size_bytes` INT UNSIGNED NOT NULL DEFAULT 0,
+            `storage_path` VARCHAR(512) NOT NULL,
+            `public_url` VARCHAR(512) NULL,
+            `meta_media_id` VARCHAR(128) NULL,
+            `created_at` DATETIME NOT NULL,
+            PRIMARY KEY (`id`)
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4",
+        'wa_flow_submissions' => "CREATE TABLE `wa_flow_submissions` (
+            `id` INT UNSIGNED NOT NULL AUTO_INCREMENT,
+            `vendor_id` INT UNSIGNED NOT NULL DEFAULT 0,
+            `flow_id` INT UNSIGNED NULL,
+            `meta_flow_id` VARCHAR(64) NULL,
+            `wa_account_id` INT UNSIGNED NULL,
+            `contact_phone` VARCHAR(32) NOT NULL DEFAULT '',
+            `flow_token` VARCHAR(255) NULL,
+            `payload_json` MEDIUMTEXT NULL,
+            `response_json` MEDIUMTEXT NULL,
+            `status` VARCHAR(32) NOT NULL DEFAULT 'received',
+            `error_text` VARCHAR(500) NULL,
+            `created_at` DATETIME NOT NULL,
+            `updated_at` DATETIME NOT NULL,
+            PRIMARY KEY (`id`),
+            KEY `idx_wa_flow_sub_vendor` (`vendor_id`, `created_at`)
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4",
+        'wa_flow_logs' => "CREATE TABLE `wa_flow_logs` (
+            `id` INT UNSIGNED NOT NULL AUTO_INCREMENT,
+            `vendor_id` INT UNSIGNED NOT NULL DEFAULT 0,
+            `flow_id` INT UNSIGNED NULL,
+            `action` VARCHAR(64) NOT NULL,
+            `detail` MEDIUMTEXT NULL,
+            `created_at` DATETIME NOT NULL,
+            PRIMARY KEY (`id`)
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4",
+    ];
+    foreach ($tables as $name => $ddl) {
+        if (!$CI->db->table_exists($name)) {
+            $CI->db->query($ddl);
+        }
+    }
+}
+
+/**
+ * Metadata-driven registry for Flow JSON v7.0 (aligned with existing address/menu Flows).
+ * Properties listed are Meta-compatible fields exposed in the builder — not HTML inputs.
+ *
+ * @return array<string,array<string,mixed>>
+ */
+function sk_wa_flow_studio_component_registry(string $version = '7.0'): array {
+    $v = $version !== '' ? $version : '7.0';
+    // Shared across 5.0–7.0 common set used by this app; publish gates check version.
+    return [
+        'TextHeading' => [
+            'group' => 'Display', 'label' => 'Heading', 'versions' => ['5.0','6.0','7.0'],
+            'props' => ['text' => ['type' => 'string', 'required' => true, 'max' => 80]],
+        ],
+        'TextSubheading' => [
+            'group' => 'Display', 'label' => 'Subheading', 'versions' => ['5.0','6.0','7.0'],
+            'props' => ['text' => ['type' => 'string', 'required' => true, 'max' => 80]],
+        ],
+        'TextBody' => [
+            'group' => 'Display', 'label' => 'Body text', 'versions' => ['5.0','6.0','7.0'],
+            'props' => ['text' => ['type' => 'string', 'required' => true, 'max' => 4096]],
+        ],
+        'TextCaption' => [
+            'group' => 'Display', 'label' => 'Caption', 'versions' => ['5.0','6.0','7.0'],
+            'props' => ['text' => ['type' => 'string', 'required' => true, 'max' => 300]],
+        ],
+        'Image' => [
+            'group' => 'Display', 'label' => 'Image', 'versions' => ['5.0','6.0','7.0'],
+            'props' => [
+                'src' => ['type' => 'string', 'required' => true],
+                'width' => ['type' => 'number'],
+                'height' => ['type' => 'number'],
+            ],
+        ],
+        'TextInput' => [
+            'group' => 'Input', 'label' => 'Text input', 'versions' => ['5.0','6.0','7.0'],
+            'props' => [
+                'name' => ['type' => 'string', 'required' => true],
+                'label' => ['type' => 'string', 'required' => true],
+                'required' => ['type' => 'boolean'],
+                'input-type' => ['type' => 'enum', 'values' => ['text','number','email','password','passcode','phone']],
+                'helper-text' => ['type' => 'string'],
+                'min-chars' => ['type' => 'number'],
+                'max-chars' => ['type' => 'number'],
+            ],
+        ],
+        'TextArea' => [
+            'group' => 'Input', 'label' => 'Text area', 'versions' => ['5.0','6.0','7.0'],
+            'props' => [
+                'name' => ['type' => 'string', 'required' => true],
+                'label' => ['type' => 'string', 'required' => true],
+                'required' => ['type' => 'boolean'],
+                'helper-text' => ['type' => 'string'],
+                'max-length' => ['type' => 'number'],
+            ],
+        ],
+        'Dropdown' => [
+            'group' => 'Input', 'label' => 'Dropdown', 'versions' => ['5.0','6.0','7.0'],
+            'props' => [
+                'name' => ['type' => 'string', 'required' => true],
+                'label' => ['type' => 'string', 'required' => true],
+                'required' => ['type' => 'boolean'],
+                'data-source' => ['type' => 'array', 'required' => true],
+            ],
+        ],
+        'RadioButtonsGroup' => [
+            'group' => 'Input', 'label' => 'Radio buttons', 'versions' => ['5.0','6.0','7.0'],
+            'props' => [
+                'name' => ['type' => 'string', 'required' => true],
+                'label' => ['type' => 'string', 'required' => true],
+                'required' => ['type' => 'boolean'],
+                'data-source' => ['type' => 'array', 'required' => true],
+            ],
+        ],
+        'CheckboxGroup' => [
+            'group' => 'Input', 'label' => 'Checkbox group', 'versions' => ['5.0','6.0','7.0'],
+            'props' => [
+                'name' => ['type' => 'string', 'required' => true],
+                'label' => ['type' => 'string', 'required' => true],
+                'required' => ['type' => 'boolean'],
+                'data-source' => ['type' => 'array', 'required' => true],
+                'min-selected-items' => ['type' => 'number'],
+                'max-selected-items' => ['type' => 'number'],
+            ],
+        ],
+        'DatePicker' => [
+            'group' => 'Input', 'label' => 'Date picker', 'versions' => ['5.0','6.0','7.0'],
+            'props' => [
+                'name' => ['type' => 'string', 'required' => true],
+                'label' => ['type' => 'string', 'required' => true],
+                'required' => ['type' => 'boolean'],
+                'min-date' => ['type' => 'string'],
+                'max-date' => ['type' => 'string'],
+            ],
+        ],
+        'OptIn' => [
+            'group' => 'Input', 'label' => 'Opt-in', 'versions' => ['5.0','6.0','7.0'],
+            'props' => [
+                'name' => ['type' => 'string', 'required' => true],
+                'label' => ['type' => 'string', 'required' => true],
+                'required' => ['type' => 'boolean'],
+            ],
+        ],
+        'Footer' => [
+            'group' => 'Structural', 'label' => 'Footer', 'versions' => ['5.0','6.0','7.0'],
+            'props' => [
+                'label' => ['type' => 'string', 'required' => true],
+                'on-click-action' => ['type' => 'object', 'required' => true],
+            ],
+        ],
+        'EmbeddedLink' => [
+            'group' => 'Display', 'label' => 'Embedded link', 'versions' => ['5.0','6.0','7.0'],
+            'props' => [
+                'text' => ['type' => 'string', 'required' => true],
+                'on-click-action' => ['type' => 'object', 'required' => true],
+            ],
+        ],
+        '_meta' => ['flow_json_version' => $v, 'max_components_per_screen' => 50],
+    ];
+}
+
+function sk_wa_flow_studio_default_builder(string $name = 'New flow'): array {
+    return [
+        'version' => '7.0',
+        'data_api_version' => '3.0',
+        'routing_model' => ['START' => []],
+        'screens' => [[
+            'id' => 'START',
+            'title' => 'Start',
+            'terminal' => true,
+            'success' => true,
+            'data' => new stdClass(),
+            'layout' => [
+                'type' => 'SingleColumnLayout',
+                'children' => [
+                    ['type' => 'TextHeading', 'text' => $name],
+                    ['type' => 'TextBody', 'text' => 'Configure this screen in Flow Studio.'],
+                    [
+                        'type' => 'Footer',
+                        'label' => 'Done',
+                        'on-click-action' => ['name' => 'complete', 'payload' => new stdClass()],
+                    ],
+                ],
+            ],
+        ]],
+    ];
+}
+
+/**
+ * @param array<string,mixed> $builder
+ * @return array{ok:bool,json:array,errors:array<int,string>}
+ */
+function sk_wa_flow_studio_generate_json(array $builder): array {
+    $errors = [];
+    $version = (string)($builder['version'] ?? '7.0');
+    $screens = $builder['screens'] ?? [];
+    if (!is_array($screens) || !$screens) {
+        $errors[] = 'At least one screen is required.';
+    }
+    $registry = sk_wa_flow_studio_component_registry($version);
+    $ids = [];
+    foreach ($screens as $si => $screen) {
+        if (!is_array($screen)) {
+            $errors[] = 'Screen #' . $si . ' is invalid.';
+            continue;
+        }
+        $sid = trim((string)($screen['id'] ?? ''));
+        if ($sid === '') {
+            $errors[] = 'Screen #' . $si . ' is missing id.';
+        } elseif (isset($ids[$sid])) {
+            $errors[] = 'Duplicate screen id: ' . $sid;
+        } else {
+            $ids[$sid] = true;
+        }
+        $children = $screen['layout']['children'] ?? [];
+        if (!is_array($children)) {
+            $errors[] = 'Screen ' . $sid . ' has invalid layout children.';
+            continue;
+        }
+        if (count($children) > 50) {
+            $errors[] = 'Screen ' . $sid . ' exceeds Meta 50-component limit.';
+        }
+        $hasFooter = false;
+        foreach ($children as $ci => $child) {
+            if (!is_array($child)) {
+                continue;
+            }
+            $type = (string)($child['type'] ?? '');
+            if ($type === 'Footer') {
+                $hasFooter = true;
+            }
+            if ($type !== '' && $type[0] !== '_' && !isset($registry[$type])) {
+                $errors[] = 'Screen ' . $sid . ' component #' . $ci . ' type "' . $type . '" is not in the v' . $version . ' registry.';
+            }
+        }
+        if (!empty($screen['terminal']) && !$hasFooter) {
+            $errors[] = 'Terminal screen ' . $sid . ' should include a Footer action.';
+        }
+    }
+    $out = [
+        'version' => $version,
+        'screens' => array_values(array_map(static function ($s) {
+            if (!is_array($s)) {
+                return $s;
+            }
+            if (!isset($s['data'])) {
+                $s['data'] = new stdClass();
+            } elseif (is_array($s['data']) && $s['data'] === []) {
+                $s['data'] = new stdClass();
+            }
+            return $s;
+        }, $screens)),
+    ];
+    if (!empty($builder['data_api_version'])) {
+        $out['data_api_version'] = (string)$builder['data_api_version'];
+    }
+    if (!empty($builder['routing_model']) && is_array($builder['routing_model'])) {
+        $out['routing_model'] = $builder['routing_model'];
+    }
+    return ['ok' => $errors === [], 'json' => $out, 'errors' => $errors];
+}
+
+function sk_wa_flow_studio_endpoint_url(): string {
+    return site_url('shopkart-api/whatsapp/flow/studio');
+}
+
+/**
+ * @return array{ok:bool,text:string,data?:array}
+ */
+function sk_wa_flow_studio_meta_create(array $flow, array $settings, ?int $vendorId = null): array {
+    $CI =& get_instance();
+    $CI->load->helper('sk_whatsapp_cloud');
+    $vid = $vendorId !== null ? (int)$vendorId : (int)($flow['vendor_id'] ?? 0);
+    if ($vid > 0) {
+        $settings['vendor_id'] = $vid;
+    }
+    $cfg = sk_wa_cloud_config($settings, $vid > 0 ? $vid : null);
+    $token = trim((string)($cfg['access_token'] ?? ''));
+    $waba = trim((string)($cfg['waba_id'] ?? ''));
+    if ($token === '' || $waba === '') {
+        return ['ok' => false, 'text' => 'WABA or access token missing for this vendor.'];
+    }
+    $gen = json_decode((string)($flow['generated_json'] ?? ''), true);
+    if (!is_array($gen)) {
+        return ['ok' => false, 'text' => 'Generate valid Flow JSON before publishing.'];
+    }
+    $cats = array_values(array_filter(array_map('trim', explode(',', (string)($flow['categories'] ?? 'OTHER')))));
+    if (!$cats) {
+        $cats = ['OTHER'];
+    }
+    $payload = [
+        'name'       => (string)$flow['name'],
+        'categories' => $cats,
+        'flow_json'  => json_encode($gen, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES),
+        'publish'    => false,
+    ];
+    $endpoint = trim((string)($flow['endpoint_uri'] ?? ''));
+    if ($endpoint !== '' && stripos($endpoint, 'https://') === 0) {
+        $payload['endpoint_uri'] = $endpoint;
+    }
+    $res = sk_wa_meta_graph('POST', $waba . '/flows', [], json_encode($payload, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES), $token, $settings);
+    if (empty($res['ok'])) {
+        return ['ok' => false, 'text' => (string)($res['error'] ?? 'Meta create Flow failed.'), 'data' => $res['data'] ?? []];
+    }
+    return ['ok' => true, 'text' => 'Flow created on Meta (DRAFT).', 'data' => is_array($res['data'] ?? null) ? $res['data'] : []];
+}
+
+/**
+ * @return array{ok:bool,text:string,data?:array}
+ */
+function sk_wa_flow_studio_meta_publish(string $metaFlowId, array $settings, ?int $vendorId = null): array {
+    $CI =& get_instance();
+    $CI->load->helper('sk_whatsapp_cloud');
+    $cfg = sk_wa_cloud_config($settings, $vendorId);
+    $token = trim((string)($cfg['access_token'] ?? ''));
+    if ($token === '' || $metaFlowId === '') {
+        return ['ok' => false, 'text' => 'Missing Meta Flow ID or token.'];
+    }
+    $res = sk_wa_meta_graph('POST', $metaFlowId . '/publish', [], '{}', $token, $settings);
+    if (empty($res['ok'])) {
+        return ['ok' => false, 'text' => (string)($res['error'] ?? 'Meta publish failed.'), 'data' => $res['data'] ?? []];
+    }
+    return ['ok' => true, 'text' => 'Publish requested. Status must be confirmed from Meta.', 'data' => is_array($res['data'] ?? null) ? $res['data'] : []];
+}
+
+/**
+ * @return array{ok:bool,text:string,flows:array}
+ */
+function sk_wa_flow_studio_meta_list(array $settings, ?int $vendorId = null): array {
+    $CI =& get_instance();
+    $CI->load->helper('sk_whatsapp_cloud');
+    $cfg = sk_wa_cloud_config($settings, $vendorId);
+    $token = trim((string)($cfg['access_token'] ?? ''));
+    $waba = trim((string)($cfg['waba_id'] ?? ''));
+    if ($token === '' || $waba === '') {
+        return ['ok' => false, 'text' => 'WABA or token missing.', 'flows' => []];
+    }
+    $res = sk_wa_meta_graph('GET', $waba . '/flows', ['fields' => 'id,name,status,categories,validation_errors'], null, $token, $settings);
+    $data = is_array($res['data'] ?? null) ? $res['data'] : [];
+    $list = [];
+    if (!empty($data['data']) && is_array($data['data'])) {
+        $list = $data['data'];
+    }
+    if (empty($res['ok'])) {
+        return ['ok' => false, 'text' => (string)($res['error'] ?? 'List failed.'), 'flows' => $list];
+    }
+    return ['ok' => true, 'text' => 'OK', 'flows' => $list];
+}
+
+function sk_wa_flow_studio_log(int $vendorId, ?int $flowId, string $action, $detail = null): void {
+    $CI =& get_instance();
+    sk_wa_flow_studio_ensure_schema();
+    if (!$CI->db->table_exists('wa_flow_logs')) {
+        return;
+    }
+    $CI->db->insert('wa_flow_logs', [
+        'vendor_id'  => $vendorId,
+        'flow_id'    => $flowId,
+        'action'     => substr($action, 0, 64),
+        'detail'     => is_string($detail) ? $detail : json_encode($detail, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES),
+        'created_at' => date('Y-m-d H:i:s'),
+    ]);
+}

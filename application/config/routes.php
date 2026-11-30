@@ -670,6 +670,32 @@ $route['shopkart-api/shipping/track']['POST'] = 'api/Sk_Shipping/track';
 $route['shopkart-api/whatsapp/webhook']['GET']  = 'api/Sk_Whatsapp_webhook/index';
 $route['shopkart-api/whatsapp/webhook']['POST'] = 'api/Sk_Whatsapp_webhook/index';
 $route['shopkart-api/whatsapp/flow/address']['POST'] = 'api/Sk_Whatsapp_flow/address';
+$route['shopkart-api/whatsapp/flow/studio']['POST'] = 'api/Sk_Whatsapp_flow/studio';
+
+// WhatsApp Flow Studio
+$route['admin/whatsapp/flow-studio'] = 'admin/Whatsapp_flow_studio/index';
+$route['admin/whatsapp/flow-studio/create'] = 'admin/Whatsapp_flow_studio/create';
+$route['admin/whatsapp/flow-studio/edit/(:num)'] = 'admin/Whatsapp_flow_studio/edit/$1';
+$route['admin/whatsapp/flow-studio/save/(:num)'] = 'admin/Whatsapp_flow_studio/save/$1';
+$route['admin/whatsapp/flow-studio/validate/(:num)'] = 'admin/Whatsapp_flow_studio/validate_json/$1';
+$route['admin/whatsapp/flow-studio/clone/(:num)'] = 'admin/Whatsapp_flow_studio/clone_flow/$1';
+$route['admin/whatsapp/flow-studio/delete/(:num)'] = 'admin/Whatsapp_flow_studio/delete/$1';
+$route['admin/whatsapp/flow-studio/publish/(:num)'] = 'admin/Whatsapp_flow_studio/publish/$1';
+$route['admin/whatsapp/flow-studio/sync'] = 'admin/Whatsapp_flow_studio/sync';
+$route['admin/whatsapp/flow-studio/submissions'] = 'admin/Whatsapp_flow_studio/submissions';
+$route['admin/whatsapp/flow-studio/submissions/(:num)'] = 'admin/Whatsapp_flow_studio/submissions/$1';
+$route['shopkart/whatsapp/flow-studio'] = 'admin/Whatsapp_flow_studio/index';
+$route['shopkart/whatsapp/flow-studio/create'] = 'admin/Whatsapp_flow_studio/create';
+$route['shopkart/whatsapp/flow-studio/edit/(:num)'] = 'admin/Whatsapp_flow_studio/edit/$1';
+$route['shopkart/whatsapp/flow-studio/save/(:num)'] = 'admin/Whatsapp_flow_studio/save/$1';
+$route['shopkart/whatsapp/flow-studio/validate/(:num)'] = 'admin/Whatsapp_flow_studio/validate_json/$1';
+$route['shopkart/whatsapp/flow-studio/clone/(:num)'] = 'admin/Whatsapp_flow_studio/clone_flow/$1';
+$route['shopkart/whatsapp/flow-studio/delete/(:num)'] = 'admin/Whatsapp_flow_studio/delete/$1';
+$route['shopkart/whatsapp/flow-studio/publish/(:num)'] = 'admin/Whatsapp_flow_studio/publish/$1';
+$route['shopkart/whatsapp/flow-studio/sync'] = 'admin/Whatsapp_flow_studio/sync';
+$route['shopkart/whatsapp/flow-studio/submissions'] = 'admin/Whatsapp_flow_studio/submissions';
+$route['shopkart/whatsapp/flow-studio/submissions/(:num)'] = 'admin/Whatsapp_flow_studio/submissions/$1';
+
 $route['admin/whatsapp/shop-steps'] = 'admin/Whatsapp/shop_steps';
 $route['shopkart/whatsapp/shop-steps'] = 'admin/Whatsapp/shop_steps';
 $route['admin/whatsapp/ai-sales-steps'] = 'admin/Whatsapp/ai_sales_steps';
