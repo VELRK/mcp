@@ -73,7 +73,11 @@ function sk_wa_seo_report_flow_json(): array {
                     ],
                     [
                         'type' => 'TextCaption',
-                        'text' => '${data.shop_name} - ${data.tagline}',
+                        'text' => '${data.shop_name}',
+                    ],
+                    [
+                        'type' => 'TextCaption',
+                        'text' => '${data.tagline}',
                     ],
                     [
                         'type'            => 'Footer',
