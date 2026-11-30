@@ -202,6 +202,167 @@ function sk_wa_seo_report_flow_ensure(int $vendorId, bool $publishMeta = true): 
 }
 
 /**
+ * Extract first-screen data model + example values from a Flow Studio row.
+ *
+ * @return array{screen:string,fields:array<string,array{type:string,example:string}>,examples:array<string,string>,needs_pdf:bool,preview_blocks:array}
+ */
+function sk_wa_flow_studio_send_preview(array $flowRow): array {
+    $CI =& get_instance();
+    $CI->load->helper('sk_wa_flow_studio');
+    $builder = json_decode((string)($flowRow['builder_json'] ?? ''), true);
+    $gen = json_decode((string)($flowRow['generated_json'] ?? ''), true);
+    $src = is_array($gen) && !empty($gen['screens']) ? $gen : (is_array($builder) ? $builder : []);
+    $screens = is_array($src['screens'] ?? null) ? $src['screens'] : [];
+    $screen0 = is_array($screens[0] ?? null) ? $screens[0] : [];
+    $screenId = trim((string)($screen0['id'] ?? 'START'));
+    $dataModel = is_array($screen0['data'] ?? null) ? $screen0['data'] : [];
+    $fields = [];
+    $examples = [];
+    foreach ($dataModel as $key => $meta) {
+        if (!is_string($key) || $key === '') {
+            continue;
+        }
+        $ex = '';
+        $type = 'string';
+        if (is_array($meta)) {
+            $type = (string)($meta['type'] ?? 'string');
+            $ex = (string)($meta['__example__'] ?? '');
+        } elseif (is_string($meta)) {
+            $ex = $meta;
+        }
+        $fields[$key] = ['type' => $type, 'example' => $ex];
+        $examples[$key] = $ex;
+    }
+    $needsPdf = isset($fields['pdf_url']);
+    $blocks = [];
+    $children = is_array($screen0['layout']['children'] ?? null) ? $screen0['layout']['children'] : [];
+    foreach ($children as $c) {
+        if (!is_array($c)) {
+            continue;
+        }
+        $type = (string)($c['type'] ?? '');
+        $text = (string)($c['text'] ?? $c['label'] ?? '');
+        if ($type === 'EmbeddedLink' && !empty($c['on-click-action']['url'])) {
+            $url = (string)$c['on-click-action']['url'];
+            if (stripos($url, 'pdf') !== false || stripos($url, '${data.pdf_url}') !== false) {
+                $needsPdf = true;
+            }
+            $blocks[] = ['type' => $type, 'text' => $text !== '' ? $text : 'Open link', 'url' => $url];
+            continue;
+        }
+        if ($type === 'Footer') {
+            $blocks[] = ['type' => 'Footer', 'text' => $text !== '' ? $text : 'Continue'];
+            continue;
+        }
+        if (in_array($type, ['TextHeading', 'TextSubheading', 'TextBody', 'TextCaption'], true)) {
+            $blocks[] = ['type' => $type, 'text' => $text];
+        }
+    }
+    return [
+        'screen'         => $screenId,
+        'fields'         => $fields,
+        'examples'       => $examples,
+        'needs_pdf'      => $needsPdf,
+        'preview_blocks' => $blocks,
+        'title'          => (string)($screen0['title'] ?? $flowRow['name'] ?? 'Flow'),
+    ];
+}
+
+/**
+ * Fill ${data.x} placeholders in preview text.
+ *
+ * @param array<string,string> $data
+ */
+function sk_wa_flow_studio_fill_preview_text(string $text, array $data): string {
+    return (string)preg_replace_callback('/\$\{data\.([a-zA-Z0-9_]+)\}/', static function ($m) use ($data) {
+        $k = $m[1];
+        return array_key_exists($k, $data) ? (string)$data[$k] : $m[0];
+    }, $text);
+}
+
+/**
+ * Send any published Flow Studio flow with navigate + flow_action_payload data.
+ *
+ * @param object $waCloud
+ * @param array<string,mixed> $flowRow
+ * @param array<string,string> $payloadData
+ */
+function sk_wa_flow_studio_send_message($waCloud, array $flowRow, string $peer, array $payloadData, array $settings = []): array {
+    $CI =& get_instance();
+    $CI->load->helper(['sk_wa_flow_studio', 'sk_whatsapp']);
+    $metaId = trim((string)($flowRow['meta_flow_id'] ?? ''));
+    if ($metaId === '') {
+        return ['ok' => false, 'error' => 'This Flow is not on Meta yet. Publish it first.'];
+    }
+    $status = strtoupper((string)($flowRow['meta_status'] ?? ''));
+    $preview = sk_wa_flow_studio_send_preview($flowRow);
+    $screen = $preview['screen'] !== '' ? $preview['screen'] : 'START';
+    $data = [];
+    foreach ($preview['fields'] as $key => $meta) {
+        $data[$key] = trim((string)($payloadData[$key] ?? $meta['example'] ?? ''));
+    }
+    // Allow extra keys from form
+    foreach ($payloadData as $k => $v) {
+        if (is_string($k) && $k !== '' && !array_key_exists($k, $data)) {
+            $data[$k] = trim((string)$v);
+        }
+    }
+    if (!empty($preview['needs_pdf'])) {
+        $pdf = trim((string)($data['pdf_url'] ?? ''));
+        if ($pdf === '' || stripos($pdf, 'https://') !== 0) {
+            return ['ok' => false, 'error' => 'This Flow needs an HTTPS PDF URL (upload a PDF or paste https://…).'];
+        }
+    }
+    $name = (string)($flowRow['name'] ?? 'Flow');
+    $client = (string)($data['client_name'] ?? $data['name'] ?? 'there');
+    $body = 'Hi ' . $client . ', tap below to open “' . $name . '”.';
+    if (!empty($data['shop_name'])) {
+        $body = 'Hi ' . $client . ', your ' . $data['shop_name'] . ' update is ready. Tap to open.';
+    }
+    $cta = !empty($preview['needs_pdf']) ? 'View report' : 'Open';
+    $interactive = [
+        'type'   => 'flow',
+        'header' => ['type' => 'text', 'text' => function_exists('mb_substr') ? mb_substr($name, 0, 60) : substr($name, 0, 60)],
+        'body'   => ['text' => function_exists('mb_substr') ? mb_substr($body, 0, 1024) : substr($body, 0, 1024)],
+        'footer' => ['text' => 'WhatsApp Flow'],
+        'action' => [
+            'name'       => 'flow',
+            'parameters' => [
+                'flow_message_version' => '3',
+                'flow_token'           => 'fs|' . (int)($flowRow['vendor_id'] ?? 0) . '|' . preg_replace('/\D+/', '', $peer) . '|' . substr(md5($metaId . json_encode($data)), 0, 12),
+                'flow_id'              => $metaId,
+                'flow_cta'             => $cta,
+                'flow_action'          => 'navigate',
+                'mode'                 => $status === 'PUBLISHED' ? 'published' : 'draft',
+                'flow_action_payload'  => [
+                    'screen' => $screen,
+                    'data'   => $data,
+                ],
+            ],
+        ],
+    ];
+    // Meta only allows mode=draft for unpublished; omit mode when published
+    if ($status === 'PUBLISHED') {
+        unset($interactive['action']['parameters']['mode']);
+    }
+    $res = $waCloud->send_interactive($peer, $interactive);
+    if (!empty($res['success'])) {
+        if (isset($CI->Sk_Wa_Flow_studio_model)) {
+            $CI->Sk_Wa_Flow_studio_model->add_submission([
+                'vendor_id'     => (int)($flowRow['vendor_id'] ?? 0),
+                'flow_id'       => (int)($flowRow['id'] ?? 0) ?: null,
+                'meta_flow_id'  => $metaId,
+                'contact_phone' => preg_replace('/\D+/', '', $peer) ?? '',
+                'payload_json'  => json_encode($data, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES),
+                'status'        => 'sent',
+            ]);
+        }
+        return ['ok' => true, 'error' => '', 'data' => $data];
+    }
+    return ['ok' => false, 'error' => (string)($res['message'] ?? 'Send Flow failed.')];
+}
+
+/**
  * Send interactive Flow message with dynamic report + PDF URL.
  *
  * @param object $waCloud Whatsapp_cloud library
@@ -211,59 +372,10 @@ function sk_wa_seo_report_flow_send($waCloud, string $peer, int $vendorId, array
     $CI =& get_instance();
     $CI->load->model('Sk_Wa_Flow_studio_model');
     $ensured = sk_wa_seo_report_flow_ensure($vendorId, false);
-    $metaId = trim((string)($ensured['meta_flow_id'] ?? ''));
-    if ($metaId === '') {
-        // Try local row
-        $local = $CI->db->where('vendor_id', $vendorId)->where('slug', 'weekly_seo_report_flow')->get('wa_flows')->row_array();
-        $metaId = trim((string)($local['meta_flow_id'] ?? ''));
-    }
-    if ($metaId === '') {
-        $pub = sk_wa_seo_report_flow_ensure($vendorId, true);
-        $metaId = trim((string)($pub['meta_flow_id'] ?? ''));
-        if ($metaId === '') {
-            return ['ok' => false, 'error' => $pub['text'] ?? 'SEO Report Flow is not on Meta yet. Publish from Flow Studio.'];
-        }
+    $local = $CI->db->where('vendor_id', $vendorId)->where('slug', 'weekly_seo_report_flow')->get('wa_flows')->row_array();
+    if (!$local) {
+        return ['ok' => false, 'error' => 'SEO Report Flow not found. Create it from Flow Studio first.'];
     }
     $data = sk_wa_seo_report_flow_payload($row, $settings);
-    if ($data['pdf_url'] === '' || stripos($data['pdf_url'], 'https://') !== 0) {
-        return ['ok' => false, 'error' => 'Each send needs an https pdf_url (Meta Flow opens the PDF link).'];
-    }
-    $shop = $data['shop_name'];
-    $interactive = [
-        'type'   => 'flow',
-        'header' => ['type' => 'text', 'text' => 'Weekly SEO report'],
-        'body'   => [
-            'text' => 'Hi ' . $data['client_name'] . ', your ' . $shop . ' weekly SEO report is ready. Tap to open the Flow and view the PDF.',
-        ],
-        'footer' => ['text' => function_exists('mb_substr') ? mb_substr($shop, 0, 60) : substr($shop, 0, 60)],
-        'action' => [
-            'name'       => 'flow',
-            'parameters' => [
-                'flow_message_version' => '3',
-                'flow_token'           => 'seo|' . $vendorId . '|' . preg_replace('/\D+/', '', $peer) . '|' . substr(md5($data['pdf_url']), 0, 12),
-                'flow_id'              => $metaId,
-                'flow_cta'             => 'View report',
-                'flow_action'          => 'navigate',
-                'flow_action_payload'  => [
-                    'screen' => 'REPORT',
-                    'data'   => $data,
-                ],
-            ],
-        ],
-    ];
-    $res = $waCloud->send_interactive($peer, $interactive);
-    if (!empty($res['success'])) {
-        if (isset($CI->Sk_Wa_Flow_studio_model)) {
-            $CI->Sk_Wa_Flow_studio_model->add_submission([
-                'vendor_id'     => $vendorId,
-                'flow_id'       => (int)($ensured['flow_id'] ?? 0) ?: null,
-                'meta_flow_id'  => $metaId,
-                'contact_phone' => preg_replace('/\D+/', '', $peer) ?? '',
-                'payload_json'  => json_encode($data, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES),
-                'status'        => 'sent',
-            ]);
-        }
-        return ['ok' => true, 'error' => ''];
-    }
-    return ['ok' => false, 'error' => (string)($res['message'] ?? 'Send Flow failed.')];
+    return sk_wa_flow_studio_send_message($waCloud, $local, $peer, $data, $settings);
 }

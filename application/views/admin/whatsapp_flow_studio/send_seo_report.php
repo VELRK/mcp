@@ -1,32 +1,328 @@
-<div class="sk-page-header d-flex flex-wrap align-items-center justify-content-between gap-2">
-  <div>
-    <h5 class="sk-page-title mb-0">Send Weekly SEO Report Flow</h5>
-    <div class="small text-muted">
-      Meta WhatsApp <strong>Flow</strong> with dynamic client data. PDF opens via secure HTTPS link inside the Flow (Flows cannot attach a binary PDF like templates).
+<?php
+$flows = $flows ?? [];
+$ready = !empty($ready);
+?>
+<link rel="stylesheet" href="<?= base_url('assets/admin/css/whatsapp-cloud.css') ?>">
+<style>
+.sf-wrap{--sf-accent:#00a884;--sf-line:#e4e6eb;--sf-muted:#65676b}
+.sf-card{background:#fff;border:1px solid var(--sf-line);border-radius:14px;padding:18px}
+.sf-phone{width:300px;max-width:100%;background:#111b21;border-radius:24px;padding:10px;margin:0 auto}
+.sf-phone-screen{background:#efeae2;border-radius:18px;overflow:hidden;min-height:420px}
+.sf-phone-head{background:#128c7e;color:#fff;padding:12px 14px;font-weight:700;font-size:.9rem}
+.sf-phone-body{padding:12px;display:flex;flex-direction:column;gap:8px}
+.sf-b{background:#fff;border-radius:10px;padding:10px 12px;box-shadow:0 1px 1px rgba(0,0,0,.04)}
+.sf-b .t{font-size:.62rem;text-transform:uppercase;letter-spacing:.04em;color:var(--sf-muted);margin-bottom:3px}
+.sf-b.h{font-size:1.05rem;font-weight:700}
+.sf-b.s{font-size:.9rem;font-weight:600}
+.sf-b.p{font-size:.86rem;color:#374151;white-space:pre-wrap}
+.sf-b.c{font-size:.75rem;color:#6b7280}
+.sf-b.a{color:#027eb5;font-weight:600;text-decoration:underline}
+.sf-foot{background:var(--sf-accent);color:#fff;border-radius:22px;text-align:center;padding:11px;font-weight:700;margin-top:6px}
+.sf-modal .modal-dialog{max-width:920px}
+.sf-field-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+@media(max-width:768px){.sf-field-grid{grid-template-columns:1fr}}
+</style>
+
+<div class="sf-wrap">
+  <div class="d-flex flex-wrap align-items-start justify-content-between gap-2 mb-3">
+    <div>
+      <h5 class="sk-page-title mb-0"><i class="bi bi-send me-2" style="color:var(--sf-accent)"></i>Send Flow</h5>
+      <div class="small text-muted">Pick a Flow → preview with real values → upload PDF if needed → confirm &amp; send.</div>
     </div>
+    <a class="btn btn-sm btn-outline-secondary" href="<?= site_url('admin/whatsapp/flow-studio') ?>">Back</a>
   </div>
-  <a class="btn btn-sm btn-outline-secondary" href="<?= site_url('admin/whatsapp/flow-studio') ?>">Back</a>
-</div>
 
-<?php if ($this->session->flashdata('error')): ?>
-  <div class="alert alert-danger"><?= htmlspecialchars($this->session->flashdata('error')) ?></div>
-<?php endif; ?>
+  <?php if ($this->session->flashdata('success')): ?>
+    <div class="alert alert-success"><?= htmlspecialchars($this->session->flashdata('success')) ?></div>
+  <?php endif; ?>
+  <?php if ($this->session->flashdata('error')): ?>
+    <div class="alert alert-danger"><?= htmlspecialchars($this->session->flashdata('error')) ?></div>
+  <?php endif; ?>
+  <?php if (!$ready): ?>
+    <div class="alert alert-warning">Connect an active WhatsApp number before sending.</div>
+  <?php endif; ?>
 
-<div class="card sk-table-card shadow-sm">
-  <div class="card-body">
-    <ol class="small text-muted mb-3">
-      <li>Create / publish the Flow: <a href="<?= site_url('admin/whatsapp/flow-studio/seed-seo-report') ?>">Weekly SEO Report Flow</a></li>
-      <li>Upload CSV — each row = one client + their report PDF URL</li>
-      <li>Customer opens the Flow and taps <em>Open PDF report</em></li>
-    </ol>
-    <form method="post" enctype="multipart/form-data" action="<?= site_url('admin/whatsapp/flow-studio/send-seo-report') ?>">
+  <div class="sf-card mb-3">
+    <label class="form-label fw-semibold">Select Flow</label>
+    <select id="sfFlowSelect" class="form-select" <?= $ready ? '' : 'disabled' ?>>
+      <option value="">— Choose a published Flow —</option>
+      <?php foreach ($flows as $f): ?>
+        <?php
+          $st = strtoupper((string)($f['meta_status'] ?? 'DRAFT'));
+          $meta = trim((string)($f['meta_flow_id'] ?? ''));
+          $label = $f['name'] . ($meta !== '' ? ' · ' . $st : ' · no Meta ID');
+        ?>
+        <option value="<?= (int)$f['id'] ?>"
+                data-status="<?= htmlspecialchars($st) ?>"
+                data-meta="<?= htmlspecialchars($meta) ?>"
+                <?= $meta === '' ? 'disabled' : '' ?>>
+          <?= htmlspecialchars($label) ?>
+        </option>
+      <?php endforeach; ?>
+    </select>
+    <div class="form-text">Selecting a Flow opens the send preview. Flows without a Meta ID must be published first.</div>
+  </div>
+
+  <details class="sf-card">
+    <summary class="fw-semibold" style="cursor:pointer">Bulk CSV (SEO campaigns)</summary>
+    <form method="post" enctype="multipart/form-data" class="mt-3" action="<?= site_url('admin/whatsapp/flow-studio/send-seo-report') ?>">
       <label class="form-label">CSV file</label>
       <input type="file" name="audience_csv" class="form-control" accept=".csv,text/csv" required>
       <div class="form-text mb-3">
-        Columns: <code>phone,client_name,start_date,end_date,pdf_url,shop_name,website</code><br>
-        Example: <code>6012…,ABC Technologies,2026-11-23,2026-11-29,https://cdn…/ABC_Weekly_SEO_Report.pdf,Webpulls,https://webpulls.com</code>
+        Columns: <code>phone,client_name,start_date,end_date,pdf_url,shop_name,website</code>
       </div>
-      <button class="btn btn-success" type="submit">Send Flows</button>
+      <button class="btn btn-outline-success btn-sm" type="submit">Send CSV batch</button>
     </form>
+  </details>
+</div>
+
+<!-- Send modal -->
+<div class="modal fade sf-modal" id="sfSendModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable">
+    <div class="modal-content">
+      <div class="modal-header">
+        <div>
+          <h5 class="modal-title mb-0" id="sfModalTitle">Send Flow</h5>
+          <div class="small text-muted" id="sfModalSub"></div>
+        </div>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="modal-body">
+        <div class="row g-3">
+          <div class="col-md-5">
+            <div class="sf-phone">
+              <div class="sf-phone-screen">
+                <div class="sf-phone-head" id="sfPhoneHead">Flow</div>
+                <div class="sf-phone-body" id="sfPhoneBody"></div>
+              </div>
+            </div>
+          </div>
+          <div class="col-md-7">
+            <div class="mb-3">
+              <label class="form-label">Customer WhatsApp number</label>
+              <input type="text" class="form-control" id="sfPhone" placeholder="e.g. 60123456789" required>
+            </div>
+            <div class="sf-field-grid" id="sfFields"></div>
+            <div id="sfPdfBox" class="mt-3 d-none">
+              <label class="form-label fw-semibold">PDF report</label>
+              <input type="file" class="form-control" id="sfPdfFile" accept="application/pdf,.pdf">
+              <div class="form-text">Upload a PDF — we’ll store it and fill <code>pdf_url</code> automatically. Or paste an HTTPS URL below.</div>
+              <div class="mt-2 small text-muted" id="sfPdfStatus"></div>
+            </div>
+            <div id="sfAlert" class="alert mt-3 d-none mb-0"></div>
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+        <button type="button" class="btn btn-success" id="sfConfirmSend">
+          <i class="bi bi-send me-1"></i> Confirm &amp; send
+        </button>
+      </div>
+    </div>
   </div>
 </div>
+
+<script>
+(function () {
+  var previewUrl = <?= json_encode(site_url('admin/whatsapp/flow-studio/send-preview')) ?>;
+  var uploadUrl = <?= json_encode(site_url('admin/whatsapp/flow-studio/send-upload-pdf')) ?>;
+  var sendUrl = <?= json_encode(site_url('admin/whatsapp/flow-studio/send-one')) ?>;
+  var select = document.getElementById('sfFlowSelect');
+  var modalEl = document.getElementById('sfSendModal');
+  var modal = window.bootstrap ? new bootstrap.Modal(modalEl) : null;
+  var state = { flowId: 0, preview: null, examples: {} };
+
+  function esc(s) {
+    return String(s == null ? '' : s)
+      .replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+  }
+  function fillText(tpl, data) {
+    return String(tpl || '').replace(/\$\{data\.([a-zA-Z0-9_]+)\}/g, function (_, k) {
+      return data[k] != null && data[k] !== '' ? String(data[k]) : '${data.' + k + '}';
+    });
+  }
+  function collectData() {
+    var data = {};
+    document.querySelectorAll('#sfFields [data-key]').forEach(function (inp) {
+      data[inp.getAttribute('data-key')] = inp.value;
+    });
+    return data;
+  }
+  function showAlert(ok, msg) {
+    var box = document.getElementById('sfAlert');
+    box.className = 'alert mt-3 mb-0 ' + (ok ? 'alert-success' : 'alert-danger');
+    box.textContent = msg;
+    box.classList.remove('d-none');
+  }
+  function renderPreview() {
+    var data = collectData();
+    var p = state.preview || {};
+    document.getElementById('sfPhoneHead').textContent = p.title || 'Flow';
+    var body = document.getElementById('sfPhoneBody');
+    body.innerHTML = '';
+    (p.preview_blocks || []).forEach(function (b) {
+      if (b.type === 'Footer') {
+        var f = document.createElement('div');
+        f.className = 'sf-foot';
+        f.textContent = fillText(b.text || 'Continue', data);
+        body.appendChild(f);
+        return;
+      }
+      var d = document.createElement('div');
+      d.className = 'sf-b';
+      var cls = b.type === 'TextHeading' ? 'h' : (b.type === 'TextSubheading' ? 's' : (b.type === 'TextCaption' ? 'c' : (b.type === 'EmbeddedLink' ? 'a' : 'p')));
+      d.innerHTML = '<div class="t">' + esc(b.type) + '</div><div class="' + cls + '">' + esc(fillText(b.text || '', data)) + '</div>';
+      body.appendChild(d);
+    });
+    if (!(p.preview_blocks || []).length) {
+      body.innerHTML = '<div class="text-muted small p-3">No preview blocks on the first screen.</div>';
+    }
+  }
+  function buildFields(preview) {
+    var wrap = document.getElementById('sfFields');
+    wrap.innerHTML = '';
+    var fields = preview.fields || {};
+    var keys = Object.keys(fields);
+    if (!keys.length) {
+      wrap.innerHTML = '<div class="text-muted small">This Flow has no dynamic data fields.</div>';
+    }
+    keys.forEach(function (k) {
+      var ex = (fields[k] && fields[k].example) || '';
+      var div = document.createElement('div');
+      div.innerHTML = '<label class="form-label small mb-1">' + esc(k) + '</label>'
+        + '<input type="text" class="form-control form-control-sm" data-key="' + esc(k) + '" value="' + esc(ex) + '">';
+      wrap.appendChild(div);
+    });
+    wrap.querySelectorAll('input').forEach(function (inp) {
+      inp.addEventListener('input', renderPreview);
+    });
+    var pdfBox = document.getElementById('sfPdfBox');
+    if (preview.needs_pdf) {
+      pdfBox.classList.remove('d-none');
+    } else {
+      pdfBox.classList.add('d-none');
+    }
+  }
+
+  select.addEventListener('change', function () {
+    var id = parseInt(select.value, 10) || 0;
+    if (!id) return;
+    fetch(previewUrl + '/' + id, {
+      headers: { 'X-Requested-With': 'XMLHttpRequest', 'Accept': 'application/json' }
+    })
+      .then(function (r) { return r.json(); })
+      .then(function (j) {
+        if (!j.ok) {
+          alert(j.error || 'Could not load Flow');
+          select.value = '';
+          return;
+        }
+        state.flowId = j.flow.id;
+        state.preview = j.preview;
+        state.examples = j.preview.examples || {};
+        document.getElementById('sfModalTitle').textContent = 'Send: ' + (j.flow.name || 'Flow');
+        document.getElementById('sfModalSub').textContent = (j.flow.meta_status || 'DRAFT')
+          + (j.flow.meta_flow_id ? ' · Meta ' + j.flow.meta_flow_id : '');
+        document.getElementById('sfAlert').classList.add('d-none');
+        document.getElementById('sfPdfStatus').textContent = '';
+        document.getElementById('sfPdfFile').value = '';
+        buildFields(j.preview);
+        renderPreview();
+        if (modal) modal.show();
+        else modalEl.style.display = 'block';
+      })
+      .catch(function (e) {
+        alert(e.message || 'Load failed');
+        select.value = '';
+      });
+  });
+
+  modalEl.addEventListener('hidden.bs.modal', function () {
+    select.value = '';
+  });
+
+  document.getElementById('sfPdfFile').addEventListener('change', function () {
+    var file = this.files && this.files[0];
+    if (!file) return;
+    var st = document.getElementById('sfPdfStatus');
+    st.textContent = 'Uploading…';
+    var fd = new FormData();
+    fd.append('pdf', file);
+    fd.append('ajax', '1');
+    fetch(uploadUrl, {
+      method: 'POST',
+      body: fd,
+      credentials: 'same-origin',
+      headers: { 'X-Requested-With': 'XMLHttpRequest', 'Accept': 'application/json' }
+    })
+      .then(function (r) { return r.json(); })
+      .then(function (j) {
+        if (!j.ok) {
+          st.textContent = j.error || 'Upload failed';
+          showAlert(false, j.error || 'PDF upload failed');
+          return;
+        }
+        st.textContent = 'Uploaded: ' + (j.pdf_label || 'PDF');
+        var urlInp = document.querySelector('#sfFields [data-key="pdf_url"]');
+        if (urlInp) urlInp.value = j.pdf_url || '';
+        var labelInp = document.querySelector('#sfFields [data-key="pdf_label"]');
+        if (labelInp && j.pdf_label) labelInp.value = j.pdf_label;
+        renderPreview();
+        showAlert(true, 'PDF ready — confirm values then send.');
+      })
+      .catch(function (e) {
+        st.textContent = e.message || 'Upload failed';
+      });
+  });
+
+  document.getElementById('sfConfirmSend').addEventListener('click', function () {
+    var phone = document.getElementById('sfPhone').value.trim();
+    if (!phone) {
+      showAlert(false, 'Enter customer WhatsApp number.');
+      return;
+    }
+    var data = collectData();
+    if (state.preview && state.preview.needs_pdf) {
+      var pdf = (data.pdf_url || '').trim();
+      if (!/^https:\/\//i.test(pdf)) {
+        showAlert(false, 'Upload a PDF or paste an https:// PDF URL first.');
+        return;
+      }
+    }
+    if (!confirm('Send this Flow to ' + phone + '?')) return;
+    var btn = document.getElementById('sfConfirmSend');
+    btn.disabled = true;
+    var old = btn.innerHTML;
+    btn.innerHTML = 'Sending…';
+    var fd = new FormData();
+    fd.append('flow_id', String(state.flowId));
+    fd.append('phone', phone);
+    fd.append('ajax', '1');
+    Object.keys(data).forEach(function (k) {
+      fd.append('data[' + k + ']', data[k]);
+    });
+    fetch(sendUrl, {
+      method: 'POST',
+      body: fd,
+      credentials: 'same-origin',
+      headers: { 'X-Requested-With': 'XMLHttpRequest', 'Accept': 'application/json' }
+    })
+      .then(function (r) { return r.json(); })
+      .then(function (j) {
+        if (j.ok) {
+          showAlert(true, j.message || 'Sent');
+        } else {
+          showAlert(false, j.error || 'Send failed');
+        }
+      })
+      .catch(function (e) {
+        showAlert(false, e.message || 'Send failed');
+      })
+      .finally(function () {
+        btn.disabled = false;
+        btn.innerHTML = old;
+      });
+  });
+})();
+</script>

@@ -630,7 +630,7 @@ class Whatsapp_flow_studio extends Sk_Base {
         redirect('admin/whatsapp/flow-studio');
     }
 
-    /** Send SEO Report Flow from CSV (phone,client_name,start_date,end_date,pdf_url,...). */
+    /** Send Flow to customer — dropdown + modal preview (also keeps CSV bulk for SEO). */
     public function send_seo_report() {
         $vid = $this->_vid();
         if ($vid < 1) {
@@ -638,75 +638,189 @@ class Whatsapp_flow_studio extends Sk_Base {
             redirect('admin/whatsapp/flow-studio');
             return;
         }
+        $this->load->helper(['sk_wa_seo_report_flow', 'sk_whatsapp', 'sk_whatsapp_cloud']);
+        $settings = $this->Sk_Admin_model->get_settings();
+        $settings['vendor_id'] = $vid;
+
         if (strtoupper((string)$this->input->server('REQUEST_METHOD')) !== 'POST') {
-            $data['title'] = 'Send SEO Report Flow';
+            $data['title'] = 'Send Flow';
             $data['vendor_id'] = $vid;
+            $data['flows'] = $this->Sk_Wa_Flow_studio_model->list_flows($vid);
+            $data['ready'] = sk_wa_cloud_is_ready($settings, $vid);
             $this->render('whatsapp_flow_studio/send_seo_report', $data);
             return;
+        }
+
+        // Bulk CSV path (legacy SEO campaigns)
+        if (!empty($_FILES['audience_csv']['tmp_name'])) {
+            if (!sk_wa_cloud_is_ready($settings, $vid)) {
+                $this->session->set_flashdata('error', sk_wa_cloud_not_ready_reason($settings, $vid));
+                redirect('admin/whatsapp/flow-studio/send-seo-report');
+                return;
+            }
+            $this->load->library('Whatsapp_cloud', $settings);
+            $fh = fopen($_FILES['audience_csv']['tmp_name'], 'r');
+            $header = fgetcsv($fh);
+            $cols = [];
+            if (is_array($header)) {
+                foreach ($header as $i => $c) {
+                    $k = preg_replace('/[^a-z0-9_]/', '', strtolower(trim((string)$c)));
+                    if ($k !== '') {
+                        $cols[$k] = $i;
+                    }
+                }
+            }
+            $okN = 0;
+            $failN = 0;
+            $errors = [];
+            while (($line = fgetcsv($fh)) !== false) {
+                $get = static function (string $k) use ($cols, $line): string {
+                    return isset($cols[$k]) ? trim((string)($line[$cols[$k]] ?? '')) : '';
+                };
+                $phone = sk_whatsapp_normalize_phone($get('phone') ?: $get('mobile'), $settings);
+                if (strlen($phone) < 8) {
+                    continue;
+                }
+                $row = [
+                    'client_name' => $get('client_name') ?: $get('name'),
+                    'start_date'  => $get('start_date') ?: $get('start'),
+                    'end_date'    => $get('end_date') ?: $get('end'),
+                    'pdf_url'     => $get('pdf_url') ?: $get('pdf'),
+                    'shop_name'   => $get('shop_name'),
+                    'website'     => $get('website') ?: $get('custom_1'),
+                    'tagline'     => $get('tagline'),
+                ];
+                $sent = sk_wa_seo_report_flow_send($this->whatsapp_cloud, $phone, $vid, $row, $settings);
+                if (!empty($sent['ok'])) {
+                    $okN++;
+                } else {
+                    $failN++;
+                    if (count($errors) < 5) {
+                        $errors[] = $phone . ': ' . ($sent['error'] ?? 'failed');
+                    }
+                }
+                usleep(150000);
+            }
+            fclose($fh);
+            $msg = "Sent {$okN} Flow(s), failed {$failN}.";
+            if ($errors) {
+                $msg .= ' ' . implode(' · ', $errors);
+            }
+            $this->session->set_flashdata($failN && !$okN ? 'error' : 'success', $msg);
+            redirect('admin/whatsapp/flow-studio/submissions');
+            return;
+        }
+
+        $this->session->set_flashdata('error', 'Use the Send modal or upload a CSV.');
+        redirect('admin/whatsapp/flow-studio/send-seo-report');
+    }
+
+    /** AJAX: flow preview + example field values for send modal. */
+    public function send_preview($id = 0) {
+        $vid = $this->_vid();
+        $row = $this->Sk_Wa_Flow_studio_model->get((int)$id, $vid > 0 ? $vid : 0);
+        if (!$row) {
+            return $this->json(['ok' => false, 'error' => 'Flow not found.'], 404);
+        }
+        $this->load->helper('sk_wa_seo_report_flow');
+        $preview = sk_wa_flow_studio_send_preview($row);
+        return $this->json([
+            'ok'           => true,
+            'flow'         => [
+                'id'          => (int)$row['id'],
+                'name'        => (string)$row['name'],
+                'meta_flow_id'=> (string)($row['meta_flow_id'] ?? ''),
+                'meta_status' => (string)($row['meta_status'] ?? 'DRAFT'),
+                'slug'        => (string)($row['slug'] ?? ''),
+            ],
+            'preview'      => $preview,
+        ]);
+    }
+
+    /** AJAX: upload PDF for Flow open_url and return public HTTPS URL. */
+    public function send_upload_pdf() {
+        $vid = $this->_vid();
+        if ($vid < 1) {
+            return $this->json(['ok' => false, 'error' => 'Vendor context required.'], 403);
+        }
+        if (empty($_FILES['pdf']['tmp_name']) || !is_uploaded_file($_FILES['pdf']['tmp_name'])) {
+            return $this->json(['ok' => false, 'error' => 'Choose a PDF file.']);
+        }
+        $mime = (string)($_FILES['pdf']['type'] ?? '');
+        $name = (string)($_FILES['pdf']['name'] ?? 'report.pdf');
+        if (stripos($mime, 'pdf') === false && !preg_match('/\.pdf$/i', $name)) {
+            return $this->json(['ok' => false, 'error' => 'Only PDF files are allowed.']);
+        }
+        if ((int)($_FILES['pdf']['size'] ?? 0) > 15 * 1024 * 1024) {
+            return $this->json(['ok' => false, 'error' => 'PDF must be under 15MB.']);
+        }
+        $dir = FCPATH . 'assets/uploads/wa_flow_pdf/' . $vid . '/';
+        if (!is_dir($dir)) {
+            @mkdir($dir, 0755, true);
+        }
+        $safe = preg_replace('/[^A-Za-z0-9._-]+/', '_', pathinfo($name, PATHINFO_FILENAME));
+        $safe = trim((string)$safe, '._') ?: 'report';
+        $file = $safe . '_' . date('YmdHis') . '.pdf';
+        $dest = $dir . $file;
+        if (!@move_uploaded_file($_FILES['pdf']['tmp_name'], $dest)) {
+            return $this->json(['ok' => false, 'error' => 'Could not save PDF on server.']);
+        }
+        $rel = 'assets/uploads/wa_flow_pdf/' . $vid . '/' . $file;
+        $url = base_url($rel);
+        if (stripos($url, 'https://') !== 0) {
+            // Force https for Meta open_url when site is behind HTTPS proxy
+            $url = preg_replace('#^http://#i', 'https://', $url);
+        }
+        return $this->json([
+            'ok'        => true,
+            'pdf_url'   => $url,
+            'pdf_label' => $file,
+            'message'   => 'PDF uploaded.',
+        ]);
+    }
+
+    /** AJAX: send one Flow to one phone with form payload. */
+    public function send_one() {
+        $vid = $this->_vid();
+        if ($vid < 1) {
+            return $this->json(['ok' => false, 'error' => 'Vendor context required.'], 403);
         }
         $this->load->helper(['sk_wa_seo_report_flow', 'sk_whatsapp', 'sk_whatsapp_cloud']);
         $settings = $this->Sk_Admin_model->get_settings();
         $settings['vendor_id'] = $vid;
         if (!sk_wa_cloud_is_ready($settings, $vid)) {
-            $this->session->set_flashdata('error', sk_wa_cloud_not_ready_reason($settings, $vid));
-            redirect('admin/whatsapp/flow-studio/send-seo-report');
-            return;
+            return $this->json(['ok' => false, 'error' => sk_wa_cloud_not_ready_reason($settings, $vid)]);
         }
-        $csv = $_FILES['audience_csv'] ?? null;
-        if (empty($csv['tmp_name']) || !is_uploaded_file($csv['tmp_name'])) {
-            $this->session->set_flashdata('error', 'Upload CSV with phone,client_name,start_date,end_date,pdf_url');
-            redirect('admin/whatsapp/flow-studio/send-seo-report');
-            return;
+        $flowId = (int)$this->input->post('flow_id', TRUE);
+        $row = $this->Sk_Wa_Flow_studio_model->get($flowId, $vid);
+        if (!$row) {
+            return $this->json(['ok' => false, 'error' => 'Flow not found.']);
+        }
+        $phone = sk_whatsapp_normalize_phone((string)$this->input->post('phone', TRUE), $settings);
+        if (strlen($phone) < 8) {
+            return $this->json(['ok' => false, 'error' => 'Enter a valid WhatsApp phone number.']);
+        }
+        $payload = $this->input->post('data');
+        if (!is_array($payload)) {
+            $payload = [];
+        }
+        // Flatten string values only
+        $clean = [];
+        foreach ($payload as $k => $v) {
+            if (is_string($k) && $k !== '') {
+                $clean[$k] = is_scalar($v) ? trim((string)$v) : '';
+            }
         }
         $this->load->library('Whatsapp_cloud', $settings);
-        $fh = fopen($csv['tmp_name'], 'r');
-        $header = fgetcsv($fh);
-        $cols = [];
-        if (is_array($header)) {
-            foreach ($header as $i => $c) {
-                $k = preg_replace('/[^a-z0-9_]/', '', strtolower(trim((string)$c)));
-                if ($k !== '') {
-                    $cols[$k] = $i;
-                }
-            }
+        $sent = sk_wa_flow_studio_send_message($this->whatsapp_cloud, $row, $phone, $clean, $settings);
+        if (empty($sent['ok'])) {
+            return $this->json(['ok' => false, 'error' => (string)($sent['error'] ?? 'Send failed.')], 422);
         }
-        $okN = 0;
-        $failN = 0;
-        $errors = [];
-        while (($line = fgetcsv($fh)) !== false) {
-            $get = static function (string $k) use ($cols, $line): string {
-                return isset($cols[$k]) ? trim((string)($line[$cols[$k]] ?? '')) : '';
-            };
-            $phone = sk_whatsapp_normalize_phone($get('phone') ?: $get('mobile'), $settings);
-            if (strlen($phone) < 8) {
-                continue;
-            }
-            $row = [
-                'client_name' => $get('client_name') ?: $get('name'),
-                'start_date'  => $get('start_date') ?: $get('start'),
-                'end_date'    => $get('end_date') ?: $get('end'),
-                'pdf_url'     => $get('pdf_url') ?: $get('pdf'),
-                'shop_name'   => $get('shop_name'),
-                'website'     => $get('website') ?: $get('custom_1'),
-                'tagline'     => $get('tagline'),
-            ];
-            $sent = sk_wa_seo_report_flow_send($this->whatsapp_cloud, $phone, $vid, $row, $settings);
-            if (!empty($sent['ok'])) {
-                $okN++;
-            } else {
-                $failN++;
-                if (count($errors) < 5) {
-                    $errors[] = $phone . ': ' . ($sent['error'] ?? 'failed');
-                }
-            }
-            usleep(150000);
-        }
-        fclose($fh);
-        $msg = "Sent {$okN} Flow(s), failed {$failN}.";
-        if ($errors) {
-            $msg .= ' ' . implode(' · ', $errors);
-        }
-        $this->session->set_flashdata($failN && !$okN ? 'error' : 'success', $msg);
-        redirect('admin/whatsapp/flow-studio/submissions');
+        return $this->json([
+            'ok'      => true,
+            'message' => 'Flow sent to ' . $phone . '.',
+            'phone'   => $phone,
+            'data'    => $sent['data'] ?? $clean,
+        ]);
     }
 }
