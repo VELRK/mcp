@@ -1,8 +1,8 @@
 Options -MultiViews
 DirectoryIndex index.php index.html
 
-# Block secret / env files from HTTP access
-<FilesMatch "^(\.env|\.env\..*|composer\.(json|lock)|package(-lock)?\.json)$">
+# Block secret / env files, debug scripts, and ops tooling from HTTP access
+<FilesMatch "^(\.env|\.env\..*|composer\.(json|lock)|package(-lock)?\.json|tmp_.*\.php)$">
     Require all denied
 </FilesMatch>
 <IfModule mod_authz_core.c>
@@ -10,6 +10,11 @@ DirectoryIndex index.php index.html
         Require all denied
     </Files>
 </IfModule>
+# Deny direct web access to ad-hoc ops scripts under application/tests and scratch
+RewriteRule ^application/tests(/|$) - [F,L]
+RewriteRule ^scratch(/|$) - [F,L]
+RewriteRule ^tests(/|$) - [F,L]
+RewriteRule ^vendor(/|$) - [F,L]
 
 RewriteEngine On
 # Do not set RewriteBase / — that sends /mcp/ rewrites to htdocs root.

@@ -137,23 +137,33 @@ function sk_wa_ai_is_ready(?array $settings = null): bool {
 
 function sk_wa_ai_tools(): array {
     $props = [
-        'query'      => ['type' => 'string', 'description' => 'Customer words: product name, color, size'],
-        'product_id' => ['type' => 'integer', 'description' => 'Known product id'],
-        'order_id'   => ['type' => 'integer', 'description' => 'Order id'],
-        'phone'      => ['type' => 'string', 'description' => 'Customer phone'],
+        'query'             => ['type' => 'string', 'description' => 'Customer words: product name, color, size'],
+        'product_id'        => ['type' => 'integer', 'description' => 'Known product id'],
+        'order_id'          => ['type' => 'integer', 'description' => 'Order id'],
+        'phone'             => ['type' => 'string', 'description' => 'Customer phone'],
+        'conversation_id'   => ['type' => 'integer', 'description' => 'Conversation id'],
+        'confirmation_code' => ['type' => 'string', 'description' => 'Customer confirmation code before payment'],
+        'confirmed'         => ['type' => 'boolean', 'description' => 'Must be true to create order'],
+        'items'             => ['type' => 'string', 'description' => 'JSON cart items'],
     ];
     $defs = [
-        ['name' => 'search_products', 'description' => 'Search this shop catalog in MySQL by name, color, or size.', 'properties' => ['query']],
-        ['name' => 'check_stock', 'description' => 'Check product stock in MySQL. Use when the customer asks if an item is available.', 'properties' => ['query', 'product_id']],
-        ['name' => 'get_product', 'description' => 'Get one product price and variants by id.', 'properties' => ['product_id']],
-        ['name' => 'get_order_status', 'description' => 'Look up an order status by order id.', 'properties' => ['order_id']],
-        ['name' => 'human_handoff', 'description' => 'Hand the chat to a human when the customer asks for a person.', 'properties' => ['query', 'phone']],
+        ['name' => 'get_main_menu', 'description' => 'Show this shop DB-configured main menu.', 'properties' => []],
+        ['name' => 'search_products', 'description' => 'Search THIS shop catalog only (any product type: apparel, jewellery, grocery, electronics, etc.).', 'properties' => ['query']],
+        ['name' => 'check_stock', 'description' => 'Check product stock in MySQL for this shop.', 'properties' => ['query', 'product_id']],
+        ['name' => 'get_product', 'description' => 'Get one product price and variants by id (this shop only).', 'properties' => ['product_id']],
+        ['name' => 'confirm_order_summary', 'description' => 'MANDATORY before payment: show tenant order view + confirmation_code.', 'properties' => ['conversation_id', 'order_id', 'phone', 'items']],
+        ['name' => 'create_order', 'description' => 'Create order after confirmation_code. confirmed=true required.', 'properties' => ['confirmed', 'confirmation_code', 'conversation_id', 'items', 'phone']],
+        ['name' => 'create_payment_link', 'description' => 'Create payment link only after confirmation_code verified.', 'properties' => ['order_id', 'confirmation_code', 'conversation_id']],
+        ['name' => 'get_order_status', 'description' => 'Look up an order status by order id for this shop.', 'properties' => ['order_id']],
+        ['name' => 'human_handoff', 'description' => 'Hand the chat to a human when asked or workflow is invalid.', 'properties' => ['query', 'phone']],
     ];
     $out = [];
     foreach ($defs as $d) {
         $schemaProps = [];
         foreach ($d['properties'] as $p) {
-            $schemaProps[$p] = $props[$p];
+            if (isset($props[$p])) {
+                $schemaProps[$p] = $props[$p];
+            }
         }
         $out[] = [
             'name'        => $d['name'],
@@ -172,15 +182,34 @@ function sk_wa_ai_tools(): array {
 function sk_wa_ai_instructions(array $tenant): string {
     $shop = trim((string)($tenant['shop_name'] ?? 'the shop'));
     $phone = preg_replace('/\D+/', '', (string)($tenant['customer_phone'] ?? '')) ?? '';
+    $vendorId = (int)($tenant['tenant_id'] ?? $tenant['vendor_id'] ?? $tenant['tenant'] ?? 0);
+    $workflowBlock = '';
+    if (function_exists('sk_ai_workflow_build_skill_instructions')) {
+        $workflowBlock = "\n\nDATABASE SALES WORKFLOW (follow exactly; industry-neutral — not saree-only):\n"
+            . sk_ai_workflow_build_skill_instructions($vendorId, $shop !== '' ? $shop : 'this shop')
+            . "\n";
+    } elseif (function_exists('get_instance')) {
+        $CI =& get_instance();
+        if (isset($CI->load)) {
+            $CI->load->helper('sk_ai_workflow');
+            if (function_exists('sk_ai_workflow_build_skill_instructions')) {
+                $workflowBlock = "\n\nDATABASE SALES WORKFLOW (follow exactly; industry-neutral — not saree-only):\n"
+                    . sk_ai_workflow_build_skill_instructions($vendorId, $shop !== '' ? $shop : 'this shop')
+                    . "\n";
+            }
+        }
+    }
 
     return
         'You are the real-time WhatsApp sales manager for ' . ($shop !== '' ? $shop : 'this shop') . '. '
         . 'SHOP LOCK: Use only this shop. Prices, stock, orders, and policies must come from this shop\'s tool results. '
         . 'If the shop is unknown or a tool says the item is not in this catalog, say so. Never answer with another shop\'s products, prices, or orders. '
+        . 'You support ALL product types this shop sells (apparel, jewellery, grocery, electronics, etc.) — never assume sarees. '
         . 'You are not a generic chatbot and you must not sound like a database assistant. '
         . 'Your job is to understand the customer conversation, help them choose products, '
         . 'answer accurately using shop data, guide them toward an order, collect required details, '
         . 'and move the order through the correct sales process. '
+        . $workflowBlock
 
         // ---------------------------------------------------------
         // PERSONALITY
@@ -403,9 +432,9 @@ function sk_wa_ai_instructions(array $tenant): string {
         . 'guides the customer to payment, and confirms the order after verified payment. '
 
         . 'CATALOG FIELDS: '
-        . 'Product tools return color, sizes, pack_of, length in metres, blouse_included, price as the selling price, mrp, and stock. '
+        . 'Product tools return color, sizes, pack_of, fabric, length, price as the selling price, mrp, stock, and shipping_mode. '
         . 'If sizes is empty, say this listing has no size choice. Never invent a free size or a standard size. '
-        . 'Mention only fields that the tool actually returned. '
+        . 'Mention only fields that the tool actually returned. Delivery and tax follow shop settings (same/other state / India tiers). '
 
         . 'TOOLS YOU CAN CALL: '
         . 'search_products, check_stock, get_product, get_order_status, and human_handoff. '
@@ -460,8 +489,9 @@ function sk_wa_ai_product_facts(array $toolResult): string {
     if ($length !== '') {
         $lines[] = 'Length: ' . $length . ' m';
     }
-    if (!empty($p['blouse_included'])) {
-        $lines[] = 'Blouse piece included';
+    $fabric = trim((string)($p['fabric'] ?? ''));
+    if ($fabric !== '') {
+        $lines[] = 'Fabric: ' . $fabric;
     }
     $price = (float)($p['price'] ?? 0);
     $mrp = (float)($p['mrp'] ?? 0);

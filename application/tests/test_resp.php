@@ -3,7 +3,7 @@ $ch = curl_init('https://talkaipilot.com/shopkart-api/meta-agent/connectors/1389
 curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
 curl_setopt($ch, CURLOPT_SSL_VERIFYPEER, false);
 curl_setopt($ch, CURLOPT_HTTPHEADER, [
-    'X-Api-Key: Ved451959',
+    'X-Api-Key: ' . (getenv('META_BA_CONNECTOR_API_KEY') ?: ''),
     'Content-Type: application/json',
 ]);
 curl_setopt($ch, CURLOPT_POST, true);

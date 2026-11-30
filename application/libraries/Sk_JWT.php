@@ -8,11 +8,56 @@ class Sk_JWT {
 
     private $secret;
     private $expire;
+    private $check_blacklist = true;
 
-    public function __construct() {
+    /** Known insecure defaults that must never be used in production. */
+    private static $weak_secrets = [
+        '',
+        'change-me',
+        'ShopKart_JWT_S3cr3t_2024!',
+        'secret',
+        'jwt_secret',
+    ];
+
+    /**
+     * @param array $params Optional: secret, expire, check_blacklist (for tests / explicit inject)
+     */
+    public function __construct($params = []) {
+        if (!is_array($params)) {
+            $params = [];
+        }
+        if (array_key_exists('check_blacklist', $params)) {
+            $this->check_blacklist = (bool)$params['check_blacklist'];
+        }
+        if (!empty($params['secret'])) {
+            $this->secret = (string)$params['secret'];
+            $this->expire = (int)($params['expire'] ?? 86400);
+            return;
+        }
+
         $CI =& get_instance();
-        $this->secret = $CI->config->item('jwt_secret') ?? 'ShopKart_JWT_S3cr3t_2024!';
-        $this->expire = $CI->config->item('jwt_expire')  ?? 86400;
+        $secret = trim((string)($CI->config->item('jwt_secret') ?? ''));
+        if ($secret === '' || self::is_weak_secret($secret)) {
+            $fallback = trim((string)($CI->config->item('encryption_key') ?? ''));
+            if ($fallback !== '' && !self::is_weak_secret($fallback)) {
+                $secret = $fallback;
+            }
+        }
+        if ($secret === '' || self::is_weak_secret($secret)) {
+            log_message('error', 'Sk_JWT: JWT_SECRET / encryption_key missing or weak. Set JWT_SECRET in .env.');
+            // Fail closed: random per-process secret so forged tokens cannot be minted with a known default.
+            $secret = hash('sha256', random_bytes(32));
+        }
+        $this->secret = $secret;
+        $this->expire = (int)($CI->config->item('jwt_expire') ?? 86400);
+    }
+
+    public static function is_weak_secret(string $secret): bool {
+        $secret = trim($secret);
+        if (in_array($secret, self::$weak_secrets, true)) {
+            return true;
+        }
+        return strlen($secret) < 32;
     }
 
     public function encode($payload) {
@@ -34,7 +79,7 @@ class Sk_JWT {
 
         $payload = json_decode($this->base64_decode($body), true);
         if (!$payload || empty($payload['exp']) || $payload['exp'] < time()) return null;
-        if ($this->is_blacklisted($token)) return null;
+        if ($this->check_blacklist && $this->is_blacklisted($token)) return null;
         return $payload;
     }
 

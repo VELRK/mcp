@@ -17,6 +17,126 @@ function sk_whatsapp_ensure_settings(): void {
         $CI->load->database();
     }
     sk_whatsapp_ensure_log_schema();
+    sk_whatsapp_ensure_owner_phones_schema();
+}
+
+/**
+ * Ensure vendor_stores can store multiple order-alert WhatsApp owner numbers.
+ */
+function sk_whatsapp_ensure_owner_phones_schema(): void {
+    static $done = false;
+    if ($done) {
+        return;
+    }
+    $done = true;
+    $CI =& get_instance();
+    if (!isset($CI->db) || !$CI->db->table_exists('vendor_stores')) {
+        return;
+    }
+    if (!$CI->db->field_exists('owner_whatsapp_phones', 'vendor_stores')) {
+        @$CI->db->query(
+            'ALTER TABLE `vendor_stores` ADD COLUMN `owner_whatsapp_phones` TEXT NULL AFTER `contact_phone`'
+        );
+        if (!$CI->db->field_exists('owner_whatsapp_phones', 'vendor_stores')) {
+            @$CI->db->query('ALTER TABLE `vendor_stores` ADD COLUMN `owner_whatsapp_phones` TEXT NULL');
+        }
+    }
+}
+
+/**
+ * Normalize a raw list (array, JSON, commas, or newlines) into unique E.164-ish phones.
+ *
+ * @param mixed $raw
+ * @return string[]
+ */
+function sk_whatsapp_parse_owner_phones($raw): array {
+    $list = [];
+    if (is_array($raw)) {
+        $list = $raw;
+    } elseif (is_string($raw)) {
+        $trim = trim($raw);
+        if ($trim === '') {
+            return [];
+        }
+        if ($trim[0] === '[') {
+            $decoded = json_decode($trim, true);
+            if (is_array($decoded)) {
+                $list = $decoded;
+            }
+        }
+        if (!$list) {
+            $list = preg_split('/[\s,;|]+/', $trim) ?: [];
+        }
+    }
+    $phones = [];
+    foreach ($list as $item) {
+        if (is_array($item)) {
+            $item = $item['phone'] ?? $item['number'] ?? '';
+        }
+        $phones[] = (string)$item;
+    }
+    return sk_whatsapp_unique_phones($phones);
+}
+
+/**
+ * Load configured owner WhatsApp numbers for a shop (settings / vendor store).
+ *
+ * @return string[]
+ */
+function sk_whatsapp_configured_owner_phones(int $vendorId, array $settings = null): array {
+    sk_whatsapp_ensure_owner_phones_schema();
+    $CI =& get_instance();
+    if ($vendorId > 0 && $CI->db->table_exists('vendor_stores') && $CI->db->field_exists('owner_whatsapp_phones', 'vendor_stores')) {
+        $store = $CI->db->select('owner_whatsapp_phones')->where('vendor_id', $vendorId)->limit(1)->get('vendor_stores')->row_array();
+        $fromStore = sk_whatsapp_parse_owner_phones($store['owner_whatsapp_phones'] ?? '');
+        if ($fromStore) {
+            return $fromStore;
+        }
+    }
+    if ($settings === null) {
+        if (!isset($CI->Sk_Admin_model)) {
+            $CI->load->model('Sk_Admin_model');
+        }
+        $settings = $CI->Sk_Admin_model->get_settings();
+    }
+    return sk_whatsapp_parse_owner_phones($settings['wa_owner_phones'] ?? '');
+}
+
+/**
+ * Persist owner WhatsApp numbers (at least one required by caller).
+ *
+ * @param string[] $phones
+ */
+function sk_whatsapp_save_owner_phones(int $vendorId, array $phones, array $settings = null): array {
+    sk_whatsapp_ensure_owner_phones_schema();
+    $normalized = sk_whatsapp_unique_phones($phones);
+    $CI =& get_instance();
+    $encoded = json_encode(array_values($normalized), JSON_UNESCAPED_UNICODE);
+    if ($vendorId > 0 && $CI->db->table_exists('vendor_stores')) {
+        $exists = $CI->db->select('id')->where('vendor_id', $vendorId)->limit(1)->get('vendor_stores')->row_array();
+        $payload = ['owner_whatsapp_phones' => $encoded];
+        if ($CI->db->field_exists('contact_phone', 'vendor_stores') && !empty($normalized[0])) {
+            $payload['contact_phone'] = $normalized[0];
+        }
+        if ($exists) {
+            $CI->db->where('vendor_id', $vendorId)->update('vendor_stores', $payload);
+        } else {
+            $payload['vendor_id'] = $vendorId;
+            if ($CI->db->field_exists('store_name', 'vendor_stores')) {
+                $payload['store_name'] = 'Store';
+            }
+            if ($CI->db->field_exists('created_at', 'vendor_stores')) {
+                $payload['created_at'] = date('Y-m-d H:i:s');
+            }
+            $CI->db->insert('vendor_stores', $payload);
+        }
+        return $normalized;
+    }
+    if (!isset($CI->Sk_Admin_model)) {
+        $CI->load->model('Sk_Admin_model');
+    }
+    $CI->Sk_Admin_model->save_settings(['wa_owner_phones' => $encoded]);
+    return $normalized;
 }
 
 function sk_whatsapp_config(array $settings = null): array {
@@ -516,10 +636,19 @@ function sk_whatsapp_fanout_order_alerts(array $order, string $status, array $se
 }
 
 function sk_whatsapp_unique_phones(array $phones): array {
-    $CI =& get_instance();
-    $CI->load->helper('sk_whatsapp_cloud');
+    if (!function_exists('sk_wa_cloud_normalize_phone')) {
+        $CI = function_exists('get_instance') ? get_instance() : null;
+        if ($CI && isset($CI->load)) {
+            $CI->load->helper('sk_whatsapp_cloud');
+        } elseif (is_file(APPPATH . 'helpers/sk_whatsapp_cloud_helper.php')) {
+            require_once APPPATH . 'helpers/sk_whatsapp_cloud_helper.php';
+        }
+    }
     $out = [];
     foreach ($phones as $phone) {
+        if (!function_exists('sk_wa_cloud_normalize_phone')) {
+            continue;
+        }
         $norm = sk_wa_cloud_normalize_phone((string)$phone);
         if ($norm !== '') {
             $out[$norm] = $norm;
@@ -530,16 +659,20 @@ function sk_whatsapp_unique_phones(array $phones): array {
 
 function sk_whatsapp_owner_phones(int $vendorId): array {
     $CI =& get_instance();
-    $phones = [];
-    if ($vendorId > 0 && $CI->db->table_exists('vendor_stores')) {
-        $store = $CI->db->select('contact_phone')->where('vendor_id', $vendorId)->get('vendor_stores')->row_array();
-        $phones[] = (string)($store['contact_phone'] ?? '');
+    $phones = sk_whatsapp_configured_owner_phones($vendorId);
+    // Legacy fallbacks when Settings owner numbers are not configured yet.
+    if (!$phones) {
+        if ($vendorId > 0 && $CI->db->table_exists('vendor_stores')) {
+            $store = $CI->db->select('contact_phone')->where('vendor_id', $vendorId)->get('vendor_stores')->row_array();
+            $phones[] = (string)($store['contact_phone'] ?? '');
+        }
+        if ($vendorId > 0 && $CI->db->table_exists('vendors')) {
+            $vendor = $CI->db->select('phone')->where('id', $vendorId)->get('vendors')->row_array();
+            $phones[] = (string)($vendor['phone'] ?? '');
+        }
+        $phones = sk_whatsapp_unique_phones($phones);
     }
-    if ($vendorId > 0 && $CI->db->table_exists('vendors')) {
-        $vendor = $CI->db->select('phone')->where('id', $vendorId)->get('vendors')->row_array();
-        $phones[] = (string)($vendor['phone'] ?? '');
-    }
-    return sk_whatsapp_unique_phones($phones);
+    return $phones;
 }
 
 function sk_whatsapp_platform_phones(array $settings): array {

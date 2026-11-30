@@ -15,11 +15,34 @@ class Sk_Whatsapp_webhook extends Sk_Base_Api {
 
     public function __construct() {
         parent::__construct();
-        $this->load->helper(['sk_whatsapp_cloud', 'sk_whatsapp', 'sk_whatsapp_mcp', 'sk_meta_business_agent', 'sk_mcp_tool', 'sk_razorpay', 'sk_invoice', 'sk_currency']);
+        $this->load->helper(['sk_whatsapp_cloud', 'sk_whatsapp', 'sk_whatsapp_mcp', 'sk_meta_business_agent', 'sk_mcp_tool', 'sk_razorpay', 'sk_invoice', 'sk_currency', 'sk_ai_workflow']);
         $this->load->model(['Sk_Whatsapp_cloud_model', 'Sk_Admin_model', 'Sk_Vendor_meta_agent_model', 'Sk_Order_model', 'Sk_Product_model', 'Sk_User_model']);
         $this->load->library('Whatsapp_cloud');
         sk_wa_cloud_ensure_schema();
         $this->Sk_Vendor_meta_agent_model->ensure_schema();
+        if (function_exists('sk_app_ensure_deploy_schema')) {
+            sk_app_ensure_deploy_schema();
+        } else {
+            sk_ai_workflow_ensure_schema();
+        }
+    }
+
+    /** Industry-neutral product wording for this shop (sarees, jewellery, grocery, etc.). */
+    private function _product_label(int $vendorId): string {
+        $wf = sk_ai_workflow_for_vendor($vendorId);
+        $label = trim((string)($wf['product_label'] ?? 'products'));
+        return $label !== '' ? $label : 'products';
+    }
+
+    private function _singular_label(string $label): string {
+        $label = trim($label);
+        if ($label === '') {
+            return 'product';
+        }
+        if (substr($label, -1) === 's' && strlen($label) > 3) {
+            return substr($label, 0, -1);
+        }
+        return $label;
     }
 
     /** GET verify + POST incoming (Meta Cloud). */
@@ -59,15 +82,20 @@ class Sk_Whatsapp_webhook extends Sk_Base_Api {
         $raw = (string)$this->input->raw_input_stream;
         $settings = $this->Sk_Admin_model->get_settings();
         $cfg = sk_wa_cloud_config($settings);
-        if ($cfg['app_secret'] !== '') {
-            $sig = (string)$this->input->get_request_header('X-Hub-Signature-256', true);
-            $expect = 'sha256=' . hash_hmac('sha256', $raw, $cfg['app_secret']);
-            if ($sig === '' || !hash_equals($expect, $sig)) {
-                log_message('error', 'WhatsApp Cloud webhook signature mismatch');
-                http_response_code(403);
-                echo 'Invalid signature';
-                exit;
-            }
+        // Always require app secret + valid X-Hub-Signature-256 (never skip verification).
+        if ($cfg['app_secret'] === '') {
+            log_message('error', 'WhatsApp Cloud webhook rejected: wa_cloud_app_secret not configured');
+            http_response_code(503);
+            echo 'Webhook not configured';
+            exit;
+        }
+        $sig = (string)$this->input->get_request_header('X-Hub-Signature-256', true);
+        $expect = 'sha256=' . hash_hmac('sha256', $raw, $cfg['app_secret']);
+        if ($sig === '' || !hash_equals($expect, $sig)) {
+            log_message('error', 'WhatsApp Cloud webhook signature mismatch');
+            http_response_code(403);
+            echo 'Invalid signature';
+            exit;
         }
 
         $payload = json_decode($raw, true);
@@ -421,12 +449,24 @@ class Sk_Whatsapp_webhook extends Sk_Base_Api {
         }
         $waCloud = new Whatsapp_cloud($resolved);
 
-        $shopName = 'Vel Saree';
+        $shopName = 'Shop';
+        $productLabel = 'products';
         if (function_exists('sk_whatsapp_shop_name')) {
             $biz = sk_whatsapp_shop_name($vendorId);
             if ($biz !== '' && strcasecmp($biz, 'Shop') !== 0) {
                 $shopName = $biz;
             }
+        }
+        $this->load->helper('sk_ai_workflow');
+        $wf = sk_ai_workflow_for_vendor((int)$vendorId);
+        if (!empty($wf['ok'])) {
+            $productLabel = $wf['product_label'] ?: 'products';
+        } elseif (!empty($wf['handoff'])) {
+            $waCloud->send_text($peer, "Thanks for messaging {$shopName}. Our sales assistant needs a quick setup check — a teammate will help you shortly.");
+            if (function_exists('sk_ai_human_handoff')) {
+                sk_ai_human_handoff(['phone' => $peer, 'reason' => 'workflow_invalid:' . ($wf['error'] ?? '')], (int)$vendorId);
+            }
+            return;
         }
 
         // Extract interactive list/button selection ID if present
@@ -496,16 +536,16 @@ class Sk_Whatsapp_webhook extends Sk_Base_Api {
         $isBrowse = $interactiveId === 'browse_products'
             || $interactiveId === 'browse_sarees'
             || $trimBody === '1'
-            || preg_match('/^(browse|browse sarees?|sarees?|sari|saris|catalog|view catalog|show sarees?|add sarees?|collections?|categories|category)$/iu', $trimBody);
+            || preg_match('/^(browse|browse sarees?|sarees?|sari|saris|catalog|view catalog|show sarees?|add sarees?|collections?|categories|category|products?|items?)$/iu', $trimBody);
 
         if ($isBrowse) {
-            $this->_send_saree_catalog($peer, $vendorId, $waCloud, $shopName, $phoneNumberId);
+            $this->_send_saree_catalog($peer, $vendorId, $waCloud, $shopName, $phoneNumberId, $productLabel);
             return;
         }
 
         // 3. BUTTON 2 — OFFERS & DEALS opens the same WhatsApp catalog.
         if ($interactiveId === 'offers_deals' || $trimBody === '2' || preg_match('/^(offers|deals|discounts|coupons)$/iu', $trimBody)) {
-            $this->_send_saree_catalog($peer, $vendorId, $waCloud, $shopName, $phoneNumberId);
+            $this->_send_saree_catalog($peer, $vendorId, $waCloud, $shopName, $phoneNumberId, $productLabel);
             return;
         }
 
@@ -702,22 +742,16 @@ class Sk_Whatsapp_webhook extends Sk_Base_Api {
             }
         }
 
-        // 12b. REMOVE ONE CART LINE (cart_remove_{product}_{variant})
-        if (strpos($interactiveId, 'cart_remove_') === 0) {
-            $parts = explode('_', substr($interactiveId, 12));
-            $this->_remove_cart_item($peer, $vendorId, (int)($parts[0] ?? 0), (int)($parts[1] ?? 0), $waCloud, $shopName);
+        // Legacy remove/clear cart buttons → point shoppers to Meta catalog.
+        if (strpos($interactiveId, 'cart_remove_') === 0
+            || $interactiveId === 'cart_clear'
+            || preg_match('/^(clear cart|empty cart|clear bag|clear my cart|remove from cart)$/iu', $trimBody)) {
+            $waCloud->send_text($peer, "To remove items, open the product catalog in WhatsApp and update your cart there. Reply *1* to browse the catalog, or *cart* to review what is still in the bag.");
             return;
         }
 
         // 13. VIEW CART
         if (in_array($interactiveId, ['cart_view', 'cart'], true) || preg_match('/^(cart|bag|my cart|my bag|view cart|view bag)$/iu', $trimBody)) {
-            $this->_send_cart_view($peer, $vendorId, $waCloud, $shopName);
-            return;
-        }
-
-        // 14. CLEAR CART
-        if ($interactiveId === 'cart_clear' || preg_match('/^(clear cart|empty cart|clear bag|clear my cart)$/iu', $trimBody)) {
-            $this->db->where('session_id', 'wa_' . $peer)->where('vendor_id', $vendorId)->delete('cart');
             $this->_send_cart_view($peer, $vendorId, $waCloud, $shopName);
             return;
         }
@@ -836,11 +870,11 @@ class Sk_Whatsapp_webhook extends Sk_Base_Api {
         $cleaned = trim(preg_replace('/[?!.,\-_#@%^&*()+=~`]/u', ' ', $cleaned));
         $cleaned = trim(preg_replace('/\s+/u', ' ', $cleaned));
 
-        // If after cleaning words like 'saree' / 'sarees' remain alone, return top catalog
-        $withoutSaree = trim((string)preg_replace('/\b(saree|sarees|cloth|clothes|dress|item|items|product|products)\b/iu', ' ', $cleaned));
-        $withoutSaree = trim(preg_replace('/\s+/u', ' ', $withoutSaree));
-        if ($withoutSaree !== '') {
-            $searchTerm = $withoutSaree;
+        // Strip generic catalog words (any industry) so keyword search keeps distinctive terms.
+        $withoutGeneric = trim((string)preg_replace('/\b(saree|sarees|jewellery|jewelry|grocery|groceries|electronics?|devices?|cloth|clothes|dress|item|items|product|products)\b/iu', ' ', $cleaned));
+        $withoutGeneric = trim(preg_replace('/\s+/u', ' ', $withoutGeneric));
+        if ($withoutGeneric !== '') {
+            $searchTerm = $withoutGeneric;
         } else {
             $searchTerm = $cleaned;
         }
@@ -919,13 +953,21 @@ class Sk_Whatsapp_webhook extends Sk_Base_Api {
 
         $fabric = !empty($prod['fabric']) ? "🧵 Fabric: " . $prod['fabric'] : '';
         $color = !empty($prod['color']) ? "🎨 Color: " . $prod['color'] : '';
-        $length = !empty($prod['saree_length']) ? "📏 Length: " . $prod['saree_length'] : '';
-        $blouse = !empty($prod['blouse_included']) ? "👚 Blouse: Included" : '';
-        $specs = array_filter([$fabric, $color, $length, $blouse]);
+        $lengthVal = trim((string)($prod['length'] ?? $prod['saree_length'] ?? ''));
+        $length = $lengthVal !== '' ? "📏 Length: " . $lengthVal : '';
+        $sizes = !empty($prod['sizes']) ? "📐 Sizes: " . $prod['sizes'] : '';
+        $specs = array_filter([$fabric, $color, $length, $sizes]);
         $specStr = !empty($specs) ? implode("\n", $specs) . "\n" : '';
+        $this->load->helper('sk_delivery');
+        $deliveryFooter = function_exists('sk_mcp_tool_delivery_footer')
+            ? sk_mcp_tool_delivery_footer($vendorId)
+            : 'Delivery charges apply as per shop settings.';
+        if ($deliveryFooter === '') {
+            $deliveryFooter = 'Delivery charges apply as per shop settings.';
+        }
 
         $priceDisplay = $discountPct > 0 ? "💰 Rate: {$priceStr} ~{$origStr}~ ({$discountPct}% OFF)" : "💰 Rate: {$priceStr}";
-        $caption = "🥻 *{$pName}*\n{$priceDisplay}\n{$specStr}📦 Stock: In Stock (Ready to dispatch)\n🚚 Delivery: FREE Delivery across India";
+        $caption = "*{$pName}*\n{$priceDisplay}\n{$specStr}📦 Stock: In Stock (Ready to dispatch)\n🚚 {$deliveryFooter}";
 
         $imgPath = function_exists('sk_mcp_tool_product_image_path') ? sk_mcp_tool_product_image_path($prod) : (string)($prod['thumbnail'] ?? '');
         $imgUrl = function_exists('sk_mcp_tool_whatsapp_image_url') ? sk_mcp_tool_whatsapp_image_url($imgPath, $prod) : '';
@@ -952,11 +994,11 @@ class Sk_Whatsapp_webhook extends Sk_Base_Api {
             'updated_at'  => date('Y-m-d H:i:s'),
         ]);
 
-        $cardText = "🥻 *{$pName}*\n"
+        $cardText = "*{$pName}*\n"
                   . "{$priceDisplay}\n\n"
                   . ($specStr !== '' ? "{$specStr}\n" : '')
                   . "📦 *Stock:* In Stock (Ready to dispatch)\n"
-                  . "🚚 *Delivery:* FREE Delivery across India\n\n"
+                  . "🚚 *Delivery:* {$deliveryFooter}\n\n"
                   . "👉 *Select quantity below to order:*";
 
         $cardSent = false;
@@ -1058,12 +1100,6 @@ class Sk_Whatsapp_webhook extends Sk_Base_Api {
                 'description' => "{$subTotStr} · {$info['tag']}",
             ];
         }
-        $rows[] = [
-            'id'          => "cart_remove_{$prodId}_{$varId}",
-            'title'       => 'Remove from cart',
-            'description' => 'Take this item out of the cart',
-        ];
-
         $interactive = [
             'type'   => 'list',
             'header' => [
@@ -1097,7 +1133,7 @@ class Sk_Whatsapp_webhook extends Sk_Base_Api {
         $sessionId = 'wa_' . $peer;
         $prod = $this->db->where('id', $productId)->get('products')->row_array();
         if (!$prod) {
-            $waCloud->send_text($peer, "Product not found. Reply with *1* to browse sarees!");
+            $waCloud->send_text($peer, "Product not found. Reply with *1* to browse " . $this->_product_label($vendorId) . "!");
             return;
         }
 
@@ -1157,23 +1193,6 @@ class Sk_Whatsapp_webhook extends Sk_Base_Api {
         $this->_send_cart_view($peer, $vendorId, $waCloud, $shopName);
     }
 
-    /**
-     * Remove one product from the WhatsApp cart and show what is left.
-     */
-    private function _remove_cart_item(string $peer, int $vendorId, int $productId, int $variantId, Whatsapp_cloud $waCloud, string $shopName): void {
-        $this->db->where('session_id', 'wa_' . $peer)
-                 ->where('vendor_id', $vendorId)
-                 ->where('product_id', $productId);
-        if ($variantId > 0) {
-            $this->db->where('variant_id', $variantId);
-        } else {
-            $this->db->where('(variant_id IS NULL OR variant_id = 0)', null, false);
-        }
-        $this->db->delete('cart');
-        $waCloud->send_text($peer, "Removed from your cart.");
-        $this->_send_cart_view($peer, $vendorId, $waCloud, $shopName);
-    }
-
     private function _wa_list_title(string $text, int $max = 24): string {
         $text = trim((string)preg_replace('/\s+/', ' ', $text));
         $len = function_exists('mb_strlen') ? mb_strlen($text) : strlen($text);
@@ -1188,8 +1207,11 @@ class Sk_Whatsapp_webhook extends Sk_Base_Api {
      * Show every item already in the cart, with add, update, and remove.
      */
     private function _send_cart_view(string $peer, int $vendorId, Whatsapp_cloud $waCloud, string $shopName): void {
+        $label = $this->_product_label($vendorId);
+        $one = $this->_singular_label($label);
+        $addTitle = function_exists('mb_substr') ? mb_substr('Add ' . $one, 0, 20) : substr('Add ' . $one, 0, 20);
         $sessionId = 'wa_' . $peer;
-        $cartItems = $this->db->select('c.*, p.name as product_name, p.price as prod_price, p.sale_price as prod_sale, pv.label as variant_label, pv.price as var_price, pv.sale_price as var_sale')
+        $cartItems = $this->db->select('c.*, p.name as product_name, p.price as prod_price, p.sale_price as prod_sale, p.shipping_mode as prod_shipping_mode, p.shipping_fixed as prod_shipping_fixed, p.tax_rate as prod_tax_rate, pv.label as variant_label, pv.price as var_price, pv.sale_price as var_sale')
                               ->from('cart c')
                               ->join('products p', 'p.id = c.product_id')
                               ->join('product_variants pv', 'pv.id = c.variant_id', 'left')
@@ -1201,16 +1223,16 @@ class Sk_Whatsapp_webhook extends Sk_Base_Api {
             $empty = $waCloud->send_interactive($peer, [
                 'type'   => 'button',
                 'header' => ['type' => 'text', 'text' => 'Your cart'],
-                'body'   => ['text' => "Your cart is empty.\nAdd a saree to start an order."],
+                'body'   => ['text' => "Your cart is empty.\nAdd {$label} to start an order."],
                 'action' => [
                     'buttons' => [
-                        ['type' => 'reply', 'reply' => ['id' => 'browse_products', 'title' => 'Add saree']],
+                        ['type' => 'reply', 'reply' => ['id' => 'browse_products', 'title' => $addTitle]],
                         ['type' => 'reply', 'reply' => ['id' => 'main_menu', 'title' => 'Main menu']],
                     ],
                 ],
             ]);
             if (empty($empty['success'])) {
-                $waCloud->send_text($peer, "Your cart is empty. Reply 1 or send saree to add one.");
+                $waCloud->send_text($peer, "Your cart is empty. Reply 1 or browse {$label} to add one.");
             }
             return;
         }
@@ -1243,16 +1265,14 @@ class Sk_Whatsapp_webhook extends Sk_Base_Api {
                 'title'       => $this->_wa_list_title('Update ' . $shown),
                 'description' => $this->_wa_list_title("Qty {$q} · tap to change", 72),
             ];
-            $itemRows[] = [
-                'id'          => "cart_remove_{$productId}_{$variantId}",
-                'title'       => $this->_wa_list_title('Remove ' . $shown),
-                'description' => 'Remove this item from the cart',
-            ];
         }
 
         $cartTot = function_exists('sk_mcp_tool_inr') ? sk_mcp_tool_inr($totalVal) : "₹{$totalVal}";
         $itemsText = implode("\n\n", $lines);
-        $body = "Your cart ({$totalItems} items)\n\n{$itemsText}\n\nCart total: {$cartTot}\nDelivery: Free\n\nAdd a saree, or update and remove items below.";
+        $deliveryHint = function_exists('sk_mcp_tool_delivery_footer')
+            ? sk_mcp_tool_delivery_footer($vendorId)
+            : 'Delivery as per shop rates';
+        $body = "Your cart ({$totalItems} items)\n\n{$itemsText}\n\nCart total: {$cartTot}\nDelivery: {$deliveryHint}\n\nAdd more {$label} from the catalog. To remove items, use the WhatsApp catalog cart.";
         if (function_exists('mb_strlen') && mb_strlen($body) > 1024) {
             $body = mb_substr($body, 0, 1020) . '...';
         } elseif (strlen($body) > 1024) {
@@ -1262,8 +1282,8 @@ class Sk_Whatsapp_webhook extends Sk_Base_Api {
         $actionRows = [
             [
                 'id'          => 'browse_products',
-                'title'       => 'Add saree',
-                'description' => 'Open the catalog and add another saree',
+                'title'       => $addTitle,
+                'description' => function_exists('mb_substr') ? mb_substr('Open the catalog and add another ' . $one, 0, 72) : substr('Open the catalog and add another ' . $one, 0, 72),
             ],
             [
                 'id'          => 'cart_checkout',
@@ -1271,28 +1291,23 @@ class Sk_Whatsapp_webhook extends Sk_Base_Api {
                 'description' => "Checkout now ({$cartTot})",
             ],
         ];
-        $room = 10 - count($actionRows) - 1;
+        $room = 10 - count($actionRows);
         if (count($itemRows) > $room) {
-            $itemRows = array_slice($itemRows, 0, $room);
+            $itemRows = array_slice($itemRows, 0, max(0, $room));
         }
-        $actionRows[] = [
-            'id'          => 'cart_clear',
-            'title'       => 'Clear cart',
-            'description' => 'Remove every item from the cart',
-        ];
 
         $sections = [
             ['title' => 'Cart', 'rows' => $actionRows],
         ];
         if ($itemRows !== []) {
-            $sections[] = ['title' => 'Update or remove', 'rows' => $itemRows];
+            $sections[] = ['title' => 'Update quantity', 'rows' => $itemRows];
         }
 
         $sent = $waCloud->send_interactive($peer, [
             'type'   => 'list',
             'header' => ['type' => 'text', 'text' => 'Your cart'],
             'body'   => ['text' => $body],
-            'footer' => ['text' => 'Free delivery'],
+            'footer' => ['text' => 'Remove items in catalog'],
             'action' => [
                 'button'   => 'Cart actions',
                 'sections' => $sections,
@@ -1470,7 +1485,8 @@ class Sk_Whatsapp_webhook extends Sk_Base_Api {
     /**
      * Open the native WhatsApp catalog. Fall back to a text list if no catalog is linked.
      */
-    private function _send_saree_catalog(string $peer, int $vendorId, Whatsapp_cloud $waCloud, string $shopName, string $phoneNumberId = ''): void {
+    private function _send_saree_catalog(string $peer, int $vendorId, Whatsapp_cloud $waCloud, string $shopName, string $phoneNumberId = '', string $productLabel = 'products'): void {
+        $productLabel = trim($productLabel) !== '' ? trim($productLabel) : 'products';
         if ($this->_send_native_whatsapp_catalog($peer, $vendorId, $phoneNumberId, $waCloud, $shopName)) {
             return;
         }
@@ -1481,7 +1497,7 @@ class Sk_Whatsapp_webhook extends Sk_Base_Api {
                           ->get('products')
                           ->result_array();
         if ($prods === []) {
-            $waCloud->send_text($peer, "No products are available right now.");
+            $waCloud->send_text($peer, "No {$productLabel} are available right now.");
             return;
         }
         if ($this->_send_catalog_product_list(
@@ -1491,8 +1507,8 @@ class Sk_Whatsapp_webhook extends Sk_Base_Api {
             $waCloud,
             $shopName,
             $prods,
-            'All products',
-            "All products from {$shopName}. Tap one to see the price and add it to your cart."
+            'All ' . $productLabel,
+            "All {$productLabel} from {$shopName}. Tap one to see the price and add it to your cart."
         )) {
             return;
         }
@@ -1558,7 +1574,7 @@ class Sk_Whatsapp_webhook extends Sk_Base_Api {
                 'text' => function_exists('mb_substr') ? mb_substr("{$pName} Variants", 0, 60) : "Choose Variant",
             ],
             'body'   => [
-                'text' => "This saree is available in multiple styles & variants ✨\nPlease choose your preferred option below:",
+                'text' => "This item is available in multiple options & variants.\nPlease choose your preferred option below:",
             ],
             'footer' => [
                 'text' => 'Tap Choose Variant to proceed',
@@ -1794,7 +1810,7 @@ class Sk_Whatsapp_webhook extends Sk_Base_Api {
             $pin = (string)($addr['pincode'] ?? '');
 
             $body = "📦 *Confirm Delivery Address*\n\n"
-                  . "Please confirm where your saree order should be delivered:\n\n"
+                  . "Please confirm where your order should be delivered:\n\n"
                   . "👤 *Recipient:* {$name}\n"
                   . "📞 *Contact:* +{$phone}\n"
                   . "🏠 *Address:* {$line1}{$line2}\n"
@@ -2213,7 +2229,7 @@ class Sk_Whatsapp_webhook extends Sk_Base_Api {
      */
     private function _send_checkout_payment_mode_options(string $peer, int $vendorId, Whatsapp_cloud $waCloud, string $shopName, int $addrId = 0): void {
         $sessionId = 'wa_' . $peer;
-        $cartItems = $this->db->select('c.*, p.name as product_name, p.price as prod_price, p.sale_price as prod_sale, pv.label as variant_label, pv.price as var_price, pv.sale_price as var_sale')
+        $cartItems = $this->db->select('c.*, p.name as product_name, p.price as prod_price, p.sale_price as prod_sale, p.shipping_mode as prod_shipping_mode, p.shipping_fixed as prod_shipping_fixed, p.tax_rate as prod_tax_rate, pv.label as variant_label, pv.price as var_price, pv.sale_price as var_sale')
                               ->from('cart c')
                               ->join('products p', 'p.id = c.product_id')
                               ->join('product_variants pv', 'pv.id = c.variant_id', 'left')
@@ -2222,22 +2238,38 @@ class Sk_Whatsapp_webhook extends Sk_Base_Api {
                               ->get()->result_array();
 
         if (empty($cartItems)) {
-            $waCloud->send_text($peer, "Your cart is empty 😊\nReply with *1* or send *saree* to browse our collections before placing an order!");
+            $waCloud->send_text($peer, "Your cart is empty 😊\nReply with *1* to browse our " . $this->_product_label($vendorId) . " before placing an order!");
             return;
         }
 
         $totalItems = 0;
         $totalVal = 0.0;
+        $shipLines = [];
+        $taxHints = [];
         foreach ($cartItems as $ci) {
             $q = (int)$ci['quantity'];
             $price = $ci['var_price'] !== null && (float)$ci['var_price'] > 0
                 ? (float)($ci['var_sale'] && (float)$ci['var_sale'] > 0 ? $ci['var_sale'] : $ci['var_price'])
                 : (float)($ci['prod_sale'] && (float)$ci['prod_sale'] > 0 ? $ci['prod_sale'] : $ci['prod_price']);
+            $lineSub = round($price * $q, 2);
             $totalItems += $q;
-            $totalVal += ($price * $q);
+            $totalVal += $lineSub;
+            $mode = strtolower(trim((string)($ci['prod_shipping_mode'] ?? 'default')));
+            if (!in_array($mode, ['default', 'free', 'fixed'], true)) {
+                $mode = 'default';
+            }
+            $shipLines[] = [
+                'amount' => $lineSub,
+                'qty' => max(1, $q),
+                'shipping_mode' => $mode,
+                'shipping_fixed' => $ci['prod_shipping_fixed'] ?? null,
+            ];
+            $taxHints[] = [
+                'amount' => $lineSub,
+                'tax_rate' => isset($ci['prod_tax_rate']) && $ci['prod_tax_rate'] !== null && $ci['prod_tax_rate'] !== ''
+                    ? (float)$ci['prod_tax_rate'] : null,
+            ];
         }
-
-        $cartTot = function_exists('sk_mcp_tool_inr') ? sk_mcp_tool_inr($totalVal) : "₹{$totalVal}";
 
         $addr = null;
         if ($addrId > 0) {
@@ -2249,12 +2281,34 @@ class Sk_Whatsapp_webhook extends Sk_Base_Api {
 
         $addrIdParam = $addr ? (int)$addr['id'] : 0;
         $addrSummary = '';
+        $buyerState = (string)($addr['state'] ?? '');
         if ($addr) {
             $name = !empty($addr['full_name']) ? $addr['full_name'] : 'Customer';
             $city = !empty($addr['city']) ? $addr['city'] : '';
             $pin = !empty($addr['pincode']) ? " - " . $addr['pincode'] : '';
             $addrSummary = "📍 *Delivering To:* {$name}, {$city}{$pin}\n";
         }
+
+        $this->load->helper(['sk_delivery', 'sk_tax']);
+        if (!isset($this->Sk_Admin_model)) {
+            $this->load->model('Sk_Admin_model');
+        }
+        $settings = $this->Sk_Admin_model->get_settings();
+        $shipQuote = sk_delivery_quote_cart($shipLines, $settings, $vendorId, $buyerState);
+        $taxQuote = sk_tax_quote($totalVal, $settings, $vendorId, $buyerState, $taxHints);
+        $shippingAmt = (float)$shipQuote['shipping'];
+        $taxAmt = (float)$taxQuote['tax'];
+        $payable = round($totalVal + $shippingAmt + $taxAmt, 2);
+        $fmt = static function ($n) {
+            return function_exists('sk_mcp_tool_inr') ? sk_mcp_tool_inr($n) : ('₹' . number_format((float)$n, 2));
+        };
+        $subTotStr = $fmt($totalVal);
+        $shipStr = $shippingAmt <= 0 ? 'Free delivery' : $fmt($shippingAmt);
+        $taxStr = $fmt($taxAmt);
+        $cartTot = $fmt($payable);
+        $codNote = !empty($shipQuote['cod_enabled'])
+            ? "📦 *Cash on Delivery (COD) is AVAILABLE!*\n\n"
+            : "📦 *Online payment only for this shop.*\n\n";
 
         $interactive = [
             'type'   => 'button',
@@ -2265,11 +2319,12 @@ class Sk_Whatsapp_webhook extends Sk_Base_Api {
             'body'   => [
                 'text' => "🛍️ *Ready to Place Your Order!*\n\n"
                         . "• *Items in cart:* {$totalItems} piece(s)\n"
-                        . "• *Subtotal:* {$cartTot}\n"
-                        . "• *Shipping:* FREE Delivery across India 🚚\n"
+                        . "• *Subtotal:* {$subTotStr}\n"
+                        . "• *Shipping:* {$shipStr} 🚚\n"
+                        . "• *Tax:* {$taxStr}\n"
                         . "• *Total Payable:* *{$cartTot}*\n"
                         . ($addrSummary !== '' ? "• {$addrSummary}" : '') . "\n"
-                        . "📦 *Cash on Delivery (COD) is AVAILABLE!*\n\n"
+                        . $codNote
                         . "Please choose how you would like to pay:",
             ],
             'footer' => [
@@ -2343,17 +2398,72 @@ class Sk_Whatsapp_webhook extends Sk_Base_Api {
         $shipCountry = !empty($addr['country']) ? $addr['country'] : 'India';
 
         $isCod = ($method === 'cod');
+        $this->load->helper(['sk_delivery', 'sk_tax']);
+        if (!isset($this->Sk_Admin_model)) {
+            $this->load->model('Sk_Admin_model');
+        }
+        $settings = $this->Sk_Admin_model->get_settings();
+
+        $orderItems = [];
+        $shipLines = [];
+        $taxHints = [];
+        $subtotal = 0.0;
+        foreach ($cartItems as $ci) {
+            $q = (int)$ci['quantity'];
+            $price = $ci['var_price'] !== null && (float)$ci['var_price'] > 0
+                ? (float)($ci['var_sale'] && (float)$ci['var_sale'] > 0 ? $ci['var_sale'] : $ci['var_price'])
+                : (float)($ci['prod_sale'] && (float)$ci['prod_sale'] > 0 ? $ci['prod_sale'] : $ci['prod_price']);
+            $lineSub = round($price * $q, 2);
+            $subtotal += $lineSub;
+            $mode = strtolower(trim((string)($ci['shipping_mode'] ?? $ci['prod_shipping_mode'] ?? 'default')));
+            if (!in_array($mode, ['default', 'free', 'fixed'], true)) {
+                $mode = 'default';
+            }
+            $fixed = $ci['shipping_fixed'] ?? $ci['prod_shipping_fixed'] ?? null;
+            $prodTax = $ci['tax_rate'] ?? $ci['prod_tax_rate'] ?? null;
+            $shipLines[] = [
+                'amount' => $lineSub,
+                'qty' => max(1, $q),
+                'shipping_mode' => $mode,
+                'shipping_fixed' => $fixed,
+            ];
+            $taxHints[] = [
+                'amount' => $lineSub,
+                'tax_rate' => ($prodTax !== null && $prodTax !== '') ? (float)$prodTax : null,
+            ];
+            $orderItems[] = [
+                'vendor_id'     => $vendorId,
+                'product_id'    => (int)$ci['product_id'],
+                'variant_id'    => !empty($ci['variant_id']) ? (int)$ci['variant_id'] : null,
+                'product_name'  => (string)$ci['product_name'],
+                'product_sku'   => (string)($ci['sku'] ?? ('SKU-' . $ci['product_id'])),
+                'variant_label' => (string)($ci['variant_label'] ?? ''),
+                'thumbnail'     => (string)($ci['thumbnail'] ?? ''),
+                'price'         => $price,
+                'quantity'      => $q,
+                'subtotal'      => $lineSub,
+            ];
+        }
+        if ($subtotal <= 0) {
+            $subtotal = round(max(0, (float)$totalVal), 2);
+        }
+        $shipQuote = sk_delivery_quote_cart($shipLines, $settings, $vendorId, $shipState);
+        $taxQuote = sk_tax_quote($subtotal, $settings, $vendorId, $shipState, $taxHints);
+        $shipping = (float)$shipQuote['shipping'];
+        $tax = (float)$taxQuote['tax'];
+        $orderTotal = round($subtotal + $shipping + $tax, 2);
+
         $orderData = [
             'user_id'          => $userId,
             'vendor_id'        => $vendorId,
-            'subtotal'         => $totalVal,
-            'shipping'         => 0.00,
-            'shipping_detail'  => 'Free Delivery across India',
-            'tax'              => 0.00,
+            'subtotal'         => $subtotal,
+            'shipping'         => $shipping,
+            'shipping_detail'  => (string)($shipQuote['detail'] ?: $shipQuote['message'] ?: ''),
+            'tax'              => $tax,
             'discount'         => 0.00,
             'wallet_discount'  => 0.00,
             'promo_code'       => null,
-            'total'            => $totalVal,
+            'total'            => $orderTotal,
             'wallet_amount'    => 0.00,
             'order_source'     => 'whatsapp',
             'payment_method'   => $method,
@@ -2372,26 +2482,6 @@ class Sk_Whatsapp_webhook extends Sk_Base_Api {
             'shipping_country' => $shipCountry,
         ];
 
-        $orderItems = [];
-        foreach ($cartItems as $ci) {
-            $q = (int)$ci['quantity'];
-            $price = $ci['var_price'] !== null && (float)$ci['var_price'] > 0
-                ? (float)($ci['var_sale'] && (float)$ci['var_sale'] > 0 ? $ci['var_sale'] : $ci['var_price'])
-                : (float)($ci['prod_sale'] && (float)$ci['prod_sale'] > 0 ? $ci['prod_sale'] : $ci['prod_price']);
-            $orderItems[] = [
-                'vendor_id'     => $vendorId,
-                'product_id'    => (int)$ci['product_id'],
-                'variant_id'    => !empty($ci['variant_id']) ? (int)$ci['variant_id'] : null,
-                'product_name'  => (string)$ci['product_name'],
-                'product_sku'   => (string)($ci['sku'] ?? ('SKU-' . $ci['product_id'])),
-                'variant_label' => (string)($ci['variant_label'] ?? ''),
-                'thumbnail'     => (string)($ci['thumbnail'] ?? ''),
-                'price'         => $price,
-                'quantity'      => $q,
-                'subtotal'      => round($price * $q, 2),
-            ];
-        }
-
         $orderId = $this->Sk_Order_model->create($orderData, $orderItems, true);
         if ($orderId > 0) {
             return $this->Sk_Order_model->get_by_id($orderId);
@@ -2404,7 +2494,7 @@ class Sk_Whatsapp_webhook extends Sk_Base_Api {
      */
     private function _place_order_cod(string $peer, int $vendorId, Whatsapp_cloud $waCloud, string $shopName, array $conv, array $settings, int $addrId = 0): void {
         $sessionId = 'wa_' . $peer;
-        $cartItems = $this->db->select('c.*, p.name as product_name, p.price as prod_price, p.sale_price as prod_sale, pv.label as variant_label, pv.price as var_price, pv.sale_price as var_sale')
+        $cartItems = $this->db->select('c.*, p.name as product_name, p.price as prod_price, p.sale_price as prod_sale, p.shipping_mode as prod_shipping_mode, p.shipping_fixed as prod_shipping_fixed, p.tax_rate as prod_tax_rate, pv.label as variant_label, pv.price as var_price, pv.sale_price as var_sale')
                               ->from('cart c')
                               ->join('products p', 'p.id = c.product_id')
                               ->join('product_variants pv', 'pv.id = c.variant_id', 'left')
@@ -2413,7 +2503,7 @@ class Sk_Whatsapp_webhook extends Sk_Base_Api {
                               ->get()->result_array();
 
         if (empty($cartItems)) {
-            $waCloud->send_text($peer, "Your cart is empty 😊\nReply with *1* to browse our sarees!");
+            $waCloud->send_text($peer, "Your cart is empty 😊\nReply with *1* to browse our " . $this->_product_label($vendorId) . "!");
             return;
         }
 
@@ -2444,7 +2534,7 @@ class Sk_Whatsapp_webhook extends Sk_Base_Api {
      */
     private function _place_order_online(string $peer, int $vendorId, Whatsapp_cloud $waCloud, string $shopName, array $conv, array $settings, int $addrId = 0): void {
         $sessionId = 'wa_' . $peer;
-        $cartItems = $this->db->select('c.*, p.name as product_name, p.price as prod_price, p.sale_price as prod_sale, pv.label as variant_label, pv.price as var_price, pv.sale_price as var_sale')
+        $cartItems = $this->db->select('c.*, p.name as product_name, p.price as prod_price, p.sale_price as prod_sale, p.shipping_mode as prod_shipping_mode, p.shipping_fixed as prod_shipping_fixed, p.tax_rate as prod_tax_rate, pv.label as variant_label, pv.price as var_price, pv.sale_price as var_sale')
                               ->from('cart c')
                               ->join('products p', 'p.id = c.product_id')
                               ->join('product_variants pv', 'pv.id = c.variant_id', 'left')
@@ -2453,7 +2543,7 @@ class Sk_Whatsapp_webhook extends Sk_Base_Api {
                               ->get()->result_array();
 
         if (empty($cartItems)) {
-            $waCloud->send_text($peer, "Your cart is empty 😊\nReply with *1* to browse our sarees!");
+            $waCloud->send_text($peer, "Your cart is empty 😊\nReply with *1* to browse our " . $this->_product_label($vendorId) . "!");
             return;
         }
 
@@ -2482,7 +2572,7 @@ class Sk_Whatsapp_webhook extends Sk_Base_Api {
         // Generate Razorpay Payment Link
         $rzpRes = sk_razorpay_create_payment_link(
             $totalVal,
-            "{$shopName} Saree Order #{$orderNumber}",
+            "{$shopName} Order #{$orderNumber}",
             "ORD_{$orderId}_" . time(),
             [
                 'order_id'  => (string)$orderId,
@@ -2638,7 +2728,7 @@ class Sk_Whatsapp_webhook extends Sk_Base_Api {
     private function _switch_order_to_cod(int $orderId, string $peer, int $vendorId, Whatsapp_cloud $waCloud, string $shopName, array $conv): void {
         $order = $this->Sk_Order_model->get_by_id($orderId);
         if (!$order) {
-            $waCloud->send_text($peer, "Order record not found. Reply with *1* to browse sarees!");
+            $waCloud->send_text($peer, "Order record not found. Reply with *1* to browse our catalog!");
             return;
         }
 
@@ -2665,13 +2755,22 @@ class Sk_Whatsapp_webhook extends Sk_Base_Api {
     private function _send_invoice_message(array $order, array $items, string $paymentMode, string $peer, Whatsapp_cloud $waCloud, string $shopName, bool $isPaid): void {
         $orderNo = (string)($order['order_number'] ?? $order['id']);
         $totalVal = (float)($order['total'] ?? 0);
-        $cartTot = function_exists('sk_mcp_tool_inr') ? sk_mcp_tool_inr($totalVal) : "₹{$totalVal}";
+        $subVal = (float)($order['subtotal'] ?? $totalVal);
+        $shipVal = (float)($order['shipping'] ?? 0);
+        $taxVal = (float)($order['tax'] ?? 0);
+        $fmtMoney = static function ($n) {
+            return function_exists('sk_mcp_tool_inr') ? sk_mcp_tool_inr($n) : ('₹' . number_format((float)$n, 2));
+        };
+        $cartTot = $fmtMoney($totalVal);
+        $subStr = $fmtMoney($subVal);
+        $shipStr = $shipVal <= 0 ? 'Free delivery (₹0.00)' : $fmtMoney($shipVal);
+        $taxStr = $fmtMoney($taxVal);
         $custName = !empty($order['shipping_name']) ? $order['shipping_name'] : 'Valued Customer';
         $orderDate = date('d M Y, h:i A');
 
         $lines = [];
         foreach ($items as $idx => $it) {
-            $pName = (string)($it['product_name'] ?? $it['name'] ?? 'Saree');
+            $pName = (string)($it['product_name'] ?? $it['name'] ?? 'Product');
             $vLabel = !empty($it['variant_label']) ? " ({$it['variant_label']})" : '';
             $q = (int)($it['quantity'] ?? 1);
             $price = (float)($it['price'] ?? 0);
@@ -2709,9 +2808,9 @@ class Sk_Whatsapp_webhook extends Sk_Base_Api {
                     . "🛍️ *ITEMIZED DETAILS:*\n"
                     . "{$itemsBlock}\n"
                     . "━━━━━━━━━━━━━━━━━━━━\n"
-                    . "• *Subtotal:* {$cartTot}\n"
-                    . "• *Delivery:* FREE Delivery (₹0.00) 🚚\n"
-                    . "• *Taxes (GST 5%):* Included in price\n"
+                    . "• *Subtotal:* {$subStr}\n"
+                    . "• *Delivery:* {$shipStr} 🚚\n"
+                    . "• *Tax:* {$taxStr}\n"
                     . "💰 *" . ($isPaid ? "NET AMOUNT PAID" : "TOTAL AMOUNT DUE") . ":* *{$cartTot}*\n"
                     . "━━━━━━━━━━━━━━━━━━━━\n"
                     . "🚚 *Estimated Delivery:* 3 - 5 business days\n"
@@ -2730,7 +2829,7 @@ class Sk_Whatsapp_webhook extends Sk_Base_Api {
                 'text' => "Your order #{$orderNo} has been placed successfully! What would you like to do next?",
             ],
             'footer' => [
-                'text' => 'Free delivery on all orders',
+                'text' => 'Delivery as per shop rates',
             ],
             'action' => [
                 'buttons' => [

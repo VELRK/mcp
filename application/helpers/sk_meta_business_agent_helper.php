@@ -88,10 +88,7 @@ function sk_meta_ba_request_token_from_headers(): string {
     if (stripos($auth, 'Bearer ') === 0) {
         return trim(substr($auth, 7));
     }
-    $queryKey = (string)($CI->input->get('api_key', true) ?: $CI->input->get('token', true) ?: '');
-    if ($queryKey !== '') {
-        return trim($queryKey);
-    }
+    // Do not accept api_key/token from query string (leaks into logs, Referer, browser history).
     return '';
 }
 
@@ -1055,32 +1052,34 @@ function sk_meta_ba_upsert_instructions(string $phoneNumberId, string $instructi
 function sk_meta_ba_cart_management_skill_def(): array {
     return [
         'title'       => 'cart-management',
-        'description' => 'Applied whenever a shopper adds something to their basket, changes a quantity, removes an item, asks what is in the basket, or asks for the total.',
-        'skill'       => 'Call get_cart before every change and again after it, and describe the basket only from the most recent read. Never state a quantity, price, or total from an earlier turn. Ask how many the shopper wants before adding anything, and never assume one. Confirm which item they mean when their words match more than one product, and never guess between two candidates. Take line identifiers from the current get_cart response only. When a change is rejected because of a limit, tell the shopper the limit and what is currently in the basket, and make no partial change. When the shopper asks for the total, read the cart and report the figure it returns rather than adding the items up yourself. Read the whole basket back for confirmation before checkout and wait for an explicit yes. Do not start checkout, take payment details, or promise a delivery date in this conversation.',
+        'description' => 'Applied whenever a shopper adds something to their basket, changes a quantity, asks what is in the basket, or asks for the total.',
+        'skill'       => 'Call get_cart before every change and again after it, and describe the basket only from the most recent read. Never state a quantity, price, or total from an earlier turn. Ask how many the shopper wants before adding anything, and never assume one. Confirm which item they mean when their words match more than one product, and never guess between two candidates. Take line identifiers from the current get_cart response only. Quantity updates must stay at least 1. If the shopper wants to remove an item or clear the cart, tell them to do that in the WhatsApp product catalog cart — do not remove lines yourself. When a change is rejected because of a limit, tell the shopper the limit and what is currently in the basket, and make no partial change. When the shopper asks for the total, read the cart and report the figure it returns rather than adding the items up yourself. Read the whole basket back for confirmation before checkout and wait for an explicit yes. Do not start checkout, take payment details, or promise a delivery date in this conversation.',
     ];
 }
 
-function sk_meta_ba_sales_skill_defs(string $shopName, string $extraInstructions = ''): array {
+/**
+ * Sales skills are built from vendor_ai_sales_workflows in MySQL (not hardcoded industry scripts).
+ *
+ * @param int $vendorId Required for DB-driven steps; 0 falls back to invalid/handoff skill text.
+ */
+function sk_meta_ba_sales_skill_defs(string $shopName, string $extraInstructions = '', int $vendorId = 0): array {
     $shopName = trim($shopName) !== '' ? trim($shopName) : 'our shop';
     $extra = trim($extraInstructions);
+    $CI =& get_instance();
+    $CI->load->helper('sk_ai_workflow');
+
     $skill = "You are the WhatsApp sales manager for {$shopName}. "
-        . "Sell whatever get_categories, search_products, and get_offers return. "
         . "Sound like a real shopkeeper: warm, short, natural. Match the customer's language (Tamil/English/Tanglish). "
-        . "Never mention AI, tools, databases, APIs, or internal IDs. Selling happens only in this WhatsApp chat. Products come only from search_products. Never send a website link or external URL. "
-        . "Strictly follow this menu navigation and sales flow: "
-        . "STEP 1 — GREETING & MAIN MENU: When a customer says 'Hi', 'Hello', 'Hey', 'Vanakkam', 'Menu', or starts a conversation without naming a specific product, call get_main_menu and send the interactive list 'main-menu-list' (button 'View Menu') with these 5 options:\n"
-        . "- 🛍️ Browse products\n- 🏷️ Offers & Deals\n- 🔎 Search for a product\n- 📦 Track my order\n- 🙋 Talk to our team\n"
-        . "In your text message, greet warmly and list the 5 numbered options as fallback so the customer can tap the menu or reply with a number (1-5). "
-        . "STEP 2 — BROWSE CATEGORIES (BUTTON 1): When the customer selects 'browse_products', asks to browse products, asks what you sell, or asks for categories, call get_categories. In your message, ask: 'What would you like to shop for? 😊' and present the categories from get_categories using the interactive list ('View Categories') or numbered list. When the customer picks a category, call search_products for that category and show matching products with photo, name, price in ₹, fabric/color details, and live stock. Caption is '[Product Name] - [Price]'. In text, write out the product details and ask: 'Which item and quantity would you like to order?' "
-        . "STEP 3 — OFFERS & DEALS (BUTTON 2): When the customer selects 'offers_deals' or asks for discounts, deals, or promo codes, call get_offers. If active offers exist, show the discounted products with original price, discount price, and verified savings, plus active coupons. If no active offers exist, reply: 'No active offers right now 😊 Would you like to browse our products?' and offer to browse categories or return to the main menu. "
-        . "STEP 4 — SEARCH FOR A PRODUCT (BUTTON 3): When the customer selects 'search_product', ask: 'What product are you looking for? 🔎 (You can share name, color, style, or fabric!)'. If the customer types a product name or keyword directly at any time, do not force them back to the menu — call search_products immediately! Show matching products with photo and price. "
-        . "STEP 5 — TRACK MY ORDER (BUTTON 4): When the customer selects 'track_order' or asks about their order, call get_order_status with their phone number or order number. If an order exists, display the order number, date, status, payment status, courier tracking if available, and total. If multiple orders exist, list them and ask which one they want to track. If no orders exist, explain kindly and offer to browse products or talk to the team. "
-        . "STEP 6 — TALK TO OUR TEAM (BUTTON 5): When the customer selects 'talk_to_team' or asks to speak with support/human, call handover_to_human. Reply: 'Of course 😊 I am connecting you with our team. Please wait while our team reviews your message. A teammate will join shortly!' "
-        . "STEP 7 — SELECT VARIANT & QUANTITY: When the customer specifies their choice and quantity (e.g. 'Maroon, 2 pieces'), check stock and reply:\n"
-        . "'Sure! 😊 [Product Name] — [Variant]\nQuantity: [Qty]\nTotal: [Total Amount]\nWould you like to add this to your cart?' "
-        . "STEP 8 — CART & CHECKOUT: Once the customer confirms, call add_cart_item, then call get_cart and show the cart summary (items, quantity, total). When they are ready to checkout, collect their delivery details in this chat, one at a time: name, phone number, door number, street, landmark, pincode (6 digits). Call create_customer and update_customer. "
-        . "STEP 9 — PAYMENT & ORDER CONFIRMATION: Confirm the whole basket and delivery address once. Call create_order with confirmed=true. Then call create_payment_link once. Send the total and the payment_link as plain text. The invoice is sent only after payment. "
-        . "Always support Tamil, Tanglish, and English. Keep replies short (1-3 sentences) and helpful.";
+        . "Never mention AI, tools, databases, APIs, or internal IDs. Selling happens only in this WhatsApp chat. "
+        . "Products come only from search_products / get_categories / get_offers for THIS shop. Never send a website link. "
+        . "Never show another vendor's products.\n\n";
+
+    if ($vendorId > 0) {
+        $skill .= sk_ai_workflow_build_skill_instructions($vendorId, $shopName);
+    } else {
+        $skill .= "CRITICAL: vendor workflow unresolved. Call handover_to_human. Do not sell or create payment links.";
+    }
+    $skill .= "\nAlways support Tamil, Tanglish, and English. Keep replies short (1-3 sentences) and helpful.";
     if ($extra !== '') {
         $skill .= ' Extra shop notes: ' . $extra;
     }
@@ -1088,7 +1087,7 @@ function sk_meta_ba_sales_skill_defs(string $shopName, string $extraInstructions
         sk_meta_ba_cart_management_skill_def(),
         [
             'title'       => 'shop-sales-assistant',
-            'description' => 'General shop. Greeting menu (Browse, Deals, Search, Track, Support), category browsing, product photo, variant and quantity confirmation, cart checkout, and payment link.',
+            'description' => 'DB-driven multi-vendor sales flow for this shop only (confirm-before-pay required).',
             'skill'       => $skill,
         ],
     ];
@@ -1100,7 +1099,12 @@ function sk_meta_ba_sync_sales_skills(string $phoneNumberId, string $shopOrInstr
     if (strlen($shopOrInstructions) > 80) {
         $shopName = 'our shop';
     }
-    $defs = sk_meta_ba_sales_skill_defs($shopName, strlen($shopOrInstructions) > 80 ? $shopOrInstructions : '');
+    $vendorId = 0;
+    if (function_exists('sk_wa_cloud_resolve_vendor_from_phone')) {
+        $resolved = sk_wa_cloud_resolve_vendor_from_phone($phoneNumberId, $settings);
+        $vendorId = (int)($resolved['vendor_id'] ?? 0);
+    }
+    $defs = sk_meta_ba_sales_skill_defs($shopName, strlen($shopOrInstructions) > 80 ? $shopOrInstructions : '', $vendorId);
     $managedTitles = [];
     foreach ($defs as $def) {
         $managedTitles[strtolower((string)$def['title'])] = true;
@@ -1882,11 +1886,11 @@ function sk_meta_ba_connector_tool_defs(string $phoneNumberId, ?bool $userAuthRe
         ),
         $customTool(
             'update_cart_item',
-            'Sets one basket line to a specific quantity and returns the updated basket. The quantity is the TOTAL the line should end up at, not an increment. Use this whenever the shopper says make it, change it to, or I only want. Call get_cart immediately before and take line_id from that response. Setting a quantity of zero is rejected; use remove_cart_item instead.',
+            'Sets one basket line to a specific quantity and returns the updated basket. The quantity is the TOTAL the line should end up at, not an increment. Use this whenever the shopper says make it, change it to, or I only want. Call get_cart immediately before and take line_id from that response. Quantity must be at least 1. To remove items, tell the shopper to use the WhatsApp product catalog cart — do not remove lines yourself.',
             'PUT',
             '/cart/items/{line_id}',
             [
-                'quantity'       => $bodyField('integer', 'The total quantity this line should have after the change.'),
+                'quantity'       => $bodyField('integer', 'The total quantity this line should have after the change (minimum 1).'),
                 'customer_phone' => $bodyField('string', 'Customer phone', $waPhone),
             ],
             ['quantity'],
@@ -1897,24 +1901,6 @@ function sk_meta_ba_connector_tool_defs(string $phoneNumberId, ?bool $userAuthRe
                 ],
             ],
             $cartAuth
-        ),
-        $customTool(
-            'remove_cart_item',
-            'Removes one line from the basket entirely and returns the updated basket. Call get_cart immediately before and take line_id from that response. When the shopper words could match more than one line, ask which before removing. Never remove more than one line in a single turn without confirming each.',
-            'DELETE',
-            '/cart/items/{line_id}',
-            [],
-            [],
-            [
-                'line_id' => [
-                    'type'        => 'string',
-                    'description' => 'The line to remove, taken from the get_cart response in this turn.',
-                ],
-            ],
-            $cartAuth,
-            [
-                'customer_phone' => $bodyField('string', 'Customer phone', $waPhone),
-            ]
         ),
         $customTool(
             'apply_discount_code',
@@ -1962,22 +1948,34 @@ function sk_meta_ba_connector_tool_defs(string $phoneNumberId, ?bool $userAuthRe
             'pincode'     => $bodyField('string', 'Pincode'),
             'phone'       => $bodyField('string', 'Phone', $waPhone),
         ], ['customer_id']),
-        $tool('create_order', 'Create one order only after the address was confirmed once. confirmed must be true. items includes every cart line as product_id, variant_id, variant_label, and quantity. name, phone, address, and pincode are the confirmed delivery details.', [
-            'confirmed'        => $bodyField('boolean', 'Must be true'),
-            'items'            => $bodyField('string', 'JSON array of {product_id, variant_id, variant_label, quantity}'),
-            'customer_id'      => $bodyField('integer', 'Customer id if known'),
-            'phone'            => $bodyField('string', 'Customer phone', $waPhone),
-            'name'             => $bodyField('string', 'Customer name'),
-            'address'          => $bodyField('string', 'Delivery address'),
-            'city'             => $bodyField('string', 'City'),
-            'state'            => $bodyField('string', 'State'),
-            'pincode'          => $bodyField('string', 'Pincode'),
-            'idempotency_key'  => $bodyField('string', 'Optional idempotency key'),
+        $tool('confirm_order_summary', 'MANDATORY before payment. Show this shop\'s order/cart summary (tenant view) and a confirmation_code. Wait for the customer to reply with that exact code. Never skip this for multi-vendor safety. Products must belong to this shop only.', [
+            'conversation_id' => $bodyField('integer', 'WhatsApp conversation id when known'),
+            'order_id'        => $bodyField('integer', 'Order id if already created'),
+            'phone'           => $bodyField('string', 'Customer phone', $waPhone),
+            'session_id'      => $bodyField('string', 'Cart session id if known'),
+            'items'           => $bodyField('string', 'Optional JSON cart items when order_id missing'),
+            'address'         => $bodyField('string', 'Optional delivery address JSON/object fields'),
+        ]),
+        $tool('create_order', 'Create one order only after confirm_order_summary and customer confirmation_code. confirmed must be true. confirmation_code required when shop workflow requires confirm-before-pay. items includes every cart line as product_id, variant_id, variant_label, and quantity. name, phone, address, and pincode are the confirmed delivery details. Never invent products from another vendor.', [
+            'confirmed'          => $bodyField('boolean', 'Must be true'),
+            'confirmation_code'  => $bodyField('string', 'Code from confirm_order_summary / customer reply'),
+            'conversation_id'    => $bodyField('integer', 'Conversation id used for confirm_order_summary'),
+            'items'              => $bodyField('string', 'JSON array of {product_id, variant_id, variant_label, quantity}'),
+            'customer_id'        => $bodyField('integer', 'Customer id if known'),
+            'phone'              => $bodyField('string', 'Customer phone', $waPhone),
+            'name'               => $bodyField('string', 'Customer name'),
+            'address'            => $bodyField('string', 'Delivery address'),
+            'city'               => $bodyField('string', 'City'),
+            'state'              => $bodyField('string', 'State'),
+            'pincode'            => $bodyField('string', 'Pincode'),
+            'idempotency_key'    => $bodyField('string', 'Optional idempotency key'),
         ], ['confirmed', 'items']),
-        $tool('create_payment_link', 'Create one Razorpay payment link after create_order. One product uses card.body with the photo, variant, Qty, Amount, and Pay now. Two or more products use checkout_cards, one card per product, each with its image, variant, amount, and the same Pay now link. Do not paste the link as text.', [
-            'order_id' => $bodyField('integer', 'Order id'),
-        ], ['order_id']),
-        $tool('handover_to_human', 'Notify inbox (soft handoff). Keep chatting after. Not for greetings or product asks.', [
+        $tool('create_payment_link', 'Create one Razorpay payment link ONLY after confirm_order_summary was verified. Pass confirmation_code (and conversation_id when known). One product uses card.body with the photo, variant, Qty, Amount, and Pay now. Two or more products use checkout_cards. Do not paste the link as text. Never mark paid from a customer claim alone.', [
+            'order_id'           => $bodyField('integer', 'Order id'),
+            'confirmation_code'  => $bodyField('string', 'Required confirmation code from confirm_order_summary'),
+            'conversation_id'    => $bodyField('integer', 'Conversation id used during confirm_order_summary'),
+        ], ['order_id', 'confirmation_code']),
+        $tool('handover_to_human', 'Notify inbox (soft handoff). Keep chatting after. Use when workflow is invalid or customer asks for a person. Not for greetings or product asks.', [
             'phone'    => $bodyField('string', 'Customer phone', $waPhone),
             'reason'   => $bodyField('string', 'Why handoff is needed'),
             'priority' => $bodyField('string', 'normal|high'),

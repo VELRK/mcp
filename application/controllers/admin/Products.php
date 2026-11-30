@@ -234,6 +234,12 @@ class Products extends Sk_Base {
             'package_height'      => $this->input->post('package_height') ?: null,
             'hsn_code'            => $this->input->post('hsn_code', TRUE) ?: null,
             'tax_code'            => $this->input->post('tax_code', TRUE) ?: null,
+            'shipping_mode'       => in_array((string)$this->input->post('shipping_mode'), ['default', 'free', 'fixed'], true)
+                ? (string)$this->input->post('shipping_mode') : 'default',
+            'shipping_fixed'      => ($this->input->post('shipping_mode') === 'fixed' && $this->input->post('shipping_fixed') !== '' && $this->input->post('shipping_fixed') !== null)
+                ? round(max(0, (float)$this->input->post('shipping_fixed')), 2) : null,
+            'tax_rate'            => ($this->input->post('tax_rate') !== '' && $this->input->post('tax_rate') !== null)
+                ? round(max(0, (float)$this->input->post('tax_rate')), 2) : null,
             'manufacturer_name'   => $this->input->post('manufacturer_name', TRUE) ?: null,
             'manufacturer_address'=> $this->input->post('manufacturer_address', TRUE) ?: null,
             'style_code'          => $this->input->post('style_code', TRUE) ?: null,
@@ -399,6 +405,12 @@ class Products extends Sk_Base {
             'package_height'      => $this->input->post('package_height') ?: null,
             'hsn_code'            => $this->input->post('hsn_code', TRUE) ?: null,
             'tax_code'            => $this->input->post('tax_code', TRUE) ?: null,
+            'shipping_mode'       => in_array((string)$this->input->post('shipping_mode'), ['default', 'free', 'fixed'], true)
+                ? (string)$this->input->post('shipping_mode') : 'default',
+            'shipping_fixed'      => ($this->input->post('shipping_mode') === 'fixed' && $this->input->post('shipping_fixed') !== '' && $this->input->post('shipping_fixed') !== null)
+                ? round(max(0, (float)$this->input->post('shipping_fixed')), 2) : null,
+            'tax_rate'            => ($this->input->post('tax_rate') !== '' && $this->input->post('tax_rate') !== null)
+                ? round(max(0, (float)$this->input->post('tax_rate')), 2) : null,
             'manufacturer_name'   => $this->input->post('manufacturer_name', TRUE) ?: null,
             'manufacturer_address'=> $this->input->post('manufacturer_address', TRUE) ?: null,
             'style_code'          => $this->input->post('style_code', TRUE) ?: null,

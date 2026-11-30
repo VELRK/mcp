@@ -78,8 +78,19 @@
               <input type="number" name="free_shipping_above" class="form-control" value="<?= $settings['free_shipping_above'] ?? '999' ?>">
             </div>
             <div class="col-12">
+              <label class="form-label">Extra taxes <span class="text-muted small">(optional)</span></label>
+              <?php
+                $this->load->helper('sk_tax');
+                $taxExtrasText = function_exists('sk_tax_extras_text')
+                  ? sk_tax_extras_text($settings['tax_extras'] ?? [])
+                  : (is_string($settings['tax_extras'] ?? null) ? (string)$settings['tax_extras'] : '');
+              ?>
+              <textarea name="tax_extras" class="form-control font-monospace" rows="3" placeholder="Cess | 1 | goods&#10;Handling | 0.5 | order"><?= htmlspecialchars($taxExtrasText) ?></textarea>
+              <div class="form-text">One per line: Name | rate % | goods or order. Applied after GST (same-state CGST+SGST / other-state IGST).</div>
+            </div>
+            <div class="col-12">
               <div class="alert alert-secondary small mb-0 py-2">
-                Phone, email and address are edited in the yellow box above this form (always visible).
+                Phone, email and address are edited in the yellow box above this form (always visible). Shop same/other/India delivery tiers are under Store settings.
               </div>
             </div>
             <div class="col-md-6">
@@ -131,7 +142,29 @@
                       value="<?= htmlspecialchars($settings['whatsapp_number'] ?? '') ?>"
                       placeholder="e.g. 919876543210">
                   </div>
-                  <div class="form-text small text-muted">Indian mobile with country code 91, no + (example 919876543210). Order status alerts use each shop's Meta templates.</div>
+                  <div class="form-text small text-muted">Public chat button number (storefront). Separate from owner order alerts below.</div>
+
+                  <hr class="my-3">
+                  <label class="form-label fw-medium mb-1">Owner WhatsApp numbers <span class="text-danger">*</span></label>
+                  <p class="small text-muted mb-2">After a successful order / payment, alerts are sent to every number below. At least one number is required.</p>
+                  <div id="waOwnerPhonesList">
+                    <?php
+                      $ownerPhones = !empty($wa_owner_phones) && is_array($wa_owner_phones) ? $wa_owner_phones : [''];
+                      foreach ($ownerPhones as $i => $op):
+                    ?>
+                    <div class="input-group input-group-sm mb-2 wa-owner-phone-row">
+                      <span class="input-group-text"><i class="bi bi-whatsapp text-success"></i></span>
+                      <input type="text" name="wa_owner_phones[]" class="form-control" <?= $i === 0 ? 'required' : '' ?>
+                             value="<?= htmlspecialchars((string)$op) ?>"
+                             placeholder="e.g. 919876543210" inputmode="numeric" autocomplete="tel">
+                      <button type="button" class="btn btn-outline-danger wa-owner-remove" title="Remove" <?= $i === 0 ? 'disabled' : '' ?>>&times;</button>
+                    </div>
+                    <?php endforeach; ?>
+                  </div>
+                  <button type="button" class="btn btn-sm btn-outline-success" id="waOwnerAddBtn">
+                    <i class="bi bi-plus-lg me-1"></i>Add another owner number
+                  </button>
+                  <div class="form-text small text-muted mt-2">Country code + mobile, no + (example 919876543210). First number is primary.</div>
                 </div>
               </div>
             </div>
@@ -182,8 +215,9 @@
             <div class="col-md-6">
               <label class="form-label">Verify token</label>
               <input type="text" name="wa_cloud_verify_token" class="form-control font-monospace"
-                     value="<?= htmlspecialchars($settings['wa_cloud_verify_token'] ?? 'Velmurugn0071@!!!') ?>">
-              <div class="form-text">Must match the verify token you enter in Meta webhook settings.</div>
+                     value="<?= htmlspecialchars($settings['wa_cloud_verify_token'] ?? '') ?>"
+                     autocomplete="off" placeholder="Set a long random token">
+              <div class="form-text">Must match the verify token you enter in Meta webhook settings. Use a long random value — never a shared default.</div>
             </div>
           </div>
 
@@ -291,18 +325,17 @@
             <div class="col-md-6">
               <label class="form-label">Razorpay Key Secret</label>
               <input type="password" name="razorpay_key_secret" class="form-control font-monospace"
-                     value="<?= htmlspecialchars($settings['razorpay_key_secret'] ?? '') ?>">
+                     value="" autocomplete="new-password" placeholder="<?= !empty($settings['razorpay_key_secret']) ? '•••••••• (leave blank to keep)' : 'Key secret' ?>">
             </div>
             <div class="col-md-6">
               <label class="form-label">Razorpay Webhook Secret</label>
               <input type="password" name="razorpay_webhook_secret" class="form-control font-monospace"
-                     value="<?= htmlspecialchars($settings['razorpay_webhook_secret'] ?? '') ?>"
-                     placeholder="Same secret saved in Razorpay">
+                     value="" autocomplete="new-password" placeholder="<?= !empty($settings['razorpay_webhook_secret']) ? '•••••••• (leave blank to keep)' : 'Webhook secret' ?>">
               <div class="form-text">
-                Paste the webhook secret from Razorpay exactly, including a short secret such as demo.
-                Webhook URL (Razorpay Dashboard → Webhooks, events: <code>payment.captured</code>, <code>payment.authorized</code>, <code>order.paid</code>, <code>payment_link.paid</code>):
+                Paste the webhook secret from Razorpay exactly. Leave blank to keep the saved value.
+                Webhook URL (events: <code>payment.captured</code>, <code>payment.authorized</code>, <code>order.paid</code>, <code>payment_link.paid</code>):
                 <br><code class="user-select-all"><?= site_url('shopkart-api/payment/razorpay-webhook') ?></code>
-                <br>Optional return URL (Standard Checkout uses the in-page handler; this is a fallback):
+                <br>Optional return URL:
                 <br><code class="user-select-all"><?= site_url('shopkart-api/payment/razorpay-return') ?></code>
               </div>
             </div>
@@ -341,7 +374,7 @@
             </div>
             <div class="col-md-6">
               <label class="form-label">SMTP Password</label>
-              <input type="password" name="smtp_pass" class="form-control" value="<?= htmlspecialchars($settings['smtp_pass'] ?? '') ?>">
+              <input type="password" name="smtp_pass" class="form-control" value="" autocomplete="new-password" placeholder="<?= !empty($settings['smtp_pass']) ? '•••••••• (leave blank to keep)' : 'SMTP password' ?>">
             </div>
             <div class="col-md-6">
               <label class="form-label">Admin Email</label>
@@ -588,6 +621,39 @@
 
 <script>
 window.addEventListener('load', function () {
+  var ownerList = document.getElementById('waOwnerPhonesList');
+  var ownerAddBtn = document.getElementById('waOwnerAddBtn');
+  function refreshOwnerRemoveButtons() {
+    if (!ownerList) return;
+    var rows = ownerList.querySelectorAll('.wa-owner-phone-row');
+    rows.forEach(function (row, idx) {
+      var btn = row.querySelector('.wa-owner-remove');
+      if (!btn) return;
+      btn.disabled = rows.length <= 1;
+      row.querySelector('input[name="wa_owner_phones[]"]').required = idx === 0;
+    });
+  }
+  if (ownerAddBtn && ownerList) {
+    ownerAddBtn.addEventListener('click', function () {
+      var row = document.createElement('div');
+      row.className = 'input-group input-group-sm mb-2 wa-owner-phone-row';
+      row.innerHTML = '<span class="input-group-text"><i class="bi bi-whatsapp text-success"></i></span>'
+        + '<input type="text" name="wa_owner_phones[]" class="form-control" placeholder="e.g. 919876543210" inputmode="numeric" autocomplete="tel">'
+        + '<button type="button" class="btn btn-outline-danger wa-owner-remove" title="Remove">&times;</button>';
+      ownerList.appendChild(row);
+      refreshOwnerRemoveButtons();
+      row.querySelector('input').focus();
+    });
+    ownerList.addEventListener('click', function (e) {
+      var btn = e.target.closest('.wa-owner-remove');
+      if (!btn || btn.disabled) return;
+      var row = btn.closest('.wa-owner-phone-row');
+      if (row) row.remove();
+      refreshOwnerRemoveButtons();
+    });
+    refreshOwnerRemoveButtons();
+  }
+
   var tabInput = document.getElementById('settingsTabInput');
   var params = new URLSearchParams(window.location.search);
   var preferredTab = params.get('tab') || <?php echo json_encode($active_tab ?? 'general'); ?>;

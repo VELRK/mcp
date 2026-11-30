@@ -61,11 +61,16 @@ class Stores extends Sk_Base {
         ];
 
         $this->load->helper('sk_delivery');
-        $flatRaw = trim((string)$this->input->post('flat_rate'));
-        $freeRaw = trim((string)$this->input->post('free_shipping_above'));
+        $rateOrNull = static function ($raw): ?float {
+            $raw = trim((string)$raw);
+            return $raw === '' ? null : round(max(0, (float)$raw), 2);
+        };
         $delivery = [
-            'free_shipping_above' => $freeRaw === '' ? null : round(max(0, (float)$freeRaw), 2),
-            'flat_rate'           => $flatRaw === '' ? null : round(max(0, (float)$flatRaw), 2),
+            'free_shipping_above' => $rateOrNull($this->input->post('free_shipping_above')),
+            'flat_rate'           => $rateOrNull($this->input->post('flat_rate')),
+            'same_state_rate'     => $rateOrNull($this->input->post('same_state_rate')),
+            'other_state_rate'    => $rateOrNull($this->input->post('other_state_rate')),
+            'india_rate'          => $rateOrNull($this->input->post('india_rate')),
             'processing_days'     => (int)($this->input->post('processing_days') ?: 2),
             'cod_enabled'         => $this->input->post('cod_enabled') ? 1 : 0,
             'zones'               => sk_delivery_parse_zones((string)$this->input->post('delivery_zones')),

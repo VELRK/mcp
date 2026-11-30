@@ -404,6 +404,11 @@ class Sk_Cart extends Sk_Base_Api {
                 'quantity'        => (int)$row['quantity'],
                 'subtotal'        => round($effective * $row['quantity'], 2),
                 'vendor_id'       => (int)($p['vendor_id'] ?? 0),
+                'shipping_mode'   => (string)($p['shipping_mode'] ?? 'default'),
+                'shipping_fixed'  => isset($p['shipping_fixed']) && $p['shipping_fixed'] !== null && $p['shipping_fixed'] !== ''
+                    ? (float)$p['shipping_fixed'] : null,
+                'tax_rate'        => isset($p['tax_rate']) && $p['tax_rate'] !== null && $p['tax_rate'] !== ''
+                    ? (float)$p['tax_rate'] : null,
                 'created_at'      => $row['created_at'] ?? null,
                 'added_at'        => $row['created_at'] ?? null,
             ];
@@ -414,38 +419,82 @@ class Sk_Cart extends Sk_Base_Api {
     private function _summary($items) {
         $subtotal = array_sum(array_column($items, 'subtotal'));
         $settings = $this->get_settings();
-        $this->load->helper('sk_delivery');
-        $groups = [];
+        $this->load->helper(['sk_delivery', 'sk_tax']);
+        $buyerState = '';
+        $userId = (int)($this->user['id'] ?? 0);
+        if ($userId > 0 && isset($this->Sk_User_model) && method_exists($this->Sk_User_model, 'get_default_address')) {
+            $addr = $this->Sk_User_model->get_default_address($userId);
+            $buyerState = (string)($addr['state'] ?? '');
+        } elseif ($userId > 0 && $this->db->table_exists('addresses')) {
+            $addr = $this->db->where('user_id', $userId)->order_by('is_default', 'DESC')->limit(1)->get('addresses')->row_array();
+            $buyerState = (string)($addr['state'] ?? '');
+        }
+
+        $byVendor = [];
+        $taxHints = [];
         foreach ($items as $item) {
             $vid = (int)($item['vendor_id'] ?? 0);
-            $groups[$vid] = ($groups[$vid] ?? 0) + (float)($item['subtotal'] ?? 0);
+            $amount = (float)($item['subtotal'] ?? 0);
+            $mode = strtolower(trim((string)($item['shipping_mode'] ?? 'default')));
+            if (!in_array($mode, ['default', 'free', 'fixed'], true)) {
+                $mode = 'default';
+            }
+            $byVendor[$vid][] = [
+                'amount' => $amount,
+                'qty' => max(1, (int)($item['quantity'] ?? 1)),
+                'shipping_mode' => $mode,
+                'shipping_fixed' => $item['shipping_fixed'] ?? null,
+            ];
+            $taxHints[] = [
+                'amount' => $amount,
+                'tax_rate' => array_key_exists('tax_rate', $item) && $item['tax_rate'] !== null && $item['tax_rate'] !== ''
+                    ? (float)$item['tax_rate']
+                    : null,
+            ];
         }
-        $quote = sk_delivery_quote_groups($groups, $settings, '');
-        $threshold = (float)$quote['threshold'];
-        $shipCharge = (float)$quote['flat_rate'];
-        $eligible = !empty($quote['free']);
-        // Empty cart: no shipping charge (avoid a delivery fee with Subtotal 0)
-        $shipping = ($subtotal <= 0 || empty($items)) ? 0 : (float)$quote['shipping'];
-        // Storefront does not charge/show GST
-        $tax      = 0;
-        $amountToFree = ($subtotal <= 0 || $eligible)
-            ? 0.0
-            : (float)$quote['amount_remaining'];
+        $shipping = 0.0;
+        $threshold = 0.0;
+        $shipCharge = 0.0;
+        $amountToFree = 0.0;
+        $shipMessage = null;
+        $cod = true;
+        foreach ($byVendor as $vid => $lines) {
+            $quote = sk_delivery_quote_cart($lines, $settings, (int)$vid, $buyerState);
+            $shipping += (float)$quote['shipping'];
+            $threshold = max($threshold, (float)$quote['threshold']);
+            $shipCharge += (float)$quote['flat_rate'];
+            $amountToFree += (float)$quote['amount_remaining'];
+            if ($shipMessage === null && !empty($quote['message'])) {
+                $shipMessage = $quote['message'];
+            }
+            if (empty($quote['cod_enabled'])) {
+                $cod = false;
+            }
+        }
+        if ($subtotal <= 0 || empty($items)) {
+            $shipping = 0.0;
+        }
+        $primaryVendor = (int)array_key_first($byVendor);
+        $taxQuote = sk_tax_quote($subtotal, $settings, $primaryVendor, $buyerState, $taxHints);
+        $tax = ($subtotal <= 0 || empty($items)) ? 0.0 : (float)$taxQuote['tax'];
+        $eligible = $subtotal > 0 && $shipping <= 0;
 
         $summary = [
             'subtotal'     => round($subtotal, 2),
             'shipping'     => (float)$shipping,
-            'tax'          => $tax,
+            'tax'          => round($tax, 2),
+            'tax_detail'   => (string)($taxQuote['detail'] ?? ''),
             'discount'     => 0,
             'total'        => round($subtotal + $shipping + $tax, 2),
             'item_count'   => array_sum(array_column($items, 'quantity')),
+            'cod_enabled'  => $cod,
             'free_delivery' => [
                 'eligible'           => $eligible,
                 'threshold'          => $threshold,
                 'shipping_charge'    => $shipCharge,
-                'amount_remaining'   => $amountToFree,
+                'amount_remaining'   => ($subtotal <= 0 || $eligible) ? 0.0 : $amountToFree,
                 'currency'           => sk_currency_symbol($settings),
-                'message'            => empty($items) ? null : ($quote['message'] ?: null),
+                'message'            => empty($items) ? null : ($shipMessage ?: null),
             ],
         ];
 

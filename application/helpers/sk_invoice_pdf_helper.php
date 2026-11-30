@@ -6,20 +6,47 @@ defined('BASEPATH') OR exit('No direct script access allowed');
  */
 
 function sk_invoice_token_secret(): string {
-    $key = (string)config_item('encryption_key');
+    $key = trim((string)config_item('encryption_key'));
     if ($key === '') {
-        $CI =& get_instance();
+        $key = trim((string)(getenv('ENCRYPTION_KEY') ?: getenv('JWT_SECRET') ?: ''));
+    }
+    // Never fall back to a public setting value — that made invoice URLs forgeable.
+    if ($key === '' || strlen($key) < 16) {
+        if (function_exists('log_message')) {
+            log_message('error', 'sk_invoice_token_secret: encryption_key / ENCRYPTION_KEY is missing or too short');
+        }
+        // Unusable ephemeral secret so forged links cannot be minted from known public values.
+        return hash('sha256', 'invoice|unconfigured|' . bin2hex(random_bytes(16)));
+    }
+    return hash('sha256', 'invoice|' . $key);
+}
+
+/** @deprecated Verify-only: older links signed with public site_name. */
+function sk_invoice_deprecated_site_name_secret(): string {
+    if (!function_exists('get_instance') || get_instance() === null) {
+        return '';
+    }
+    $CI =& get_instance();
+    if (!isset($CI->Sk_Admin_model)) {
         $CI->load->model('Sk_Admin_model');
-        $settings = $CI->Sk_Admin_model->get_settings();
-        $key = (string)($settings['site_name'] ?? 'Talk AI Pilot');
+    }
+    $settings = $CI->Sk_Admin_model->get_settings();
+    $key = trim((string)($settings['site_name'] ?? ''));
+    if ($key === '') {
+        return '';
     }
     return hash('sha256', 'invoice|' . $key);
 }
 
 /** Older public invoice links were signed with a retired settings value. */
 function sk_invoice_legacy_token_secret(): string {
+    if (!function_exists('get_instance') || get_instance() === null) {
+        return '';
+    }
     $CI =& get_instance();
-    $CI->load->model('Sk_Admin_model');
+    if (!isset($CI->Sk_Admin_model)) {
+        $CI->load->model('Sk_Admin_model');
+    }
     $settings = $CI->Sk_Admin_model->get_settings();
     $legacy = trim((string)($settings['askeva_api_token'] ?? ''));
     if ($legacy === '') {
@@ -41,11 +68,21 @@ function sk_invoice_verify_token(int $orderId, string $orderNumber, string $toke
         return true;
     }
     $legacySecret = sk_invoice_legacy_token_secret();
-    if ($legacySecret === '') {
-        return false;
+    if ($legacySecret !== '') {
+        $legacy = substr(hash_hmac('sha256', $orderId . '|' . $orderNumber, $legacySecret), 0, 32);
+        if (hash_equals($legacy, $token)) {
+            return true;
+        }
     }
-    $legacy = substr(hash_hmac('sha256', $orderId . '|' . $orderNumber, $legacySecret), 0, 32);
-    return hash_equals($legacy, $token);
+    // Migration: accept tokens minted with the old site_name fallback (verify only).
+    $deprecated = sk_invoice_deprecated_site_name_secret();
+    if ($deprecated !== '') {
+        $old = substr(hash_hmac('sha256', $orderId . '|' . $orderNumber, $deprecated), 0, 32);
+        if (hash_equals($old, $token)) {
+            return true;
+        }
+    }
+    return false;
 }
 
 function sk_invoice_public_url(array $order): string {

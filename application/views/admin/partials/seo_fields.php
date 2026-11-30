@@ -22,7 +22,7 @@ $seo = $seo ?? [];
       <label class="form-label">Meta Keywords</label>
       <input type="text" name="meta_keywords" class="form-control"
              value="<?= htmlspecialchars($seo['meta_keywords'] ?? '') ?>"
-             placeholder="saree, silk, kanjivaram (comma separated)">
+             placeholder="product, category, brand (comma separated)">
     </div>
     <div>
       <label class="form-label">OG Image URL <small class="text-muted">(social share image)</small></label>

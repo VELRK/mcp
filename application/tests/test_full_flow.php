@@ -10,10 +10,13 @@ require_once APPPATH . 'helpers/sk_meta_business_agent_helper.php';
 $phoneId = '1389144424278347';
 $token = sk_meta_ba_access_token($phoneId);
 $target = '917598933686';
-$apiKey = 'Ved451959';
+$apiKey = getenv('META_BA_CONNECTOR_API_KEY') ?: '';
 $baseUrl = 'https://talkaipilot.com/shopkart-api/meta-agent/connectors/' . $phoneId;
 
-function api_call($url, $method = 'GET', $data = null, $apiKey = 'Ved451959') {
+function api_call($url, $method = 'GET', $data = null, $apiKey = null) {
+    if ($apiKey === null) {
+        $apiKey = getenv('META_BA_CONNECTOR_API_KEY') ?: '';
+    }
     $ch = curl_init($url);
     $headers = [
         'Authorization: Bearer ' . $apiKey,

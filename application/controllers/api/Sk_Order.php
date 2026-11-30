@@ -115,6 +115,11 @@ class Sk_Order extends Sk_Base_Api {
             if ($this->db->field_exists('vendor_id', 'order_items') && !empty($p['vendor_id'])) {
                 $line['vendor_id'] = (int)$p['vendor_id'];
             }
+            $line['shipping_mode'] = (string)($p['shipping_mode'] ?? 'default');
+            $line['shipping_fixed'] = isset($p['shipping_fixed']) && $p['shipping_fixed'] !== null && $p['shipping_fixed'] !== ''
+                ? (float)$p['shipping_fixed'] : null;
+            $line['tax_rate'] = isset($p['tax_rate']) && $p['tax_rate'] !== null && $p['tax_rate'] !== ''
+                ? (float)$p['tax_rate'] : null;
             $order_items[] = $line;
         }
 
@@ -158,27 +163,53 @@ class Sk_Order extends Sk_Base_Api {
         $code_discount = $discount;
 
         $goodsAfterPromo = max(0, $subtotal - $code_discount);
-        $this->load->helper('sk_delivery');
-        $shipGroups = [];
+        $this->load->helper(['sk_delivery', 'sk_tax']);
+        $buyerState = (string)($addr['state'] ?? '');
+        $ratio = ($subtotal > 0 && $goodsAfterPromo < $subtotal) ? ($goodsAfterPromo / $subtotal) : 1.0;
+        $byVendor = [];
+        $taxHints = [];
         foreach ($order_items as $line) {
             $vid = (int)($line['vendor_id'] ?? 0);
-            $shipGroups[$vid] = ($shipGroups[$vid] ?? 0) + (float)($line['subtotal'] ?? 0);
+            $amount = round((float)($line['subtotal'] ?? 0) * $ratio, 2);
+            $mode = strtolower(trim((string)($line['shipping_mode'] ?? 'default')));
+            if (!in_array($mode, ['default', 'free', 'fixed'], true)) {
+                $mode = 'default';
+            }
+            $byVendor[$vid][] = [
+                'amount' => $amount,
+                'qty' => max(1, (int)($line['quantity'] ?? 1)),
+                'shipping_mode' => $mode,
+                'shipping_fixed' => $line['shipping_fixed'] ?? null,
+            ];
+            $taxHints[] = [
+                'amount' => $amount,
+                'tax_rate' => array_key_exists('tax_rate', $line) && $line['tax_rate'] !== null && $line['tax_rate'] !== ''
+                    ? (float)$line['tax_rate']
+                    : null,
+            ];
         }
-        if ($subtotal > 0 && $goodsAfterPromo < $subtotal) {
-            $ratio = $goodsAfterPromo / $subtotal;
-            foreach ($shipGroups as $vid => $amount) {
-                $shipGroups[$vid] = round($amount * $ratio, 2);
+        $shipping = 0.0;
+        $shipDetail = [];
+        $codOk = true;
+        foreach ($byVendor as $vid => $lines) {
+            $shipQuote = sk_delivery_quote_cart($lines, $settings, (int)$vid, $buyerState);
+            $shipping += (float)$shipQuote['shipping'];
+            if (!empty($shipQuote['detail']) || !empty($shipQuote['message'])) {
+                $shipDetail[] = (string)($shipQuote['detail'] ?: $shipQuote['message']);
+            }
+            if (empty($shipQuote['cod_enabled'])) {
+                $codOk = false;
             }
         }
-        $shipQuote = sk_delivery_quote_groups($shipGroups ?: [0 => $goodsAfterPromo], $settings, (string)($addr['state'] ?? ''));
-        if ($payment_method === 'cod' && empty($shipQuote['cod_enabled'])) {
+        if ($payment_method === 'cod' && !$codOk) {
             return $this->error('Cash on delivery is not available for this shop.');
         }
-        $shipping = ($goodsAfterPromo <= 0) ? 0 : (float)$shipQuote['shipping'];
+        $shipping = ($goodsAfterPromo <= 0) ? 0.0 : round($shipping, 2);
         $taxable_amount = max(0, $subtotal - $discount);
-        // Storefront does not charge/show GST
-        $tax      = 0;
-        $total    = round($taxable_amount + $shipping + $tax, 2);
+        $primaryVendor = (int)array_key_first($byVendor);
+        $taxQuote = sk_tax_quote($taxable_amount, $settings, $primaryVendor, $buyerState, $taxHints);
+        $tax = round((float)$taxQuote['tax'], 2);
+        $total = round($taxable_amount + $shipping + $tax, 2);
 
         $gateway_amount = $total;
         $is_paid_now    = false;
@@ -197,7 +228,7 @@ class Sk_Order extends Sk_Base_Api {
             'user_id'          => $user_id,
             'subtotal'         => $subtotal,
             'shipping'         => $shipping,
-            'shipping_detail'  => (string)($shipQuote['detail'] ?? ''),
+            'shipping_detail'  => implode('; ', $shipDetail),
             'tax'              => $tax,
             'discount'         => $discount,
             'wallet_discount'  => 0,

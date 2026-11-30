@@ -1,6 +1,6 @@
 <?php
 $url = 'https://talkaipilot.com/shopkart-api/meta-agent/connectors/1389144424278347/search_products';
-$apiKey = 'Ved451959';
+$apiKey = getenv('META_BA_CONNECTOR_API_KEY') ?: '';
 
 $queries = [
     'show prodct details',

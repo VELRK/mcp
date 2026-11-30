@@ -51,14 +51,10 @@ class Sk_Product_model extends CI_Model {
         } else {
             $this->db->where('p.status', 'active');
         }
-        // Tenant / vendor scope — required for Meta BA + MCP catalog tools.
+        // Tenant / vendor scope — strict: only this vendor's products (no NULL/0 leak).
         if (!empty($filters['vendor_id'])) {
             $vId = (int)$filters['vendor_id'];
-            $this->db->group_start()
-                     ->where('p.vendor_id', $vId)
-                     ->or_where('p.vendor_id IS NULL', null, false)
-                     ->or_where('p.vendor_id', 0)
-                     ->group_end();
+            $this->db->where('p.vendor_id', $vId);
         }
         if (!empty($filters['featured'])) {
             $this->db->where('p.featured', 1);

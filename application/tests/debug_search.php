@@ -7,7 +7,7 @@ curl_setopt_array($ch, [
     CURLOPT_POST => true,
     CURLOPT_RETURNTRANSFER => true,
     CURLOPT_HTTPHEADER => [
-        'Authorization: Bearer Ved451959',
+        'Authorization: Bearer ' . (getenv('META_BA_CONNECTOR_API_KEY') ?: ''),
         'Content-Type: application/json',
     ],
     CURLOPT_POSTFIELDS => json_encode(['query' => 'Silk Sarees']),

@@ -181,14 +181,14 @@ function sk_wa_cloud_ensure_schema_inner($CI): void {
         'wa_cloud_phone_number_id' => '',
         'wa_cloud_waba_id'         => '',
         'wa_cloud_app_secret'      => '',
-        'wa_cloud_app_id'          => '1775381900284261',
-        'wa_cloud_config_id'       => '1661379532355089',
+        'wa_cloud_app_id'          => '',
+        'wa_cloud_config_id'       => '',
         'wa_cloud_refresh_token'   => '',
         'wa_cloud_token_expires'   => '',
         'wa_cloud_fb_user_id'      => '',
         'wa_cloud_business_id'     => '',
         'wa_cloud_display_phone'   => '',
-        'wa_cloud_verify_token'    => 'Velmurugn0071@!!!',
+        'wa_cloud_verify_token'    => '',
         'wa_cloud_api_version'     => 'v21.0',
         'wa_mcp_enabled'           => '0',
         'wa_mcp_url'               => '',
@@ -212,20 +212,7 @@ function sk_wa_cloud_ensure_schema_inner($CI): void {
         }
         $CI->db->insert('settings', $row);
     }
-    // Keep webhook verify token + Embedded Signup config in sync when empty/drifted.
-    $tok = $CI->db->get_where('settings', ['key' => 'wa_cloud_verify_token'], 1)->row_array();
-    if ($tok && (string)($tok['value'] ?? '') !== 'Velmurugn0071@!!!') {
-        $CI->db->where('key', 'wa_cloud_verify_token')->update('settings', ['value' => 'Velmurugn0071@!!!']);
-    }
-    foreach ([
-        'wa_cloud_app_id'    => '1775381900284261',
-        'wa_cloud_config_id' => '1661379532355089',
-    ] as $k => $v) {
-        $row = $CI->db->get_where('settings', ['key' => $k], 1)->row_array();
-        if ($row && trim((string)($row['value'] ?? '')) === '') {
-            $CI->db->where('key', $k)->update('settings', ['value' => $v]);
-        }
-    }
+    // Do not overwrite admin-configured verify token / app IDs with hardcoded secrets.
 }
 
 function sk_wa_cloud_resolve_vendor_from_phone(string $phoneNumberId, ?array $settings = null): ?array {
@@ -373,7 +360,7 @@ function sk_wa_cloud_config(?array $settings = null, ?int $vendorId = null): arr
         'fb_user_id'      => trim((string)($settings['wa_cloud_fb_user_id'] ?? getenv('WA_CLOUD_FB_USER_ID') ?: '')),
         'business_id'     => $businessId,
         'display_phone'   => $displayPhone,
-        'verify_token'    => trim((string)($settings['wa_cloud_verify_token'] ?? getenv('WA_CLOUD_VERIFY_TOKEN') ?: 'Velmurugn0071@!!!')),
+        'verify_token'    => trim((string)($settings['wa_cloud_verify_token'] ?? getenv('WA_CLOUD_VERIFY_TOKEN') ?: '')),
         'api_version'     => $version,
         'graph_base'      => 'https://graph.facebook.com/' . $version,
         'vendor_id'       => $vendorId,

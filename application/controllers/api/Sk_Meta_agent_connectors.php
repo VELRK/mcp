@@ -11,9 +11,10 @@ class Sk_Meta_agent_connectors extends Sk_Base_Api {
 
     public function __construct() {
         parent::__construct();
-        $this->load->helper(['sk_meta_business_agent', 'sk_mcp_tool', 'sk_whatsapp_cloud', 'sk_whatsapp']);
+        $this->load->helper(['sk_meta_business_agent', 'sk_mcp_tool', 'sk_whatsapp_cloud', 'sk_whatsapp', 'sk_ai_workflow']);
         $this->load->model(['Sk_Vendor_whatsapp_account_model', 'Sk_Vendor_meta_agent_model', 'Sk_Whatsapp_cloud_model', 'Sk_Product_model']);
         $this->Sk_Vendor_meta_agent_model->ensure_schema();
+        sk_app_ensure_deploy_schema();
     }
 
     private function _require_connector_auth(): void {
@@ -233,10 +234,9 @@ class Sk_Meta_agent_connectors extends Sk_Base_Api {
         }
         $targetQty = (int)$payload['quantity'];
 
-        // Reject zero quantity as per Meta documentation:
-        // "Setting a quantity of zero is rejected; use remove_cart_item instead."
+        // Quantity must stay >= 1. Removals happen in the WhatsApp catalog cart.
         if ($targetQty <= 0) {
-            $this->error('Setting a quantity of zero is rejected; use remove_cart_item instead.', 400, [
+            $this->error('Quantity must be at least 1. To remove items, use the WhatsApp product catalog cart.', 400, [
                 'code' => 'ZERO_QUANTITY_REJECTED',
             ]);
         }
@@ -321,32 +321,10 @@ class Sk_Meta_agent_connectors extends Sk_Base_Api {
 
     public function remove_cart_item($phoneNumberId = '', $lineId = '') {
         $this->_require_connector_auth();
-        $tenant = $this->_resolve_tenant((string)$phoneNumberId);
-        $vendorId = (int)$tenant['vendor_id'];
-        $payload = $this->_payload();
-
-        $lineId = trim((string)($lineId !== '' ? $lineId : ($payload['line_id'] ?? $this->input->get('line_id') ?? '')));
-        if ($lineId === '') {
-            $this->error('line_id is required.', 400);
-        }
-
-        $session = $this->_resolve_cart_session($vendorId);
-        $line = $this->_get_cart_line_by_id($lineId, $session, $vendorId);
-        if (!$line) {
-            $this->error("Cart line '{$lineId}' not found. Call get_cart immediately before and take line_id from that response.", 404, [
-                'code'    => 'LINE_NOT_FOUND',
-                'line_id' => $lineId,
-            ]);
-        }
-
-        // Delete line
-        $this->db->where('id', (int)$line['id'])->delete('cart');
-
-        $this->_touch_cart_session($session, $vendorId);
-
-        // Read cart back fresh and report
-        $cart = $this->_build_cart_response($session, $vendorId);
-        $this->success($cart, 'Cart item removed.');
+        // Manual remove-from-cart agent flow removed — Meta catalog owns removals.
+        $this->error('Manual remove_cart_item is disabled. Ask the shopper to remove items in the WhatsApp product catalog cart.', 410, [
+            'code' => 'USE_CATALOG_CART',
+        ]);
     }
 
     public function apply_discount_code($phoneNumberId = '') {
@@ -520,6 +498,7 @@ class Sk_Meta_agent_connectors extends Sk_Base_Api {
     public function calculate_order_total($phoneNumberId = '') { $this->_run_tool((string)$phoneNumberId, 'calculate_order_total'); }
     public function get_order($phoneNumberId = '') { $this->_run_tool((string)$phoneNumberId, 'get_order'); }
     public function create_payment_link($phoneNumberId = '') { $this->_run_tool((string)$phoneNumberId, 'create_payment_link'); }
+    public function confirm_order_summary($phoneNumberId = '') { $this->_run_tool((string)$phoneNumberId, 'confirm_order_summary'); }
     public function get_payment_status($phoneNumberId = '') { $this->_run_tool((string)$phoneNumberId, 'get_payment_status'); }
     public function generate_invoice($phoneNumberId = '') { $this->_run_tool((string)$phoneNumberId, 'generate_invoice'); }
     public function human_handoff($phoneNumberId = '') { $this->handover_to_human($phoneNumberId); }
@@ -528,7 +507,6 @@ class Sk_Meta_agent_connectors extends Sk_Base_Api {
     public function get_delivery_status($phoneNumberId = '') { $this->_run_tool((string)$phoneNumberId, 'get_delivery_status'); }
 
     private function _get_shop_name(int $vendorId, array $tenant): string {
-        $shopName = 'Vel Saree';
         if (function_exists('sk_whatsapp_shop_name')) {
             $biz = sk_whatsapp_shop_name($vendorId);
             if ($biz !== '' && strcasecmp($biz, 'Shop') !== 0) {
@@ -541,7 +519,7 @@ class Sk_Meta_agent_connectors extends Sk_Base_Api {
                 return $vendor['business_name'];
             }
         }
-        return $shopName;
+        return 'Shop';
     }
 
     /**
@@ -577,12 +555,13 @@ class Sk_Meta_agent_connectors extends Sk_Base_Api {
                 'get_cart'             => 'GET/POST /cart — Read active cart summary',
                 'add_cart_item'        => 'POST /cart/items — Add product to basket',
                 'update_cart_item'     => 'POST/PUT /cart/items/{line_id} — Update quantity',
-                'remove_cart_item'     => 'DELETE/POST /cart/items/{line_id} — Remove item',
+                'remove_cart_item'     => 'DISABLED — use WhatsApp catalog cart to remove items',
                 'apply_discount_code'  => 'POST /cart/discount — Apply coupon code',
                 'create_order'         => 'POST /create_order — Create confirmed order',
-                'create_payment_link'  => 'POST /create_payment_link — Generate payment link',
+                'confirm_order_summary'=> 'POST /confirm_order_summary — Tenant order view + confirmation_code (required before pay)',
+                'create_payment_link'  => 'POST /create_payment_link — Generate payment link (requires confirmation_code)',
             ],
-            'note'            => 'Connector base URL is active and ready. Append tool name (e.g. /get_main_menu) with X-Api-Key header or ?api_key= to invoke.',
+            'note'            => 'Connector base URL is active. Use X-Api-Key / Bearer header (not query string). Sales steps come from each vendor DB workflow.',
         ], "TalkAI Pilot commerce connector is active for {$shopName}.");
     }
 
@@ -594,76 +573,80 @@ class Sk_Meta_agent_connectors extends Sk_Base_Api {
         $tenant = $this->_resolve_tenant((string)$phoneNumberId);
         $vendorId = (int)$tenant['vendor_id'];
         $shopName = $this->_get_shop_name($vendorId, $tenant);
+        $this->load->helper('sk_ai_workflow');
+        $wf = sk_ai_workflow_for_vendor($vendorId);
+        if (empty($wf['ok'])) {
+            $this->success([
+                'ui' => 'none',
+                'handoff' => true,
+                'error' => $wf['error'] ?? 'WORKFLOW_INVALID',
+                'message' => "Thanks for messaging {$shopName}. A teammate will help you shortly.",
+                'summary' => 'Workflow missing/invalid. Call handover_to_human. Do not sell.',
+            ], 'Workflow requires human assistance.');
+            return;
+        }
+
+        $idMap = [
+            'catalog' => ['id' => 'browse_products', 'description' => 'Explore collections & categories'],
+            'offers'  => ['id' => 'offers_deals', 'description' => "Today's discounts & promo codes"],
+            'search'  => ['id' => 'search_product', 'description' => 'Find by name or keyword'],
+            'track'   => ['id' => 'track_order', 'description' => 'Check order & shipment status'],
+            'human'   => ['id' => 'talk_to_team', 'description' => 'Chat with our support team'],
+        ];
+        $rows = [];
+        $menuSteps = sk_ai_workflow_menu_steps($vendorId);
+        foreach ($menuSteps as $step) {
+            $key = (string)($step['key'] ?? '');
+            if (!isset($idMap[$key])) {
+                continue;
+            }
+            $title = trim((string)($step['title'] ?? $key));
+            if (function_exists('mb_substr')) {
+                $title = mb_substr($title, 0, 24);
+            } else {
+                $title = substr($title, 0, 24);
+            }
+            $rows[] = [
+                'id' => $idMap[$key]['id'],
+                'title' => $title !== '' ? $title : $idMap[$key]['id'],
+                'description' => $idMap[$key]['description'],
+            ];
+        }
+        if (!$rows) {
+            $rows = [
+                ['id' => 'browse_products', 'title' => 'Browse products', 'description' => 'Explore collections & categories'],
+                ['id' => 'talk_to_team', 'title' => 'Talk to our team', 'description' => 'Chat with our support team'],
+            ];
+        }
 
         $headerText = function_exists('mb_substr') ? mb_substr($shopName, 0, 60) : substr($shopName, 0, 60);
-        $buttonText = 'View Menu'; // <= 20 chars
-
-        $rows = [
-            [
-                'id'          => 'browse_products',
-                'title'       => '🛍️ Browse products', // <= 24 chars
-                'description' => 'Explore collections & categories', // <= 72 chars
-            ],
-            [
-                'id'          => 'offers_deals',
-                'title'       => '🏷️ Offers & Deals',
-                'description' => "Today's discounts & promo codes",
-            ],
-            [
-                'id'          => 'search_product',
-                'title'       => '🔎 Search a product',
-                'description' => 'Find by name, style, or color',
-            ],
-            [
-                'id'          => 'track_order',
-                'title'       => '📦 Track my order',
-                'description' => 'Check order & shipment status',
-            ],
-            [
-                'id'          => 'talk_to_team',
-                'title'       => '🙋 Talk to our team',
-                'description' => 'Chat with our support team',
-            ],
-        ];
-
+        $welcome = $wf['welcome_text'] !== '' ? $wf['welcome_text'] : "Welcome to {$shopName}! How can I help you today?";
         $interactive = [
             'type'   => 'list',
-            'header' => [
-                'type' => 'text',
-                'text' => $headerText,
-            ],
-            'body'   => [
-                'text' => "Welcome to {$shopName}! 👋\nHow can I help you today? Please choose an option below:",
-            ],
-            'footer' => [
-                'text' => 'Select an option to proceed',
-            ],
+            'header' => ['type' => 'text', 'text' => $headerText],
+            'body'   => ['text' => function_exists('mb_substr') ? mb_substr($welcome, 0, 1024) : substr($welcome, 0, 1024)],
+            'footer' => ['text' => 'Select an option to proceed'],
             'action' => [
-                'button'   => $buttonText,
-                'sections' => [
-                    [
-                        'title' => 'Main Menu', // <= 24 chars
-                        'rows'  => $rows,
-                    ],
-                ],
+                'button' => 'View Menu',
+                'sections' => [['title' => 'Main Menu', 'rows' => $rows]],
             ],
         ];
 
-        $message = "Hi! 👋 Welcome to {$shopName}.\nHow can I help you today?\n"
-            . "1. 🛍️ Browse products\n"
-            . "2. 🏷️ Offers & Deals\n"
-            . "3. 🔎 Search for a product\n"
-            . "4. 📦 Track my order\n"
-            . "5. 🙋 Talk to our team\n\n"
-            . "Tap \"View Menu\" or reply with an option number!";
-
-        $summary = "Send the WhatsApp interactive list drawer (button 'View Menu') with the 5 options: 1. Browse products, 2. Offers & Deals, 3. Search for a product, 4. Track my order, 5. Talk to our team. In text, greet the customer warmly and provide the numbered options as fallback.";
+        $lines = ["Hi! Welcome to {$shopName}."];
+        foreach ($rows as $i => $row) {
+            $lines[] = ($i + 1) . '. ' . $row['title'];
+        }
+        $lines[] = 'Tap "View Menu" or reply with an option number.';
+        $message = implode("\n", $lines);
+        $summary = 'Send interactive list from this shop DB workflow. Product label: ' . $wf['product_label'] . '. Confirm-before-pay is required before payment links.';
 
         $this->success([
             'ui'               => 'interactive_list',
             'interactive'      => $interactive,
             'interactive_list' => $interactive,
             'menu_options'     => $rows,
+            'product_label'    => $wf['product_label'],
+            'vendor_id'        => $vendorId,
             'message'          => $message,
             'summary'          => $summary,
         ], 'Main menu generated.');
@@ -764,7 +747,13 @@ class Sk_Meta_agent_connectors extends Sk_Base_Api {
         ];
 
         $listFormatted = implode("\n", $lines);
-        $message = "What are you looking for? 😊\n" . $listFormatted . "\n\nReply with any category or saree name, or tap \"View Categories\"!";
+        $this->load->helper('sk_ai_workflow');
+        $catLabel = 'product';
+        $wfCat = sk_ai_workflow_for_vendor($vendorId);
+        if (!empty($wfCat['ok']) && !empty($wfCat['product_label'])) {
+            $catLabel = $wfCat['product_label'];
+        }
+        $message = "What are you looking for?\n" . $listFormatted . "\n\nReply with any category or {$catLabel} name, or tap \"View Categories\"!";
         $summary = "Available categories for this seller:\n{$listFormatted}\nIn your WhatsApp message, ask: 'What are you looking for? 😊' and list these exact categories. Do not invent categories that are not on this list.";
 
         $this->success([
@@ -1177,10 +1166,17 @@ class Sk_Meta_agent_connectors extends Sk_Base_Api {
             ?? $this->input->get('search')
             ?? ''
         ));
-        if ($query === '') {
-            $query = 'saree';
-        }
         $vendorId = (int)$tenant['vendor_id'];
+        $this->load->helper('sk_ai_workflow');
+        $wfLabel = 'products';
+        $wf = sk_ai_workflow_for_vendor($vendorId);
+        if (!empty($wf['ok'])) {
+            $wfLabel = $wf['product_label'] ?: 'products';
+        }
+        if ($query === '') {
+            // Industry-neutral catalog browse — empty query means "show this shop's catalog".
+            $query = $wfLabel;
+        }
         $galleryAsk = function_exists('sk_mcp_tool_is_gallery_request') && sk_mcp_tool_is_gallery_request($query);
         $searchQuery = $query;
         if ($galleryAsk && function_exists('sk_mcp_tool_strip_gallery_words')) {
@@ -1234,7 +1230,6 @@ class Sk_Meta_agent_connectors extends Sk_Base_Api {
         } elseif ($count > 1) {
             $ui = 'interactive_list';
             $shopName = $this->_get_shop_name($vendorId, $tenant);
-            $interactive = sk_mcp_tool_build_product_interactive_list($products, $shopName, $footer);
             // Only send 1 featured card so WhatsApp never drops multiple media messages
             $cards = array_slice($cards, 0, 1);
             $lines = [];
@@ -1246,13 +1241,15 @@ class Sk_Meta_agent_connectors extends Sk_Base_Api {
                 $lines[] = ($i + 1) . ". *{$pName}* - {$pPrice}{$extra}";
             }
             $catalogList = implode("\n", $lines);
-            $detailText = "Explore our saree collection below! Tap \"🛍️ Browse Sarees\" to browse prices, fabrics, and colors:\n" . $catalogList . "\n\nWhich saree and quantity would you like to order?";
-            $featuredName = (string)($cards[0]['name'] ?? $products[0]['name'] ?? 'Saree');
+            $browseBtn = 'Browse ' . ucfirst($wfLabel);
+            $interactive = sk_mcp_tool_build_product_interactive_list($products, $shopName, $footer, $wfLabel);
+            $detailText = "Explore our {$wfLabel} below! Tap \"{$browseBtn}\" to browse prices and options:\n" . $catalogList . "\n\nWhich item and quantity would you like to order?";
+            $featuredName = (string)($cards[0]['name'] ?? $products[0]['name'] ?? 'Product');
             $featuredPrice = sk_mcp_tool_inr((float)($products[0]['price'] ?? 0));
-            $summary = "Found {$count} sarees. Send the WhatsApp interactive list drawer (button '🛍️ Browse Sarees') so the customer can tap and view all sarees. In text, tell the customer:\n\n'Explore our saree collection below! Tap \"🛍️ Browse Sarees\" to browse prices, fabrics, and colors:\n{$catalogList}\n\nWhich saree and quantity would you like to order?'";
+            $summary = "Found {$count} {$wfLabel}. Send the WhatsApp interactive list drawer (button '{$browseBtn}') so the customer can tap and view all items. In text, tell the customer:\n\n'Explore our {$wfLabel} below! Tap \"{$browseBtn}\" to browse:\n{$catalogList}\n\nWhich item and quantity would you like to order?'";
         } else {
-            $detailText = "We couldn't find any matching sarees right now. We have beautiful silk, cotton, and designer sarees available. Would you like to see our latest collection?";
-            $summary = "No matching products found. In your text message, tell the customer: 'We couldn't find any matching sarees right now. Would you like to see our latest collection?'";
+            $detailText = "We couldn't find matching {$wfLabel} right now. Would you like to browse our latest collection?";
+            $summary = "No matching products found for this shop. Tell the customer: 'We couldn't find matching {$wfLabel} right now. Would you like to see our latest collection?'";
         }
         $products = array_values($products);
         $sheet = $count >= 1 ? ($cards[0] ?? []) : [];
@@ -1452,7 +1449,8 @@ class Sk_Meta_agent_connectors extends Sk_Base_Api {
                 'product_url'      => $productUrl,
                 'color'            => (string)($row['color'] ?? ''),
                 'length'           => (string)($row['length'] ?? $row['saree_length'] ?? ''),
-                'blouse_included'  => !empty($row['blouse_included']),
+                'fabric'           => (string)($row['fabric'] ?? ''),
+                'shipping_mode'    => (string)($row['shipping_mode'] ?? 'default'),
                 'pack_of'          => (string)($row['pack_of'] ?? ''),
                 'available'        => !empty($row['available']) || ((int)($row['stock'] ?? 0)) > 0,
                 'stock'            => (int)($row['stock'] ?? 0),

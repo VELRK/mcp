@@ -31,12 +31,24 @@ class Sk_Payment extends Sk_Base_Api {
             return $this->error('Nothing left to pay online for this order.');
         }
 
-        $settings   = $this->get_settings();
-        $key_id     = trim((string)($settings['razorpay_key_id']     ?? config_item('razorpay_key_id') ?? ''));
-        $key_secret = trim((string)($settings['razorpay_key_secret'] ?? config_item('razorpay_key_secret') ?? ''));
+        $settings = $this->get_settings();
+        $this->load->helper('sk_ai_workflow');
+        $vendorId = (int)($order['vendor_id'] ?? 0);
+        if ($vendorId < 1 && !empty($order['items']) && is_array($order['items'])) {
+            $vendorId = (int)($order['items'][0]['vendor_id'] ?? 0);
+        }
+        $payCfg = sk_ai_payment_gateway_settings($vendorId, $settings);
+        $key_id = trim((string)($payCfg['razorpay_key_id'] ?? ''));
+        $key_secret = trim((string)($payCfg['razorpay_key_secret'] ?? ''));
+        if ($key_id === '') {
+            $key_id = trim((string)($settings['razorpay_key_id'] ?? config_item('razorpay_key_id') ?? ''));
+        }
+        if ($key_secret === '') {
+            $key_secret = trim((string)($settings['razorpay_key_secret'] ?? config_item('razorpay_key_secret') ?? ''));
+        }
 
         if ($key_id === '' || $key_secret === '') {
-            return $this->error('Payment gateway not configured. Please contact support.', 503);
+            return $this->error('Payment gateway not configured for this shop. Connect payment keys in Payment connect / Settings.', 503);
         }
 
         $user = $this->Sk_User_model->get_by_id($this->user['user_id']);

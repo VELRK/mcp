@@ -1,4 +1,5 @@
-# Deploy TalkAI Pilot shop to VPS on push to main
+# Deploy TalkAI Pilot shop → Hostinger (talkaipilot.com)
+# Code only: never overwrite live DB config, .env, or server media/images.
 name: Deploy live (talkaipilot.com)
 
 on:
@@ -15,14 +16,96 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
-      - name: Deploy shop via SSH
+      - name: Deploy shop via SSH (Hostinger)
         uses: appleboy/ssh-action@v1.2.0
         with:
-          host: ${{ secrets.VPS_HOST }}
-          username: ${{ secrets.VPS_USER }}
-          key: ${{ secrets.VPS_SSH_KEY }}
-          port: 22
+          host: 185.224.137.104
+          username: u221026474
+          key: ${{ secrets.HOSTINGER_SSH_KEY }}
+          port: 65002
           script_stop: true
+          command_timeout: 10m
           script: |
-            set -e
-            /usr/local/bin/deploy-mcp-shop.sh
+            set -euo pipefail
+            APP_DIR="/home/u221026474/domains/talkaipilot.com/public_html"
+            BRANCH=main
+            REMOTE=origin
+
+            # Server-owned paths — never replaced by GitHub / local copies
+            PRESERVE_FILES=(
+              "application/config/database.php"
+              "application/config/deploy_webhook_secret.php"
+              ".env"
+            )
+            PRESERVE_DIRS=(
+              "assets/uploads"
+              "uploads"
+              "assets/images"
+            )
+
+            cd "$APP_DIR"
+            git config --global --add safe.directory "$APP_DIR" 2>/dev/null || true
+
+            tmpdir=$(mktemp -d)
+            trap 'rm -rf "$tmpdir"' EXIT
+
+            echo "== Backup server-owned files/dirs =="
+            for f in "${PRESERVE_FILES[@]}"; do
+              if [[ -f "$APP_DIR/$f" ]]; then
+                mkdir -p "$tmpdir/$(dirname "$f")"
+                cp -a "$APP_DIR/$f" "$tmpdir/$f"
+                echo "  file $f"
+              fi
+            done
+            for d in "${PRESERVE_DIRS[@]}"; do
+              if [[ -d "$APP_DIR/$d" ]]; then
+                mkdir -p "$tmpdir/$(dirname "$d")"
+                cp -a "$APP_DIR/$d" "$tmpdir/$d"
+                echo "  dir  $d"
+              fi
+            done
+
+            echo "== Pull code (reset to origin/$BRANCH) =="
+            git remote set-url "$REMOTE" https://github.com/VELRK/mcp.git
+            git fetch --prune "$REMOTE" "$BRANCH"
+            git reset --hard "$REMOTE/$BRANCH"
+
+            # Do not delete server media / secrets / caches
+            git clean -fd \
+              -e application/config/database.php \
+              -e application/config/deploy_webhook_secret.php \
+              -e .env \
+              -e uploads \
+              -e assets/uploads \
+              -e assets/images \
+              -e application/cache \
+              -e application/logs
+
+            echo "== Restore server-owned files/dirs (server wins) =="
+            for f in "${PRESERVE_FILES[@]}"; do
+              if [[ -f "$tmpdir/$f" ]]; then
+                mkdir -p "$APP_DIR/$(dirname "$f")"
+                cp -a "$tmpdir/$f" "$APP_DIR/$f"
+                echo "  restored file $f"
+              fi
+            done
+            for d in "${PRESERVE_DIRS[@]}"; do
+              if [[ -d "$tmpdir/$d" ]]; then
+                # Remove only the git checkout copy, then put server tree back
+                rm -rf "$APP_DIR/$d"
+                mkdir -p "$APP_DIR/$(dirname "$d")"
+                cp -a "$tmpdir/$d" "$APP_DIR/$d"
+                echo "  restored dir  $d"
+              fi
+            done
+
+            mkdir -p application/cache application/logs uploads assets/uploads assets/images
+            # Keep folder guards if missing
+            [[ -f assets/uploads/.htaccess ]] || true
+            find application/cache -type f ! -name 'index.html' ! -name '.htaccess' -delete 2>/dev/null || true
+
+            if [[ -f scripts/ensure_schema.php ]]; then
+              php scripts/ensure_schema.php || true
+            fi
+
+            echo "OK shop deploy $(git rev-parse --short HEAD) → https://talkaipilot.com/ (media preserved)"

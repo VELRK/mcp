@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<phpunit xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:noNamespaceSchemaLocation="vendor/phpunit/phpunit/phpunit.xsd"
+         bootstrap="tests/bootstrap.php"
+         colors="true"
+         cacheResultFile=".phpunit.result.cache"
+         failOnRisky="true"
+         failOnWarning="true">
+    <testsuites>
+        <testsuite name="Unit">
+            <directory>tests/Unit</directory>
+        </testsuite>
+        <testsuite name="Integration">
+            <directory>tests/Integration</directory>
+        </testsuite>
+    </testsuites>
+    <php>
+        <env name="CI_ENV" value="testing"/>
+        <env name="JWT_SECRET" value="phpunit-test-jwt-secret-key-32chars!!"/>
+        <env name="ENCRYPTION_KEY" value="phpunit-test-encryption-key-32ch!!"/>
+        <env name="META_BA_ENABLED" value="1"/>
+        <env name="META_BA_CONNECTOR_API_KEY" value="phpunit-connector-api-key-32chars"/>
+        <env name="WA_CLOUD_APP_SECRET" value="phpunit-wa-app-secret-32chars!!!!"/>
+    </php>
+</phpunit>

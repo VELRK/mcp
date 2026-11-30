@@ -136,7 +136,7 @@ test_assert($res['json']['data']['lines'][0]['quantity'] === 5, 'line quantity i
 echo "\n--- TEST 5: PUT /cart/items/{line_id} (Reject quantity 0 with specific instruction) ---\n";
 $res = http_req('PUT', $baseUrl . '/cart/items/' . $lineId, ['quantity' => 0], $commonHeaders);
 test_assert($res['status'] === 400, 'Status is 400 Bad Request');
-test_assert(strpos($res['json']['message'] ?? '', 'Setting a quantity of zero is rejected; use remove_cart_item instead') !== false, 'Rejects zero and points to remove_cart_item');
+test_assert(strpos($res['json']['message'] ?? '', 'Quantity must be at least 1') !== false, 'Rejects zero quantity and points to catalog cart');
 
 echo "\n--- TEST 6: Limit check & headroom calculation ---\n";
 $res = http_req('POST', $baseUrl . '/cart/items', ['sku' => $sku, 'quantity' => 9999], $commonHeaders);

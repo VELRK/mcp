@@ -7,11 +7,12 @@ class Whatsapp extends Sk_Base {
 
     public function __construct() {
         parent::__construct();
-        $this->load->helper(['sk_whatsapp_cloud', 'sk_meta_business_agent']);
+        $this->load->helper(['sk_whatsapp_cloud', 'sk_meta_business_agent', 'sk_ai_workflow']);
         $this->load->model('Sk_Vendor_meta_agent_model');
         $this->Sk_Vendor_meta_agent_model->ensure_schema();
         $this->load->model('Sk_Whatsapp_cloud_model');
         sk_wa_cloud_ensure_schema();
+        sk_app_ensure_deploy_schema();
     }
 
     public function index() {
@@ -657,40 +658,95 @@ class Whatsapp extends Sk_Base {
         $this->render('whatsapp/order_templates', $data);
     }
 
-    /** Per-shop chat steps. Product wording is not limited to sarees. */
+    /** Legacy shop-steps UI removed — AI sales steps owns the flow and syncs shop menu. */
     public function shop_steps() {
-        $this->load->helper('sk_wa_address_flow');
+        $qid = (int)$this->input->get('vendor_id');
+        $suffix = ($this->is_super_admin() && $qid > 0) ? ('?vendor_id=' . $qid) : '';
+        redirect('admin/whatsapp/ai-sales-steps' . $suffix);
+    }
+
+    /**
+     * DB-driven AI sales workflow editor (industry-neutral, per vendor).
+     */
+    public function ai_sales_steps() {
+        $this->load->helper(['sk_ai_workflow', 'sk_wa_address_flow']);
         $vid = $this->_resolve_ops_vendor_id();
         if ($this->input->method(true) === 'POST' && $vid > 0) {
-            $enabled = (array)$this->input->post('step_enabled');
+            $keys = (array)$this->input->post('step_key');
             $titles = (array)$this->input->post('step_title');
+            $enabled = (array)$this->input->post('step_enabled');
+            $mandatory = (array)$this->input->post('step_mandatory');
+            $prompts = (array)$this->input->post('step_prompt');
+            $sort = (array)$this->input->post('step_sort');
             $steps = [];
-            foreach (sk_wa_shop_rules_defaults()['steps'] as $step) {
-                $key = $step['key'];
+            foreach ($keys as $i => $key) {
+                $key = trim((string)$key);
+                if ($key === '') {
+                    continue;
+                }
                 $steps[] = [
-                    'key'     => $key,
-                    'title'   => (string)($titles[$key] ?? $step['title']),
+                    'step_key' => $key,
+                    'title' => (string)($titles[$i] ?? $key),
                     'enabled' => in_array($key, $enabled, true) ? 1 : 0,
+                    'mandatory' => in_array($key, $mandatory, true) ? 1 : 0,
+                    'prompt_text' => (string)($prompts[$i] ?? ''),
+                    'sort_order' => (int)($sort[$i] ?? $i),
                 ];
             }
-            sk_wa_shop_rules_save($vid, [
+            usort($steps, static function ($a, $b) {
+                return ((int)$a['sort_order']) <=> ((int)$b['sort_order']);
+            });
+            $result = sk_ai_workflow_save($vid, [
+                'name' => (string)$this->input->post('name', true),
+                'industry_template' => (string)$this->input->post('industry_template', true),
                 'product_label' => (string)$this->input->post('product_label', true),
-                'welcome_text'  => (string)$this->input->post('welcome_text', true),
-                'steps'         => $steps,
+                'welcome_text' => (string)$this->input->post('welcome_text', true),
+                'require_confirm_before_pay' => $this->input->post('require_confirm_before_pay') ? 1 : 0,
+                'steps' => $steps,
             ]);
-            $this->session->set_flashdata('success', 'Shop chat steps saved.');
-            redirect('admin/whatsapp/shop-steps' . ($this->is_super_admin() ? '?vendor_id=' . $vid : ''));
+            $this->session->set_flashdata($result['ok'] ? 'success' : 'error', $result['message']);
+            redirect('admin/whatsapp/ai-sales-steps' . ($this->is_super_admin() ? '?vendor_id=' . $vid : ''));
         }
         $vendors = [];
         if ($this->is_super_admin()) {
             $vendors = $this->Sk_Vendor_model->get_master_shop_summary();
         }
-        $data['title'] = 'Shop chat steps';
+        $wf = $vid > 0 ? sk_ai_workflow_for_vendor($vid) : ['ok' => false, 'workflow' => null, 'steps' => [], 'product_label' => 'products', 'welcome_text' => ''];
+        $data['title'] = 'AI sales steps';
         $data['vendor_id'] = $vid;
         $data['vendors'] = $vendors;
         $data['is_super'] = $this->is_super_admin();
-        $data['rules'] = sk_wa_shop_rules($vid);
-        $this->render('whatsapp/shop_steps', $data);
+        $data['workflow'] = $wf;
+        $data['templates'] = sk_ai_workflow_industry_templates();
+        $data['canonical'] = sk_ai_workflow_canonical_steps();
+        $this->render('whatsapp/ai_sales_steps', $data);
+    }
+
+    /** Separate payment gateway connect (per-vendor keys; secrets not echoed back). */
+    public function payment_connect() {
+        $this->load->helper('sk_ai_workflow');
+        $vid = $this->_resolve_ops_vendor_id();
+        if ($this->input->method(true) === 'POST' && $vid > 0) {
+            $result = sk_ai_payment_gateway_save($vid, [
+                'key_id' => (string)$this->input->post('key_id', true),
+                'key_secret' => (string)$this->input->post('key_secret', false),
+                'webhook_secret' => (string)$this->input->post('webhook_secret', false),
+                'mode' => (string)$this->input->post('mode', true),
+                'use_platform_fallback' => $this->input->post('use_platform_fallback') ? 1 : 0,
+            ]);
+            $this->session->set_flashdata($result['ok'] ? 'success' : 'error', $result['message']);
+            redirect('admin/whatsapp/payment-connect' . ($this->is_super_admin() ? '?vendor_id=' . $vid : ''));
+        }
+        $vendors = [];
+        if ($this->is_super_admin()) {
+            $vendors = $this->Sk_Vendor_model->get_master_shop_summary();
+        }
+        $data['title'] = 'Payment connect';
+        $data['vendor_id'] = $vid;
+        $data['vendors'] = $vendors;
+        $data['is_super'] = $this->is_super_admin();
+        $data['gateway'] = $vid > 0 ? sk_ai_payment_gateway_get($vid) : sk_ai_payment_gateway_get(0);
+        $this->render('whatsapp/payment_connect', $data);
     }
 
     /**

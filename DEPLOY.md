@@ -3,52 +3,78 @@
 ## Flow
 
 1. You push to `main` on GitHub  
-2. GitHub Actions SSHs to the VPS  
-3. VPS runs `git pull` (hard reset to `main`) and reloads services  
-4. Live site updates: https://talkaipilot.com / https://mcp.talkaipilot.com
+2. GitHub Actions SSHs to **Hostinger** (dev host for now)  
+3. Server pulls `main` into `public_html` (preserves `database.php`, `.env`, uploads)  
+4. Live site updates: https://talkaipilot.com
 
-Secrets (`database.php`, `.env`) stay on the server and are **not** overwritten.
+## What deploy never overwrites (server wins)
 
-## One-command local deploy (Windows)
+| Path | Why |
+|------|-----|
+| `application/config/database.php` | Live DB credentials |
+| `application/config/deploy_webhook_secret.php` | Deploy token |
+| `.env` | Live secrets |
+| `assets/uploads/` | Product / user uploaded images |
+| `uploads/` | Other uploads |
+| `assets/images/` | Server-maintained images |
 
-Shop (PHP):
+Local product images and DB dumps are gitignored (`assets/uploads/**`, `/scratch/`, `shopkart*.sql`). Do **not** commit upload folders — keep media only on Hostinger.
 
-```powershell
-cd C:\xampp\htdocs\mcp
-.\scripts\deploy.ps1 "your commit message"
-```
+## Hostinger SSH (current)
 
-MCP server (Node):
-
-```powershell
-cd C:\xampp\htdocs\mcp-server
-.\scripts\deploy.ps1 "your commit message"
-```
-
-Deploy only (no commit/push):
-
-```powershell
-.\scripts\deploy.ps1 -DeployOnly
-```
-
-Uses SSH key `%USERPROFILE%\.ssh\mcp_vps` → `root@89.116.21.3`.
-
-## GitHub Actions secrets (both repos)
-
-Repo → Settings → Secrets and variables → Actions:
-
-| Secret | Value |
+| Field | Value |
 |--------|--------|
-| `VPS_HOST` | `89.116.21.3` |
-| `VPS_USER` | `root` |
-| `VPS_SSH_KEY` | full private key contents of `mcp_vps` |
-| `VPS_PORT` | `22` (optional) |
+| Host | `185.224.137.104` |
+| Port | `65002` |
+| User | `u221026474` |
+| App path | `/home/u221026474/domains/talkaipilot.com/public_html` |
 
-Add the same secrets to:
-- https://github.com/VELRK/mcp
-- https://github.com/VELRK/mcp-server
+## SSH key pair (local)
 
-## Server scripts
+Generated on your PC (not in the repo):
 
-- `/usr/local/bin/deploy-mcp-shop.sh`
-- `/usr/local/bin/deploy-mcp-server.sh`
+| File | Path |
+|------|------|
+| Private | `%USERPROFILE%\.ssh\hostinger_talkaipilot` |
+| Public | `%USERPROFILE%\.ssh\hostinger_talkaipilot.pub` |
+
+### 1) Add **public** key on Hostinger
+
+1. Open [hPanel → SSH Access](https://hpanel.hostinger.com/) for talkaipilot.com  
+2. Enable SSH if needed  
+3. Paste the **entire** public key line into Authorized keys / SSH keys  
+4. Save
+
+Public key starts with `ssh-ed25519 ...`
+
+### 2) Add **private** key to GitHub
+
+1. Open https://github.com/VELRK/mcp/settings/secrets/actions  
+2. New repository secret → name: `HOSTINGER_SSH_KEY`  
+3. Value = **full private key** from `%USERPROFILE%\.ssh\hostinger_talkaipilot`  
+   (include `-----BEGIN ... KEY-----` through `-----END ... KEY-----`)  
+4. Save
+
+Never commit the private key. Never put it in the repo or chat.
+
+### 3) Test login (optional)
+
+```powershell
+ssh -i $env:USERPROFILE\.ssh\hostinger_talkaipilot -p 65002 u221026474@185.224.137.104
+```
+
+> Old VPS secrets (`VPS_HOST`, `VPS_USER`, `VPS_SSH_KEY`) are unused by this workflow now; remove them later when Hostinger is confirmed.
+
+## One-time server prep
+
+On Hostinger SSH once:
+
+```bash
+cd /home/u221026474/domains/talkaipilot.com/public_html
+# If not already a git clone of VELRK/mcp:
+# git init && git remote add origin https://github.com/VELRK/mcp.git
+git fetch origin main
+git checkout -B main origin/main
+```
+
+Ensure `application/config/database.php` and `.env` exist on the server before first hard reset deploy.

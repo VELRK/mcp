@@ -441,31 +441,45 @@ function sk_wa_flow_encrypt_response(string $json, string $aesKey, string $iv): 
 }
 
 function sk_wa_flow_token_secret(): string {
-    $CI =& get_instance();
-    $CI->load->helper('sk_whatsapp_cloud');
-    $cfg = sk_wa_cloud_config();
-    $secret = trim((string)($cfg['app_secret'] ?? ''));
-    if ($secret === '') {
-        $secret = 'wa-flow-address';
+    $secret = '';
+    if (function_exists('get_instance') && get_instance() !== null) {
+        $CI =& get_instance();
+        $CI->load->helper('sk_whatsapp_cloud');
+        if (function_exists('sk_wa_cloud_config')) {
+            $cfg = sk_wa_cloud_config();
+            $secret = trim((string)($cfg['app_secret'] ?? ''));
+        }
     }
+    if ($secret === '') {
+        $secret = trim((string)(getenv('WA_CLOUD_APP_SECRET') ?: getenv('ENCRYPTION_KEY') ?: getenv('JWT_SECRET') ?: ''));
+    }
+    // Never use a shared hardcoded fallback — empty means tokens cannot be minted/verified.
     return $secret;
 }
 
 function sk_wa_address_flow_token(int $vendorId, string $peer, string $mode, int $addressId = 0): string {
+    $secret = sk_wa_flow_token_secret();
+    if ($secret === '') {
+        return '';
+    }
     $mode = $mode === 'edit' ? 'edit' : 'create';
     $payload = $vendorId . '|' . preg_replace('/\D+/', '', $peer) . '|' . $mode . '|' . max(0, $addressId);
-    $sig = substr(hash_hmac('sha256', $payload, sk_wa_flow_token_secret()), 0, 20);
+    $sig = substr(hash_hmac('sha256', $payload, $secret), 0, 20);
     return $payload . '|' . $sig;
 }
 
 function sk_wa_address_flow_token_parse(string $token): array {
+    $secret = sk_wa_flow_token_secret();
+    if ($secret === '' || $token === '') {
+        return [];
+    }
     $parts = explode('|', $token);
     if (count($parts) !== 5) {
         return [];
     }
     [$vendorId, $peer, $mode, $addressId, $sig] = $parts;
     $payload = $vendorId . '|' . $peer . '|' . $mode . '|' . $addressId;
-    $expect = substr(hash_hmac('sha256', $payload, sk_wa_flow_token_secret()), 0, 20);
+    $expect = substr(hash_hmac('sha256', $payload, $secret), 0, 20);
     if (!hash_equals($expect, $sig)) {
         return [];
     }

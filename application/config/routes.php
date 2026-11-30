@@ -183,8 +183,6 @@ $route['api/auth/verify_phone_change'] = 'Auth/verify_phone_change';
 $route['api/auth/verify-phone-change'] = 'Auth/verify_phone_change';
 $route['api/auth/delete_account'] = 'Auth/delete_account';
 $route['api/auth/delete-account'] = 'Auth/delete_account';
-$route['test-update'] = 'TestUpdate/index';
-
 // API routes
 $route['api/enquiry_store'] = 'Api/enquiry_store';
 $route['api/enquiry/store'] = 'Api/enquiry_store';
@@ -196,10 +194,6 @@ $route['api/video/play'] = 'Api/track_video_play';
 // Dashboard routes
 $route['dashboard/wishlist'] = 'Dashboard/wishlist';
 $route['dashboard/enquiries'] = 'Dashboard/enquiries';
-
-// Admin routes (ShopKart panel — full /admin/* aliases added at end of file)
-$route['admin/clear-cache'] = 'Admin/clear_cache_public';
-$route['clear-cache'] = 'Admin/clear_cache_public';
 
 
 $route['404_override'] = '';
@@ -678,6 +672,10 @@ $route['shopkart-api/whatsapp/webhook']['POST'] = 'api/Sk_Whatsapp_webhook/index
 $route['shopkart-api/whatsapp/flow/address']['POST'] = 'api/Sk_Whatsapp_flow/address';
 $route['admin/whatsapp/shop-steps'] = 'admin/Whatsapp/shop_steps';
 $route['shopkart/whatsapp/shop-steps'] = 'admin/Whatsapp/shop_steps';
+$route['admin/whatsapp/ai-sales-steps'] = 'admin/Whatsapp/ai_sales_steps';
+$route['shopkart/whatsapp/ai-sales-steps'] = 'admin/Whatsapp/ai_sales_steps';
+$route['admin/whatsapp/payment-connect'] = 'admin/Whatsapp/payment_connect';
+$route['shopkart/whatsapp/payment-connect'] = 'admin/Whatsapp/payment_connect';
 // Meta Business Agent commerce connectors (API key auth; tenant from phone_number_id)
 // Base connector status endpoint (e.g. https://talkaipilot.com/shopkart-api/meta-agent/connectors/1389144424278347)
 $route['shopkart-api/meta-agent/connectors/(:any)']['GET']                          = 'api/Sk_Meta_agent_connectors/index/$1';
@@ -733,6 +731,7 @@ $route['shopkart-api/meta-agent/connectors/(:any)/calculate_order_total']['POST'
 $route['shopkart-api/meta-agent/connectors/(:any)/create_order']['POST']          = 'api/Sk_Meta_agent_connectors/create_order/$1';
 $route['shopkart-api/meta-agent/connectors/(:any)/get_order']['GET']              = 'api/Sk_Meta_agent_connectors/get_order/$1';
 $route['shopkart-api/meta-agent/connectors/(:any)/get_order']['POST']             = 'api/Sk_Meta_agent_connectors/get_order/$1';
+$route['shopkart-api/meta-agent/connectors/(:any)/confirm_order_summary']['POST'] = 'api/Sk_Meta_agent_connectors/confirm_order_summary/$1';
 $route['shopkart-api/meta-agent/connectors/(:any)/create_payment_link']['POST']   = 'api/Sk_Meta_agent_connectors/create_payment_link/$1';
 $route['shopkart-api/meta-agent/connectors/(:any)/get_payment_status']['GET']     = 'api/Sk_Meta_agent_connectors/get_payment_status/$1';
 $route['shopkart-api/meta-agent/connectors/(:any)/get_payment_status']['POST']    = 'api/Sk_Meta_agent_connectors/get_payment_status/$1';

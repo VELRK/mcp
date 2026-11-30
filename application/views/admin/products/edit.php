@@ -109,10 +109,10 @@ $this->load->view('admin/partials/page_title', compact('page_title', 'breadcrumb
         </div>
       </div>
 
-      <!-- Saree Attributes (hidden — legacy fields kept for DB compatibility) -->
+      <!-- Extra product attributes (legacy apparel fields kept for DB compatibility) -->
       <div class="card sk-table-card shadow-sm mb-3 d-none" id="saree-attributes-card" style="border-left:4px solid #f59e0b;">
         <div class="card-header bg-white border-0 py-3 fw-semibold">
-          <i class="bi bi-stars me-1 text-warning"></i> Saree Attributes
+          <i class="bi bi-stars me-1 text-warning"></i> Extra attributes
         </div>
         <div class="card-body">
           <div class="row g-3">
@@ -225,8 +225,8 @@ $this->load->view('admin/partials/page_title', compact('page_title', 'breadcrumb
             </div>
 
             <div class="col-md-3">
-              <label class="form-label">Saree Length (m)</label>
-              <input type="number" name="saree_length" class="form-control" step="0.25" value="<?= $p['saree_length'] ?? '5.50' ?>">
+              <label class="form-label">Length (m)</label>
+              <input type="number" name="saree_length" class="form-control" step="0.25" value="<?= $p['saree_length'] ?? '' ?>" placeholder="Optional">
             </div>
             <div class="col-md-3">
               <label class="form-label">Zari Type</label>
@@ -296,6 +296,31 @@ $this->load->view('admin/partials/page_title', compact('page_title', 'breadcrumb
               <label class="form-label">Shipping Info <small class="text-muted">(HTML)</small></label>
               <div id="quill-shipping-info"></div>
               <input type="hidden" name="shipping_info" value="<?= htmlspecialchars($p['shipping_info'] ?? '') ?>">
+            </div>
+            <div class="col-md-4">
+              <label class="form-label">Delivery charge mode</label>
+              <select name="shipping_mode" id="shippingMode" class="form-select">
+                <?php $sm = (string)($p['shipping_mode'] ?? 'default'); ?>
+                <option value="default" <?= $sm === 'default' ? 'selected' : '' ?>>Shop default (same/other/India tiers)</option>
+                <option value="free" <?= $sm === 'free' ? 'selected' : '' ?>>Free delivery (this product)</option>
+                <option value="fixed" <?= $sm === 'fixed' ? 'selected' : '' ?>>Fixed charge per unit</option>
+              </select>
+            </div>
+            <div class="col-md-4">
+              <label class="form-label">Fixed delivery charge</label>
+              <input type="number" step="0.01" min="0" name="shipping_fixed" class="form-control" value="<?= htmlspecialchars((string)($p['shipping_fixed'] ?? '')) ?>" placeholder="When mode is fixed">
+            </div>
+            <div class="col-md-4">
+              <label class="form-label">Tax % override</label>
+              <input type="number" step="0.01" min="0" name="tax_rate" class="form-control" value="<?= htmlspecialchars((string)($p['tax_rate'] ?? '')) ?>" placeholder="Blank = platform tax">
+            </div>
+            <div class="col-md-4">
+              <label class="form-label">HSN code</label>
+              <input type="text" name="hsn_code" class="form-control" value="<?= htmlspecialchars((string)($p['hsn_code'] ?? '')) ?>">
+            </div>
+            <div class="col-md-4">
+              <label class="form-label">Tax code</label>
+              <input type="text" name="tax_code" class="form-control" value="<?= htmlspecialchars((string)($p['tax_code'] ?? '')) ?>">
             </div>
 
           </div>

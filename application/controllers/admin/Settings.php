@@ -6,12 +6,13 @@ require_once APPPATH . 'controllers/admin/Sk_Base.php';
 class Settings extends Sk_Base {
 
     public function index() {
-        $this->load->helper(['sk_invoice', 'sk_isms', 'sk_whatsapp', 'sk_whatsapp_cloud']);
+        $this->load->helper(['sk_invoice', 'sk_isms', 'sk_whatsapp', 'sk_whatsapp_cloud', 'sk_ai_workflow']);
         foreach ([
             'sk_invoice_ensure_vendor_schema',
             'sk_isms_ensure_schema',
             'sk_whatsapp_ensure_settings',
             'sk_wa_cloud_ensure_schema',
+            'sk_app_ensure_deploy_schema',
         ] as $fn) {
             if (!function_exists($fn)) {
                 continue;
@@ -25,6 +26,16 @@ class Settings extends Sk_Base {
         try {
             $data['title']    = 'Settings - Talk AI Pilot Admin';
             $data['settings'] = $this->Sk_Admin_model->get_settings();
+            $vid = (int)($this->current_vendor_id() ?? 0);
+            $data['wa_owner_phones'] = function_exists('sk_whatsapp_configured_owner_phones')
+                ? sk_whatsapp_configured_owner_phones($vid, $data['settings'])
+                : [];
+            if (!$data['wa_owner_phones'] && function_exists('sk_whatsapp_owner_phones') && $vid > 0) {
+                $data['wa_owner_phones'] = sk_whatsapp_owner_phones($vid);
+            }
+            if (!$data['wa_owner_phones']) {
+                $data['wa_owner_phones'] = [''];
+            }
             $this->render('settings/index', $data);
         } catch (Throwable $e) {
             log_message('error', 'Admin Settings index: '.$e->getMessage().' @ '.$e->getFile().':'.$e->getLine());
@@ -139,6 +150,7 @@ class Settings extends Sk_Base {
             'wa_cloud_verify_token',
             'saas_billing_token', 'saas_default_vendor_id', 'saas_cron_key',
             'company_legal_name', 'gstin', 'pan_no', 'state_code', 'invoice_prefix', 'invoice_footer',
+            'tax_extras',
             'isms_username', 'isms_password', 'isms_api_key', 'isms_sender_id', 'isms_message',
             'isms_country_code', 'isms_otp_interval', 'isms_test_otp', 'isms_test_phone',
         ];
@@ -172,6 +184,15 @@ class Settings extends Sk_Base {
         }
         if (isset($data['currency_code'])) {
             $data['currency_code'] = strtoupper(preg_replace('/[^A-Za-z]/', '', $data['currency_code']) ?: 'INR');
+        }
+        if (array_key_exists('tax_extras', $data) || $this->input->post('tax_extras') !== null) {
+            $this->load->helper('sk_tax');
+            $extrasRaw = $this->input->post('tax_extras', FALSE);
+            if ($extrasRaw === null && array_key_exists('tax_extras', $_POST)) {
+                $extrasRaw = $_POST['tax_extras'];
+            }
+            $parsed = function_exists('sk_tax_parse_extras') ? sk_tax_parse_extras((string)$extrasRaw) : [];
+            $data['tax_extras'] = json_encode(array_values($parsed), JSON_UNESCAPED_UNICODE);
         }
         $data['payment_gateway'] = 'razorpay';
         // Checkbox: absent when unchecked, present with value "1" when checked
@@ -209,6 +230,35 @@ class Settings extends Sk_Base {
         $og = $this->upload_file('seo_og_image_file', 'seo');
         if ($og) $data['seo_og_image'] = $og;
 
+        // Owner WhatsApp alert numbers (at least one mandatory).
+        $ownerPhones = [];
+        $postedOwners = $this->input->post('wa_owner_phones');
+        if ($postedOwners === null && array_key_exists('wa_owner_phones', $_POST)) {
+            $postedOwners = $_POST['wa_owner_phones'];
+        }
+        if ($postedOwners !== null) {
+            $ownerList = is_array($postedOwners) ? $postedOwners : [$postedOwners];
+            $ownerPhones = function_exists('sk_whatsapp_parse_owner_phones')
+                ? sk_whatsapp_parse_owner_phones($ownerList)
+                : [];
+            if (!$ownerPhones) {
+                $this->session->set_flashdata('error', 'Add at least one WhatsApp owner number (with country code, e.g. 919876543210). Orders alert those numbers after a successful order.');
+                $tab = trim((string)$this->input->post('settings_tab'));
+                if ($tab !== '' && preg_match('/^[a-z0-9_-]+$/i', $tab)) {
+                    redirect('admin/settings?tab=' . rawurlencode($tab));
+                    return;
+                }
+                redirect('admin/settings');
+                return;
+            }
+            $vid = (int)($this->current_vendor_id() ?? 0);
+            if (function_exists('sk_whatsapp_save_owner_phones')) {
+                sk_whatsapp_save_owner_phones($vid, $ownerPhones, $data);
+            } else {
+                $data['wa_owner_phones'] = json_encode(array_values($ownerPhones), JSON_UNESCAPED_UNICODE);
+            }
+        }
+
         $this->Sk_Admin_model->save_settings($data);
         // Bust storefront settings/SEO API cache so site_name updates immediately
         $cacheDir = APPPATH . 'cache/api/';
@@ -222,6 +272,9 @@ class Settings extends Sk_Base {
         $msg = 'Settings saved successfully.';
         if ($phoneSaved !== '') {
             $msg .= ' Phone: ' . $phoneSaved;
+        }
+        if (!empty($ownerPhones)) {
+            $msg .= ' Owner WhatsApp alerts: ' . count($ownerPhones) . ' number(s).';
         }
         $this->session->set_flashdata('success', $msg);
         $tab = trim((string)$this->input->post('settings_tab'));

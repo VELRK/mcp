@@ -247,7 +247,7 @@ function sk_mcp_tool_whatsapp_image_url(string $path, ?array $prod = null): stri
         }
     }
 
-    // High-resolution verified saree images curated by style/fabric (Unsplash CDN)
+    // Fallback product gallery images (Unsplash CDN) when a product has no photos
     $name = strtolower(trim((string)($prod['name'] ?? '')));
     $fabric = strtolower(trim((string)($prod['fabric'] ?? '')));
     $category = strtolower(trim((string)($prod['category_name'] ?? '')));
@@ -286,14 +286,11 @@ function sk_mcp_tool_plain_text(string $value, int $max = 360): string {
 
 function sk_mcp_tool_product_specs(array $product): string {
     $parts = [];
-    foreach (['color', 'sizes', 'pack_of', 'saree_length', 'length'] as $key) {
+    foreach (['color', 'sizes', 'pack_of', 'fabric', 'length', 'saree_length'] as $key) {
         $value = trim((string)($product[$key] ?? ''));
         if ($value !== '' && !in_array($value, $parts, true)) {
             $parts[] = $value;
         }
-    }
-    if (!empty($product['blouse_included'])) {
-        $parts[] = 'Blouse included';
     }
     return implode(' · ', $parts);
 }
@@ -394,13 +391,14 @@ function sk_mcp_tool_variant_choices(array $variants): array {
  * @param string $footer
  * @return array
  */
-function sk_mcp_tool_build_product_interactive_list(array $products, string $shopName = '', string $footer = ''): array {
+function sk_mcp_tool_build_product_interactive_list(array $products, string $shopName = '', string $footer = '', string $productLabel = 'products'): array {
     $shopName = trim($shopName) !== '' ? trim($shopName) : 'Our Shop';
-    $headerText = function_exists('mb_substr') ? mb_substr($shopName . ' Sarees', 0, 60) : substr($shopName . ' Sarees', 0, 60);
-    $bodyText = "Explore our handpicked collection of sarees.\nTap below to browse styles, colors, and prices:";
-    $footerText = trim($footer) !== '' ? $footer : 'Free delivery over ₹999';
+    $productLabel = trim($productLabel) !== '' ? trim($productLabel) : 'products';
+    $headerText = function_exists('mb_substr') ? mb_substr($shopName . ' ' . ucfirst($productLabel), 0, 60) : substr($shopName . ' ' . ucfirst($productLabel), 0, 60);
+    $bodyText = "Explore our collection of {$productLabel}.\nTap below to browse styles, options, and prices:";
+    $footerText = trim($footer) !== '' ? $footer : 'Ask us about delivery options';
     $footerText = function_exists('mb_substr') ? mb_substr($footerText, 0, 60) : substr($footerText, 0, 60);
-    $buttonText = '🛍️ Browse Sarees'; // 16 chars <= 20
+    $buttonText = function_exists('mb_substr') ? mb_substr('Browse ' . ucfirst($productLabel), 0, 20) : substr('Browse ' . ucfirst($productLabel), 0, 20);
 
     $silkRows = [];
     $dailyRows = [];
@@ -432,19 +430,21 @@ function sk_mcp_tool_build_product_interactive_list(array $products, string $sho
         $allRows[] = $row;
     }
 
+    $labelTitle = function_exists('mb_substr') ? mb_substr(ucfirst($productLabel), 0, 24) : substr(ucfirst($productLabel), 0, 24);
     $sections = [];
+    // Prefer a single industry-neutral section; split only when both groups exist.
     if (!empty($silkRows) && !empty($dailyRows) && (count($silkRows) + count($dailyRows) <= 10)) {
         $sections[] = [
-            'title' => 'Silk & Festive Sarees', // 21 chars <= 24
+            'title' => function_exists('mb_substr') ? mb_substr('Featured ' . $labelTitle, 0, 24) : substr('Featured ' . $labelTitle, 0, 24),
             'rows'  => $silkRows,
         ];
         $sections[] = [
-            'title' => 'Cotton & Daily Sarees', // 21 chars <= 24
+            'title' => function_exists('mb_substr') ? mb_substr('More ' . $labelTitle, 0, 24) : substr('More ' . $labelTitle, 0, 24),
             'rows'  => $dailyRows,
         ];
     } else {
         $sections[] = [
-            'title' => 'Available Sarees', // 16 chars <= 24
+            'title' => function_exists('mb_substr') ? mb_substr('Available ' . $labelTitle, 0, 24) : substr('Available ' . $labelTitle, 0, 24),
             'rows'  => $allRows,
         ];
     }
@@ -522,7 +522,8 @@ function sk_mcp_tool_find_products(?string $query, ?array $tenant = null, int $l
 
     foreach ($items as $product) {
         $pVendor = (int)($product['vendor_id'] ?? 0);
-        if ($tenantId > 0 && $pVendor > 0 && $pVendor !== $tenantId) {
+        // Strict vendor isolation — never leak other shops or unscoped rows.
+        if ($tenantId > 0 && $pVendor !== $tenantId) {
             continue;
         }
         $productName = trim((string)($product['name'] ?? ''));
@@ -589,7 +590,7 @@ function sk_mcp_tool_find_products(?string $query, ?array $tenant = null, int $l
             foreach ($parsed['terms'] as $term) {
                 $term = trim((string)$term);
                 if (strlen($term) < 3 || in_array($term, $fillers, true)) continue;
-                if (in_array($term, ['saree', 'sarees', 'cloth', 'clothes', 'dress', 'item', 'product', 'prodct'], true)) continue;
+                if (in_array($term, ['saree', 'sarees', 'jewellery', 'jewelry', 'grocery', 'electronics', 'device', 'devices', 'cloth', 'clothes', 'dress', 'item', 'product', 'prodct'], true)) continue;
                 $distinctiveTerms[] = $term;
             }
             if (!empty($distinctiveTerms)) {
@@ -636,8 +637,9 @@ function sk_mcp_tool_find_products(?string $query, ?array $tenant = null, int $l
             'sizes' => trim((string)($product['sizes'] ?? '')),
             'size' => $candidateSize !== '' && $sizeMatch ? $candidateSize : '',
             'pack_of' => trim((string)($product['pack_of'] ?? '')),
-            'length' => trim((string)($product['saree_length'] ?? '')),
-            'blouse_included' => !empty($product['blouse_included']),
+            'length' => trim((string)($product['length'] ?? $product['saree_length'] ?? '')),
+            'fabric' => trim((string)($product['fabric'] ?? '')),
+            'shipping_mode' => (string)($product['shipping_mode'] ?? 'default'),
             'available' => $availableStock > 0,
             'stock' => $availableStock,
             'price' => $displayPrice,
@@ -814,9 +816,9 @@ function sk_ai_mcp_tool_registry(): array {
         'get_cart',
         'add_cart_item',
         'update_cart_item',
-        'remove_cart_item',
         'apply_discount_code',
         'create_order',
+        'confirm_order_summary',
         'get_order',
         'update_order',
         'get_order_status',
@@ -1029,6 +1031,8 @@ function sk_ai_calculate_cart(array $items, ?int $tenantId = null, string $state
     }
 
     $subtotal = 0.0;
+    $shipLines = [];
+    $taxHints = [];
     foreach ($lines as $line) {
         $productId = (int)($line['product_id'] ?? 0);
         $qty = max(1, (int)($line['quantity'] ?? 1));
@@ -1037,6 +1041,9 @@ function sk_ai_calculate_cart(array $items, ?int $tenantId = null, string $state
         }
         $product = $CI->Sk_Product_model->get_by_id($productId);
         if (!$product || !sk_ai_product_is_active($product)) {
+            continue;
+        }
+        if ($tenantId && (int)($product['vendor_id'] ?? 0) !== (int)$tenantId) {
             continue;
         }
         $variantId = !empty($line['variant_id']) ? (int)$line['variant_id'] : null;
@@ -1052,17 +1059,40 @@ function sk_ai_calculate_cart(array $items, ?int $tenantId = null, string $state
         $unitPrice = $variant
             ? ((float)($variant['effective_price'] ?? $variant['sale_price'] ?? $variant['price'] ?? 0))
             : ((float)($product['effective_price'] ?? $product['sale_price'] ?? $product['price'] ?? 0));
-        $subtotal += $unitPrice * $qty;
+        $lineAmount = round($unitPrice * $qty, 2);
+        $subtotal += $lineAmount;
+        $mode = strtolower(trim((string)($product['shipping_mode'] ?? 'default')));
+        if (!in_array($mode, ['default', 'free', 'fixed'], true)) {
+            $mode = 'default';
+        }
+        $shipLines[] = [
+            'amount' => $lineAmount,
+            'qty' => $qty,
+            'shipping_mode' => $mode,
+            'shipping_fixed' => $product['shipping_fixed'] ?? null,
+            'vendor_id' => (int)($product['vendor_id'] ?? $tenantId ?? 0),
+        ];
+        $taxHints[] = [
+            'amount' => $lineAmount,
+            'tax_rate' => array_key_exists('tax_rate', $product) && $product['tax_rate'] !== null && $product['tax_rate'] !== ''
+                ? (float)$product['tax_rate']
+                : null,
+        ];
     }
 
     $settings = [];
-    if (isset($CI->Sk_Admin_model)) {
-        $settings = $CI->Sk_Admin_model->get_settings();
+    if (!isset($CI->Sk_Admin_model)) {
+        $CI->load->model('Sk_Admin_model');
     }
-    $CI->load->helper(['sk_currency', 'sk_delivery']);
-    $quote = sk_delivery_quote($subtotal, $settings, (int)($tenantId ?? 0), $state);
+    $settings = $CI->Sk_Admin_model->get_settings();
+    $CI->load->helper(['sk_currency', 'sk_delivery', 'sk_tax']);
+    $vid = (int)($tenantId ?? 0);
+    $quote = function_exists('sk_delivery_quote_cart')
+        ? sk_delivery_quote_cart($shipLines, $settings, $vid, $state)
+        : sk_delivery_quote($subtotal, $settings, $vid, $state);
     $shipping = (float)$quote['shipping'];
-    $tax = 0.0;
+    $taxQuote = sk_tax_quote($subtotal, $settings, $vid, $state, $taxHints);
+    $tax = (float)$taxQuote['tax'];
     $total = $subtotal + $shipping + $tax;
 
     return [
@@ -1071,8 +1101,18 @@ function sk_ai_calculate_cart(array $items, ?int $tenantId = null, string $state
             'tenant_id' => $tenantId ?? 0,
             'subtotal' => round($subtotal, 2),
             'shipping' => round($shipping, 2),
-            'shipping_detail' => (string)($quote['detail'] ?? $quote['source'] ?? ''),
+            'shipping_detail' => (string)($quote['detail'] ?? $quote['message'] ?? $quote['source'] ?? ''),
+            'shipping_message' => (string)($quote['message'] ?? ''),
             'tax' => round($tax, 2),
+            'tax_detail' => (string)($taxQuote['detail'] ?? ''),
+            'tax_breakdown' => [
+                'cgst' => $taxQuote['cgst'],
+                'sgst' => $taxQuote['sgst'],
+                'igst' => $taxQuote['igst'],
+                'extras' => $taxQuote['extras'],
+                'rate' => $taxQuote['rate'],
+                'same_state' => $taxQuote['same_state'],
+            ],
             'total' => round($total, 2),
             'items' => $lines,
         ],
@@ -1457,6 +1497,20 @@ function sk_ai_create_order_tool(array $params, int $tenantId): array {
     $orderId = (int)$CI->Sk_Order_model->create($orderData, $orderItems, false);
     $order = $CI->Sk_Order_model->get_by_id($orderId);
 
+    // Alert configured owner WhatsApp numbers as soon as the order is created.
+    try {
+        $CI->load->helper('sk_whatsapp');
+        if (!isset($CI->Sk_Admin_model)) {
+            $CI->load->model('Sk_Admin_model');
+        }
+        $settings = $CI->Sk_Admin_model->get_settings();
+        if (function_exists('sk_whatsapp_notify_order_status') && is_array($order)) {
+            sk_whatsapp_notify_order_status($order, (string)($order['status'] ?? 'pending'), $settings);
+        }
+    } catch (Throwable $e) {
+        log_message('error', 'create_order owner WA alert: ' . $e->getMessage());
+    }
+
     return [
         'success' => true,
         'data' => [
@@ -1474,12 +1528,189 @@ function sk_ai_create_order_tool(array $params, int $tenantId): array {
     ];
 }
 
+/**
+ * Build tenant order confirmation view + confirmation_code (mandatory before payment).
+ */
+function sk_ai_confirm_order_summary_tool(array $params, int $tenantId): array {
+    $CI =& get_instance();
+    $CI->load->helper('sk_ai_workflow');
+    $wf = sk_ai_workflow_for_vendor($tenantId);
+    if (!$wf['ok']) {
+        return [
+            'success' => false,
+            'data' => null,
+            'error' => [
+                'code' => 'WORKFLOW_INVALID',
+                'message' => 'Sales workflow missing/invalid (' . ($wf['error'] ?? '') . '). Call handover_to_human.',
+            ],
+        ];
+    }
+
+    $conversationId = (int)($params['conversation_id'] ?? 0);
+    $orderId = (int)($params['order_id'] ?? 0);
+    $items = [];
+    $total = 0.0;
+    $address = [];
+    $shopName = 'Shop';
+
+    if (function_exists('sk_whatsapp_shop_name')) {
+        $biz = sk_whatsapp_shop_name($tenantId);
+        if ($biz !== '') {
+            $shopName = $biz;
+        }
+    }
+
+    if ($orderId > 0) {
+        if (!isset($CI->Sk_Order_model)) {
+            $CI->load->model('Sk_Order_model');
+        }
+        $order = $CI->Sk_Order_model->get_by_id($orderId);
+        if (!$order || !sk_ai_order_in_shop($order, $tenantId)) {
+            return ['success' => false, 'data' => null, 'error' => ['code' => 'ORDER_FORBIDDEN', 'message' => 'Order not found for this shop.']];
+        }
+        foreach ((array)($order['items'] ?? []) as $item) {
+            $items[] = [
+                'name' => (string)($item['product_name'] ?? ''),
+                'qty' => (int)($item['quantity'] ?? 1),
+                'price' => (float)($item['price'] ?? 0),
+            ];
+        }
+        $total = (float)($order['total'] ?? 0);
+        $address = [
+            'name' => (string)($order['shipping_name'] ?? ''),
+            'phone' => (string)($order['shipping_phone'] ?? ''),
+            'line1' => (string)($order['shipping_line1'] ?? ''),
+            'city' => (string)($order['shipping_city'] ?? ''),
+            'pincode' => (string)($order['shipping_pincode'] ?? ''),
+        ];
+    } else {
+        // Cart-based confirmation before create_order.
+        $phone = preg_replace('/\D+/', '', (string)($params['phone'] ?? $params['customer_phone'] ?? '')) ?? '';
+        $sessionId = trim((string)($params['session_id'] ?? ($phone !== '' ? 'wa_' . $phone : '')));
+        if ($sessionId !== '' && $CI->db->table_exists('cart')) {
+            $rows = $CI->db->where('session_id', $sessionId)->where('vendor_id', $tenantId)->get('cart')->result_array();
+            foreach ($rows as $row) {
+                $qty = max(1, (int)($row['quantity'] ?? 1));
+                $price = (float)($row['price'] ?? 0);
+                $items[] = [
+                    'name' => (string)($row['product_name'] ?? $row['name'] ?? 'Item'),
+                    'qty' => $qty,
+                    'price' => $price,
+                ];
+                $total += $qty * $price;
+            }
+        }
+        if (is_array($params['address'] ?? null)) {
+            $address = $params['address'];
+        }
+        if (!$items && is_array($params['items'] ?? null)) {
+            foreach ($params['items'] as $item) {
+                if (!is_array($item)) {
+                    continue;
+                }
+                $qty = max(1, (int)($item['quantity'] ?? $item['qty'] ?? 1));
+                $price = (float)($item['price'] ?? 0);
+                $items[] = [
+                    'name' => (string)($item['name'] ?? $item['product_name'] ?? 'Item'),
+                    'qty' => $qty,
+                    'price' => $price,
+                ];
+                $total += $qty * $price;
+            }
+        }
+    }
+
+    if (!$items) {
+        return [
+            'success' => false,
+            'data' => null,
+            'error' => ['code' => 'EMPTY_BASKET', 'message' => 'No items to confirm for this shop. Add products first.'],
+        ];
+    }
+
+    $code = sk_ai_workflow_make_confirmation_code($tenantId, $orderId);
+    $summary = [
+        'vendor_id' => $tenantId,
+        'shop_name' => $shopName,
+        'product_label' => $wf['product_label'],
+        'order_id' => $orderId,
+        'items' => $items,
+        'total' => round($total, 2),
+        'address' => $address,
+    ];
+    if ($conversationId > 0) {
+        sk_ai_workflow_store_confirmation($conversationId, $code, $summary);
+    }
+
+    $lines = ["Please confirm this order for *{$shopName}* (tenant #{$tenantId}):"];
+    foreach ($items as $i => $it) {
+        $lines[] = ($i + 1) . '. ' . $it['name'] . ' × ' . $it['qty'] . ' — ' . number_format((float)$it['price'] * (int)$it['qty'], 2);
+    }
+    $lines[] = 'Total: ' . number_format($total, 2);
+    if (!empty($address['line1']) || !empty($address['name'])) {
+        $lines[] = 'Deliver to: ' . trim(($address['name'] ?? '') . ', ' . ($address['line1'] ?? '') . ', ' . ($address['city'] ?? '') . ' ' . ($address['pincode'] ?? ''));
+    }
+    $lines[] = "Confirmation code: *{$code}*";
+    $lines[] = 'Reply with this exact code to proceed to payment. Do not pay until confirmed.';
+
+    return [
+        'success' => true,
+        'data' => [
+            'vendor_id' => $tenantId,
+            'shop_name' => $shopName,
+            'confirmation_code' => $code,
+            'summary' => $summary,
+            'message_text' => implode("\n", $lines),
+            'next_step' => 'Wait for the customer to reply with the confirmation_code, then call create_order(confirmed=true) and create_payment_link with the same confirmation_code.',
+        ],
+        'error' => null,
+    ];
+}
+
 function sk_ai_create_payment_link_tool(array $params, int $tenantId): array {
+    $CI =& get_instance();
+    $CI->load->helper('sk_ai_workflow');
+    $wf = sk_ai_workflow_for_vendor($tenantId);
+    if (!$wf['ok']) {
+        return [
+            'success' => false,
+            'data' => null,
+            'error' => [
+                'code' => 'WORKFLOW_INVALID',
+                'message' => 'Cannot create payment — sales workflow invalid. Call handover_to_human.',
+            ],
+        ];
+    }
+
     $orderId = (int)($params['order_id'] ?? 0);
     if ($orderId <= 0) {
         return ['success' => false, 'data' => null, 'error' => ['code' => 'ORDER_REQUIRED', 'message' => 'order_id is required.']];
     }
-    $CI =& get_instance();
+
+    // Mandatory confirm-before-pay gate (multi-vendor safety).
+    if (!empty($wf['workflow']['require_confirm_before_pay'])) {
+        $code = trim((string)($params['confirmation_code'] ?? $params['confirm_code'] ?? ''));
+        $conversationId = (int)($params['conversation_id'] ?? 0);
+        $verified = false;
+        if ($conversationId > 0 && sk_ai_workflow_confirmation_verified($conversationId, $tenantId)) {
+            $verified = true;
+        } elseif ($code !== '' && $conversationId > 0) {
+            $check = sk_ai_workflow_verify_confirmation($conversationId, $code, $tenantId);
+            $verified = !empty($check['ok']);
+        }
+        // No weak bypass without a verified conversation confirmation.
+        if (!$verified) {
+            return [
+                'success' => false,
+                'data' => ['order_id' => $orderId, 'vendor_id' => $tenantId],
+                'error' => [
+                    'code' => 'CONFIRMATION_REQUIRED',
+                    'message' => 'Call confirm_order_summary first. Customer must confirm with confirmation_code before create_payment_link.',
+                ],
+            ];
+        }
+    }
+
     if (!isset($CI->Sk_Order_model)) {
         $CI->load->model('Sk_Order_model');
     }
@@ -1507,12 +1738,13 @@ function sk_ai_create_payment_link_tool(array $params, int $tenantId): array {
         $CI->load->helper('sk_razorpay');
         $CI->load->model('Sk_Admin_model');
         $returnUrl = sk_razorpay_callback_url();
+        $paySettings = sk_ai_payment_gateway_settings($tenantId, $CI->Sk_Admin_model->get_settings());
         $created = sk_razorpay_create_payment_link(
             (float)($order['total'] ?? 0),
             'Order ' . (string)($order['order_number'] ?? $orderId),
             'ord_' . $orderId,
             ['order_id' => (string)$orderId, 'vendor_id' => (string)$tenantId],
-            $CI->Sk_Admin_model->get_settings(),
+            $paySettings,
             $returnUrl
         );
         if (empty($created['success'])) {
@@ -1920,8 +2152,9 @@ function sk_ai_mcp_execute_tool(string $tool, array $params = [], array $tenant 
             'color'           => trim((string)($product['color'] ?? '')),
             'sizes'           => trim((string)($product['sizes'] ?? '')),
             'pack_of'         => trim((string)($product['pack_of'] ?? '')),
-            'length'          => trim((string)($product['saree_length'] ?? '')),
-            'blouse_included' => !empty($product['blouse_included']),
+            'length'          => trim((string)($product['length'] ?? $product['saree_length'] ?? '')),
+            'fabric'          => trim((string)($product['fabric'] ?? '')),
+            'shipping_mode'   => (string)($product['shipping_mode'] ?? 'default'),
             'stock'           => (int)($product['stock'] ?? 0),
             'available'       => ((int)($product['stock'] ?? 0)) > 0,
             'price'           => $price,
@@ -1954,7 +2187,99 @@ function sk_ai_mcp_execute_tool(string $tool, array $params = [], array $tenant 
     }
 
     if ($tool === 'calculate_cart' || $tool === 'calculate_order_total') {
-        return sk_ai_calculate_cart(is_array($params['items'] ?? $params['cart'] ?? []) ? ($params['items'] ?? $params['cart']) : [], $tenantId);
+        $state = trim((string)($params['state'] ?? $params['shipping_state'] ?? ''));
+        return sk_ai_calculate_cart(
+            is_array($params['items'] ?? $params['cart'] ?? []) ? ($params['items'] ?? $params['cart']) : [],
+            $tenantId,
+            $state
+        );
+    }
+
+    if ($tool === 'calculate_shipping') {
+        $state = trim((string)($params['state'] ?? $params['shipping_state'] ?? ''));
+        $items = is_array($params['items'] ?? $params['cart'] ?? null) ? ($params['items'] ?? $params['cart']) : [];
+        if ($items) {
+            $calc = sk_ai_calculate_cart($items, $tenantId, $state);
+            if (empty($calc['success'])) {
+                return $calc;
+            }
+            return [
+                'success' => true,
+                'data' => [
+                    'tenant_id' => $tenantId,
+                    'shipping' => (float)($calc['data']['shipping'] ?? 0),
+                    'shipping_detail' => (string)($calc['data']['shipping_detail'] ?? ''),
+                    'message' => (string)($calc['data']['shipping_message'] ?? ''),
+                    'state' => $state,
+                ],
+                'error' => null,
+            ];
+        }
+        $CI =& get_instance();
+        if (!isset($CI->Sk_Admin_model)) {
+            $CI->load->model('Sk_Admin_model');
+        }
+        $CI->load->helper('sk_delivery');
+        $goods = round(max(0, (float)($params['goods'] ?? $params['subtotal'] ?? $params['amount'] ?? 0)), 2);
+        $quote = sk_delivery_quote($goods, $CI->Sk_Admin_model->get_settings(), $tenantId, $state);
+        return [
+            'success' => true,
+            'data' => [
+                'tenant_id' => $tenantId,
+                'shipping' => (float)$quote['shipping'],
+                'shipping_detail' => (string)($quote['detail'] ?? $quote['source'] ?? ''),
+                'message' => (string)($quote['message'] ?? ''),
+                'state' => $state,
+            ],
+            'error' => null,
+        ];
+    }
+
+    if ($tool === 'calculate_tax') {
+        $state = trim((string)($params['state'] ?? $params['shipping_state'] ?? ''));
+        $items = is_array($params['items'] ?? $params['cart'] ?? null) ? ($params['items'] ?? $params['cart']) : [];
+        if ($items) {
+            $calc = sk_ai_calculate_cart($items, $tenantId, $state);
+            if (empty($calc['success'])) {
+                return $calc;
+            }
+            return [
+                'success' => true,
+                'data' => [
+                    'tenant_id' => $tenantId,
+                    'tax' => (float)($calc['data']['tax'] ?? 0),
+                    'tax_detail' => (string)($calc['data']['tax_detail'] ?? ''),
+                    'tax_breakdown' => $calc['data']['tax_breakdown'] ?? [],
+                    'state' => $state,
+                ],
+                'error' => null,
+            ];
+        }
+        $CI =& get_instance();
+        if (!isset($CI->Sk_Admin_model)) {
+            $CI->load->model('Sk_Admin_model');
+        }
+        $CI->load->helper('sk_tax');
+        $goods = round(max(0, (float)($params['goods'] ?? $params['subtotal'] ?? $params['amount'] ?? 0)), 2);
+        $taxQuote = sk_tax_quote($goods, $CI->Sk_Admin_model->get_settings(), $tenantId, $state);
+        return [
+            'success' => true,
+            'data' => [
+                'tenant_id' => $tenantId,
+                'tax' => (float)$taxQuote['tax'],
+                'tax_detail' => (string)$taxQuote['detail'],
+                'tax_breakdown' => [
+                    'cgst' => $taxQuote['cgst'],
+                    'sgst' => $taxQuote['sgst'],
+                    'igst' => $taxQuote['igst'],
+                    'extras' => $taxQuote['extras'],
+                    'rate' => $taxQuote['rate'],
+                    'same_state' => $taxQuote['same_state'],
+                ],
+                'state' => $state,
+            ],
+            'error' => null,
+        ];
     }
 
     if ($tool === 'list_categories') {
@@ -1985,24 +2310,63 @@ function sk_ai_mcp_execute_tool(string $tool, array $params = [], array $tenant 
     }
 
     if ($tool === 'get_main_menu') {
+        $CI =& get_instance();
+        $CI->load->helper('sk_ai_workflow');
+        $wf = sk_ai_workflow_for_vendor($tenantId);
+        if (!$wf['ok']) {
+            return [
+                'success' => false,
+                'data' => ['handoff' => true, 'vendor_id' => $tenantId],
+                'error' => [
+                    'code' => 'WORKFLOW_INVALID',
+                    'message' => 'Sales workflow missing/invalid. Call handover_to_human.',
+                ],
+            ];
+        }
         $shopName = 'our shop';
         if ($tenantId > 0 && function_exists('sk_whatsapp_shop_name')) {
             $biz = sk_whatsapp_shop_name($tenantId);
-            if ($biz !== '') $shopName = $biz;
+            if ($biz !== '') {
+                $shopName = $biz;
+            }
         }
-        $rows = [
-            ['id' => 'browse_products', 'title' => '🛍️ Browse products', 'description' => 'Explore collections & categories'],
-            ['id' => 'offers_deals', 'title' => '🏷️ Offers & Deals', 'description' => 'Today\'s discounts & promo codes'],
-            ['id' => 'search_product', 'title' => '🔎 Search a product', 'description' => 'Find by name, style, or color'],
-            ['id' => 'track_order', 'title' => '📦 Track my order', 'description' => 'Check order & shipment status'],
-            ['id' => 'talk_to_team', 'title' => '🙋 Talk to our team', 'description' => 'Chat with our support team'],
+        $idMap = [
+            'catalog' => ['id' => 'browse_products', 'description' => 'Explore collections & categories'],
+            'offers'  => ['id' => 'offers_deals', 'description' => 'Today\'s discounts & promo codes'],
+            'search'  => ['id' => 'search_product', 'description' => 'Find by name or keyword'],
+            'track'   => ['id' => 'track_order', 'description' => 'Check order & shipment status'],
+            'human'   => ['id' => 'talk_to_team', 'description' => 'Chat with our support team'],
         ];
+        $rows = [];
+        foreach (sk_ai_workflow_menu_steps($tenantId) as $step) {
+            $key = (string)($step['key'] ?? '');
+            if (!isset($idMap[$key])) {
+                continue;
+            }
+            $rows[] = [
+                'id' => $idMap[$key]['id'],
+                'title' => (string)($step['title'] ?? $key),
+                'description' => $idMap[$key]['description'],
+            ];
+        }
+        if (!$rows) {
+            $rows = [
+                ['id' => 'browse_products', 'title' => 'Browse ' . $wf['product_label'], 'description' => 'Explore this shop catalog'],
+                ['id' => 'talk_to_team', 'title' => 'Talk to our team', 'description' => 'Chat with support'],
+            ];
+        }
+        $lines = ['Hi! Welcome to ' . $shopName . '.'];
+        foreach ($rows as $i => $row) {
+            $lines[] = ($i + 1) . '. ' . $row['title'];
+        }
         return [
             'success' => true,
             'data' => [
                 'ui' => 'interactive_list',
                 'menu_options' => $rows,
-                'message' => "Hi! 👋 Welcome to {$shopName}.\nHow can I help you today?\n1. 🛍️ Browse products\n2. 🏷️ Offers & Deals\n3. 🔎 Search for a product\n4. 📦 Track my order\n5. 🙋 Talk to our team",
+                'product_label' => $wf['product_label'],
+                'vendor_id' => $tenantId,
+                'message' => implode("\n", $lines),
             ],
             'error' => null,
         ];
@@ -2038,7 +2402,46 @@ function sk_ai_mcp_execute_tool(string $tool, array $params = [], array $tenant 
         return ['success' => true, 'data' => ['offers' => $discounted, 'count' => count($discounted)], 'error' => null];
     }
 
+    if ($tool === 'confirm_order_summary') {
+        return sk_ai_confirm_order_summary_tool($params, $tenantId);
+    }
+
     if ($tool === 'create_order') {
+        $CI =& get_instance();
+        $CI->load->helper('sk_ai_workflow');
+        $wf = sk_ai_workflow_for_vendor($tenantId);
+        if (!$wf['ok']) {
+            return [
+                'success' => false,
+                'data' => null,
+                'error' => [
+                    'code' => 'WORKFLOW_INVALID',
+                    'message' => 'Sales workflow missing/invalid. Call handover_to_human.',
+                ],
+            ];
+        }
+        if (!empty($wf['workflow']['require_confirm_before_pay'])) {
+            $code = trim((string)($params['confirmation_code'] ?? $params['confirm_code'] ?? ''));
+            $conversationId = (int)($params['conversation_id'] ?? 0);
+            $verified = false;
+            if ($conversationId > 0 && sk_ai_workflow_confirmation_verified($conversationId, $tenantId)) {
+                $verified = true;
+            } elseif ($code !== '' && $conversationId > 0) {
+                $check = sk_ai_workflow_verify_confirmation($conversationId, $code, $tenantId);
+                $verified = !empty($check['ok']);
+            }
+            if (!$verified) {
+                return [
+                    'success' => false,
+                    'data' => ['vendor_id' => $tenantId],
+                    'error' => [
+                        'code' => 'CONFIRMATION_REQUIRED',
+                        'message' => 'Call confirm_order_summary first. Customer must confirm with confirmation_code before create_order.',
+                    ],
+                ];
+            }
+            $params['confirmed'] = true;
+        }
         return sk_ai_create_order_tool($params, $tenantId);
     }
 

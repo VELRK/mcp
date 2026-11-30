@@ -161,16 +161,21 @@ $delivery = $store['delivery_settings'] ?? [];
     <div class="card shadow-sm mb-3">
       <div class="card-header fw-semibold">Delivery Settings</div>
       <div class="card-body">
-        <p class="small text-muted">Checkout uses these shop rules. A state line overrides the flat rate. Leave a rate blank to use the platform shipping settings.</p>
-        <div class="mb-2"><label class="form-label small">Free shipping above (<?= htmlspecialchars(sk_currency_symbol($settings)) ?>)</label><input type="number" step="0.01" min="0" name="free_shipping_above" class="form-control form-control-sm" value="<?= htmlspecialchars((string)($delivery['free_shipping_above'] ?? '')) ?>"></div>
-        <div class="mb-2"><label class="form-label small">Flat rate (<?= htmlspecialchars(sk_currency_symbol($settings)) ?>)</label><input type="number" step="0.01" min="0" name="flat_rate" class="form-control form-control-sm" value="<?= htmlspecialchars((string)($delivery['flat_rate'] ?? '')) ?>"></div>
+        <p class="small text-muted">Checkout uses these shop rules. Named state zones override tiers. Leave a rate blank to fall back (india → flat → platform).</p>
+        <div class="mb-2"><label class="form-label small">Free shipping above (<?= htmlspecialchars(sk_currency_symbol($settings)) ?>)</label><input type="number" step="0.01" min="0" name="free_shipping_above" class="form-control form-control-sm" value="<?= htmlspecialchars((string)($delivery['free_shipping_above'] ?? '')) ?>"><div class="form-text">Order goods at or above this amount get free tier delivery (product fixed charges still apply).</div></div>
+        <div class="row g-2 mb-2">
+          <div class="col-md-4"><label class="form-label small">Same state</label><input type="number" step="0.01" min="0" name="same_state_rate" class="form-control form-control-sm" value="<?= htmlspecialchars((string)($delivery['same_state_rate'] ?? '')) ?>" placeholder="Seller state"></div>
+          <div class="col-md-4"><label class="form-label small">Other state</label><input type="number" step="0.01" min="0" name="other_state_rate" class="form-control form-control-sm" value="<?= htmlspecialchars((string)($delivery['other_state_rate'] ?? '')) ?>"></div>
+          <div class="col-md-4"><label class="form-label small">India / default</label><input type="number" step="0.01" min="0" name="india_rate" class="form-control form-control-sm" value="<?= htmlspecialchars((string)($delivery['india_rate'] ?? '')) ?>" placeholder="When state unknown"></div>
+        </div>
+        <div class="mb-2"><label class="form-label small">Legacy flat rate (<?= htmlspecialchars(sk_currency_symbol($settings)) ?>)</label><input type="number" step="0.01" min="0" name="flat_rate" class="form-control form-control-sm" value="<?= htmlspecialchars((string)($delivery['flat_rate'] ?? '')) ?>"><div class="form-text">Used when tier rates are blank.</div></div>
         <div class="mb-2">
-          <label class="form-label small">State delivery charges</label>
-          <textarea name="delivery_zones" class="form-control form-control-sm" rows="5" placeholder="Johor | 12 | 200&#10;Kuala Lumpur | 8 | 150"><?php
+          <label class="form-label small">Named state overrides (optional)</label>
+          <textarea name="delivery_zones" class="form-control form-control-sm" rows="5" placeholder="Tamil Nadu | 40 | 500&#10;Kerala | 60"><?php
             $this->load->helper('sk_delivery');
             echo htmlspecialchars(sk_delivery_zones_text(is_array($delivery['zones'] ?? null) ? $delivery['zones'] : []));
           ?></textarea>
-          <div class="form-text">One zone per line: State | charge | free above. The last number is optional.</div>
+          <div class="form-text">One zone per line: State | charge | free above. Beats same/other/india tiers when the buyer state matches.</div>
         </div>
         <div class="mb-2"><label class="form-label small">Processing days</label><input type="number" name="processing_days" class="form-control form-control-sm" value="<?= (int)($delivery['processing_days'] ?? 2) ?>"></div>
         <div class="form-check"><input type="checkbox" name="cod_enabled" value="1" class="form-check-input" id="cod" <?= !isset($delivery['cod_enabled']) || !empty($delivery['cod_enabled']) ? 'checked' : '' ?>><label class="form-check-label" for="cod">COD enabled</label></div>

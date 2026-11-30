@@ -102,7 +102,7 @@ assert_true(in_array('create_payment_link', $names, true), 'tool create_payment_
 assert_true(in_array('get_cart', $names, true), 'tool get_cart defined');
 assert_true(in_array('add_cart_item', $names, true), 'tool add_cart_item defined');
 assert_true(in_array('update_cart_item', $names, true), 'tool update_cart_item defined');
-assert_true(in_array('remove_cart_item', $names, true), 'tool remove_cart_item defined');
+assert_true(!in_array('remove_cart_item', $names, true), 'tool remove_cart_item removed (catalog owns removals)');
 assert_true(in_array('apply_discount_code', $names, true), 'tool apply_discount_code defined');
 
 $uiDefs = sk_meta_ba_shop_ui_skill_defs('TestShop');
@@ -119,7 +119,6 @@ foreach ($tools as $t) {
 assert_true(isset($toolsByName['get_cart']['user_auth_required']), 'get_cart defines user_auth_required');
 assert_true(isset($toolsByName['add_cart_item']['user_auth_required']), 'add_cart_item defines user_auth_required');
 assert_true(isset($toolsByName['update_cart_item']['user_auth_required']), 'update_cart_item defines user_auth_required');
-assert_true(isset($toolsByName['remove_cart_item']['user_auth_required']), 'remove_cart_item defines user_auth_required');
 assert_true(isset($toolsByName['apply_discount_code']['user_auth_required']), 'apply_discount_code defines user_auth_required');
 assert_true(isset($toolsByName['update_cart_item']['request_definition']['path_parameters']['line_id']), 'update_cart_item defines line_id path parameter');
 

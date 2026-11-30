@@ -384,7 +384,8 @@ $config['cache_query_string'] = FALSE;
 | https://codeigniter.com/userguide3/libraries/encryption.html
 |
 */
-$config['encryption_key'] = '';
+// Prefer ENCRYPTION_KEY from .env; fall back to JWT_SECRET. Never leave empty in production.
+$config['encryption_key'] = getenv('ENCRYPTION_KEY') ?: (getenv('JWT_SECRET') ?: '');
 
 /*
 |--------------------------------------------------------------------------
@@ -469,7 +470,11 @@ $config['sess_regenerate_destroy'] = FALSE;
 $config['cookie_prefix'] = '';
 $config['cookie_domain'] = '';
 $config['cookie_path'] = '/';
-$config['cookie_secure'] = FALSE; // IMPORTANT: Set to TRUE on production HTTPS
+// Auto-enable Secure cookies when the request is HTTPS (or behind a TLS-terminating proxy).
+$skHttps = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off')
+    || (isset($_SERVER['SERVER_PORT']) && (string)$_SERVER['SERVER_PORT'] === '443')
+    || (isset($_SERVER['HTTP_X_FORWARDED_PROTO']) && strtolower((string)$_SERVER['HTTP_X_FORWARDED_PROTO']) === 'https');
+$config['cookie_secure'] = $skHttps;
 $config['cookie_httponly'] = TRUE; // Prevent Javascript access to session/cookies
 $config['cookie_samesite'] = 'Lax';
 
@@ -525,8 +530,6 @@ $config['csrf_expire'] = 7200;
 $config['csrf_regenerate'] = FALSE;
 // Exclude external webhooks / APIs from CSRF checks (no browser session cookie).
 $config['csrf_exclude_uris'] = array(
-    'Conversations/Whatsapp/.*',
-    'AiAgent/.*',
     'shopkart-api/.*',
     'api/.*',
 );
