@@ -239,6 +239,27 @@ function sk_wa_cloud_resolve_vendor_from_phone(string $phoneNumberId, ?array $se
     ];
 }
 
+/**
+ * Platform Meta app setting: nonempty DB, else .env, else default.
+ * Empty DB strings must not block WA_CLOUD_* from .env.
+ */
+function sk_wa_cloud_setting(array $settings, string $dbKey, string $envKey, string $default = ''): string {
+    $fromDb = trim((string)($settings[$dbKey] ?? ''));
+    if ($fromDb !== '') {
+        return $fromDb;
+    }
+    if (function_exists('sk_env')) {
+        $fromEnv = trim(sk_env($envKey, ''));
+    } else {
+        $raw = getenv($envKey);
+        $fromEnv = ($raw === false || $raw === null) ? '' : trim((string)$raw);
+    }
+    if ($fromEnv !== '') {
+        return $fromEnv;
+    }
+    return $default;
+}
+
 function sk_wa_cloud_config(?array $settings = null, ?int $vendorId = null): array {
     sk_wa_cloud_ensure_schema();
     $CI =& get_instance();
@@ -283,12 +304,13 @@ function sk_wa_cloud_config(?array $settings = null, ?int $vendorId = null): arr
         $account = $CI->Sk_Vendor_whatsapp_account_model->resolve_for_vendor($vendorId);
     }
 
-    $envEnabled = getenv('WA_CLOUD_ENABLED') ?: null;
-    $enabled = !empty($settings['wa_cloud_enabled']) && $settings['wa_cloud_enabled'] !== '0';
-    if ($envEnabled !== null && $envEnabled !== '') {
-        $enabled = filter_var($envEnabled, FILTER_VALIDATE_BOOLEAN);
+    $envEnabledRaw = function_exists('sk_env') ? sk_env('WA_CLOUD_ENABLED', '') : trim((string)(getenv('WA_CLOUD_ENABLED') ?: ''));
+    if ($envEnabledRaw !== '') {
+        $enabled = filter_var($envEnabledRaw, FILTER_VALIDATE_BOOLEAN);
+    } else {
+        $enabled = !empty($settings['wa_cloud_enabled']) && $settings['wa_cloud_enabled'] !== '0';
     }
-    $version = trim((string)($settings['wa_cloud_api_version'] ?? getenv('WA_CLOUD_API_VERSION') ?: 'v21.0')) ?: 'v21.0';
+    $version = sk_wa_cloud_setting($settings, 'wa_cloud_api_version', 'WA_CLOUD_API_VERSION', 'v21.0') ?: 'v21.0';
     if ($version[0] !== 'v') {
         $version = 'v' . $version;
     }
@@ -352,19 +374,25 @@ function sk_wa_cloud_config(?array $settings = null, ?int $vendorId = null): arr
         'access_token'    => $accessToken,
         'phone_number_id' => $phoneNumberId,
         'waba_id'         => $wabaId,
-        'app_secret'      => trim((string)($settings['wa_cloud_app_secret'] ?? getenv('WA_CLOUD_APP_SECRET') ?: '')),
-        'app_id'          => trim((string)($settings['wa_cloud_app_id'] ?? getenv('WA_CLOUD_APP_ID') ?: '')),
-        'config_id'       => trim((string)($settings['wa_cloud_config_id'] ?? getenv('WA_CLOUD_CONFIG_ID') ?: '')),
-        'refresh_token'   => trim((string)($settings['wa_cloud_refresh_token'] ?? getenv('WA_CLOUD_REFRESH_TOKEN') ?: '')),
-        'token_expires'   => trim((string)($settings['wa_cloud_token_expires'] ?? getenv('WA_CLOUD_TOKEN_EXPIRES') ?: '')),
-        'fb_user_id'      => trim((string)($settings['wa_cloud_fb_user_id'] ?? getenv('WA_CLOUD_FB_USER_ID') ?: '')),
+        'app_secret'      => sk_wa_cloud_setting($settings, 'wa_cloud_app_secret', 'WA_CLOUD_APP_SECRET'),
+        'app_id'          => sk_wa_cloud_setting($settings, 'wa_cloud_app_id', 'WA_CLOUD_APP_ID'),
+        'config_id'       => sk_wa_cloud_setting($settings, 'wa_cloud_config_id', 'WA_CLOUD_CONFIG_ID', '1661379532355089'),
+        'refresh_token'   => sk_wa_cloud_setting($settings, 'wa_cloud_refresh_token', 'WA_CLOUD_REFRESH_TOKEN'),
+        'token_expires'   => sk_wa_cloud_setting($settings, 'wa_cloud_token_expires', 'WA_CLOUD_TOKEN_EXPIRES'),
+        'fb_user_id'      => sk_wa_cloud_setting($settings, 'wa_cloud_fb_user_id', 'WA_CLOUD_FB_USER_ID'),
         'business_id'     => $businessId,
         'display_phone'   => $displayPhone,
-        'verify_token'    => trim((string)($settings['wa_cloud_verify_token'] ?? getenv('WA_CLOUD_VERIFY_TOKEN') ?: '')),
+        'verify_token'    => sk_wa_cloud_setting($settings, 'wa_cloud_verify_token', 'WA_CLOUD_VERIFY_TOKEN'),
         'api_version'     => $version,
         'graph_base'      => 'https://graph.facebook.com/' . $version,
         'vendor_id'       => $vendorId,
         'has_vendor_account' => is_array($account) && !empty($account['id']),
+        'from_env'        => [
+            'app_id'     => sk_wa_cloud_setting([], 'wa_cloud_app_id', 'WA_CLOUD_APP_ID') !== '',
+            'app_secret' => sk_wa_cloud_setting([], 'wa_cloud_app_secret', 'WA_CLOUD_APP_SECRET') !== '',
+            'config_id'  => sk_wa_cloud_setting([], 'wa_cloud_config_id', 'WA_CLOUD_CONFIG_ID') !== '',
+            'api_version'=> sk_wa_cloud_setting([], 'wa_cloud_api_version', 'WA_CLOUD_API_VERSION') !== '',
+        ],
     ];
 }
 

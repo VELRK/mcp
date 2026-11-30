@@ -48,35 +48,35 @@ $cfgConfigId = (string)($cfg['config_id'] ?? '1661379532355089');
     <div class="card sk-table-card shadow-sm mt-3">
       <div class="card-body">
         <h6 class="mb-2">Meta app + Embedded Signup config</h6>
-        <p class="small text-muted">
+        <p class="small text-muted mb-3">
+          Read from server <code>.env</code> (<code>WA_CLOUD_APP_ID</code>, <code>WA_CLOUD_APP_SECRET</code>,
+          <code>WA_CLOUD_CONFIG_ID</code>, <code>WA_CLOUD_API_VERSION</code>).
           Use login configuration <strong>ES Config</strong>
-          (<code>config_id=1661379532355089</code>). Phone / WABA / tokens are filled after login — not typed here.
+          (<code>config_id=<?= htmlspecialchars($cfgConfigId ?: '1661379532355089') ?></code>).
+          Phone / WABA / tokens are filled after login — not typed here.
         </p>
-        <form method="post" action="<?= site_url('admin/meta/save_app') ?>" class="row g-3">
-          <div class="col-md-6">
-            <label class="form-label">Facebook App ID</label>
-            <input type="text" name="wa_cloud_app_id" class="form-control font-monospace"
-                   value="<?= htmlspecialchars($cfgAppId) ?>" required>
-          </div>
-          <div class="col-md-6">
-            <label class="form-label">App secret</label>
-            <input type="password" name="wa_cloud_app_secret" class="form-control font-monospace" autocomplete="new-password"
-                   value="" placeholder="<?= !empty($cfg['app_secret']) ? '•••• saved (leave blank to keep)' : 'Required — from Meta App → Settings → Basic' ?>">
-          </div>
-          <div class="col-md-6">
-            <label class="form-label">Embedded Signup config ID</label>
-            <input type="text" name="wa_cloud_config_id" class="form-control font-monospace"
-                   value="<?= htmlspecialchars($cfgConfigId) ?>" required>
-          </div>
-          <div class="col-md-6">
-            <label class="form-label">Graph API version</label>
-            <input type="text" name="wa_cloud_api_version" class="form-control"
-                   value="<?= htmlspecialchars((string)($cfg['api_version'] ?? 'v21.0')) ?>">
-          </div>
-          <div class="col-12">
-            <button type="submit" class="btn btn-sm btn-primary">Save app credentials</button>
-          </div>
-        </form>
+        <dl class="row small mb-0">
+          <dt class="col-sm-4">Facebook App ID</dt>
+          <dd class="col-sm-8 font-monospace">
+            <?php if ($cfgAppId !== ''): ?>
+              <?= htmlspecialchars($cfgAppId) ?>
+            <?php else: ?>
+              <span class="text-danger">Missing WA_CLOUD_APP_ID in .env</span>
+            <?php endif; ?>
+          </dd>
+          <dt class="col-sm-4">App secret</dt>
+          <dd class="col-sm-8">
+            <?php if (!empty($cfg['app_secret'])): ?>
+              <span class="text-success">Loaded from .env</span>
+            <?php else: ?>
+              <span class="text-danger">Missing WA_CLOUD_APP_SECRET in .env</span>
+            <?php endif; ?>
+          </dd>
+          <dt class="col-sm-4">Embedded Signup config ID</dt>
+          <dd class="col-sm-8 font-monospace"><?= htmlspecialchars($cfgConfigId !== '' ? $cfgConfigId : '—') ?></dd>
+          <dt class="col-sm-4">Graph API version</dt>
+          <dd class="col-sm-8 font-monospace"><?= htmlspecialchars((string)($cfg['api_version'] ?? 'v21.0')) ?></dd>
+        </dl>
       </div>
     </div>
 
@@ -90,7 +90,7 @@ $cfgConfigId = (string)($cfg['config_id'] ?? '1661379532355089');
         </p>
         <?php if ($appId === '' || empty($cfg['app_secret'])): ?>
           <div class="alert alert-warning mb-0">
-            Save <strong>App ID</strong> and <strong>App Secret</strong> above first, then reload this page.
+            Set <code>WA_CLOUD_APP_ID</code> and <code>WA_CLOUD_APP_SECRET</code> in server <code>.env</code>, then reload this page.
           </div>
         <?php else: ?>
           <div id="fb-root"></div>

@@ -35,7 +35,7 @@ class Meta extends Sk_Base {
         $settings = $this->Sk_Admin_model->get_settings();
         $cfg = sk_wa_cloud_config($settings);
         if ($cfg['app_id'] === '' || $cfg['app_secret'] === '') {
-            $this->session->set_flashdata('error', 'Save Facebook App ID and App Secret on this page first.');
+            $this->session->set_flashdata('error', 'Set WA_CLOUD_APP_ID and WA_CLOUD_APP_SECRET in server .env first.');
             redirect('admin/meta');
             return;
         }
