@@ -314,7 +314,7 @@ class Whatsapp extends Sk_Base {
         $name = strtolower(trim((string)$this->input->post('name', TRUE)));
         $name = preg_replace('/[^a-z0-9_]+/', '_', $name);
         $kind = $this->input->post('kind', TRUE);
-        if (!in_array($kind, ['text', 'image', 'video'], true)) {
+        if (!in_array($kind, ['text', 'image', 'video', 'document'], true)) {
             $kind = 'text';
         }
         if ($name === '') {
@@ -322,17 +322,20 @@ class Whatsapp extends Sk_Base {
             redirect(($id ? 'shopkart/whatsapp/templates/edit/' . $id : 'shopkart/whatsapp/templates/add') . ($vid > 0 ? '?vendor_id=' . $vid : ''));
             return;
         }
+        $rawBody = trim((string)$this->input->post('body_text', FALSE));
+        $postedMap = sk_wa_cloud_decode_variable_map($this->input->post('variable_map', FALSE));
+        $normalized = sk_wa_cloud_normalize_named_body($rawBody, $postedMap);
         $payload = [
             'name'        => $name,
             'language'    => trim((string)$this->input->post('language', TRUE)) ?: 'en',
             'category'    => strtoupper(trim((string)$this->input->post('category', TRUE)) ?: 'UTILITY'),
             'kind'        => $kind,
-            'body_text'   => trim((string)$this->input->post('body_text', FALSE)),
+            'body_text'   => $normalized['body'],
             'header_text' => trim((string)$this->input->post('header_text', TRUE)),
             'footer_text' => trim((string)$this->input->post('footer_text', TRUE)),
             'status'       => 'DRAFT',
             'variable_map' => json_encode(
-                sk_wa_cloud_decode_variable_map($this->input->post('variable_map', FALSE)),
+                $normalized['map'],
                 JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES
             ),
         ];
@@ -345,7 +348,8 @@ class Whatsapp extends Sk_Base {
             if (empty($file['error']) && !empty($file['url'])) {
                 $payload['media_url'] = $file['url'];
             } elseif (!$existing || empty($existing['media_url'])) {
-                $this->session->set_flashdata('error', $file['error'] ?? 'Upload an image or video for this template.');
+                $need = $kind === 'document' ? 'Upload a PDF for this document template.' : 'Upload an image or video for this template.';
+                $this->session->set_flashdata('error', $file['error'] ?? $need);
                 redirect(($id ? 'shopkart/whatsapp/templates/edit/' . $id : 'shopkart/whatsapp/templates/add') . ($vid > 0 ? '?vendor_id=' . $vid : ''));
                 return;
             }
@@ -353,7 +357,7 @@ class Whatsapp extends Sk_Base {
         $savedId = $this->Sk_Whatsapp_cloud_model->save_template($payload, $id);
         $msg = sk_wa_cloud_submit_template($savedId, $vid);
         if (!empty($msg['ok'])) {
-            $this->session->set_flashdata('success', 'Template saved and sent to Meta. ' . $msg['text']);
+            $this->session->set_flashdata('success', 'Template saved and submitted to Meta for approval. ' . $msg['text']);
         } else {
             $this->session->set_flashdata('error', 'Template saved. Meta was not updated yet. ' . $msg['text']);
         }
@@ -456,9 +460,40 @@ class Whatsapp extends Sk_Base {
         $audience = (string)$this->input->post('audience', TRUE);
         $tpl = $this->Sk_Whatsapp_cloud_model->get_template($templateId, $vid > 0 ? $vid : null);
         if ($name === '' || !$tpl) {
-            $this->session->set_flashdata('error', 'Campaign name and an approved template are required.');
+            $this->session->set_flashdata('error', 'Campaign name and a template are required.');
             redirect('admin/whatsapp/campaigns/add');
             return;
+        }
+        $status = strtoupper((string)($tpl['status'] ?? ''));
+        if ($status !== 'APPROVED') {
+            $this->session->set_flashdata('error', 'Only Meta-APPROVED templates can be used in campaigns. Current status: ' . ($tpl['status'] ?: 'DRAFT') . '. Open Templates → Refresh status.');
+            redirect('admin/whatsapp/campaigns/add?template_id=' . $templateId);
+            return;
+        }
+        $kind = (string)($tpl['kind'] ?? 'text');
+        $mediaUrl = trim((string)($tpl['media_url'] ?? ''));
+        if (in_array($kind, ['document', 'image', 'video'], true)) {
+            $file = $this->_store_upload($kind === 'document' ? 'document' : $kind);
+            if (empty($file['error']) && !empty($file['url'])) {
+                $mediaUrl = $file['url'];
+            } elseif ($mediaUrl === '') {
+                $this->session->set_flashdata('error', $kind === 'document'
+                    ? 'Upload a PDF for this campaign (or save it on the template first).'
+                    : 'Upload header media for this campaign (or save it on the template first).');
+                redirect('admin/whatsapp/campaigns/add?template_id=' . $templateId);
+                return;
+            }
+        }
+        $overrides = [];
+        $postedVars = $this->input->post('var_overrides');
+        if (is_array($postedVars)) {
+            foreach ($postedVars as $field => $val) {
+                $field = preg_replace('/[^a-z0-9_]/', '', strtolower((string)$field));
+                $val = trim((string)$val);
+                if ($field !== '' && $val !== '') {
+                    $overrides[$field] = $val;
+                }
+            }
         }
         $settings = $this->Sk_Admin_model->get_settings();
         $this->load->helper('sk_whatsapp');
@@ -479,7 +514,7 @@ class Whatsapp extends Sk_Base {
                 continue;
             }
             $seen[$phone] = true;
-            $ctx = sk_wa_cloud_load_customer_context($user, $settings);
+            $ctx = array_merge(sk_wa_cloud_load_customer_context($user, $settings), $overrides);
             $built = sk_wa_cloud_send_components($tpl, $ctx);
             $recipients[] = [
                 'user_id'   => (int)$user['id'],
@@ -493,7 +528,10 @@ class Whatsapp extends Sk_Base {
             redirect('admin/whatsapp/campaigns/add');
             return;
         }
-        $id = $this->Sk_Whatsapp_cloud_model->create_campaign($name, $templateId, $recipients, $vid);
+        $id = $this->Sk_Whatsapp_cloud_model->create_campaign($name, $templateId, $recipients, $vid, [
+            'media_url'     => $mediaUrl !== '' ? $mediaUrl : null,
+            'var_overrides' => $overrides ? json_encode($overrides, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) : null,
+        ]);
         $sendNow = (string)$this->input->post('send_now') === '1';
         if ($sendNow) {
             redirect('admin/whatsapp/campaigns/view/' . $id . '?send=1');
@@ -535,19 +573,62 @@ class Whatsapp extends Sk_Base {
         if (!$tpl) {
             return $this->json(['success' => false, 'message' => 'Template is missing.']);
         }
+        if (strtoupper((string)($tpl['status'] ?? '')) !== 'APPROVED') {
+            return $this->json(['success' => false, 'message' => 'Template is not APPROVED by Meta yet. Refresh template status first.'], 400);
+        }
         @set_time_limit(90);
+        if ($vid > 0) {
+            $settings['vendor_id'] = $vid;
+        }
         $this->load->library('Whatsapp_cloud', $settings);
         $this->Sk_Whatsapp_cloud_model->mark_campaign_sending($id);
+
+        $kind = (string)($tpl['kind'] ?? 'text');
+        $mediaUrl = trim((string)($campaign['media_url'] ?? $tpl['media_url'] ?? ''));
+        $mediaId = trim((string)($campaign['media_id'] ?? ''));
+        $overrides = [];
+        if (!empty($campaign['var_overrides'])) {
+            $decoded = json_decode((string)$campaign['var_overrides'], true);
+            if (is_array($decoded)) {
+                $overrides = $decoded;
+            }
+        }
+        if ($kind === 'document' && $mediaId === '' && $mediaUrl !== '') {
+            $local = sk_wa_cloud_local_media_path($mediaUrl);
+            if ($local !== '') {
+                $up = $this->whatsapp_cloud->upload_media($local, 'application/pdf');
+                if (!empty($up['success']) && !empty($up['id'])) {
+                    $mediaId = (string)$up['id'];
+                    $this->db->where('id', $id)->update('wa_cloud_campaigns', [
+                        'media_id'   => $mediaId,
+                        'updated_at' => date('Y-m-d H:i:s'),
+                    ]);
+                } else {
+                    return $this->json([
+                        'success' => false,
+                        'message' => $up['message'] ?? 'Could not upload campaign PDF to Meta.',
+                    ], 400);
+                }
+            }
+        }
+
         $batch = $this->Sk_Whatsapp_cloud_model->next_queued_recipients($id, 20);
         $processed = 0;
         $okN = 0;
         $failN = 0;
         foreach ($batch as $row) {
             $user = !empty($row['user_id']) ? $this->Sk_User_model->get_by_id((int)$row['user_id']) : null;
-            $ctx = sk_wa_cloud_load_customer_context($user ?: [
+            $ctx = array_merge(sk_wa_cloud_load_customer_context($user ?: [
                 'name'  => (string)($row['name'] ?? ''),
                 'phone' => (string)$row['phone'],
-            ], $settings);
+            ], $settings), $overrides);
+            if ($kind === 'document' && $mediaId !== '') {
+                $ctx['_wa_document_id'] = $mediaId;
+                $ctx['_wa_document_filename'] = basename(parse_url($mediaUrl, PHP_URL_PATH) ?: 'report.pdf') ?: 'report.pdf';
+            }
+            if (($kind === 'image' || $kind === 'video') && $mediaUrl !== '') {
+                $ctx['_wa_media_link'] = $mediaUrl;
+            }
             $built = sk_wa_cloud_send_components($tpl, $ctx);
             $result = $this->whatsapp_cloud->send_template(
                 (string)$row['phone'],

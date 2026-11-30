@@ -336,10 +336,11 @@ class Sk_Whatsapp_cloud_model extends CI_Model {
         return $row ?: null;
     }
 
-    public function create_campaign(string $name, int $templateId, array $recipients, int $vendorId = 0): int {
+    public function create_campaign(string $name, int $templateId, array $recipients, int $vendorId = 0, array $extra = []): int {
         $now = date('Y-m-d H:i:s');
         $total = count($recipients);
-        $this->db->insert('wa_cloud_campaigns', [
+        sk_wa_cloud_ensure_schema();
+        $row = [
             'vendor_id'   => $vendorId > 0 ? $vendorId : 0,
             'name'        => $name,
             'template_id' => $templateId,
@@ -352,7 +353,14 @@ class Sk_Whatsapp_cloud_model extends CI_Model {
             'failed'      => 0,
             'created_at'  => $now,
             'updated_at'  => $now,
-        ]);
+        ];
+        if ($this->db->field_exists('media_url', 'wa_cloud_campaigns') && array_key_exists('media_url', $extra)) {
+            $row['media_url'] = $extra['media_url'];
+        }
+        if ($this->db->field_exists('var_overrides', 'wa_cloud_campaigns') && array_key_exists('var_overrides', $extra)) {
+            $row['var_overrides'] = $extra['var_overrides'];
+        }
+        $this->db->insert('wa_cloud_campaigns', $row);
         $id = (int)$this->db->insert_id();
         foreach ($recipients as $r) {
             $this->db->insert('wa_cloud_campaign_recipients', [

@@ -26,7 +26,7 @@
   <?= htmlspecialchars(function_exists('sk_wa_cloud_not_ready_reason')
       ? sk_wa_cloud_not_ready_reason(null, !empty($vendor_id) ? (int)$vendor_id : null)
       : 'Meta Cloud API is not connected.') ?>
-  You can still save text, image, and video templates. They are sent to Meta automatically once this shop is connected.
+  You can still save text, image, video, and PDF templates. They are submitted to Meta for approval once this shop is connected.
 </div>
 <?php elseif (!empty($meta_sync['error'])): ?>
 <div class="alert alert-warning">
@@ -50,7 +50,7 @@
       </thead>
       <tbody>
         <?php if (empty($templates)): ?>
-        <tr><td colspan="6" class="text-muted p-4">No templates yet. Create text / image / video templates or sync from Meta.</td></tr>
+        <tr><td colspan="6" class="text-muted p-4">No templates yet. Create text / image / video / PDF templates, then wait for Meta APPROVED before campaigns.</td></tr>
         <?php endif; ?>
         <?php foreach ($templates as $t): ?>
         <tr>
@@ -78,7 +78,11 @@
           </td>
           <td class="text-nowrap">
             <a class="btn btn-sm btn-outline-dark" href="<?= site_url('shopkart/whatsapp/templates/edit/'.$t['id']) ?><?= !empty($vendor_id) ? '?vendor_id='.(int)$vendor_id : '' ?>">Edit</a>
+            <?php if ($st === 'APPROVED'): ?>
             <a class="btn btn-sm btn-outline-primary" href="<?= site_url('shopkart/whatsapp/campaigns/add?template_id='.$t['id']) ?><?= !empty($vendor_id) ? '&vendor_id='.(int)$vendor_id : '' ?>">Campaign</a>
+            <?php else: ?>
+            <a class="btn btn-sm btn-outline-secondary" href="<?= site_url('shopkart/whatsapp/templates/push/'.$t['id']) ?><?= !empty($vendor_id) ? '?vendor_id='.(int)$vendor_id : '' ?>">Resubmit Meta</a>
+            <?php endif; ?>
             <a class="btn btn-sm btn-outline-danger" href="<?= site_url('shopkart/whatsapp/templates/delete/'.$t['id']) ?><?= !empty($vendor_id) ? '?vendor_id='.(int)$vendor_id : '' ?>" onclick="return confirm('Delete this template?')">Delete</a>
           </td>
         </tr>

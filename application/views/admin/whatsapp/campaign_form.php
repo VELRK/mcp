@@ -2,10 +2,8 @@
 $templates = $templates ?? [];
 $customers = $customers ?? [];
 $selected = (int)($selected_template_id ?? 0);
-$byId = [];
-foreach ($templates as $t) {
-    $byId[(int)$t['id']] = $t;
-}
+$modules = sk_wa_cloud_customer_modules();
+$reportFields = ['client_name', 'start_date', 'end_date', 'report_title', 'custom_1', 'custom_2', 'shop_name', 'site_name'];
 ?>
 <link rel="stylesheet" href="<?= base_url('assets/admin/css/whatsapp-cloud.css') ?>">
 <div class="sk-page-header d-flex flex-wrap align-items-center justify-content-between gap-2">
@@ -17,29 +15,47 @@ foreach ($templates as $t) {
 <div class="alert alert-warning">Connect Meta Cloud API before sending. You can still save a draft audience.</div>
 <?php endif; ?>
 
-<form class="card sk-table-card shadow-sm" method="post" action="<?= site_url('admin/whatsapp/campaigns/save') ?>" id="waCampaignForm">
+<form class="card sk-table-card shadow-sm" method="post" enctype="multipart/form-data" action="<?= site_url('admin/whatsapp/campaigns/save') ?>" id="waCampaignForm">
   <div class="card-body">
     <div class="row g-3">
       <div class="col-md-6">
         <label class="form-label">Campaign name</label>
-        <input type="text" name="name" class="form-control" required placeholder="May promo blast">
+        <input type="text" name="name" class="form-control" required placeholder="Weekly SEO report">
       </div>
       <div class="col-md-6">
-        <label class="form-label">Template</label>
+        <label class="form-label">Template (Meta APPROVED only)</label>
         <select name="template_id" id="waCampTpl" class="form-select" required>
           <option value="">Choose template</option>
-          <?php foreach ($templates as $t): ?>
+          <?php foreach ($templates as $t):
+            $st = strtoupper((string)($t['status'] ?? ''));
+            $approved = $st === 'APPROVED';
+          ?>
             <option value="<?= (int)$t['id'] ?>" <?= $selected === (int)$t['id'] ? 'selected' : '' ?>
+                    <?= $approved ? '' : 'disabled' ?>
                     data-body="<?= htmlspecialchars(json_encode((string)($t['body_text'] ?? ''), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES), ENT_QUOTES) ?>"
                     data-map="<?= htmlspecialchars(json_encode(sk_wa_cloud_decode_variable_map($t['variable_map'] ?? ''), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES), ENT_QUOTES) ?>"
-                    data-status="<?= htmlspecialchars($t['status'] ?? '') ?>">
-              <?= htmlspecialchars($t['name']) ?> · <?= htmlspecialchars($t['language']) ?> · <?= htmlspecialchars($t['status']) ?>
+                    data-status="<?= htmlspecialchars($t['status'] ?? '') ?>"
+                    data-kind="<?= htmlspecialchars($t['kind'] ?? 'text') ?>"
+                    data-media="<?= htmlspecialchars((string)($t['media_url'] ?? '')) ?>">
+              <?= htmlspecialchars($t['name']) ?> · <?= htmlspecialchars($t['kind'] ?? 'text') ?> · <?= htmlspecialchars($t['status']) ?>
+              <?= $approved ? '' : ' (waiting approval)' ?>
             </option>
           <?php endforeach; ?>
         </select>
+        <div class="form-text">Templates must be APPROVED by Meta. Open Templates → Refresh status if still PENDING.</div>
       </div>
       <div class="col-12">
-        <div class="wa-camp-preview" id="waCampPreview">Select a template to see mapped customer fields.</div>
+        <div class="wa-camp-preview" id="waCampPreview">Select a template to see mapped fields.</div>
+      </div>
+      <div class="col-12" id="waCampMediaWrap" style="display:none;">
+        <label class="form-label" id="waCampMediaLabel">Campaign media (shared for all recipients)</label>
+        <input type="file" name="media" id="waCampMedia" class="form-control">
+        <div class="form-text" id="waCampMediaHint">Optional override. If empty, the template’s saved file is used.</div>
+      </div>
+      <div class="col-12" id="waCampVarsWrap" style="display:none;">
+        <label class="form-label">Campaign-wide field values</label>
+        <p class="small text-muted mb-2">Fill report fields that are not taken from each customer (e.g. start/end date).</p>
+        <div class="row g-2" id="waCampVars"></div>
       </div>
       <div class="col-12">
         <label class="form-label">Audience</label>
@@ -104,17 +120,28 @@ foreach ($templates as $t) {
 </form>
 <script>
 (function () {
-  var modules = <?= json_encode(sk_wa_cloud_customer_modules(), JSON_UNESCAPED_UNICODE) ?>;
+  var modules = <?= json_encode($modules, JSON_UNESCAPED_UNICODE) ?>;
+  var reportFields = <?= json_encode($reportFields, JSON_UNESCAPED_UNICODE) ?>;
   var sel = document.getElementById('waCampTpl');
   var preview = document.getElementById('waCampPreview');
+  var mediaWrap = document.getElementById('waCampMediaWrap');
+  var mediaLabel = document.getElementById('waCampMediaLabel');
+  var mediaInput = document.getElementById('waCampMedia');
+  var mediaHint = document.getElementById('waCampMediaHint');
+  var varsWrap = document.getElementById('waCampVarsWrap');
+  var varsEl = document.getElementById('waCampVars');
+
   function showPreview() {
     var opt = sel.options[sel.selectedIndex];
     if (!opt || !opt.value) {
-      preview.textContent = 'Select a template to see mapped customer fields.';
+      preview.textContent = 'Select a template to see mapped fields.';
+      mediaWrap.style.display = 'none';
+      varsWrap.style.display = 'none';
       return;
     }
     var body = '';
     var map = {};
+    var kind = opt.getAttribute('data-kind') || 'text';
     try { body = JSON.parse(opt.getAttribute('data-body') || '""') || ''; } catch (e) { body = ''; }
     try { map = JSON.parse(opt.getAttribute('data-map') || '{}') || {}; } catch (e) { map = {}; }
     var found = [];
@@ -125,14 +152,55 @@ foreach ($templates as $t) {
     }
     found.sort(function (a, b) { return a - b; });
     if (!found.length) {
-      preview.innerHTML = '<span class="text-muted">This template has no {{n}} variables.</span>';
-      return;
+      preview.innerHTML = '<span class="text-muted">This template has no {{n}} variables. Status: ' + (opt.getAttribute('data-status') || '') + '</span>';
+    } else {
+      preview.innerHTML = found.map(function (n) {
+        var field = map[String(n)] || '';
+        var label = field && modules[field] ? modules[field].label : (field || 'not mapped');
+        return '<span class="badge text-bg-light me-1 mb-1">{{' + n + '}} → ' + label + '</span>';
+      }).join(' ');
     }
-    preview.innerHTML = found.map(function (n) {
+
+    if (kind === 'document' || kind === 'image' || kind === 'video') {
+      mediaWrap.style.display = '';
+      if (kind === 'document') {
+        mediaLabel.textContent = 'Campaign PDF (shared)';
+        mediaInput.setAttribute('accept', '.pdf,application/pdf');
+        mediaHint.textContent = 'Same PDF for every recipient. Leave empty to use the template PDF.';
+      } else if (kind === 'video') {
+        mediaLabel.textContent = 'Campaign video (shared)';
+        mediaInput.setAttribute('accept', 'video/*');
+        mediaHint.textContent = 'Optional override of the template video.';
+      } else {
+        mediaLabel.textContent = 'Campaign image (shared)';
+        mediaInput.setAttribute('accept', 'image/*');
+        mediaHint.textContent = 'Optional override of the template image.';
+      }
+    } else {
+      mediaWrap.style.display = 'none';
+    }
+
+    var needed = [];
+    found.forEach(function (n) {
       var field = map[String(n)] || '';
-      var label = field && modules[field] ? modules[field].label : (field || 'not mapped');
-      return '<span class="badge text-bg-light me-1 mb-1">{{' + n + '}} → ' + label + '</span>';
-    }).join(' ');
+      if (field && reportFields.indexOf(field) !== -1 && needed.indexOf(field) === -1) {
+        needed.push(field);
+      }
+    });
+    varsEl.innerHTML = '';
+    if (needed.length) {
+      varsWrap.style.display = '';
+      needed.forEach(function (field) {
+        var label = modules[field] ? modules[field].label : field;
+        var col = document.createElement('div');
+        col.className = 'col-md-4';
+        col.innerHTML = '<label class="form-label small">' + label + '</label>' +
+          '<input type="text" class="form-control form-control-sm" name="var_overrides[' + field + ']" placeholder="' + label + '">';
+        varsEl.appendChild(col);
+      });
+    } else {
+      varsWrap.style.display = 'none';
+    }
   }
   sel.addEventListener('change', showPreview);
   showPreview();

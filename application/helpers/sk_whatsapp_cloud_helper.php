@@ -88,6 +88,15 @@ function sk_wa_cloud_ensure_schema_inner($CI): void {
     if ($CI->db->table_exists('wa_cloud_campaigns') && !$CI->db->field_exists('vendor_id', 'wa_cloud_campaigns')) {
         $CI->db->query("ALTER TABLE `wa_cloud_campaigns` ADD COLUMN `vendor_id` INT UNSIGNED NOT NULL DEFAULT 0 AFTER `id`, ADD KEY `idx_wa_camp_vendor` (`vendor_id`)");
     }
+    if ($CI->db->table_exists('wa_cloud_campaigns') && !$CI->db->field_exists('media_url', 'wa_cloud_campaigns')) {
+        $CI->db->query("ALTER TABLE `wa_cloud_campaigns` ADD COLUMN `media_url` VARCHAR(512) NULL AFTER `template_id`");
+    }
+    if ($CI->db->table_exists('wa_cloud_campaigns') && !$CI->db->field_exists('media_id', 'wa_cloud_campaigns')) {
+        $CI->db->query("ALTER TABLE `wa_cloud_campaigns` ADD COLUMN `media_id` VARCHAR(128) NULL AFTER `media_url`");
+    }
+    if ($CI->db->table_exists('wa_cloud_campaigns') && !$CI->db->field_exists('var_overrides', 'wa_cloud_campaigns')) {
+        $CI->db->query("ALTER TABLE `wa_cloud_campaigns` ADD COLUMN `var_overrides` TEXT NULL AFTER `media_id`");
+    }
 
     if (!$CI->db->table_exists('wa_cloud_campaign_recipients')) {
         $CI->db->query("CREATE TABLE `wa_cloud_campaign_recipients` (
@@ -543,7 +552,53 @@ function sk_wa_cloud_customer_modules(): array {
         'order_total'       => ['label' => 'This order total', 'group' => 'Orders'],
         'shop_name'         => ['label' => 'This shop name', 'group' => 'Store'],
         'site_name'         => ['label' => 'Store name', 'group' => 'Store'],
+        'client_name'       => ['label' => 'Client name', 'group' => 'Report'],
+        'start_date'        => ['label' => 'Start date', 'group' => 'Report'],
+        'end_date'          => ['label' => 'End date', 'group' => 'Report'],
+        'report_title'      => ['label' => 'Report title', 'group' => 'Report'],
+        'custom_1'          => ['label' => 'Custom field 1', 'group' => 'Report'],
+        'custom_2'          => ['label' => 'Custom field 2', 'group' => 'Report'],
     ];
+}
+
+/**
+ * Convert named body tokens {{client_name}} into Meta {{1}}, {{2}} and build variable_map.
+ * Keeps existing numeric placeholders; named tokens get the next free indexes.
+ *
+ * @param array<string,string> $existingMap
+ * @return array{body:string,map:array<string,string>}
+ */
+function sk_wa_cloud_normalize_named_body(string $body, array $existingMap = []): array {
+    $modules = sk_wa_cloud_customer_modules();
+    $map = sk_wa_cloud_decode_variable_map($existingMap);
+    $usedFields = array_values($map);
+    $next = 1;
+    if ($map) {
+        $next = max(array_map('intval', array_keys($map))) + 1;
+    }
+    $indexes = sk_wa_cloud_placeholder_indexes($body);
+    if ($indexes) {
+        $next = max($next, max($indexes) + 1);
+    }
+
+    $body = preg_replace_callback('/\{\{\s*([a-zA-Z_][a-zA-Z0-9_]*)\s*\}\}/', static function ($m) use (&$map, &$next, &$usedFields, $modules) {
+        $field = strtolower($m[1]);
+        if (!isset($modules[$field])) {
+            return $m[0];
+        }
+        foreach ($map as $idx => $mapped) {
+            if ($mapped === $field) {
+                return '{{' . $idx . '}}';
+            }
+        }
+        $idx = (string)$next;
+        $map[$idx] = $field;
+        $usedFields[] = $field;
+        $next++;
+        return '{{' . $idx . '}}';
+    }, $body);
+
+    return ['body' => (string)$body, 'map' => $map];
 }
 
 function sk_wa_cloud_decode_variable_map($raw): array {
@@ -597,6 +652,12 @@ function sk_wa_cloud_example_samples(string $text, $variableMap): array {
         'order_total'       => '329',
         'shop_name'         => 'Shopkart',
         'site_name'         => 'Shopkart',
+        'client_name'       => 'Priya Sharma',
+        'start_date'        => '01 Nov 2026',
+        'end_date'          => '07 Nov 2026',
+        'report_title'      => 'Weekly SEO Performance Report',
+        'custom_1'          => 'Sample custom 1',
+        'custom_2'          => 'Sample custom 2',
     ];
     $max = max($indexes);
     $out = [];
@@ -782,11 +843,21 @@ function sk_wa_cloud_load_customer_context(?array $user, ?array $settings = null
         'order_total'       => $orderTotal,
         'shop_name'         => trim((string)($settings['site_name'] ?? $settings['company_legal_name'] ?? 'Talk AI Pilot')),
         'site_name'         => trim((string)($settings['site_name'] ?? $settings['company_legal_name'] ?? 'Talk AI Pilot')),
+        'client_name'       => $name,
+        'start_date'        => '',
+        'end_date'          => '',
+        'report_title'      => '',
+        'custom_1'          => '',
+        'custom_2'          => '',
     ];
 }
 
 function sk_wa_cloud_context_value(array $context, string $field): string {
-    return trim((string)($context[$field] ?? ''));
+    $val = trim((string)($context[$field] ?? ''));
+    if ($val === '' && $field === 'client_name') {
+        $val = trim((string)($context['name'] ?? ''));
+    }
+    return $val;
 }
 
 /**
@@ -812,9 +883,9 @@ function sk_wa_cloud_send_components(array $template, array $context): array {
     $kind = (string)($template['kind'] ?? 'text');
     $documentId = trim((string)($context['_wa_document_id'] ?? ''));
     if ($kind === 'document' && $documentId !== '') {
-        $filename = trim((string)($context['_wa_document_filename'] ?? 'invoice.pdf'));
+        $filename = trim((string)($context['_wa_document_filename'] ?? 'report.pdf'));
         if ($filename === '') {
-            $filename = 'invoice.pdf';
+            $filename = 'report.pdf';
         }
         $components[] = [
             'type'       => 'header',
@@ -826,14 +897,17 @@ function sk_wa_cloud_send_components(array $template, array $context): array {
                 ],
             ]],
         ];
-    } elseif (($kind === 'image' || $kind === 'video') && !empty($template['media_url'])) {
-        $components[] = [
-            'type'       => 'header',
-            'parameters' => [[
-                'type' => $kind,
-                $kind  => ['link' => $template['media_url']],
-            ]],
-        ];
+    } elseif ($kind === 'image' || $kind === 'video') {
+        $mediaLink = trim((string)($context['_wa_media_link'] ?? $template['media_url'] ?? ''));
+        if ($mediaLink !== '') {
+            $components[] = [
+                'type'       => 'header',
+                'parameters' => [[
+                    'type' => $kind,
+                    $kind  => ['link' => $mediaLink],
+                ]],
+            ];
+        }
     }
     if ($params) {
         $components[] = [
@@ -1576,16 +1650,21 @@ function sk_wa_cloud_submit_template(int $id, int $vendorId = 0): array {
     $components = [];
     $variableMap = $row['variable_map'] ?? '';
     $kind = (string)($row['kind'] ?? 'text');
+    $headerHandle = '';
     if ($kind === 'document') {
-        $file = sk_wa_sample_pdf_path();
+        $file = sk_wa_cloud_local_media_path((string)($row['media_url'] ?? ''));
+        if ($file === '') {
+            $file = sk_wa_sample_pdf_path();
+        }
         $uploaded = sk_wa_cloud_template_header_handle($file, $cfg);
         if (empty($uploaded['ok'])) {
-            return ['ok' => false, 'text' => $uploaded['error'] ?: 'Invoice sample PDF upload failed.'];
+            return ['ok' => false, 'text' => $uploaded['error'] ?: 'Document sample PDF upload failed.'];
         }
+        $headerHandle = (string)$uploaded['handle'];
         $components[] = [
             'type'    => 'HEADER',
             'format'  => 'DOCUMENT',
-            'example' => ['header_handle' => [$uploaded['handle']]],
+            'example' => ['header_handle' => [$headerHandle]],
         ];
     } elseif ($kind === 'image' || $kind === 'video') {
         $fmt = $kind === 'video' ? 'VIDEO' : 'IMAGE';
@@ -1597,10 +1676,11 @@ function sk_wa_cloud_submit_template(int $id, int $vendorId = 0): array {
         if (empty($uploaded['ok'])) {
             return ['ok' => false, 'text' => $uploaded['error'] ?: 'Header file upload failed.'];
         }
+        $headerHandle = (string)$uploaded['handle'];
         $components[] = [
             'type'    => 'HEADER',
             'format'  => $fmt,
-            'example' => ['header_handle' => [$uploaded['handle']]],
+            'example' => ['header_handle' => [$headerHandle]],
         ];
     } elseif (trim((string)($row['header_text'] ?? '')) !== '') {
         $header = ['type' => 'HEADER', 'format' => 'TEXT', 'text' => $row['header_text']];
@@ -1626,12 +1706,23 @@ function sk_wa_cloud_submit_template(int $id, int $vendorId = 0): array {
         'components' => $components,
     ]);
     if (!empty($res['success'])) {
-        $CI->Sk_Whatsapp_cloud_model->save_template([
+        $status = strtoupper((string)($res['data']['status'] ?? 'PENDING'));
+        if ($status === '') {
+            $status = 'PENDING';
+        }
+        $save = [
             'meta_id'      => (string)($res['data']['id'] ?? $row['meta_id']),
-            'status'       => (string)($res['data']['status'] ?? 'PENDING'),
+            'status'       => $status,
             'meta_payload' => json_encode($res['data'] ?? [], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES),
-        ], $id);
-        return ['ok' => true, 'text' => 'Submitted to Meta. Status: ' . ($res['data']['status'] ?? 'PENDING')];
+        ];
+        if ($headerHandle !== '') {
+            $save['media_handle'] = $headerHandle;
+        }
+        $CI->Sk_Whatsapp_cloud_model->save_template($save, $id);
+        $hint = $status === 'APPROVED'
+            ? 'Approved — ready for campaigns.'
+            : 'Waiting for Meta approval (PENDING). Open Templates and click Refresh status until APPROVED.';
+        return ['ok' => true, 'text' => 'Submitted to Meta. Status: ' . $status . '. ' . $hint];
     }
     $text = (string)($res['message'] ?? 'Meta rejected the template.');
     if (stripos($text, 'already') !== false || stripos($text, 'duplicate') !== false) {

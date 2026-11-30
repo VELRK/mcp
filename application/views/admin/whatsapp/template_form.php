@@ -7,6 +7,7 @@ $groups = [];
 foreach ($modules as $key => $mod) {
     $groups[$mod['group']][$key] = $mod;
 }
+$kindNow = (string)($row['kind'] ?? 'text');
 ?>
 <link rel="stylesheet" href="<?= base_url('assets/admin/css/whatsapp-cloud.css') ?>">
 <div class="sk-page-header d-flex flex-wrap align-items-center justify-content-between gap-2">
@@ -21,12 +22,17 @@ foreach ($modules as $key => $mod) {
   <?php endif; ?>
   <input type="hidden" name="variable_map" id="variableMap" value="<?= htmlspecialchars(json_encode($savedMap, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES)) ?>">
   <div class="card-body">
+    <div class="alert alert-light border small mb-3">
+      Meta must <strong>approve</strong> every template before campaigns can send it.
+      Save submits to Meta → status <code>PENDING</code> → refresh until <code>APPROVED</code>.
+      Body is plain text only (no HTML). One header: text, image, video, <strong>or</strong> PDF — not both image and PDF.
+    </div>
     <div class="row g-3">
       <div class="col-md-6">
         <label class="form-label">Template name</label>
         <input type="text" name="name" class="form-control" required
-               value="<?= htmlspecialchars($row['name'] ?? '') ?>" placeholder="order_ready">
-        <div class="form-text">Lowercase letters, numbers, underscore. Saving sends this template to Meta. Image and video types need a header file.</div>
+               value="<?= htmlspecialchars($row['name'] ?? '') ?>" placeholder="weekly_seo_report">
+        <div class="form-text">Lowercase letters, numbers, underscore. Saving submits this template to Meta for approval.</div>
       </div>
       <div class="col-md-3">
         <label class="form-label">Language</label>
@@ -43,15 +49,16 @@ foreach ($modules as $key => $mod) {
       <div class="col-md-4">
         <label class="form-label">Type</label>
         <select name="kind" id="tplKind" class="form-select">
-          <option value="text" <?= (($row['kind'] ?? 'text') === 'text') ? 'selected' : '' ?>>Text</option>
-          <option value="image" <?= (($row['kind'] ?? '') === 'image') ? 'selected' : '' ?>>Image</option>
-          <option value="video" <?= (($row['kind'] ?? '') === 'video') ? 'selected' : '' ?>>Video</option>
+          <option value="text" <?= $kindNow === 'text' ? 'selected' : '' ?>>Text</option>
+          <option value="image" <?= $kindNow === 'image' ? 'selected' : '' ?>>Image + text</option>
+          <option value="video" <?= $kindNow === 'video' ? 'selected' : '' ?>>Video + text</option>
+          <option value="document" <?= $kindNow === 'document' ? 'selected' : '' ?>>PDF + text</option>
         </select>
-        <div class="form-text">Text, image, and video templates are created here and submitted to Meta on save.</div>
+        <div class="form-text">PDF reports use Document. Image promos use Image. Cannot combine both in one template.</div>
       </div>
       <div class="col-md-8" id="tplMediaWrap">
-        <label class="form-label">Header media</label>
-        <input type="file" name="media" class="form-control" accept="image/*,video/*">
+        <label class="form-label" id="tplMediaLabel">Header media</label>
+        <input type="file" name="media" id="tplMediaInput" class="form-control" accept="image/*,video/*,.pdf,application/pdf">
         <?php if (!empty($row['media_url'])): ?>
           <div class="form-text">Current: <a href="<?= htmlspecialchars($row['media_url']) ?>" target="_blank">view file</a></div>
         <?php endif; ?>
@@ -61,11 +68,16 @@ foreach ($modules as $key => $mod) {
         <input type="text" name="header_text" class="form-control" maxlength="60" value="<?= htmlspecialchars($row['header_text'] ?? '') ?>">
       </div>
       <div class="col-12">
-        <label class="form-label">Body</label>
-        <textarea name="body_text" id="tplBody" class="form-control" rows="5" required><?= htmlspecialchars($row['body_text'] ?? '') ?></textarea>
-        <div class="d-flex flex-wrap gap-2 mt-2">
+        <label class="form-label">Body (plain text)</label>
+        <textarea name="body_text" id="tplBody" class="form-control font-monospace" rows="8" required><?= htmlspecialchars($row['body_text'] ?? '') ?></textarea>
+        <div class="d-flex flex-wrap gap-2 mt-2 align-items-center">
           <button type="button" class="btn btn-sm btn-outline-success" id="tplInsertVar">Insert next {{n}}</button>
-          <span class="form-text mb-0">Use {{1}}, {{2}} then drag customer details onto each slot below.</span>
+          <span class="form-text mb-0">Or type named tokens like <code>{{client_name}}</code> — they convert to Meta <code>{{1}}</code> on save.</span>
+        </div>
+        <div class="wa-chips mt-2" id="tplNamedChips">
+          <?php foreach (['client_name' => 'Client name', 'start_date' => 'Start date', 'end_date' => 'End date', 'report_title' => 'Report title', 'shop_name' => 'Shop name'] as $nk => $nl): ?>
+            <button type="button" class="wa-chip" data-insert="{{<?= htmlspecialchars($nk) ?>}}"><?= htmlspecialchars($nl) ?></button>
+          <?php endforeach; ?>
         </div>
       </div>
       <div class="col-12">
@@ -76,7 +88,7 @@ foreach ($modules as $key => $mod) {
 
     <div class="wa-map mt-4">
       <div class="wa-map-col">
-        <div class="wa-map-title">Customer detail modules</div>
+        <div class="wa-map-title">Customer / report fields</div>
         <p class="small text-muted mb-2">Drag a field onto a variable slot, or click a field then a slot.</p>
         <?php foreach ($groups as $group => $items): ?>
           <div class="wa-map-group"><?= htmlspecialchars($group) ?></div>
@@ -91,20 +103,20 @@ foreach ($modules as $key => $mod) {
       </div>
       <div class="wa-map-col">
         <div class="wa-map-title">Template variables</div>
-        <p class="small text-muted mb-2">Drop the matching customer value for each placeholder.</p>
+        <p class="small text-muted mb-2">Drop the matching value for each <code>{{n}}</code> placeholder.</p>
         <div id="tplSlots" class="wa-slots"></div>
-        <div id="tplSlotsEmpty" class="text-muted small">Add {{1}} in the body to create a mapping slot.</div>
+        <div id="tplSlotsEmpty" class="text-muted small">Add {{1}} or a named token in the body to create a mapping slot.</div>
       </div>
     </div>
 
     <?php if (empty($ready)): ?>
     <div class="alert alert-warning mt-3 mb-0">No active WhatsApp number yet. The template is saved, and Meta submission runs automatically after this shop connects WhatsApp.</div>
     <?php else: ?>
-    <div class="form-text mt-3">Save submits this template to Meta. There is no separate push step.</div>
+    <div class="form-text mt-3">Save submits this template to Meta for approval. Campaigns can send only after status is APPROVED.</div>
     <?php endif; ?>
   </div>
   <div class="card-footer d-flex gap-2">
-    <button class="btn btn-success">Save template</button>
+    <button class="btn btn-success">Save &amp; submit to Meta</button>
     <a class="btn btn-outline-secondary" href="<?= site_url('shopkart/whatsapp/templates') ?>">Cancel</a>
   </div>
 </form>
@@ -112,6 +124,8 @@ foreach ($modules as $key => $mod) {
 (function () {
   var kind = document.getElementById('tplKind');
   var media = document.getElementById('tplMediaWrap');
+  var mediaInput = document.getElementById('tplMediaInput');
+  var mediaLabel = document.getElementById('tplMediaLabel');
   var header = document.getElementById('tplHeaderWrap');
   var body = document.getElementById('tplBody');
   var slotsEl = document.getElementById('tplSlots');
@@ -123,8 +137,19 @@ foreach ($modules as $key => $mod) {
 
   function syncKind() {
     var k = kind.value;
-    media.style.display = (k === 'image' || k === 'video') ? '' : 'none';
+    var needsMedia = (k === 'image' || k === 'video' || k === 'document');
+    media.style.display = needsMedia ? '' : 'none';
     header.style.display = k === 'text' ? '' : 'none';
+    if (k === 'document') {
+      mediaLabel.textContent = 'Header PDF';
+      mediaInput.setAttribute('accept', '.pdf,application/pdf');
+    } else if (k === 'video') {
+      mediaLabel.textContent = 'Header video';
+      mediaInput.setAttribute('accept', 'video/*');
+    } else if (k === 'image') {
+      mediaLabel.textContent = 'Header image';
+      mediaInput.setAttribute('accept', 'image/*');
+    }
   }
   kind.addEventListener('change', syncKind);
   syncKind();
@@ -201,11 +226,11 @@ foreach ($modules as $key => $mod) {
     if (field) map[String(index)] = field;
     else delete map[String(index)];
     pendingField = '';
-    document.querySelectorAll('.wa-chip').forEach(function (c) { c.classList.remove('picked'); });
+    document.querySelectorAll('.wa-chip[data-field]').forEach(function (c) { c.classList.remove('picked'); });
     renderSlots();
   }
 
-  document.querySelectorAll('.wa-chip').forEach(function (chip) {
+  document.querySelectorAll('.wa-chip[data-field]').forEach(function (chip) {
     chip.addEventListener('dragstart', function (e) {
       pendingField = chip.getAttribute('data-field') || '';
       e.dataTransfer.setData('text/plain', pendingField);
@@ -213,23 +238,32 @@ foreach ($modules as $key => $mod) {
     });
     chip.addEventListener('click', function () {
       pendingField = chip.getAttribute('data-field') || '';
-      document.querySelectorAll('.wa-chip').forEach(function (c) { c.classList.remove('picked'); });
+      document.querySelectorAll('.wa-chip[data-field]').forEach(function (c) { c.classList.remove('picked'); });
       chip.classList.add('picked');
       var empty = slotsEl.querySelector('.wa-slot:not(.filled)');
       if (empty && pendingField) assign(empty.dataset.index, pendingField);
     });
   });
 
-  document.getElementById('tplInsertVar').addEventListener('click', function () {
-    var idxs = indexesFromBody();
-    var next = idxs.length ? (Math.max.apply(null, idxs) + 1) : 1;
-    var token = '{{' + next + '}}';
+  function insertAtCursor(token) {
     var start = body.selectionStart || body.value.length;
     var end = body.selectionEnd || start;
     body.value = body.value.slice(0, start) + token + body.value.slice(end);
     body.focus();
     body.selectionStart = body.selectionEnd = start + token.length;
     renderSlots();
+  }
+
+  document.getElementById('tplInsertVar').addEventListener('click', function () {
+    var idxs = indexesFromBody();
+    var next = idxs.length ? (Math.max.apply(null, idxs) + 1) : 1;
+    insertAtCursor('{{' + next + '}}');
+  });
+
+  document.querySelectorAll('#tplNamedChips .wa-chip').forEach(function (chip) {
+    chip.addEventListener('click', function () {
+      insertAtCursor(chip.getAttribute('data-insert') || '');
+    });
   });
 
   body.addEventListener('input', renderSlots);
