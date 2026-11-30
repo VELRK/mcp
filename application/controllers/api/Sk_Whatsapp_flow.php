@@ -61,8 +61,12 @@ class Sk_Whatsapp_flow extends Sk_Base_Api {
             'payload_json'  => json_encode($data, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES),
             'status'        => $action === 'ping' ? 'ping' : 'received',
         ]);
+        // Meta health check before publish: must return data.status = active
         if ($action === 'ping') {
-            $response = ['version' => '3.0', 'data' => new stdClass()];
+            $response = [
+                'version' => (string)($data['version'] ?? '3.0'),
+                'data'    => ['status' => 'active'],
+            ];
         } elseif ($action === 'data_exchange' || $action === '') {
             $response = [
                 'version' => '3.0',
@@ -73,7 +77,10 @@ class Sk_Whatsapp_flow extends Sk_Base_Api {
                 ],
             ];
         } else {
-            $response = ['version' => '3.0', 'data' => new stdClass()];
+            $response = [
+                'version' => (string)($data['version'] ?? '3.0'),
+                'data'    => ['status' => 'active'],
+            ];
         }
         $json = json_encode($response, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
         $encrypted = sk_wa_flow_encrypt_response((string)$json, (string)$decoded['aes'], (string)$decoded['iv']);

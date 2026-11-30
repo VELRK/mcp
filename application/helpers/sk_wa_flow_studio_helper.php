@@ -241,9 +241,9 @@ function sk_wa_flow_studio_component_registry(string $version = '7.0'): array {
 }
 
 function sk_wa_flow_studio_default_builder(string $name = 'New flow'): array {
+    // No data_api_version by default — static Flows publish without an endpoint health check.
     return [
         'version' => '7.0',
-        'data_api_version' => '3.0',
         'routing_model' => ['START' => []],
         'screens' => [[
             'id' => 'START',
@@ -346,6 +346,56 @@ function sk_wa_flow_studio_endpoint_url(): string {
 }
 
 /**
+ * True when Flow JSON uses a data-exchange endpoint (Meta health-checks it on publish).
+ */
+function sk_wa_flow_studio_needs_endpoint(array $flow): bool {
+    $dav = trim((string)($flow['data_api_version'] ?? ''));
+    if ($dav !== '') {
+        return true;
+    }
+    $builder = json_decode((string)($flow['builder_json'] ?? ''), true);
+    if (is_array($builder) && trim((string)($builder['data_api_version'] ?? '')) !== '') {
+        return true;
+    }
+    $gen = json_decode((string)($flow['generated_json'] ?? ''), true);
+    if (is_array($gen) && trim((string)($gen['data_api_version'] ?? '')) !== '') {
+        return true;
+    }
+    return false;
+}
+
+/**
+ * Upload business public key so Meta can encrypt health-check / data-exchange calls.
+ *
+ * @return array{ok:bool,text:string}
+ */
+function sk_wa_flow_studio_ensure_encryption_key(array $settings, ?int $vendorId = null): array {
+    $CI =& get_instance();
+    $CI->load->helper(['sk_whatsapp_cloud', 'sk_wa_address_flow']);
+    $cfg = sk_wa_cloud_config($settings, $vendorId);
+    $token = trim((string)($cfg['access_token'] ?? ''));
+    $phoneId = trim((string)($cfg['phone_number_id'] ?? ''));
+    if ($token === '' || $phoneId === '') {
+        return ['ok' => false, 'text' => 'Phone number id / token missing for Flow encryption key.'];
+    }
+    $public = sk_wa_flow_public_key_pem();
+    if ($public === '') {
+        return ['ok' => false, 'text' => 'Could not create the Flow encryption key.'];
+    }
+    $keyRes = sk_wa_meta_graph('POST', $phoneId . '/whatsapp_business_encryption', [], [
+        'business_public_key' => $public,
+    ], $token, $settings);
+    if (empty($keyRes['ok'])) {
+        $err = (string)($keyRes['error'] ?? 'Encryption key upload failed.');
+        if (stripos($err, 'already') !== false) {
+            return ['ok' => true, 'text' => 'Encryption key already on Meta.'];
+        }
+        return ['ok' => false, 'text' => $err];
+    }
+    return ['ok' => true, 'text' => 'Encryption key uploaded.'];
+}
+
+/**
  * @return array{ok:bool,text:string,data?:array}
  */
 function sk_wa_flow_studio_meta_create(array $flow, array $settings, ?int $vendorId = null): array {
@@ -365,6 +415,10 @@ function sk_wa_flow_studio_meta_create(array $flow, array $settings, ?int $vendo
     if (!is_array($gen)) {
         return ['ok' => false, 'text' => 'Generate valid Flow JSON before publishing.'];
     }
+    // Static / payload-driven Flows must not declare data_api_version (Meta would require endpoint).
+    if (!sk_wa_flow_studio_needs_endpoint($flow)) {
+        unset($gen['data_api_version']);
+    }
     $cats = array_values(array_filter(array_map('trim', explode(',', (string)($flow['categories'] ?? 'OTHER')))));
     if (!$cats) {
         $cats = ['OTHER'];
@@ -375,8 +429,19 @@ function sk_wa_flow_studio_meta_create(array $flow, array $settings, ?int $vendo
         'flow_json'  => json_encode($gen, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES),
         'publish'    => false,
     ];
-    $endpoint = trim((string)($flow['endpoint_uri'] ?? ''));
-    if ($endpoint !== '' && stripos($endpoint, 'https://') === 0) {
+    // Only attach endpoint when Flow uses data exchange — otherwise Meta health-check blocks publish.
+    if (sk_wa_flow_studio_needs_endpoint($flow)) {
+        $endpoint = trim((string)($flow['endpoint_uri'] ?? ''));
+        if ($endpoint === '') {
+            $endpoint = sk_wa_flow_studio_endpoint_url();
+        }
+        if (stripos($endpoint, 'https://') !== 0) {
+            return ['ok' => false, 'text' => 'Data-exchange Flows need a public HTTPS endpoint_uri.'];
+        }
+        $key = sk_wa_flow_studio_ensure_encryption_key($settings, $vid > 0 ? $vid : null);
+        if (empty($key['ok'])) {
+            return ['ok' => false, 'text' => $key['text'], 'data' => []];
+        }
         $payload['endpoint_uri'] = $endpoint;
     }
     $res = sk_wa_meta_graph('POST', $waba . '/flows', [], json_encode($payload, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES), $token, $settings);

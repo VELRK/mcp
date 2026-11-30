@@ -52,8 +52,8 @@ class Whatsapp_flow_studio extends Sk_Base {
             'slug'              => 'flow_' . time(),
             'categories'        => 'OTHER',
             'flow_json_version' => '7.0',
-            'data_api_version'  => '3.0',
-            'endpoint_uri'      => sk_wa_flow_studio_endpoint_url(),
+            'data_api_version'  => '',
+            'endpoint_uri'      => null,
             'builder_json'      => json_encode($builder, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES),
             'generated_json'    => json_encode($gen['json'], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES),
             'meta_status'       => 'DRAFT',
@@ -101,10 +101,18 @@ class Whatsapp_flow_studio extends Sk_Base {
             return;
         }
         $builder['version'] = (string)($this->input->post('flow_json_version', TRUE) ?: ($builder['version'] ?? '7.0'));
-        $builder['data_api_version'] = (string)($this->input->post('data_api_version', TRUE) ?: ($builder['data_api_version'] ?? '3.0'));
-        $gen = sk_wa_flow_studio_generate_json($builder);
+        $davPost = trim((string)$this->input->post('data_api_version', TRUE));
         $endpoint = trim((string)$this->input->post('endpoint_uri', TRUE));
-        if ($endpoint === '') {
+        if ($davPost !== '') {
+            $builder['data_api_version'] = $davPost;
+        } else {
+            unset($builder['data_api_version']);
+        }
+        $gen = sk_wa_flow_studio_generate_json($builder);
+        // Keep endpoint only for data-exchange Flows.
+        if ($davPost === '') {
+            $endpoint = '';
+        } elseif ($endpoint === '') {
             $endpoint = sk_wa_flow_studio_endpoint_url();
         }
         $this->Sk_Wa_Flow_studio_model->snapshot_version($id, (int)($this->admin['id'] ?? 0) ?: null);
@@ -112,8 +120,8 @@ class Whatsapp_flow_studio extends Sk_Base {
             'name'              => $name,
             'categories'        => trim((string)$this->input->post('categories', TRUE)) ?: 'OTHER',
             'flow_json_version' => $builder['version'],
-            'data_api_version'  => $builder['data_api_version'],
-            'endpoint_uri'      => $endpoint,
+            'data_api_version'  => $davPost,
+            'endpoint_uri'      => $endpoint !== '' ? $endpoint : null,
             'builder_json'      => json_encode($builder, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES),
             'generated_json'    => json_encode($gen['json'], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES),
             'meta_validation_errors' => $gen['ok'] ? null : json_encode($gen['errors'], JSON_UNESCAPED_UNICODE),
@@ -223,18 +231,27 @@ class Whatsapp_flow_studio extends Sk_Base {
                 $name = (string)$row['name'];
             }
             $builder['version'] = (string)($this->input->post('flow_json_version', TRUE) ?: ($builder['version'] ?? '7.0'));
-            $builder['data_api_version'] = (string)($this->input->post('data_api_version', TRUE) ?: ($builder['data_api_version'] ?? '3.0'));
-            $gen = sk_wa_flow_studio_generate_json($builder);
+            $davPost = trim((string)$this->input->post('data_api_version', TRUE));
             $endpoint = trim((string)$this->input->post('endpoint_uri', TRUE));
-            if ($endpoint === '') {
-                $endpoint = (string)($row['endpoint_uri'] ?? sk_wa_flow_studio_endpoint_url());
+            if ($davPost !== '') {
+                $builder['data_api_version'] = $davPost;
+                if ($endpoint === '') {
+                    $endpoint = sk_wa_flow_studio_endpoint_url();
+                }
+            } else {
+                unset($builder['data_api_version']);
+                $endpoint = '';
+            }
+            $gen = sk_wa_flow_studio_generate_json($builder);
+            if (is_array($gen['json'] ?? null) && $davPost === '') {
+                unset($gen['json']['data_api_version']);
             }
             $this->Sk_Wa_Flow_studio_model->save([
                 'name'              => $name,
                 'categories'        => trim((string)$this->input->post('categories', TRUE)) ?: ((string)($row['categories'] ?? 'OTHER')),
                 'flow_json_version' => $builder['version'],
-                'data_api_version'  => $builder['data_api_version'],
-                'endpoint_uri'      => $endpoint,
+                'data_api_version'  => $davPost,
+                'endpoint_uri'      => $endpoint !== '' ? $endpoint : null,
                 'builder_json'      => json_encode($builder, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES),
                 'generated_json'    => json_encode($gen['json'], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES),
                 'meta_validation_errors' => $gen['ok'] ? null : json_encode($gen['errors'], JSON_UNESCAPED_UNICODE),
@@ -253,15 +270,44 @@ class Whatsapp_flow_studio extends Sk_Base {
                     'meta_errors' => $gen['errors'],
                 ]);
             }
-            $this->Sk_Wa_Flow_studio_model->save([
-                'generated_json' => json_encode($gen['json'], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES),
-                'meta_validation_errors' => null,
-            ], $id);
+            // Strip accidental data_api_version / endpoint for static Flows (e.g. SEO report).
+            if (!sk_wa_flow_studio_needs_endpoint($row)) {
+                unset($builder['data_api_version']);
+                if (is_array($gen['json'] ?? null)) {
+                    unset($gen['json']['data_api_version']);
+                }
+                $this->Sk_Wa_Flow_studio_model->save([
+                    'data_api_version'  => '',
+                    'endpoint_uri'      => null,
+                    'builder_json'      => json_encode($builder, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES),
+                    'generated_json'    => json_encode($gen['json'], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES),
+                    'meta_validation_errors' => null,
+                ], $id);
+            } else {
+                $this->Sk_Wa_Flow_studio_model->save([
+                    'generated_json' => json_encode($gen['json'], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES),
+                    'meta_validation_errors' => null,
+                ], $id);
+            }
             $row = $this->Sk_Wa_Flow_studio_model->get($id);
         }
 
         $settings = $this->Sk_Admin_model->get_settings();
         $ownerVid = (int)$row['vendor_id'];
+        $needsEndpoint = sk_wa_flow_studio_needs_endpoint($row);
+
+        // Existing Meta Flow may already have a bad endpoint — recreate without endpoint for static Flows.
+        if (!$needsEndpoint && !empty($row['meta_flow_id'])) {
+            // Keep trying publish first; on 139002 we recreate below.
+        } elseif ($needsEndpoint) {
+            $key = sk_wa_flow_studio_ensure_encryption_key($settings, $ownerVid > 0 ? $ownerVid : null);
+            if (empty($key['ok'])) {
+                return $this->_publish_result($wantsJson, $id, false, $key['text'], [$key['text']], [
+                    'meta_errors' => [$key['text']],
+                    'step' => 'encryption_key',
+                ]);
+            }
+        }
 
         if (empty($row['meta_flow_id'])) {
             $created = sk_wa_flow_studio_meta_create($row, $settings, $ownerVid);
@@ -294,6 +340,35 @@ class Whatsapp_flow_studio extends Sk_Base {
 
         $pub = sk_wa_flow_studio_meta_publish((string)$row['meta_flow_id'], $settings, $ownerVid > 0 ? $ownerVid : null);
         sk_wa_flow_studio_log($ownerVid, $id, 'publish', $pub);
+
+        // Meta error 139002: endpoint health check failed. For static Flows, recreate without endpoint.
+        $pubCode = (int)($pub['data']['error']['code'] ?? 0);
+        $pubSub = (int)($pub['data']['error']['error_subcode'] ?? 0);
+        if (empty($pub['ok']) && !$needsEndpoint && ($pubCode === 139002 || $pubSub === 4233014)) {
+            $this->Sk_Wa_Flow_studio_model->save([
+                'meta_flow_id' => null,
+                'meta_status'  => 'DRAFT',
+                'endpoint_uri' => null,
+                'data_api_version' => '',
+            ], $id);
+            $row = $this->Sk_Wa_Flow_studio_model->get($id);
+            $created = sk_wa_flow_studio_meta_create($row, $settings, $ownerVid);
+            if (!empty($created['ok'])) {
+                $metaId = (string)($created['data']['id'] ?? '');
+                $this->Sk_Wa_Flow_studio_model->save([
+                    'meta_flow_id' => $metaId !== '' ? $metaId : null,
+                    'meta_status'  => 'DRAFT',
+                ], $id);
+                $row['meta_flow_id'] = $metaId;
+                if ($metaId !== '') {
+                    $pub = sk_wa_flow_studio_meta_publish($metaId, $settings, $ownerVid > 0 ? $ownerVid : null);
+                    sk_wa_flow_studio_log($ownerVid, $id, 'publish_recreate_no_endpoint', $pub);
+                }
+            } else {
+                $pub = $created;
+            }
+        }
+
         if (empty($pub['ok'])) {
             $metaErrs = $this->_meta_error_list($pub);
             $this->Sk_Wa_Flow_studio_model->save([
@@ -304,7 +379,7 @@ class Whatsapp_flow_studio extends Sk_Base {
             return $this->_publish_result($wantsJson, $id, false, (string)($pub['text'] ?? 'Meta publish failed.'), $metaErrs, [
                 'meta_errors' => $metaErrs,
                 'meta' => $pub['data'] ?? null,
-                'meta_flow_id' => (string)$row['meta_flow_id'],
+                'meta_flow_id' => (string)($row['meta_flow_id'] ?? ''),
                 'step' => 'publish',
             ]);
         }
@@ -387,6 +462,11 @@ class Whatsapp_flow_studio extends Sk_Base {
                 $out[] = 'Fix in Meta Business Manager: (1) Business verification complete (not “in progress”), (2) WhatsApp display name approved, (3) High message quality, (4) messaging limit ideally 2,000+/day.';
                 $out[] = 'Flow draft is saved (Meta ID kept). After Meta clears integrity, click Publish again.';
                 $out[] = 'If still blocked: Meta Direct Support → https://business.facebook.com/direct-support (quote error 139000 / subcode ' . ($sub ?: '4233020') . ').';
+            }
+            if ($code === 139002 || $sub === 4233014) {
+                $out[] = 'Meta could not health-check the Flow data endpoint (ping must return encrypted {data:{status:\"active\"}}).';
+                $out[] = 'For SEO / static Flows: clear Data endpoint + data_api_version, then Publish again (app will recreate without endpoint).';
+                $out[] = 'For dynamic Flows: ensure HTTPS endpoint is public, business encryption key is uploaded, and ping works.';
             }
         }
         return array_values(array_unique(array_filter($out)));

@@ -155,8 +155,9 @@ $statusCls = $status === 'PUBLISHED' ? 'fs-pill-live' : ($status === 'DEPRECATED
         <input type="text" name="flow_json_version" class="form-control form-control-sm" value="<?= htmlspecialchars($row['flow_json_version'] ?? '7.0') ?>">
       </div>
       <div>
-        <label>Data endpoint</label>
-        <input type="url" name="endpoint_uri" class="form-control form-control-sm" value="<?= htmlspecialchars($row['endpoint_uri'] ?? '') ?>">
+        <label>Data endpoint (only if data API used)</label>
+        <input type="url" name="endpoint_uri" class="form-control form-control-sm" value="<?= htmlspecialchars($row['endpoint_uri'] ?? '') ?>" placeholder="Leave empty for static Flows (SEO)">
+        <input type="hidden" name="data_api_version" value="<?= htmlspecialchars($row['data_api_version'] ?? '') ?>">
       </div>
     </div>
 
@@ -239,7 +240,6 @@ $statusCls = $status === 'PUBLISHED' ? 'fs-pill-live' : ($status === 'DEPRECATED
     </div>
 
     <textarea name="builder_json" id="fsBuilder" class="d-none" aria-hidden="true"><?= htmlspecialchars($builderJson) ?></textarea>
-    <input type="hidden" name="data_api_version" value="<?= htmlspecialchars($row['data_api_version'] ?? '3.0') ?>">
   </form>
 </div>
 <div class="fs-toast" id="fsToast"></div>
@@ -296,7 +296,6 @@ $statusCls = $status === 'PUBLISHED' ? 'fs-pill-live' : ($status === 'DEPRECATED
     if (!b || !Array.isArray(b.screens) || !b.screens.length) {
       b = {
         version: '7.0',
-        data_api_version: '3.0',
         routing_model: { START: [] },
         screens: [{
           id: 'START', title: 'Start', terminal: true, success: true, data: {},
