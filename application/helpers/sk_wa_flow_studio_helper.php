@@ -311,11 +311,125 @@ function sk_wa_flow_studio_default_builder(string $name = 'New flow'): array {
 }
 
 /**
+ * Meta Flow screen ids: letters + underscores only (no digits). e.g. START, DETAILS, SCREEN_B.
+ */
+function sk_wa_flow_studio_sanitize_screen_id(string $id, string $fallback = 'SCREEN'): string {
+    $id = strtoupper(trim($id));
+    // Map common digit suffixes before stripping: SCREEN_2 → SCREEN_B
+    static $digitLetter = [
+        '0' => 'ZERO', '1' => 'A', '2' => 'B', '3' => 'C', '4' => 'D',
+        '5' => 'E', '6' => 'F', '7' => 'G', '8' => 'H', '9' => 'I',
+    ];
+    $id = preg_replace_callback('/([0-9])/', static function ($m) use ($digitLetter) {
+        return $digitLetter[$m[1]] ?? 'X';
+    }, $id) ?? $id;
+    $id = preg_replace('/[^A-Z_]/', '_', $id) ?? '';
+    $id = preg_replace('/_+/', '_', $id) ?? '';
+    $id = trim($id, '_');
+    if ($id === '') {
+        $id = preg_replace('/[^A-Z_]/', '_', strtoupper($fallback)) ?: 'SCREEN';
+        $id = trim($id, '_') ?: 'SCREEN';
+    }
+    return $id;
+}
+
+/**
+ * Rewrite invalid screen ids (digits etc.) across screens, routing_model, and navigate targets.
+ *
+ * @param array<string,mixed> $builder
+ * @return array<string,mixed>
+ */
+function sk_wa_flow_studio_normalize_screen_ids(array $builder): array {
+    $screens = $builder['screens'] ?? [];
+    if (!is_array($screens)) {
+        return $builder;
+    }
+    $map = [];
+    $used = [];
+    $letters = range('A', 'Z');
+    foreach ($screens as $si => $screen) {
+        if (!is_array($screen)) {
+            continue;
+        }
+        $old = trim((string)($screen['id'] ?? ''));
+        $base = sk_wa_flow_studio_sanitize_screen_id($old !== '' ? $old : ('SCREEN_' . ($letters[$si] ?? 'X')));
+        $next = $base;
+        $n = 0;
+        while (isset($used[$next])) {
+            $suffix = $letters[$n] ?? ('X' . $n);
+            $next = sk_wa_flow_studio_sanitize_screen_id($base . '_' . $suffix);
+            $n++;
+        }
+        $used[$next] = true;
+        if ($old !== '') {
+            $map[$old] = $next;
+        }
+        $screens[$si]['id'] = $next;
+    }
+    // Navigate / routing references
+    foreach ($screens as $si => $screen) {
+        if (!is_array($screen)) {
+            continue;
+        }
+        $children = $screen['layout']['children'] ?? null;
+        if (!is_array($children)) {
+            continue;
+        }
+        $walk = static function (&$nodes) use (&$walk, $map): void {
+            if (!is_array($nodes)) {
+                return;
+            }
+            foreach ($nodes as &$c) {
+                if (!is_array($c)) {
+                    continue;
+                }
+                if (!empty($c['on-click-action']['next']['name'])) {
+                    $t = (string)$c['on-click-action']['next']['name'];
+                    if (isset($map[$t])) {
+                        $c['on-click-action']['next']['name'] = $map[$t];
+                    }
+                }
+                if (!empty($c['children']) && is_array($c['children'])) {
+                    $walk($c['children']);
+                }
+            }
+            unset($c);
+        };
+        $walk($children);
+        $screens[$si]['layout']['children'] = $children;
+    }
+    $rm = is_array($builder['routing_model'] ?? null) ? $builder['routing_model'] : [];
+    $newRm = [];
+    foreach ($rm as $from => $tos) {
+        $fromN = $map[$from] ?? sk_wa_flow_studio_sanitize_screen_id((string)$from);
+        $list = [];
+        foreach ((array)$tos as $to) {
+            $to = (string)$to;
+            $list[] = $map[$to] ?? sk_wa_flow_studio_sanitize_screen_id($to);
+        }
+        $newRm[$fromN] = array_values(array_unique($list));
+    }
+    foreach ($screens as $screen) {
+        if (!is_array($screen)) {
+            continue;
+        }
+        $sid = (string)($screen['id'] ?? '');
+        if ($sid !== '' && !isset($newRm[$sid])) {
+            $newRm[$sid] = [];
+        }
+    }
+    $builder['screens'] = array_values($screens);
+    $builder['routing_model'] = $newRm;
+    return $builder;
+}
+
+/**
  * @param array<string,mixed> $builder
  * @return array{ok:bool,json:array,errors:array<int,string>}
  */
 function sk_wa_flow_studio_generate_json(array $builder): array {
     $errors = [];
+    $builder = sk_wa_flow_studio_normalize_screen_ids($builder);
     $version = (string)($builder['version'] ?? '7.0');
     $screens = $builder['screens'] ?? [];
     if (!is_array($screens) || !$screens) {
@@ -331,6 +445,8 @@ function sk_wa_flow_studio_generate_json(array $builder): array {
         $sid = trim((string)($screen['id'] ?? ''));
         if ($sid === '') {
             $errors[] = 'Screen #' . $si . ' is missing id.';
+        } elseif (!preg_match('/^[A-Za-z_]+$/', $sid)) {
+            $errors[] = 'Screen id "' . $sid . '" must be letters and underscores only (Meta rejects digits).';
         } elseif (isset($ids[$sid])) {
             $errors[] = 'Duplicate screen id: ' . $sid;
         } else {

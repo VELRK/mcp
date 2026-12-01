@@ -334,15 +334,67 @@ $statusCls = $status === 'PUBLISHED' ? 'fs-pill-live' : ($status === 'DEPRECATED
       };
     }
     if (!b.routing_model) b.routing_model = {};
-    b.screens.forEach(function (s) {
+    /** Meta: screen id = alphabets + underscores only (no digits). */
+    function sanitizeScreenIdLocal(id) {
+      var digitMap = { '0': 'ZERO', '1': 'A', '2': 'B', '3': 'C', '4': 'D', '5': 'E', '6': 'F', '7': 'G', '8': 'H', '9': 'I' };
+      id = String(id || '').toUpperCase().replace(/[0-9]/g, function (d) { return digitMap[d] || 'X'; });
+      id = id.replace(/[^A-Z_]/g, '_').replace(/_+/g, '_').replace(/^_|_$/g, '');
+      return id || 'SCREEN';
+    }
+    var idMap = {};
+    var used = {};
+    b.screens.forEach(function (s, idx) {
       if (!s.layout) s.layout = { type: 'SingleColumnLayout', children: [] };
       if (!Array.isArray(s.layout.children)) s.layout.children = [];
-      if (!s.id) s.id = 'SCREEN_' + Math.random().toString(36).slice(2, 7).toUpperCase();
+      var old = s.id || '';
+      var base = sanitizeScreenIdLocal(old || ('SCREEN_' + String.fromCharCode(65 + (idx % 26))));
+      var next = base; var n = 0;
+      while (used[next]) {
+        next = sanitizeScreenIdLocal(base + '_' + String.fromCharCode(65 + (n % 26)));
+        n++;
+      }
+      used[next] = true;
+      if (old) idMap[old] = next;
+      s.id = next;
       if (s.title == null) s.title = s.id;
-      if (!Object.prototype.hasOwnProperty.call(b.routing_model, s.id)) b.routing_model[s.id] = [];
     });
+    function rewriteNav(nodes) {
+      (nodes || []).forEach(function (c) {
+        if (!c || typeof c !== 'object') return;
+        var act = c['on-click-action'];
+        if (act && act.next && act.next.name && idMap[act.next.name]) {
+          act.next.name = idMap[act.next.name];
+        }
+        if (Array.isArray(c.children)) rewriteNav(c.children);
+      });
+    }
+    b.screens.forEach(function (s) { rewriteNav((s.layout && s.layout.children) || []); });
+    var rm = {};
+    b.screens.forEach(function (s) {
+      var oldList = (b.routing_model && (b.routing_model[s.id] || b.routing_model[Object.keys(idMap).find(function (k) { return idMap[k] === s.id; }) || ''])) || [];
+      rm[s.id] = (oldList || []).map(function (t) { return idMap[t] || sanitizeScreenIdLocal(t); });
+    });
+    b.routing_model = rm;
     state.builder = b;
     if (state.screenIdx >= b.screens.length) state.screenIdx = 0;
+  }
+
+  /** Meta: screen id = alphabets + underscores only (no digits). */
+  function sanitizeScreenId(id) {
+    var digitMap = { '0': 'ZERO', '1': 'A', '2': 'B', '3': 'C', '4': 'D', '5': 'E', '6': 'F', '7': 'G', '8': 'H', '9': 'I' };
+    id = String(id || '').toUpperCase().replace(/[0-9]/g, function (d) { return digitMap[d] || 'X'; });
+    id = id.replace(/[^A-Z_]/g, '_').replace(/_+/g, '_').replace(/^_|_$/g, '');
+    return id || 'SCREEN';
+  }
+  function nextScreenId(prefix) {
+    var letters = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+    var i = 0;
+    var id = sanitizeScreenId((prefix || 'SCREEN') + '_' + letters[i]);
+    while (state.builder.screens.some(function (s) { return s.id === id; })) {
+      i++;
+      id = sanitizeScreenId((prefix || 'SCREEN') + '_' + (letters[i] || ('X' + i)));
+    }
+    return id;
   }
 
   function syncHidden() {
@@ -488,7 +540,8 @@ $statusCls = $status === 'PUBLISHED' ? 'fs-pill-live' : ($status === 'DEPRECATED
     html += '<div class="fs-field"><label>Screen title</label>'
       + '<input type="text" class="form-control form-control-sm" id="propScreenTitle" value="' + esc(screen ? screen.title : '') + '"></div>';
     html += '<div class="fs-field"><label>Screen ID</label>'
-      + '<input type="text" class="form-control form-control-sm" id="propScreenId" value="' + esc(screen ? screen.id : '') + '"></div>';
+      + '<input type="text" class="form-control form-control-sm" id="propScreenId" value="' + esc(screen ? screen.id : '') + '">'
+      + '<div class="form-text">Letters and underscores only (Meta rejects digits — use SCREEN_B not SCREEN_2).</div></div>';
     html += '<div class="fs-field"><label class="d-flex align-items-center gap-2" style="font-weight:600">'
       + '<input type="checkbox" id="propTerminal" ' + (screen && screen.terminal ? 'checked' : '') + '> Terminal screen</label>'
       + '<div class="fs-field-help">Last screen in the Flow (required for complete).</div></div>';
@@ -586,11 +639,12 @@ $statusCls = $status === 'PUBLISHED' ? 'fs-pill-live' : ($status === 'DEPRECATED
     });
     if (sid) sid.addEventListener('change', function () {
       var s = currentScreen(); if (!s) return;
-      var next = sid.value.trim().replace(/[^A-Za-z0-9_]/g, '_').toUpperCase() || s.id;
+      var next = sanitizeScreenId(sid.value.trim() || s.id);
       var old = s.id;
       if (next !== old) {
         var clash = state.builder.screens.some(function (x, i) { return i !== state.screenIdx && x.id === next; });
         if (clash) { toast('Screen ID already used'); sid.value = old; return; }
+        if (/[0-9]/.test(sid.value)) toast('Digits removed from screen id (Meta allows letters and _ only)');
         s.id = next;
         Object.keys(state.builder.routing_model || {}).forEach(function (k) {
           state.builder.routing_model[k] = (state.builder.routing_model[k] || []).map(function (x) { return x === old ? next : x; });
@@ -856,10 +910,7 @@ $statusCls = $status === 'PUBLISHED' ? 'fs-pill-live' : ($status === 'DEPRECATED
 
   document.getElementById('fsAddScreen').addEventListener('click', function () {
     var n = state.builder.screens.length + 1;
-    var id = 'SCREEN_' + n;
-    while (state.builder.screens.some(function (s) { return s.id === id; })) {
-      n++; id = 'SCREEN_' + n;
-    }
+    var id = nextScreenId('SCREEN');
     state.builder.screens.push({
       id: id,
       title: 'Screen ' + n,
@@ -884,9 +935,7 @@ $statusCls = $status === 'PUBLISHED' ? 'fs-pill-live' : ($status === 'DEPRECATED
     var s = currentScreen();
     if (!s) return;
     var copy = clone(s);
-    var base = (copy.id || 'SCREEN') + '_COPY';
-    var id = base; var i = 2;
-    while (state.builder.screens.some(function (x) { return x.id === id; })) { id = base + '_' + i; i++; }
+    var id = nextScreenId(sanitizeScreenId((copy.id || 'SCREEN') + '_COPY'));
     copy.id = id;
     copy.title = (copy.title || 'Screen') + ' copy';
     state.builder.screens.splice(state.screenIdx + 1, 0, copy);
