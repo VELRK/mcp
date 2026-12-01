@@ -441,20 +441,39 @@ class Whatsapp extends Sk_Base {
         if ($vid > 0) {
             $settings['vendor_id'] = $vid;
         }
+        // Audience must match Customers page scope — not WhatsApp ops session shop,
+        // which can hide customers the admin still sees under Customers.
+        $audienceVid = $this->_audience_vendor_id();
         $search = trim((string)$this->input->get('q', TRUE));
         $data['title'] = 'New WhatsApp campaign';
         $data['templates'] = $this->Sk_Whatsapp_cloud_model->list_templates($vid > 0 ? $vid : null);
         $data['customers'] = [];
         $data['customer_count'] = 0;
         try {
-            $data['customers'] = $this->Sk_Whatsapp_cloud_model->list_customers_with_phone($search, 250, $vid);
-            $data['customer_count'] = $this->Sk_Whatsapp_cloud_model->count_customers_with_phone('', $vid);
+            $data['customers'] = $this->Sk_Whatsapp_cloud_model->list_customers_with_phone($search, 250, $audienceVid);
+            $data['customer_count'] = $this->Sk_Whatsapp_cloud_model->count_customers_with_phone('', $audienceVid);
+            // If ops shop filter yielded nobody but Customers clearly has phones, show the
+            // same shop's customers as the Customers list (own vendor / unscoped for super).
+            if ($data['customer_count'] < 1 && $audienceVid > 0) {
+                $fallbackVid = (int)($this->current_vendor_id() ?? 0);
+                if ($fallbackVid !== $audienceVid) {
+                    $data['customers'] = $this->Sk_Whatsapp_cloud_model->list_customers_with_phone($search, 250, $fallbackVid);
+                    $data['customer_count'] = $this->Sk_Whatsapp_cloud_model->count_customers_with_phone('', $fallbackVid);
+                    $audienceVid = $fallbackVid;
+                }
+            }
+            if ($data['customer_count'] < 1 && $this->is_super_admin()) {
+                $data['customers'] = $this->Sk_Whatsapp_cloud_model->list_customers_with_phone($search, 250, 0);
+                $data['customer_count'] = $this->Sk_Whatsapp_cloud_model->count_customers_with_phone('', 0);
+                $audienceVid = 0;
+            }
         } catch (Throwable $e) {
             log_message('error', 'campaign_form audience: ' . $e->getMessage());
         }
         $data['search'] = $search;
         $data['ready'] = sk_wa_cloud_is_ready($settings, $vid > 0 ? $vid : null);
         $data['vendor_id'] = $vid;
+        $data['audience_vendor_id'] = $audienceVid;
         $data['selected_template_id'] = (int)$this->input->get('template_id');
         $this->render('whatsapp/campaign_form', $data);
     }
@@ -571,10 +590,16 @@ class Whatsapp extends Sk_Base {
             }
             fclose($fh);
         } elseif ($audience === 'all') {
-            $users = $this->Sk_Whatsapp_cloud_model->get_customers_by_ids(
-                $this->Sk_Whatsapp_cloud_model->list_customer_ids_with_phone($vid),
-                $vid
-            );
+            $audienceVid = $this->_audience_vendor_id();
+            if ($audienceVid > 0) {
+                $ids = $this->Sk_Whatsapp_cloud_model->list_customer_ids_with_phone($audienceVid);
+                $users = $this->Sk_Whatsapp_cloud_model->get_customers_by_ids($ids, $audienceVid);
+            } else {
+                $users = $this->Sk_Whatsapp_cloud_model->list_customers_with_phone('', 50000, 0);
+            }
+            if (!$users && $this->is_super_admin()) {
+                $users = $this->Sk_Whatsapp_cloud_model->list_customers_with_phone('', 50000, 0);
+            }
             foreach ($users as $user) {
                 $phone = sk_whatsapp_normalize_phone((string)($user['phone'] ?? ''), $settings);
                 if (strlen($phone) < 8 || isset($seen[$phone])) {
@@ -592,7 +617,12 @@ class Whatsapp extends Sk_Base {
             }
         } else {
             $ids = $this->input->post('customer_ids');
-            $users = $this->Sk_Whatsapp_cloud_model->get_customers_by_ids(is_array($ids) ? $ids : [], $vid);
+            $audienceVid = $this->_audience_vendor_id();
+            // Selected IDs: load by id without dropping rows due to ops vendor mismatch.
+            $users = $this->Sk_Whatsapp_cloud_model->get_customers_by_ids(is_array($ids) ? $ids : [], 0);
+            if (!$users && $audienceVid > 0) {
+                $users = $this->Sk_Whatsapp_cloud_model->get_customers_by_ids(is_array($ids) ? $ids : [], $audienceVid);
+            }
             foreach ($users as $user) {
                 $phone = sk_whatsapp_normalize_phone((string)($user['phone'] ?? ''), $settings);
                 if (strlen($phone) < 8 || isset($seen[$phone])) {
@@ -1032,6 +1062,21 @@ class Whatsapp extends Sk_Base {
             $this->session->set_userdata('wa_ops_vendor_id', $vid);
         }
         return $vid;
+    }
+
+    /**
+     * Audience vendor scope — same rules as Customers admin list.
+     * Do not use wa_ops_vendor_id here; that can hide customers visible on Customers.
+     */
+    private function _audience_vendor_id(): int {
+        $own = (int)($this->current_vendor_id() ?? 0);
+        if ($own > 0) {
+            return $own;
+        }
+        if ($this->is_super_admin()) {
+            return max(0, (int)$this->input->get('vendor_id'));
+        }
+        return 0;
     }
 
     private function _templates_redirect(int $vid = 0): void {

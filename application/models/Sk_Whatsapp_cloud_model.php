@@ -531,36 +531,19 @@ class Sk_Whatsapp_cloud_model extends CI_Model {
     }
 
     private function _apply_customer_phone_scope(string $search, int $vendorId = 0): void {
+        // Any non-empty phone (Customers list shows the number; campaigns need the same rows).
         $this->db->where('phone IS NOT NULL', null, false);
-        $this->db->where("TRIM(phone) != ''", null, false);
+        $this->db->where('phone !=', '');
         if ($this->db->field_exists('deleted_at', 'users')) {
             $this->db->group_start()
                 ->where('deleted_at IS NULL', null, false)
                 ->or_where('deleted_at', '')
                 ->group_end();
         }
+        // Mirror Sk_User_model::_apply_admin_filters vendor rule exactly.
         if ($vendorId > 0 && $this->db->field_exists('vendor_id', 'users')) {
-            $vendorId = (int)$vendorId;
-            // Same base rule as Customers admin, plus shop orders / WhatsApp chats.
-            $this->db->group_start();
-            $this->db->where('vendor_id', $vendorId);
-            if ($this->db->table_exists('orders') && $this->db->table_exists('order_items')) {
-                $orderSql = 'SELECT DISTINCT o.user_id FROM orders o'
-                    . ' INNER JOIN order_items oi ON oi.order_id = o.id'
-                    . ' LEFT JOIN products p ON p.id = oi.product_id'
-                    . ' WHERE o.user_id IS NOT NULL AND (oi.vendor_id = ' . $vendorId
-                    . ' OR p.vendor_id = ' . $vendorId . ')';
-                $this->db->or_where('id IN (' . $orderSql . ')', null, false);
-            }
-            if ($this->db->table_exists('wa_cloud_conversations')
-                && $this->db->field_exists('vendor_id', 'wa_cloud_conversations')) {
-                $chatSql = 'SELECT phone FROM wa_cloud_conversations WHERE vendor_id = ' . $vendorId
-                    . " AND phone IS NOT NULL AND phone != ''";
-                $this->db->or_where('phone IN (' . $chatSql . ')', null, false);
-            }
-            $this->db->group_end();
+            $this->db->where('vendor_id', (int)$vendorId);
         }
-        // No users.vendor_id column → list every customer with a phone (matches Customers page).
         $search = trim($search);
         if ($search !== '') {
             $this->db->group_start()
