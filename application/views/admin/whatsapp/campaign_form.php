@@ -34,15 +34,16 @@ $fromCustomerFields = ['client_name', 'name', 'first_name', 'last_name', 'email'
           <?php foreach ($templates as $t):
             $st = strtoupper((string)($t['status'] ?? ''));
             $approved = $st === 'APPROVED';
+            $effKind = sk_wa_cloud_template_kind($t);
           ?>
             <option value="<?= (int)$t['id'] ?>" <?= $selected === (int)$t['id'] ? 'selected' : '' ?>
                     <?= $approved ? '' : 'disabled' ?>
                     data-body="<?= htmlspecialchars(json_encode((string)($t['body_text'] ?? ''), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES), ENT_QUOTES) ?>"
                     data-map="<?= htmlspecialchars(json_encode(sk_wa_cloud_decode_variable_map($t['variable_map'] ?? ''), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES), ENT_QUOTES) ?>"
                     data-status="<?= htmlspecialchars($t['status'] ?? '') ?>"
-                    data-kind="<?= htmlspecialchars($t['kind'] ?? 'text') ?>"
+                    data-kind="<?= htmlspecialchars($effKind) ?>"
                     data-media="<?= htmlspecialchars((string)($t['media_url'] ?? '')) ?>">
-              <?= htmlspecialchars($t['name']) ?> · <?= htmlspecialchars($t['kind'] ?? 'text') ?> · <?= htmlspecialchars($t['status']) ?>
+              <?= htmlspecialchars($t['name']) ?> · <?= htmlspecialchars($effKind) ?> · <?= htmlspecialchars($t['status']) ?>
               <?= $approved ? '' : ' (waiting approval)' ?>
             </option>
           <?php endforeach; ?>

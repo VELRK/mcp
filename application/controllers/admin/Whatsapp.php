@@ -495,7 +495,12 @@ class Whatsapp extends Sk_Base {
             redirect('admin/whatsapp/campaigns/add?template_id=' . $templateId);
             return;
         }
-        $kind = (string)($tpl['kind'] ?? 'text');
+        $kind = sk_wa_cloud_template_kind($tpl);
+        // Persist corrected kind when Meta sync previously stored DOCUMENT as text.
+        if ($kind !== (string)($tpl['kind'] ?? '') && in_array($kind, ['document', 'image', 'video'], true)) {
+            $this->db->where('id', $templateId)->update('wa_cloud_templates', ['kind' => $kind]);
+            $tpl['kind'] = $kind;
+        }
         $mediaUrl = trim((string)($tpl['media_url'] ?? ''));
         if (in_array($kind, ['document', 'image', 'video'], true)) {
             $file = $this->_store_upload($kind === 'document' ? 'document' : $kind);
@@ -714,7 +719,11 @@ class Whatsapp extends Sk_Base {
         $this->load->library('Whatsapp_cloud', $settings);
         $this->Sk_Whatsapp_cloud_model->mark_campaign_sending($id);
 
-        $kind = (string)($tpl['kind'] ?? 'text');
+        $kind = sk_wa_cloud_template_kind($tpl);
+        if ($kind !== (string)($tpl['kind'] ?? '') && in_array($kind, ['document', 'image', 'video'], true)) {
+            $this->db->where('id', (int)$tpl['id'])->update('wa_cloud_templates', ['kind' => $kind]);
+            $tpl['kind'] = $kind;
+        }
         $mediaUrl = trim((string)($campaign['media_url'] ?? $tpl['media_url'] ?? ''));
         $mediaId = trim((string)($campaign['media_id'] ?? ''));
         $overrides = [];
@@ -738,6 +747,22 @@ class Whatsapp extends Sk_Base {
                 return $this->json([
                     'success' => false,
                     'message' => $up['message'] ?? 'Could not upload campaign PDF to Meta.',
+                ], 400);
+            }
+        }
+        if ($kind === 'document' && $mediaId === '') {
+            // Still OK if every queued row has its own pdf_url — checked per recipient below.
+            $hasRowPdf = false;
+            foreach ($this->Sk_Whatsapp_cloud_model->next_queued_recipients($id, 5) as $probe) {
+                if (trim((string)($probe['media_url'] ?? '')) !== '') {
+                    $hasRowPdf = true;
+                    break;
+                }
+            }
+            if (!$hasRowPdf) {
+                return $this->json([
+                    'success' => false,
+                    'message' => 'This Meta template needs a DOCUMENT (PDF) header. Upload a Campaign PDF on campaigns/add, or use CSV pdf_url. Sending without PDF causes Meta error #132012.',
                 ], 400);
             }
         }

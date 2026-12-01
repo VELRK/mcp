@@ -107,6 +107,8 @@ class Sk_Whatsapp_cloud_model extends CI_Model {
                     $kind = 'image';
                 } elseif ($fmt === 'VIDEO') {
                     $kind = 'video';
+                } elseif ($fmt === 'DOCUMENT') {
+                    $kind = 'document';
                 } else {
                     $header = (string)($c['text'] ?? '');
                 }

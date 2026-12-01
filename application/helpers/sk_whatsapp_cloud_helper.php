@@ -864,6 +864,41 @@ function sk_wa_cloud_context_value(array $context, string $field): string {
 }
 
 /**
+ * Effective header media kind for a template (DB kind, or HEADER format from Meta payload).
+ * Fixes sync bug where DOCUMENT headers were stored as kind=text → Meta #132012 on send.
+ */
+function sk_wa_cloud_template_kind(array $template): string {
+    $kind = strtolower(trim((string)($template['kind'] ?? 'text')));
+    if (in_array($kind, ['document', 'image', 'video'], true)) {
+        return $kind;
+    }
+    $raw = $template['meta_payload'] ?? '';
+    $remote = is_array($raw) ? $raw : json_decode((string)$raw, true);
+    if (!is_array($remote)) {
+        return $kind !== '' ? $kind : 'text';
+    }
+    foreach ((array)($remote['components'] ?? []) as $c) {
+        if (!is_array($c)) {
+            continue;
+        }
+        if (strtoupper((string)($c['type'] ?? '')) !== 'HEADER') {
+            continue;
+        }
+        $fmt = strtoupper((string)($c['format'] ?? 'TEXT'));
+        if ($fmt === 'DOCUMENT') {
+            return 'document';
+        }
+        if ($fmt === 'IMAGE') {
+            return 'image';
+        }
+        if ($fmt === 'VIDEO') {
+            return 'video';
+        }
+    }
+    return $kind !== '' ? $kind : 'text';
+}
+
+/**
  * Build Meta send components + resolved {{n}} values from the template map.
  *
  * @return array{components: array, resolved: array}
@@ -883,7 +918,7 @@ function sk_wa_cloud_send_components(array $template, array $context): array {
         $params[] = ['type' => 'text', 'text' => $val];
     }
     $components = [];
-    $kind = (string)($template['kind'] ?? 'text');
+    $kind = sk_wa_cloud_template_kind($template);
     $documentId = trim((string)($context['_wa_document_id'] ?? ''));
     if ($kind === 'document' && $documentId !== '') {
         $filename = trim((string)($context['_wa_document_filename'] ?? 'report.pdf'));
