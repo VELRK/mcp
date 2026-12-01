@@ -39,6 +39,13 @@ function sk_wa_seo_report_flow_json(): array {
 
     return [
         'version'       => '7.0',
+        // Chat CTA card before Flow screens (Meta requirement) — not the Flow JSON itself.
+        'send_message'  => [
+            'header' => 'Weekly SEO report',
+            'body'   => 'Hi ${data.client_name}, your ${data.shop_name} Weekly SEO report is ready. Tap to open.',
+            'footer' => 'WhatsApp Flow',
+            'cta'    => 'View report',
+        ],
         'routing_model' => [
             'SUMMARY' => ['DETAILS'],
             'DETAILS' => ['PDF'],
@@ -566,25 +573,24 @@ function sk_wa_flow_studio_send_message($waCloud, array $flowRow, string $peer, 
         $data['pdf_url'] = '';
     }
 
-    $name = (string)($flowRow['name'] ?? 'Flow');
-    $client = (string)($data['client_name'] ?? $data['name'] ?? 'there');
-    $body = 'Hi ' . $client . ', tap below to open “' . $name . '”.';
-    if (!empty($data['shop_name'])) {
-        $body = 'Hi ' . $client . ', your ' . $data['shop_name'] . ' update is ready. Tap to open.';
+    // Meta Cloud API: interactive type=flow ALWAYS shows a chat card first.
+    // Tapping flow_cta opens the Flow JSON screens — this cannot be skipped per Meta docs.
+    $entry = sk_wa_flow_studio_entry_message($flowRow, $data);
+    if (!empty($entry['screen'])) {
+        $screen = $entry['screen'];
     }
-    $cta = 'View report';
     $interactive = [
         'type'   => 'flow',
-        'header' => ['type' => 'text', 'text' => function_exists('mb_substr') ? mb_substr($name, 0, 60) : substr($name, 0, 60)],
-        'body'   => ['text' => function_exists('mb_substr') ? mb_substr($body, 0, 1024) : substr($body, 0, 1024)],
-        'footer' => ['text' => 'WhatsApp Flow'],
+        'header' => ['type' => 'text', 'text' => $entry['header']],
+        'body'   => ['text' => $entry['body']],
+        'footer' => ['text' => $entry['footer']],
         'action' => [
             'name'       => 'flow',
             'parameters' => [
                 'flow_message_version' => '3',
                 'flow_token'           => 'fs|' . (int)($flowRow['vendor_id'] ?? 0) . '|' . preg_replace('/\D+/', '', $peer) . '|' . substr(md5($metaId . json_encode($data)), 0, 12),
                 'flow_id'              => $metaId,
-                'flow_cta'             => $cta,
+                'flow_cta'             => $entry['cta'],
                 'flow_action'          => 'navigate',
                 'mode'                 => $status === 'PUBLISHED' ? 'published' : 'draft',
                 'flow_action_payload'  => [

@@ -43,6 +43,10 @@ $statusCls = $status === 'PUBLISHED' ? 'fs-pill-live' : ($status === 'DEPRECATED
 .fs-meta-row{display:grid;grid-template-columns:2fr 1fr 1fr 2fr;gap:10px;padding:12px 16px;background:#fafbfc;border-bottom:1px solid var(--fs-line)}
 .fs-meta-row label{display:block;font-size:.7rem;font-weight:600;color:var(--fs-muted);margin-bottom:4px;text-transform:uppercase;letter-spacing:.04em}
 .fs-meta-row .form-control{border-radius:8px;border-color:var(--fs-line);font-size:.85rem}
+.fs-entry-row{display:grid;grid-template-columns:1.2fr 2fr 1fr 0.8fr;gap:10px;padding:12px 16px;background:#fff;border-bottom:1px solid var(--fs-line)}
+.fs-entry-row label{display:block;font-size:.7rem;font-weight:600;color:var(--fs-muted);margin-bottom:4px;text-transform:uppercase;letter-spacing:.04em}
+.fs-entry-row .form-control{border-radius:8px;border-color:var(--fs-line);font-size:.85rem}
+.fs-entry-note{grid-column:1/-1;font-size:.72rem;color:var(--fs-muted);margin:0;line-height:1.4}
 .fs-body{display:grid;grid-template-columns:268px minmax(0,1fr) 320px;height:calc(100vh - 210px);min-height:560px}
 .fs-side,.fs-props,.fs-canvas-wrap{background:var(--fs-panel);overflow-x:hidden;overflow-y:auto;height:100%;max-height:100%;overscroll-behavior:contain}
 .fs-side{border-right:1px solid var(--fs-line);position:sticky;top:0}
@@ -123,7 +127,8 @@ $statusCls = $status === 'PUBLISHED' ? 'fs-pill-live' : ($status === 'DEPRECATED
 @media(max-width:1100px){
   .fs-body{grid-template-columns:1fr;height:auto;min-height:0}
   .fs-side,.fs-props,.fs-canvas-wrap{border:0;border-bottom:1px solid var(--fs-line);max-height:none;height:auto;position:static}
-  .fs-meta-row{grid-template-columns:1fr 1fr}
+  .fs-meta-row,.fs-entry-row{grid-template-columns:1fr 1fr}
+  .fs-entry-note{grid-column:1/-1}
 }
 </style>
 
@@ -177,6 +182,33 @@ $statusCls = $status === 'PUBLISHED' ? 'fs-pill-live' : ($status === 'DEPRECATED
         <label>Data endpoint (only if data API used)</label>
         <input type="url" name="endpoint_uri" class="form-control form-control-sm" value="<?= htmlspecialchars($row['endpoint_uri'] ?? '') ?>" placeholder="Leave empty for static Flows (SEO)">
         <input type="hidden" name="data_api_version" value="<?= htmlspecialchars($row['data_api_version'] ?? '') ?>">
+      </div>
+    </div>
+
+    <?php
+      $sendMsg = is_array($builder['send_message'] ?? null) ? $builder['send_message'] : [];
+      $sendHeader = (string)($sendMsg['header'] ?? '');
+      $sendBody = (string)($sendMsg['body'] ?? 'Hi ${data.customer_name}, tap Open to continue.');
+      $sendFooter = (string)($sendMsg['footer'] ?? 'WhatsApp Flow');
+      $sendCta = (string)($sendMsg['cta'] ?? 'Open');
+    ?>
+    <div class="fs-entry-row">
+      <p class="fs-entry-note"><strong>Chat entry message (required by Meta).</strong> WhatsApp always shows this card in the chat first. The customer taps the button, then your Flow first screen opens. You cannot skip this step — customize the copy below so it matches your brand (not the Flow internal name).</p>
+      <div>
+        <label>Chat header</label>
+        <input type="text" id="fsEntryHeader" class="form-control form-control-sm" maxlength="60" value="<?= htmlspecialchars($sendHeader) ?>" placeholder="Auto: first screen heading">
+      </div>
+      <div>
+        <label>Chat body</label>
+        <input type="text" id="fsEntryBody" class="form-control form-control-sm" maxlength="1024" value="<?= htmlspecialchars($sendBody) ?>" placeholder="Hi ${data.customer_name}, …">
+      </div>
+      <div>
+        <label>Chat footer</label>
+        <input type="text" id="fsEntryFooter" class="form-control form-control-sm" maxlength="60" value="<?= htmlspecialchars($sendFooter) ?>">
+      </div>
+      <div>
+        <label>Button (CTA)</label>
+        <input type="text" id="fsEntryCta" class="form-control form-control-sm" maxlength="30" value="<?= htmlspecialchars($sendCta) ?>" placeholder="Open">
       </div>
     </div>
 
@@ -414,7 +446,22 @@ $statusCls = $status === 'PUBLISHED' ? 'fs-pill-live' : ($status === 'DEPRECATED
     return id;
   }
 
+  function syncEntryMessage() {
+    var h = document.getElementById('fsEntryHeader');
+    var b = document.getElementById('fsEntryBody');
+    var f = document.getElementById('fsEntryFooter');
+    var c = document.getElementById('fsEntryCta');
+    if (!state.builder) return;
+    state.builder.send_message = {
+      header: h ? String(h.value || '').trim() : '',
+      body: b ? String(b.value || '').trim() : '',
+      footer: f ? String(f.value || '').trim() : 'WhatsApp Flow',
+      cta: c ? String(c.value || '').trim() : 'Open'
+    };
+  }
+
   function syncHidden() {
+    syncEntryMessage();
     rebuildRouting();
     elBuilder.value = JSON.stringify(state.builder);
   }
@@ -1163,6 +1210,12 @@ $statusCls = $status === 'PUBLISHED' ? 'fs-pill-live' : ($status === 'DEPRECATED
 
   elName.addEventListener('input', function () {
     document.getElementById('fsTitleDisplay').textContent = elName.value || 'Flow';
+  });
+
+  ['fsEntryHeader', 'fsEntryBody', 'fsEntryFooter', 'fsEntryCta'].forEach(function (id) {
+    var node = document.getElementById(id);
+    if (!node) return;
+    node.addEventListener('input', function () { syncEntryMessage(); syncHidden(); });
   });
 
   document.getElementById('fsForm').addEventListener('submit', function () {
