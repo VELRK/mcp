@@ -39,7 +39,7 @@
 
   <div class="fs-tip">
     <strong>How to build:</strong> Open a Flow → pick a screen → click content on the left → edit on the right → Save → Publish.
-    For weekly SEO PDFs, use the SEO Report Flow (<code>open_url</code> with <code>${data.pdf_url}</code>).
+    Weekly SEO Report Flow shows details inside WhatsApp (SUMMARY → DETAILS). PDF page is optional and has Back.
   </div>
 
   <?php if ($this->session->flashdata('success')): ?>

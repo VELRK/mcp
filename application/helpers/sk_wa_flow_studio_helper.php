@@ -153,6 +153,13 @@ function sk_wa_flow_studio_component_registry(string $version = '7.0'): array {
                 'height' => ['type' => 'number'],
             ],
         ],
+        'Form' => [
+            'group' => 'Structural', 'label' => 'Form', 'versions' => ['5.0','6.0','7.0'],
+            'props' => [
+                'name' => ['type' => 'string', 'required' => true],
+                'children' => ['type' => 'array', 'required' => true],
+            ],
+        ],
         'TextInput' => [
             'group' => 'Input', 'label' => 'Text input', 'versions' => ['5.0','6.0','7.0'],
             'props' => [
@@ -302,7 +309,12 @@ function sk_wa_flow_studio_generate_json(array $builder): array {
             $errors[] = 'Screen ' . $sid . ' exceeds Meta 50-component limit.';
         }
         $hasFooter = false;
+        $stack = [];
         foreach ($children as $ci => $child) {
+            $stack[] = [$child, $ci];
+        }
+        while ($stack) {
+            [$child, $ci] = array_shift($stack);
             if (!is_array($child)) {
                 continue;
             }
@@ -312,6 +324,11 @@ function sk_wa_flow_studio_generate_json(array $builder): array {
             }
             if ($type !== '' && $type[0] !== '_' && !isset($registry[$type])) {
                 $errors[] = 'Screen ' . $sid . ' component #' . $ci . ' type "' . $type . '" is not in the v' . $version . ' registry.';
+            }
+            if ($type === 'Form' && !empty($child['children']) && is_array($child['children'])) {
+                foreach ($child['children'] as $fi => $inner) {
+                    $stack[] = [$inner, $ci . '.' . $fi];
+                }
             }
         }
         if (!empty($screen['terminal']) && !$hasFooter) {

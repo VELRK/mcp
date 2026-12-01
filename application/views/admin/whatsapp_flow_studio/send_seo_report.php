@@ -118,7 +118,7 @@ $ready = !empty($ready);
             <div id="sfPdfBox" class="mt-3 d-none">
               <label class="form-label fw-semibold">PDF report</label>
               <input type="file" class="form-control" id="sfPdfFile" accept="application/pdf,.pdf">
-              <div class="form-text">Upload a PDF — we’ll store it and fill <code>pdf_url</code> automatically. Or paste an HTTPS URL below.</div>
+              <div class="form-text">Optional. Report details show inside WhatsApp first. Upload a PDF for the optional PDF page, or paste an HTTPS URL.</div>
               <div class="mt-2 small text-muted" id="sfPdfStatus"></div>
             </div>
             <div id="sfAlert" class="alert mt-3 d-none mb-0"></div>
@@ -425,7 +425,8 @@ $ready = !empty($ready);
       return;
     }
     var data = collectData();
-    if (state.preview && state.preview.needs_pdf) {
+    // PDF is optional — report details show inside WhatsApp even without a PDF URL.
+    if (state.preview && state.preview.needs_pdf && !state.preview.pdf_optional) {
       var pdf = (data.pdf_url || '').trim();
       if (!/^https:\/\//i.test(pdf)) {
         showAlert(false, 'Upload a PDF or paste an https:// PDF URL first.');

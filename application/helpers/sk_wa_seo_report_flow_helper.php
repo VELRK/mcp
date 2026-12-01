@@ -3,93 +3,244 @@ defined('BASEPATH') OR exit('No direct script access allowed');
 
 /**
  * Weekly SEO Report as a Meta WhatsApp Flow (not a document template).
- * Dynamic client / dates / PDF URL are passed in flow_action_payload (and optional data_exchange).
- * Meta Flows cannot attach a binary PDF header — the customer opens ${data.pdf_url}.
+ *
+ * Screen flow (all inside WhatsApp — details are NOT opened as a browser PDF):
+ *   SUMMARY  → short intro + "View report"
+ *   DETAILS  → all report fields (TextBody + TextInputs) + Done
+ *   PDF      → optional open_url page with Back → DETAILS
+ *
+ * Dynamic values are passed in flow_action_payload.data.
  */
 
+/**
+ * Shared screen data model for SEO report Flow.
+ *
+ * @return array<string,array<string,string>>
+ */
+function sk_wa_seo_report_flow_data_model(): array {
+    return [
+        'client_name'     => ['type' => 'string', '__example__' => 'ABC Technologies'],
+        'shop_name'       => ['type' => 'string', '__example__' => 'Webpulls'],
+        'start_date'      => ['type' => 'string', '__example__' => '2026-11-23'],
+        'end_date'        => ['type' => 'string', '__example__' => '2026-11-29'],
+        'pdf_url'         => ['type' => 'string', '__example__' => 'https://example.com/report.pdf'],
+        'pdf_label'       => ['type' => 'string', '__example__' => 'ABC_Weekly_SEO_Report.pdf'],
+        'website'         => ['type' => 'string', '__example__' => 'https://webpulls.com'],
+        'tagline'         => ['type' => 'string', '__example__' => 'SEO, AEO & GEO Performance Platform'],
+        'report_summary'  => ['type' => 'string', '__example__' => "Client: ABC Technologies\nPeriod: 2026-11-23 - 2026-11-29\nShop: Webpulls"], // plain example — no ${}
+        'organic_traffic' => ['type' => 'string', '__example__' => '12,450'],
+        'keywords_ranked' => ['type' => 'string', '__example__' => '86'],
+        'conversions'     => ['type' => 'string', '__example__' => '34'],
+    ];
+}
+
 function sk_wa_seo_report_flow_json(): array {
+    $data = sk_wa_seo_report_flow_data_model();
+
     return [
         'version'       => '7.0',
         'routing_model' => [
-            'REPORT' => [],
+            'SUMMARY' => ['DETAILS'],
+            'DETAILS' => ['PDF'],
+            'PDF'     => [],
         ],
-        'screens' => [[
-            'id'       => 'REPORT',
-            'title'    => 'Weekly SEO report',
-            'terminal' => true,
-            'success'  => true,
-            'data'     => [
-                'client_name' => ['type' => 'string', '__example__' => 'ABC Technologies'],
-                'shop_name'   => ['type' => 'string', '__example__' => 'Webpulls'],
-                'start_date'  => ['type' => 'string', '__example__' => '2026-11-23'],
-                'end_date'    => ['type' => 'string', '__example__' => '2026-11-29'],
-                'pdf_url'     => ['type' => 'string', '__example__' => 'https://example.com/report.pdf'],
-                'pdf_label'   => ['type' => 'string', '__example__' => 'ABC_Weekly_SEO_Report.pdf'],
-                'website'     => ['type' => 'string', '__example__' => 'https://webpulls.com'],
-                'tagline'     => ['type' => 'string', '__example__' => 'SEO, AEO & GEO Performance Platform'],
-            ],
-            'layout' => [
-                'type'     => 'SingleColumnLayout',
-                'children' => [
-                    [
-                        'type' => 'TextHeading',
-                        'text' => 'Weekly SEO report',
-                    ],
-                    [
-                        'type' => 'TextBody',
-                        'text' => 'Hi ${data.client_name},',
-                    ],
-                    [
-                        'type' => 'TextBody',
-                        'text' => 'Your ${data.shop_name} Weekly SEO Performance Report is ready!',
-                    ],
-                    [
-                        'type' => 'TextBody',
-                        'text' => 'Reporting period: ${data.start_date} - ${data.end_date}.',
-                    ],
-                    [
-                        'type' => 'TextBody',
-                        'text' => 'Open your detailed weekly SEO report PDF below.',
-                    ],
-                    [
-                        'type' => 'TextCaption',
-                        'text' => '${data.pdf_label}',
-                    ],
-                    [
-                        'type'            => 'EmbeddedLink',
-                        'text'            => 'Open PDF report',
-                        'on-click-action' => [
-                            'name' => 'open_url',
-                            'url'  => '${data.pdf_url}',
+        'screens' => [
+            [
+                'id'       => 'SUMMARY',
+                'title'    => 'Weekly SEO report',
+                'terminal' => false,
+                'data'     => $data,
+                'layout'   => [
+                    'type'     => 'SingleColumnLayout',
+                    'children' => [
+                        [
+                            'type' => 'TextHeading',
+                            'text' => 'Weekly SEO report',
                         ],
-                    ],
-                    [
-                        'type' => 'TextBody',
-                        'text' => 'Thank you for choosing ${data.shop_name}!',
-                    ],
-                    [
-                        'type' => 'TextCaption',
-                        'text' => '${data.website}',
-                    ],
-                    [
-                        'type' => 'TextCaption',
-                        'text' => '${data.shop_name}',
-                    ],
-                    [
-                        'type' => 'TextCaption',
-                        'text' => '${data.tagline}',
-                    ],
-                    [
-                        'type'            => 'Footer',
-                        'label'           => 'Done',
-                        'on-click-action' => [
-                            'name'    => 'complete',
-                            'payload' => new stdClass(),
+                        [
+                            'type' => 'TextBody',
+                            'text' => 'Hi ${data.client_name},',
+                        ],
+                        [
+                            'type' => 'TextBody',
+                            'text' => 'Your ${data.shop_name} Weekly SEO Performance Report is ready for ${data.start_date} - ${data.end_date}.',
+                        ],
+                        [
+                            'type' => 'TextCaption',
+                            'text' => 'Tap below to view the full report inside WhatsApp.',
+                        ],
+                        [
+                            'type'            => 'Footer',
+                            'label'           => 'View report',
+                            'on-click-action' => [
+                                'name' => 'navigate',
+                                'next' => ['type' => 'screen', 'name' => 'DETAILS'],
+                                'payload' => new stdClass(),
+                            ],
                         ],
                     ],
                 ],
             ],
-        ]],
+            [
+                // Second screen: full report inside WhatsApp (not browser PDF)
+                'id'       => 'DETAILS',
+                'title'    => 'Report details',
+                'terminal' => false,
+                'data'     => $data,
+                'layout'   => [
+                    'type'     => 'SingleColumnLayout',
+                    'children' => [
+                        [
+                            'type' => 'TextHeading',
+                            'text' => 'Report details',
+                        ],
+                        [
+                            'type' => 'TextSubheading',
+                            'text' => '${data.shop_name}',
+                        ],
+                        [
+                            'type' => 'TextBody',
+                            'text' => 'Client: ${data.client_name}' . "\n" . 'Period: ${data.start_date} - ${data.end_date}' . "\n" . 'Website: ${data.website}',
+                        ],
+                        [
+                            'type' => 'TextBody',
+                            'text' => 'Organic traffic: ${data.organic_traffic}' . "\n" . 'Keywords ranked: ${data.keywords_ranked}' . "\n" . 'Conversions: ${data.conversions}',
+                        ],
+                        [
+                            'type' => 'TextCaption',
+                            'text' => '${data.tagline}',
+                        ],
+                        [
+                            'type' => 'TextCaption',
+                            'text' => 'Optional PDF page is next — or finish below.',
+                        ],
+                        // Form inputs pre-filled from flow_action_payload (name matches data keys)
+                        [
+                            'type'     => 'Form',
+                            'name'     => 'report_details_form',
+                            'children' => [
+                                [
+                                    'type'       => 'TextInput',
+                                    'name'       => 'client_name',
+                                    'label'      => 'Client name',
+                                    'input-type' => 'text',
+                                    'required'   => false,
+                                ],
+                                [
+                                    'type'       => 'TextInput',
+                                    'name'       => 'shop_name',
+                                    'label'      => 'Shop',
+                                    'input-type' => 'text',
+                                    'required'   => false,
+                                ],
+                                [
+                                    'type'       => 'TextInput',
+                                    'name'       => 'start_date',
+                                    'label'      => 'Period start',
+                                    'input-type' => 'text',
+                                    'required'   => false,
+                                ],
+                                [
+                                    'type'       => 'TextInput',
+                                    'name'       => 'end_date',
+                                    'label'      => 'Period end',
+                                    'input-type' => 'text',
+                                    'required'   => false,
+                                ],
+                                [
+                                    'type'       => 'TextInput',
+                                    'name'       => 'website',
+                                    'label'      => 'Website',
+                                    'input-type' => 'text',
+                                    'required'   => false,
+                                ],
+                                [
+                                    'type'       => 'TextInput',
+                                    'name'       => 'organic_traffic',
+                                    'label'      => 'Organic traffic',
+                                    'input-type' => 'text',
+                                    'required'   => false,
+                                ],
+                                [
+                                    'type'       => 'TextInput',
+                                    'name'       => 'keywords_ranked',
+                                    'label'      => 'Keywords ranked',
+                                    'input-type' => 'text',
+                                    'required'   => false,
+                                ],
+                                [
+                                    'type'       => 'TextInput',
+                                    'name'       => 'conversions',
+                                    'label'      => 'Conversions',
+                                    'input-type' => 'text',
+                                    'required'   => false,
+                                ],
+                                [
+                                    'type'     => 'TextArea',
+                                    'name'     => 'report_summary',
+                                    'label'    => 'Full summary',
+                                    'required' => false,
+                                ],
+                                [
+                                    'type'            => 'Footer',
+                                    'label'           => 'View PDF',
+                                    'on-click-action' => [
+                                        'name'    => 'navigate',
+                                        'next'    => ['type' => 'screen', 'name' => 'PDF'],
+                                        'payload' => new stdClass(),
+                                    ],
+                                ],
+                            ],
+                        ],
+                    ],
+                ],
+            ],
+            [
+                // Optional PDF page — Back returns to details (explicit button)
+                'id'       => 'PDF',
+                'title'    => 'PDF report',
+                'terminal' => true,
+                'success'  => true,
+                'data'     => $data,
+                'layout'   => [
+                    'type'     => 'SingleColumnLayout',
+                    'children' => [
+                        [
+                            'type' => 'TextHeading',
+                            'text' => 'PDF report',
+                        ],
+                        [
+                            'type' => 'TextBody',
+                            'text' => 'Optional full PDF for ${data.client_name}.',
+                        ],
+                        [
+                            'type' => 'TextCaption',
+                            'text' => '${data.pdf_label}',
+                        ],
+                        [
+                            'type'            => 'EmbeddedLink',
+                            'text'            => 'Open PDF report',
+                            'on-click-action' => [
+                                'name' => 'open_url',
+                                'url'  => '${data.pdf_url}',
+                            ],
+                        ],
+                        [
+                            'type' => 'TextCaption',
+                            'text' => 'Tap the top back arrow to return to report details, or Done to finish.',
+                        ],
+                        [
+                            'type'            => 'Footer',
+                            'label'           => 'Done',
+                            'on-click-action' => [
+                                'name'    => 'complete',
+                                'payload' => new stdClass(),
+                            ],
+                        ],
+                    ],
+                ],
+            ],
+        ],
     ];
 }
 
@@ -100,7 +251,7 @@ function sk_wa_seo_report_flow_filename(string $clientName): string {
 }
 
 /**
- * @param array<string,mixed> $row phone, client_name, start_date, end_date, pdf_url, shop_name, website, tagline
+ * @param array<string,mixed> $row phone, client_name, start_date, end_date, pdf_url, shop_name, website, tagline, metrics…
  * @return array<string,string>
  */
 function sk_wa_seo_report_flow_payload(array $row, array $settings = []): array {
@@ -112,15 +263,45 @@ function sk_wa_seo_report_flow_payload(array $row, array $settings = []): array 
     $pdf = trim((string)($row['pdf_url'] ?? ''));
     $website = trim((string)($row['website'] ?? $row['custom_1'] ?? 'https://webpulls.com'));
     $tagline = trim((string)($row['tagline'] ?? 'SEO, AEO & GEO Performance Platform'));
+    $start = trim((string)($row['start_date'] ?? ''));
+    $end = trim((string)($row['end_date'] ?? ''));
+    $organic = trim((string)($row['organic_traffic'] ?? $row['custom_2'] ?? ''));
+    $keywords = trim((string)($row['keywords_ranked'] ?? $row['custom_3'] ?? ''));
+    $conversions = trim((string)($row['conversions'] ?? $row['custom_4'] ?? ''));
+
+    $summary = trim((string)($row['report_summary'] ?? ''));
+    if ($summary === '') {
+        $lines = [
+            'Client: ' . $client,
+            'Shop: ' . $shop,
+            'Period: ' . $start . ' - ' . $end,
+            'Website: ' . ($website !== '' ? $website : '—'),
+        ];
+        if ($organic !== '') {
+            $lines[] = 'Organic traffic: ' . $organic;
+        }
+        if ($keywords !== '') {
+            $lines[] = 'Keywords ranked: ' . $keywords;
+        }
+        if ($conversions !== '') {
+            $lines[] = 'Conversions: ' . $conversions;
+        }
+        $summary = implode("\n", $lines);
+    }
+
     return [
-        'client_name' => $client,
-        'shop_name'   => $shop,
-        'start_date'  => trim((string)($row['start_date'] ?? '')),
-        'end_date'    => trim((string)($row['end_date'] ?? '')),
-        'pdf_url'     => $pdf,
-        'pdf_label'   => trim((string)($row['pdf_label'] ?? '')) ?: sk_wa_seo_report_flow_filename($client),
-        'website'     => $website !== '' ? $website : 'https://webpulls.com',
-        'tagline'     => $tagline,
+        'client_name'     => $client,
+        'shop_name'       => $shop,
+        'start_date'      => $start,
+        'end_date'        => $end,
+        'pdf_url'         => $pdf,
+        'pdf_label'       => trim((string)($row['pdf_label'] ?? '')) ?: sk_wa_seo_report_flow_filename($client),
+        'website'         => $website !== '' ? $website : 'https://webpulls.com',
+        'tagline'         => $tagline,
+        'report_summary'  => $summary,
+        'organic_traffic' => $organic !== '' ? $organic : '—',
+        'keywords_ranked' => $keywords !== '' ? $keywords : '—',
+        'conversions'     => $conversions !== '' ? $conversions : '—',
     ];
 }
 
@@ -153,7 +334,7 @@ function sk_wa_seo_report_flow_ensure(int $vendorId, bool $publishMeta = true): 
         'endpoint_uri'      => null,
         'builder_json'      => json_encode($builder, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES),
         'generated_json'    => json_encode($gen['json'], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES),
-        'notes'             => 'Dynamic PDF via open_url (${data.pdf_url}). Send with flow_action_payload.',
+        'notes'             => 'In-WhatsApp details (SUMMARY→DETAILS). Optional PDF screen with Back. Send with flow_action_payload.',
     ];
     if ($existing) {
         $flowId = (int)$existing['id'];
@@ -202,9 +383,9 @@ function sk_wa_seo_report_flow_ensure(int $vendorId, bool $publishMeta = true): 
 }
 
 /**
- * Extract first-screen data model + example values from a Flow Studio row.
+ * Extract data model + example values from a Flow Studio row (merges all screens).
  *
- * @return array{screen:string,fields:array<string,array{type:string,example:string}>,examples:array<string,string>,needs_pdf:bool,preview_blocks:array}
+ * @return array{screen:string,fields:array<string,array{type:string,example:string}>,examples:array<string,string>,needs_pdf:bool,preview_blocks:array,title:string}
  */
 function sk_wa_flow_studio_send_preview(array $flowRow): array {
     $CI =& get_instance();
@@ -215,31 +396,59 @@ function sk_wa_flow_studio_send_preview(array $flowRow): array {
     $screens = is_array($src['screens'] ?? null) ? $src['screens'] : [];
     $screen0 = is_array($screens[0] ?? null) ? $screens[0] : [];
     $screenId = trim((string)($screen0['id'] ?? 'START'));
-    $dataModel = is_array($screen0['data'] ?? null) ? $screen0['data'] : [];
+
     $fields = [];
     $examples = [];
-    foreach ($dataModel as $key => $meta) {
-        if (!is_string($key) || $key === '') {
+    foreach ($screens as $screen) {
+        if (!is_array($screen)) {
             continue;
         }
-        $ex = '';
-        $type = 'string';
-        if (is_array($meta)) {
-            $type = (string)($meta['type'] ?? 'string');
-            $ex = (string)($meta['__example__'] ?? '');
-        } elseif (is_string($meta)) {
-            $ex = $meta;
+        $dataModel = is_array($screen['data'] ?? null) ? $screen['data'] : [];
+        foreach ($dataModel as $key => $meta) {
+            if (!is_string($key) || $key === '' || isset($fields[$key])) {
+                continue;
+            }
+            $ex = '';
+            $type = 'string';
+            if (is_array($meta)) {
+                $type = (string)($meta['type'] ?? 'string');
+                $ex = (string)($meta['__example__'] ?? '');
+            } elseif (is_string($meta)) {
+                $ex = $meta;
+            }
+            $fields[$key] = ['type' => $type, 'example' => $ex];
+            $examples[$key] = $ex;
         }
-        $fields[$key] = ['type' => $type, 'example' => $ex];
-        $examples[$key] = $ex;
     }
-    $needsPdf = isset($fields['pdf_url']);
+
+    // Prefer DETAILS screen for phone preview (full report), else first screen
+    $previewScreen = $screen0;
+    foreach ($screens as $screen) {
+        if (is_array($screen) && strtoupper((string)($screen['id'] ?? '')) === 'DETAILS') {
+            $previewScreen = $screen;
+            break;
+        }
+    }
+
+    $needsPdf = false;
     $blocks = [];
-    $children = is_array($screen0['layout']['children'] ?? null) ? $screen0['layout']['children'] : [];
-    foreach ($children as $c) {
+    $children = is_array($previewScreen['layout']['children'] ?? null) ? $previewScreen['layout']['children'] : [];
+    $flat = [];
+    $stack = $children;
+    while ($stack) {
+        $c = array_shift($stack);
         if (!is_array($c)) {
             continue;
         }
+        if ((string)($c['type'] ?? '') === 'Form' && !empty($c['children']) && is_array($c['children'])) {
+            foreach ($c['children'] as $inner) {
+                $stack[] = $inner;
+            }
+            continue;
+        }
+        $flat[] = $c;
+    }
+    foreach ($flat as $c) {
         $type = (string)($c['type'] ?? '');
         $text = (string)($c['text'] ?? $c['label'] ?? '');
         if ($type === 'EmbeddedLink' && !empty($c['on-click-action']['url'])) {
@@ -256,15 +465,29 @@ function sk_wa_flow_studio_send_preview(array $flowRow): array {
         }
         if (in_array($type, ['TextHeading', 'TextSubheading', 'TextBody', 'TextCaption'], true)) {
             $blocks[] = ['type' => $type, 'text' => $text];
+            continue;
+        }
+        if (in_array($type, ['TextInput', 'TextArea'], true)) {
+            $name = (string)($c['name'] ?? '');
+            $label = (string)($c['label'] ?? $name);
+            $blocks[] = ['type' => 'TextBody', 'text' => $label . ': ${data.' . $name . '}'];
         }
     }
+
+    // PDF is optional — only flag needs_pdf when pdf_url is in the model (for UI upload box),
+    // but send will not hard-fail if empty (details work without PDF).
+    if (isset($fields['pdf_url'])) {
+        $needsPdf = true;
+    }
+
     return [
         'screen'         => $screenId,
         'fields'         => $fields,
         'examples'       => $examples,
         'needs_pdf'      => $needsPdf,
+        'pdf_optional'   => true,
         'preview_blocks' => $blocks,
-        'title'          => (string)($screen0['title'] ?? $flowRow['name'] ?? 'Flow'),
+        'title'          => (string)($previewScreen['title'] ?? $screen0['title'] ?? $flowRow['name'] ?? 'Flow'),
     ];
 }
 
@@ -307,19 +530,26 @@ function sk_wa_flow_studio_send_message($waCloud, array $flowRow, string $peer, 
             $data[$k] = trim((string)$v);
         }
     }
-    if (!empty($preview['needs_pdf'])) {
+    // PDF is optional for in-WhatsApp details Flows (upload box still shown when pdf_url exists)
+    $pdfOptional = !empty($preview['pdf_optional']);
+    if (!empty($preview['needs_pdf']) && !$pdfOptional) {
         $pdf = trim((string)($data['pdf_url'] ?? ''));
         if ($pdf === '' || stripos($pdf, 'https://') !== 0) {
             return ['ok' => false, 'error' => 'This Flow needs an HTTPS PDF URL (upload a PDF or paste https://…).'];
         }
     }
+    // If PDF URL present but not https, clear so open_url is not broken; details still send
+    if (!empty($data['pdf_url']) && stripos((string)$data['pdf_url'], 'https://') !== 0) {
+        $data['pdf_url'] = '';
+    }
+
     $name = (string)($flowRow['name'] ?? 'Flow');
     $client = (string)($data['client_name'] ?? $data['name'] ?? 'there');
     $body = 'Hi ' . $client . ', tap below to open “' . $name . '”.';
     if (!empty($data['shop_name'])) {
         $body = 'Hi ' . $client . ', your ' . $data['shop_name'] . ' update is ready. Tap to open.';
     }
-    $cta = !empty($preview['needs_pdf']) ? 'View report' : 'Open';
+    $cta = 'View report';
     $interactive = [
         'type'   => 'flow',
         'header' => ['type' => 'text', 'text' => function_exists('mb_substr') ? mb_substr($name, 0, 60) : substr($name, 0, 60)],
@@ -363,7 +593,7 @@ function sk_wa_flow_studio_send_message($waCloud, array $flowRow, string $peer, 
 }
 
 /**
- * Send interactive Flow message with dynamic report + PDF URL.
+ * Send interactive Flow message with dynamic report + optional PDF URL.
  *
  * @param object $waCloud Whatsapp_cloud library
  * @param array<string,mixed> $row
