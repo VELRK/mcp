@@ -1079,6 +1079,39 @@ function sk_wa_meta_exchange_code(string $code, string $redirectUri = '', ?array
     return array('ok' => true, 'error' => '', 'data' => $res['data']);
 }
 
+/**
+ * Exchange a JS-SDK / popup auth code. FB.login(code) often binds a redirect_uri
+ * even when the client never set one — try common matchers until one succeeds.
+ */
+function sk_wa_meta_exchange_code_flexible(string $code, ?array $settings = null): array
+{
+    $code = trim($code);
+    if ($code === '') {
+        return array('ok' => false, 'error' => 'Facebook did not return an auth code.', 'data' => array());
+    }
+    $candidates = array(
+        '', // Embedded Signup / XCRM style
+        sk_wa_meta_redirect_uri(),
+        'https://www.facebook.com/connect/login_success.html',
+        rtrim(site_url(), '/') . '/',
+        site_url(),
+    );
+    $seen = array();
+    $last = array('ok' => false, 'error' => 'Catalog token exchange failed.', 'data' => array());
+    foreach ($candidates as $uri) {
+        $key = trim((string)$uri);
+        if (isset($seen[$key])) {
+            continue;
+        }
+        $seen[$key] = true;
+        $last = sk_wa_meta_exchange_code($code, $key, $settings);
+        if (!empty($last['ok'])) {
+            return $last;
+        }
+    }
+    return $last;
+}
+
 function sk_wa_meta_long_lived(string $shortToken, ?array $settings = null): array
 {
     $cfg = sk_wa_cloud_config($settings);

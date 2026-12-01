@@ -260,11 +260,12 @@ class Whatsapp_requests extends Sk_Base {
     public function catalog_exchange() {
         $accountId = (int)$this->input->post('account_id');
         $code = trim((string)$this->input->post('code', FALSE));
+        $accessToken = trim((string)$this->input->post('access_token', FALSE));
         if ($accountId < 1) {
             return $this->json(['ok' => false, 'error' => 'Choose the WhatsApp account before catalog sign-in.'], 400);
         }
-        if ($code === '') {
-            return $this->json(['ok' => false, 'error' => 'Facebook did not return an auth code.'], 400);
+        if ($code === '' && $accessToken === '') {
+            return $this->json(['ok' => false, 'error' => 'Facebook did not return an auth code or access token.'], 400);
         }
         $this->load->model('Sk_Vendor_whatsapp_account_model');
         $account = $this->Sk_Vendor_whatsapp_account_model->get_by_id($accountId);
@@ -279,11 +280,15 @@ class Whatsapp_requests extends Sk_Base {
             return $this->json(['ok' => false, 'error' => 'Not allowed to connect catalog for this WhatsApp account.'], 403);
         }
         $settings = $this->Sk_Admin_model->get_settings();
-        $exchanged = sk_wa_meta_exchange_code($code, '', $settings);
-        if (!$exchanged['ok']) {
-            return $this->json(['ok' => false, 'error' => 'Catalog token exchange failed: ' . $exchanged['error']], 400);
+        // Prefer JS-SDK access token (avoids redirect_uri mismatch on FB.login code exchange).
+        $short = $accessToken;
+        if ($short === '' && $code !== '') {
+            $exchanged = sk_wa_meta_exchange_code_flexible($code, $settings);
+            if (!$exchanged['ok']) {
+                return $this->json(['ok' => false, 'error' => 'Catalog token exchange failed: ' . $exchanged['error']], 400);
+            }
+            $short = (string)($exchanged['data']['access_token'] ?? '');
         }
-        $short = (string)($exchanged['data']['access_token'] ?? '');
         $long = sk_wa_meta_long_lived($short, $settings);
         $token = (string)($long['ok'] ? ($long['data']['access_token'] ?? '') : $short);
         if ($token === '') {

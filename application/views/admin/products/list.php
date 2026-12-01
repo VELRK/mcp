@@ -455,23 +455,33 @@ $this->load->view('admin/partials/page_title', compact('page_title', 'breadcrumb
       syncResult.textContent = 'Opening Facebook… sign in as a Business Admin with catalog access.';
       FB.login(function(response) {
         var auth = response && response.authResponse ? response.authResponse : {};
-        if (!auth.code) {
+        // Prefer accessToken: FB.login(code) often fails server exchange (redirect_uri mismatch).
+        if (!auth.accessToken && !auth.code) {
           syncResult.className = 'alert alert-danger';
-          syncResult.textContent = 'Catalog connect was cancelled or Facebook did not return a code.';
+          syncResult.textContent = 'Catalog connect was cancelled or Facebook did not return a token.';
           return;
         }
         syncResult.className = 'alert alert-info';
         syncResult.textContent = 'Creating/linking catalog and syncing products…';
         connectButton.disabled = true;
         var body = new URLSearchParams();
-        body.set('code', auth.code);
         body.set('account_id', String(accountId));
+        if (auth.accessToken) body.set('access_token', auth.accessToken);
+        if (auth.code) body.set('code', auth.code);
+        var csrfNameMeta = document.querySelector('meta[name="csrf-token-name"]');
+        var csrfHashMeta = document.querySelector('meta[name="csrf-token"]');
+        if (csrfNameMeta && csrfHashMeta) {
+          body.set(csrfNameMeta.getAttribute('content') || 'csrf_token', csrfHashMeta.getAttribute('content') || '');
+        }
         fetch(connectButton.getAttribute('data-exchange-url'), {
           method: 'POST',
-          headers: { 'Accept': 'application/json' },
+          headers: { 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
           body: body,
           credentials: 'same-origin'
         }).then(function(r) { return r.json(); }).then(function(res) {
+          if (res && res.csrf_hash && csrfHashMeta) {
+            csrfHashMeta.setAttribute('content', res.csrf_hash);
+          }
           if (res && res.ok) {
             syncResult.className = 'alert alert-success';
             syncResult.textContent = res.message || 'Catalog connected and products synced.';
@@ -491,9 +501,7 @@ $this->load->view('admin/partials/page_title', compact('page_title', 'breadcrumb
         });
       }, {
         scope: 'catalog_management,business_management',
-        auth_type: 'rerequest',
-        response_type: 'code',
-        override_default_response_type: true
+        auth_type: 'rerequest'
       });
     });
   }

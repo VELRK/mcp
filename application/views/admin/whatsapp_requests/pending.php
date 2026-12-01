@@ -319,20 +319,27 @@ function skWaLaunchCatalog(btn) {
   }
   FB.login(function (response) {
     var auth = response && response.authResponse ? response.authResponse : {};
-    if (!auth.code) {
+    if (!auth.accessToken && !auth.code) {
       skWaStatus('Catalog sign-in was cancelled.');
       return;
     }
     skWaStatus('Saving catalog login and updating Commerce Manager for ' + name + '…');
     var body = new URLSearchParams();
-    body.set('code', auth.code);
     body.set('account_id', String(accountId));
+    if (auth.accessToken) body.set('access_token', auth.accessToken);
+    if (auth.code) body.set('code', auth.code);
+    var csrfNameMeta = document.querySelector('meta[name="csrf-token-name"]');
+    var csrfHashMeta = document.querySelector('meta[name="csrf-token"]');
+    if (csrfNameMeta && csrfHashMeta) {
+      body.set(csrfNameMeta.getAttribute('content') || 'csrf_token', csrfHashMeta.getAttribute('content') || '');
+    }
     fetch(<?= json_encode(site_url('admin/whatsapp_requests/catalog_exchange')) ?>, {
       method: 'POST',
-      headers: { 'Accept': 'application/json' },
+      headers: { 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
       body: body,
       credentials: 'same-origin'
     }).then(function (r) { return r.json(); }).then(function (res) {
+      if (res && res.csrf_hash && csrfHashMeta) csrfHashMeta.setAttribute('content', res.csrf_hash);
       var log = document.getElementById('waSessionLog');
       var text = (res && (res.message || res.error)) ? (res.message || res.error) : 'Catalog sign-in failed.';
       skWaStatus(text);
@@ -342,9 +349,7 @@ function skWaLaunchCatalog(btn) {
     });
   }, {
     scope: 'catalog_management,business_management',
-    auth_type: 'rerequest',
-    response_type: 'code',
-    override_default_response_type: true
+    auth_type: 'rerequest'
   });
 }
 
