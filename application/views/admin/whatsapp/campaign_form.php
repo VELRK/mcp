@@ -224,17 +224,33 @@ $fromCustomerFields = ['client_name', 'name', 'first_name', 'last_name', 'email'
         if (mediaNeed) mediaNeed.classList.toggle('d-none', hasTplMedia);
         mediaInput.required = !hasTplMedia;
       } else if (kind === 'video') {
-        mediaLabel.textContent = 'Campaign video — optional override';
-        mediaInput.setAttribute('accept', 'video/*');
-        mediaHint.textContent = 'Leave empty to use the template video, or upload a new one for this campaign.';
-        if (mediaNeed) mediaNeed.classList.add('d-none');
-        mediaInput.required = false;
+        mediaLabel.textContent = hasTplMedia
+          ? 'Campaign video — optional override (same as image/PDF)'
+          : 'Campaign video *';
+        mediaInput.setAttribute('accept', 'video/mp4,video/3gpp,.mp4,.3gp,.mov');
+        mediaHint.textContent = hasTplMedia
+          ? 'Like images/PDF: template keeps the sample video for Meta. Upload a new MP4 here for this campaign, or leave empty to reuse the template video.'
+          : 'Required: upload an MP4/3GP video for this campaign (or save one on the template first).';
+        if (mediaNeed) {
+          mediaNeed.textContent = 'Upload a Campaign video for this VIDEO template.';
+          mediaNeed.classList.toggle('d-none', hasTplMedia);
+        }
+        var csvOn = !!(document.getElementById('audCsv') && document.getElementById('audCsv').checked);
+        mediaInput.required = !hasTplMedia && !csvOn;
       } else {
-        mediaLabel.textContent = 'Campaign image — optional override';
-        mediaInput.setAttribute('accept', 'image/*');
-        mediaHint.textContent = 'Leave empty to use the template image, or upload a new one for this campaign.';
-        if (mediaNeed) mediaNeed.classList.add('d-none');
-        mediaInput.required = false;
+        mediaLabel.textContent = hasTplMedia
+          ? 'Campaign image — optional override'
+          : 'Campaign image *';
+        mediaInput.setAttribute('accept', 'image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp');
+        mediaHint.textContent = hasTplMedia
+          ? 'Leave empty to use the template image, or upload a new one for this campaign only.'
+          : 'Required: upload an image for this campaign (or save one on the template first).';
+        if (mediaNeed) {
+          mediaNeed.textContent = 'Upload a Campaign image for this IMAGE template.';
+          mediaNeed.classList.toggle('d-none', hasTplMedia);
+        }
+        var csvOnImg = !!(document.getElementById('audCsv') && document.getElementById('audCsv').checked);
+        mediaInput.required = !hasTplMedia && !csvOnImg;
       }
     } else {
       mediaWrap.style.display = 'none';
@@ -284,11 +300,11 @@ $fromCustomerFields = ['client_name', 'name', 'first_name', 'last_name', 'email'
       cb.disabled = !audSel.checked;
     });
     if (all) all.disabled = !audSel.checked;
-    // CSV can supply pdf_url per row — don't block submit on shared PDF file.
+    // CSV / template media can cover header — don't block when override not needed.
     var opt = sel.options[sel.selectedIndex];
     var kind = opt && opt.value ? (opt.getAttribute('data-kind') || 'text') : 'text';
     var hasTplMedia = !!(opt && (opt.getAttribute('data-media') || '').trim());
-    if (kind === 'document') {
+    if (kind === 'document' || kind === 'image' || kind === 'video') {
       mediaInput.required = !audCsv.checked && !hasTplMedia;
     }
   }

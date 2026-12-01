@@ -821,7 +821,38 @@ class Whatsapp extends Sk_Base {
                 $ctx['_wa_document_filename'] = $docName;
             }
             if (($kind === 'image' || $kind === 'video') && $mediaUrl !== '') {
-                $ctx['_wa_media_link'] = $mediaUrl;
+                $mime = $kind === 'video' ? 'video/mp4' : 'image/jpeg';
+                $pathGuess = strtolower((string)(parse_url($mediaUrl, PHP_URL_PATH) ?: $mediaUrl));
+                if ($kind === 'image') {
+                    if (preg_match('/\.png$/i', $pathGuess)) {
+                        $mime = 'image/png';
+                    } elseif (preg_match('/\.webp$/i', $pathGuess)) {
+                        $mime = 'image/webp';
+                    }
+                } elseif (preg_match('/\.(3gp|mov)$/i', $pathGuess)) {
+                    $mime = preg_match('/\.3gp$/i', $pathGuess) ? 'video/3gpp' : 'video/quicktime';
+                }
+                $upMedia = sk_wa_cloud_upload_media_for_meta($this->whatsapp_cloud, $mediaUrl, $mime, $pdfIdCache);
+                if (!empty($upMedia['id'])) {
+                    $ctx['_wa_media_id'] = (string)$upMedia['id'];
+                }
+                $link = trim((string)($upMedia['link'] ?? $mediaUrl));
+                if ($link !== '') {
+                    if (stripos($link, 'http://') === 0) {
+                        $link = 'https://' . substr($link, 7);
+                    }
+                    $ctx['_wa_media_link'] = $link;
+                }
+                if (empty($ctx['_wa_media_id']) && empty($ctx['_wa_media_link'])) {
+                    $this->Sk_Whatsapp_cloud_model->update_recipient((int)$row['id'], [
+                        'status'     => 'failed',
+                        'error_text' => 'Missing ' . $kind . ' for this campaign (upload campaign media or keep template media).',
+                        'sent_at'    => date('Y-m-d H:i:s'),
+                    ]);
+                    $processed++;
+                    $failN++;
+                    continue;
+                }
             }
             $built = sk_wa_cloud_send_components($tpl, $ctx);
             $result = $this->whatsapp_cloud->send_template(

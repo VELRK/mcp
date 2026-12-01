@@ -936,8 +936,20 @@ function sk_wa_cloud_send_components(array $template, array $context): array {
             ]],
         ];
     } elseif ($kind === 'image' || $kind === 'video') {
+        $mediaId = trim((string)($context['_wa_media_id'] ?? ''));
         $mediaLink = trim((string)($context['_wa_media_link'] ?? $template['media_url'] ?? ''));
-        if ($mediaLink !== '') {
+        if ($mediaId !== '') {
+            $components[] = [
+                'type'       => 'header',
+                'parameters' => [[
+                    'type' => $kind,
+                    $kind  => ['id' => $mediaId],
+                ]],
+            ];
+        } elseif ($mediaLink !== '') {
+            if (stripos($mediaLink, 'http://') === 0) {
+                $mediaLink = 'https://' . substr($mediaLink, 7);
+            }
             $components[] = [
                 'type'       => 'header',
                 'parameters' => [[
@@ -1741,28 +1753,40 @@ function sk_wa_cloud_resolve_recipient_pdf(string $mediaUrl): string {
 }
 
 /**
- * Upload a PDF to Meta media (local path or HTTPS URL). Uses $cache keyed by URL to reuse media ids.
+ * Upload media to Meta (local path or HTTPS URL). Uses $cache keyed by URL to reuse media ids.
  *
  * @param object $waCloud Whatsapp_cloud library instance
  * @param array<string,string> $cache
- * @return array{success:bool,id?:string,message?:string}
+ * @return array{success:bool,id?:string,message?:string,link?:string}
  */
-function sk_wa_cloud_upload_pdf_for_meta($waCloud, string $mediaUrl, array &$cache = []): array {
+function sk_wa_cloud_upload_media_for_meta($waCloud, string $mediaUrl, string $mime = 'application/pdf', array &$cache = []): array {
     $mediaUrl = trim($mediaUrl);
     if ($mediaUrl === '') {
-        return ['success' => false, 'message' => 'PDF URL is empty.'];
+        return ['success' => false, 'message' => 'Media URL is empty.'];
     }
-    if (isset($cache[$mediaUrl]) && $cache[$mediaUrl] !== '') {
-        return ['success' => true, 'id' => $cache[$mediaUrl]];
+    $cacheKey = $mime . '|' . $mediaUrl;
+    if (isset($cache[$cacheKey]) && $cache[$cacheKey] !== '') {
+        return ['success' => true, 'id' => $cache[$cacheKey], 'link' => $mediaUrl];
     }
     if (!is_object($waCloud) || !method_exists($waCloud, 'upload_media')) {
         return ['success' => false, 'message' => 'WhatsApp Cloud client missing.'];
     }
 
     $tmpCreated = '';
-    $local = sk_wa_cloud_resolve_recipient_pdf($mediaUrl);
+    $local = sk_wa_cloud_local_media_path($mediaUrl);
+    if ($local === '' && is_file($mediaUrl)) {
+        $local = $mediaUrl;
+    }
     if ($local === '' && preg_match('#^https?://#i', $mediaUrl)) {
-        $tmpCreated = rtrim(sys_get_temp_dir(), DIRECTORY_SEPARATOR) . DIRECTORY_SEPARATOR . 'wa_pdf_' . md5($mediaUrl) . '.pdf';
+        $ext = 'bin';
+        if (stripos($mime, 'pdf') !== false) {
+            $ext = 'pdf';
+        } elseif (stripos($mime, 'video') !== false) {
+            $ext = 'mp4';
+        } elseif (stripos($mime, 'image') !== false) {
+            $ext = 'jpg';
+        }
+        $tmpCreated = rtrim(sys_get_temp_dir(), DIRECTORY_SEPARATOR) . DIRECTORY_SEPARATOR . 'wa_media_' . md5($mediaUrl) . '.' . $ext;
         $bin = @file_get_contents($mediaUrl);
         if (is_string($bin) && strlen($bin) > 100) {
             @file_put_contents($tmpCreated, $bin);
@@ -1775,22 +1799,37 @@ function sk_wa_cloud_upload_pdf_for_meta($waCloud, string $mediaUrl, array &$cac
         if ($tmpCreated !== '' && is_file($tmpCreated)) {
             @unlink($tmpCreated);
         }
-        return ['success' => false, 'message' => 'Could not resolve PDF file for Meta upload.'];
+        // Public HTTPS link can still be used by Meta without upload.
+        if (preg_match('#^https://#i', $mediaUrl)) {
+            return ['success' => true, 'link' => $mediaUrl, 'message' => 'Using HTTPS link (no local file).'];
+        }
+        return ['success' => false, 'message' => 'Could not resolve media file for Meta upload.'];
     }
 
-    $up = $waCloud->upload_media($local, 'application/pdf');
+    $up = $waCloud->upload_media($local, $mime);
     if ($tmpCreated !== '' && is_file($tmpCreated)) {
         @unlink($tmpCreated);
     }
     if (!empty($up['success']) && !empty($up['id'])) {
         $id = (string)$up['id'];
-        $cache[$mediaUrl] = $id;
-        return ['success' => true, 'id' => $id];
+        $cache[$cacheKey] = $id;
+        return ['success' => true, 'id' => $id, 'link' => $mediaUrl];
     }
     return [
         'success' => false,
-        'message' => (string)($up['message'] ?? 'Could not upload PDF to Meta.'),
+        'message' => (string)($up['message'] ?? 'Could not upload media to Meta.'),
     ];
+}
+
+/**
+ * Upload a PDF to Meta media (local path or HTTPS URL). Uses $cache keyed by URL to reuse media ids.
+ *
+ * @param object $waCloud Whatsapp_cloud library instance
+ * @param array<string,string> $cache
+ * @return array{success:bool,id?:string,message?:string}
+ */
+function sk_wa_cloud_upload_pdf_for_meta($waCloud, string $mediaUrl, array &$cache = []): array {
+    return sk_wa_cloud_upload_media_for_meta($waCloud, $mediaUrl, 'application/pdf', $cache);
 }
 
 function sk_wa_sample_pdf_path(): string {
