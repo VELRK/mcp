@@ -163,63 +163,81 @@ function sk_wa_flow_studio_ensure_schema(): void {
  */
 function sk_wa_flow_studio_component_registry(string $version = '7.0'): array {
     $v = $version !== '' ? $version : '7.0';
-    // Shared across 5.0–7.0 common set used by this app; publish gates check version.
+    // Meta Flow JSON v7.x practical builder set (docs-aligned labels + props).
     return [
         'TextHeading' => [
-            'group' => 'Display', 'label' => 'Heading', 'versions' => ['5.0','6.0','7.0'],
+            'group' => 'Text', 'label' => 'Heading', 'icon' => 'bi-type-h1',
             'props' => ['text' => ['type' => 'string', 'required' => true, 'max' => 80]],
         ],
         'TextSubheading' => [
-            'group' => 'Display', 'label' => 'Subheading', 'versions' => ['5.0','6.0','7.0'],
+            'group' => 'Text', 'label' => 'Subheading', 'icon' => 'bi-type-h2',
             'props' => ['text' => ['type' => 'string', 'required' => true, 'max' => 80]],
         ],
         'TextBody' => [
-            'group' => 'Display', 'label' => 'Body text', 'versions' => ['5.0','6.0','7.0'],
-            'props' => ['text' => ['type' => 'string', 'required' => true, 'max' => 4096]],
+            'group' => 'Text', 'label' => 'Body', 'icon' => 'bi-text-paragraph',
+            'props' => [
+                'text' => ['type' => 'string', 'required' => true, 'max' => 4096],
+                'markdown' => ['type' => 'boolean'],
+                'font-weight' => ['type' => 'enum', 'values' => ['normal', 'bold', 'italic', 'bold_italic']],
+            ],
         ],
         'TextCaption' => [
-            'group' => 'Display', 'label' => 'Caption', 'versions' => ['5.0','6.0','7.0'],
-            'props' => ['text' => ['type' => 'string', 'required' => true, 'max' => 300]],
+            'group' => 'Text', 'label' => 'Caption', 'icon' => 'bi-chat-left-quote',
+            'props' => [
+                'text' => ['type' => 'string', 'required' => true, 'max' => 409],
+                'markdown' => ['type' => 'boolean'],
+            ],
+        ],
+        'RichText' => [
+            'group' => 'Text', 'label' => 'Rich text', 'icon' => 'bi-markdown',
+            'props' => ['text' => ['type' => 'string', 'required' => true]],
         ],
         'Image' => [
-            'group' => 'Display', 'label' => 'Image', 'versions' => ['5.0','6.0','7.0'],
+            'group' => 'Media', 'label' => 'Image', 'icon' => 'bi-image',
             'props' => [
                 'src' => ['type' => 'string', 'required' => true],
                 'width' => ['type' => 'number'],
                 'height' => ['type' => 'number'],
+                'scale-type' => ['type' => 'enum', 'values' => ['contain', 'cover']],
+                'alt-text' => ['type' => 'string'],
             ],
         ],
-        'Form' => [
-            'group' => 'Structural', 'label' => 'Form', 'versions' => ['5.0','6.0','7.0'],
+        'ImageCarousel' => [
+            'group' => 'Media', 'label' => 'Image carousel', 'icon' => 'bi-images',
             'props' => [
-                'name' => ['type' => 'string', 'required' => true],
-                'children' => ['type' => 'array', 'required' => true],
+                'images' => ['type' => 'array', 'required' => true],
+                'aspect-ratio' => ['type' => 'enum', 'values' => ['4:3', '16:9']],
+                'scale-type' => ['type' => 'enum', 'values' => ['contain', 'cover']],
+            ],
+        ],
+        'EmbeddedLink' => [
+            'group' => 'Media', 'label' => 'Link', 'icon' => 'bi-link-45deg',
+            'props' => [
+                'text' => ['type' => 'string', 'required' => true, 'max' => 25],
+                'on-click-action' => ['type' => 'object', 'required' => true],
             ],
         ],
         'TextInput' => [
-            'group' => 'Input', 'label' => 'Text input', 'versions' => ['5.0','6.0','7.0'],
+            'group' => 'Inputs', 'label' => 'Text input', 'icon' => 'bi-input-cursor-text',
             'props' => [
                 'name' => ['type' => 'string', 'required' => true],
                 'label' => ['type' => 'string', 'required' => true],
                 'required' => ['type' => 'boolean'],
-                'input-type' => ['type' => 'enum', 'values' => ['text','number','email','password','passcode','phone']],
+                'input-type' => ['type' => 'enum', 'values' => ['text', 'number', 'email', 'password', 'passcode', 'phone']],
                 'helper-text' => ['type' => 'string'],
-                'min-chars' => ['type' => 'number'],
-                'max-chars' => ['type' => 'number'],
             ],
         ],
         'TextArea' => [
-            'group' => 'Input', 'label' => 'Text area', 'versions' => ['5.0','6.0','7.0'],
+            'group' => 'Inputs', 'label' => 'Text area', 'icon' => 'bi-textarea-t',
             'props' => [
                 'name' => ['type' => 'string', 'required' => true],
                 'label' => ['type' => 'string', 'required' => true],
                 'required' => ['type' => 'boolean'],
                 'helper-text' => ['type' => 'string'],
-                'max-length' => ['type' => 'number'],
             ],
         ],
         'Dropdown' => [
-            'group' => 'Input', 'label' => 'Dropdown', 'versions' => ['5.0','6.0','7.0'],
+            'group' => 'Inputs', 'label' => 'Dropdown', 'icon' => 'bi-menu-button-wide',
             'props' => [
                 'name' => ['type' => 'string', 'required' => true],
                 'label' => ['type' => 'string', 'required' => true],
@@ -228,7 +246,7 @@ function sk_wa_flow_studio_component_registry(string $version = '7.0'): array {
             ],
         ],
         'RadioButtonsGroup' => [
-            'group' => 'Input', 'label' => 'Radio buttons', 'versions' => ['5.0','6.0','7.0'],
+            'group' => 'Inputs', 'label' => 'Radio', 'icon' => 'bi-ui-radios',
             'props' => [
                 'name' => ['type' => 'string', 'required' => true],
                 'label' => ['type' => 'string', 'required' => true],
@@ -237,18 +255,26 @@ function sk_wa_flow_studio_component_registry(string $version = '7.0'): array {
             ],
         ],
         'CheckboxGroup' => [
-            'group' => 'Input', 'label' => 'Checkbox group', 'versions' => ['5.0','6.0','7.0'],
+            'group' => 'Inputs', 'label' => 'Checkboxes', 'icon' => 'bi-ui-checks',
             'props' => [
                 'name' => ['type' => 'string', 'required' => true],
                 'label' => ['type' => 'string', 'required' => true],
                 'required' => ['type' => 'boolean'],
                 'data-source' => ['type' => 'array', 'required' => true],
-                'min-selected-items' => ['type' => 'number'],
+            ],
+        ],
+        'ChipsSelector' => [
+            'group' => 'Inputs', 'label' => 'Chips', 'icon' => 'bi-grid-3x3-gap',
+            'props' => [
+                'name' => ['type' => 'string', 'required' => true],
+                'label' => ['type' => 'string', 'required' => true],
+                'required' => ['type' => 'boolean'],
+                'data-source' => ['type' => 'array', 'required' => true],
                 'max-selected-items' => ['type' => 'number'],
             ],
         ],
         'DatePicker' => [
-            'group' => 'Input', 'label' => 'Date picker', 'versions' => ['5.0','6.0','7.0'],
+            'group' => 'Inputs', 'label' => 'Date', 'icon' => 'bi-calendar-date',
             'props' => [
                 'name' => ['type' => 'string', 'required' => true],
                 'label' => ['type' => 'string', 'required' => true],
@@ -257,8 +283,17 @@ function sk_wa_flow_studio_component_registry(string $version = '7.0'): array {
                 'max-date' => ['type' => 'string'],
             ],
         ],
+        'CalendarPicker' => [
+            'group' => 'Inputs', 'label' => 'Calendar', 'icon' => 'bi-calendar3',
+            'props' => [
+                'name' => ['type' => 'string', 'required' => true],
+                'label' => ['type' => 'string', 'required' => true],
+                'mode' => ['type' => 'enum', 'values' => ['single', 'range']],
+                'required' => ['type' => 'boolean'],
+            ],
+        ],
         'OptIn' => [
-            'group' => 'Input', 'label' => 'Opt-in', 'versions' => ['5.0','6.0','7.0'],
+            'group' => 'Inputs', 'label' => 'Opt-in', 'icon' => 'bi-check2-square',
             'props' => [
                 'name' => ['type' => 'string', 'required' => true],
                 'label' => ['type' => 'string', 'required' => true],
@@ -266,17 +301,17 @@ function sk_wa_flow_studio_component_registry(string $version = '7.0'): array {
             ],
         ],
         'Footer' => [
-            'group' => 'Structural', 'label' => 'Footer', 'versions' => ['5.0','6.0','7.0'],
+            'group' => 'Actions', 'label' => 'Footer button', 'icon' => 'bi-box-arrow-in-right',
             'props' => [
-                'label' => ['type' => 'string', 'required' => true],
+                'label' => ['type' => 'string', 'required' => true, 'max' => 35],
                 'on-click-action' => ['type' => 'object', 'required' => true],
             ],
         ],
-        'EmbeddedLink' => [
-            'group' => 'Display', 'label' => 'Embedded link', 'versions' => ['5.0','6.0','7.0'],
+        'Form' => [
+            'group' => 'Actions', 'label' => 'Form', 'icon' => 'bi-ui-checks-grid',
             'props' => [
-                'text' => ['type' => 'string', 'required' => true],
-                'on-click-action' => ['type' => 'object', 'required' => true],
+                'name' => ['type' => 'string', 'required' => true],
+                'children' => ['type' => 'array', 'required' => true],
             ],
         ],
         '_meta' => ['flow_json_version' => $v, 'max_components_per_screen' => 50],
@@ -623,13 +658,33 @@ function sk_wa_flow_studio_ensure_data_model_refs(array $builder): array {
         'customer_name' => 'Priya Sharma',
         'client_name'   => 'Priya Sharma',
         'name'          => 'Priya Sharma',
+        'first_name'    => 'Priya',
+        'customer_phone'=> '9876543210',
+        'phone'         => '9876543210',
+        'customer_email'=> 'priya@example.com',
+        'email'         => 'priya@example.com',
         'shop_name'     => 'Webpulls',
+        'site_name'     => 'Webpulls',
+        'company_name'  => 'ABC Traders',
+        'address_line1' => '12 MG Road',
+        'city'          => 'Chennai',
+        'state'         => 'Tamil Nadu',
+        'pincode'       => '600001',
+        'full_address'  => '12 MG Road, Chennai',
+        'order_number'  => 'ORD-1001',
+        'order_total'   => '1,299.00',
+        'order_status'  => 'delivered',
         'start_date'    => '01-01-2026',
         'end_date'      => '07-01-2026',
         'pdf_url'       => 'https://example.com/report.pdf',
         'pdf_label'     => 'Weekly SEO Report.pdf',
         'website'       => 'https://example.com',
     ];
+    foreach (sk_wa_flow_studio_customer_fields() as $ck => $meta) {
+        if (!isset($examples[$ck]) && !empty($meta['example'])) {
+            $examples[$ck] = (string)$meta['example'];
+        }
+    }
     foreach ($screens as $si => $screen) {
         if (!is_array($screen)) {
             continue;
@@ -764,8 +819,15 @@ function sk_wa_flow_studio_endpoint_url(): string {
 function sk_wa_flow_studio_customer_fields(): array {
     return [
         'customer_name'  => ['label' => 'Customer name', 'example' => 'Priya Sharma', 'source' => 'users', 'column' => 'name', 'group' => 'Customer'],
-        'customer_phone' => ['label' => 'Customer phone', 'example' => '9876543210', 'source' => 'users', 'column' => 'phone', 'group' => 'Customer'],
-        'customer_email' => ['label' => 'Customer email', 'example' => 'priya@example.com', 'source' => 'users', 'column' => 'email', 'group' => 'Customer'],
+        'client_name'    => ['label' => 'Client name', 'example' => 'Priya Sharma', 'source' => 'users', 'column' => 'name', 'group' => 'Customer'],
+        'name'           => ['label' => 'Name', 'example' => 'Priya Sharma', 'source' => 'users', 'column' => 'name', 'group' => 'Customer'],
+        'first_name'     => ['label' => 'First name', 'example' => 'Priya', 'source' => 'users', 'column' => 'name', 'group' => 'Customer'],
+        'customer_phone' => ['label' => 'Phone', 'example' => '9876543210', 'source' => 'users', 'column' => 'phone', 'group' => 'Customer'],
+        'phone'          => ['label' => 'Phone (alias)', 'example' => '9876543210', 'source' => 'users', 'column' => 'phone', 'group' => 'Customer'],
+        'customer_email' => ['label' => 'Email', 'example' => 'priya@example.com', 'source' => 'users', 'column' => 'email', 'group' => 'Customer'],
+        'email'          => ['label' => 'Email (alias)', 'example' => 'priya@example.com', 'source' => 'users', 'column' => 'email', 'group' => 'Customer'],
+        'shop_name'      => ['label' => 'Shop name', 'example' => 'Webpulls', 'source' => 'settings', 'column' => 'site_name', 'group' => 'Shop'],
+        'site_name'      => ['label' => 'Site name', 'example' => 'Webpulls', 'source' => 'settings', 'column' => 'site_name', 'group' => 'Shop'],
         'company_name'   => ['label' => 'Company', 'example' => 'ABC Traders', 'source' => 'address', 'column' => 'company_name', 'group' => 'Address'],
         'address_line1'  => ['label' => 'Address line 1', 'example' => '12 MG Road', 'source' => 'address', 'column' => 'line1', 'group' => 'Address'],
         'address_line2'  => ['label' => 'Address line 2', 'example' => 'Near City Mall', 'source' => 'address', 'column' => 'line2', 'group' => 'Address'],
@@ -773,6 +835,10 @@ function sk_wa_flow_studio_customer_fields(): array {
         'state'          => ['label' => 'State', 'example' => 'Tamil Nadu', 'source' => 'address', 'column' => 'state', 'group' => 'Address'],
         'pincode'        => ['label' => 'PIN code', 'example' => '600001', 'source' => 'address', 'column' => 'pincode', 'group' => 'Address'],
         'country'        => ['label' => 'Country', 'example' => 'India', 'source' => 'address', 'column' => 'country', 'group' => 'Address'],
+        'full_address'   => ['label' => 'Full address', 'example' => '12 MG Road, Chennai', 'source' => 'address', 'column' => 'line1', 'group' => 'Address'],
+        'order_number'   => ['label' => 'Last order #', 'example' => 'ORD-1001', 'source' => 'orders', 'column' => 'order_number', 'group' => 'Orders'],
+        'order_total'    => ['label' => 'Last order total', 'example' => '1,299.00', 'source' => 'orders', 'column' => 'total', 'group' => 'Orders'],
+        'order_status'   => ['label' => 'Last order status', 'example' => 'delivered', 'source' => 'orders', 'column' => 'status', 'group' => 'Orders'],
     ];
 }
 
@@ -826,21 +892,30 @@ function sk_wa_flow_campaign_field_source(string $key): string {
  * @param array<string,mixed> $address
  * @return array<string,string>
  */
-function sk_wa_flow_studio_customer_payload(array $user, array $address = []): array {
+function sk_wa_flow_studio_customer_payload(array $user, array $address = [], array $settings = [], array $order = []): array {
     $map = sk_wa_flow_studio_customer_fields();
     $out = [];
     foreach ($map as $flowKey => $meta) {
         $col = (string)($meta['column'] ?? '');
-        if (($meta['source'] ?? '') === 'users') {
+        $src = (string)($meta['source'] ?? 'users');
+        if ($src === 'users') {
             $out[$flowKey] = trim((string)($user[$col] ?? ''));
+        } elseif ($src === 'settings') {
+            $out[$flowKey] = trim((string)($settings[$col] ?? $settings['shop_name'] ?? ''));
+        } elseif ($src === 'orders') {
+            $out[$flowKey] = trim((string)($order[$col] ?? $order['last_' . $col] ?? ''));
         } else {
             $out[$flowKey] = trim((string)($address[$col] ?? ''));
         }
     }
     // Aliases used by SEO / common Flows
-    if (!empty($out['customer_name'])) {
-        $out['client_name'] = $out['customer_name'];
-        $out['name'] = $out['customer_name'];
+    $displayName = trim((string)($out['customer_name'] ?? $out['client_name'] ?? $out['name'] ?? $user['name'] ?? ''));
+    if ($displayName !== '') {
+        $out['customer_name'] = $displayName;
+        $out['client_name'] = $displayName;
+        $out['name'] = $displayName;
+        $parts = preg_split('/\s+/', $displayName, 2);
+        $out['first_name'] = (string)($parts[0] ?? $displayName);
     }
     if (!empty($out['customer_phone'])) {
         $out['phone'] = $out['customer_phone'];
@@ -850,6 +925,30 @@ function sk_wa_flow_studio_customer_payload(array $user, array $address = []): a
     }
     if (!empty($out['company_name'])) {
         $out['company'] = $out['company_name'];
+    }
+    if (!empty($out['shop_name']) && empty($out['site_name'])) {
+        $out['site_name'] = $out['shop_name'];
+    }
+    if (empty($out['full_address'])) {
+        $bits = array_filter([
+            trim((string)($out['address_line1'] ?? '')),
+            trim((string)($out['address_line2'] ?? '')),
+            trim((string)($out['city'] ?? '')),
+            trim((string)($out['state'] ?? '')),
+            trim((string)($out['pincode'] ?? '')),
+        ]);
+        if ($bits) {
+            $out['full_address'] = implode(', ', $bits);
+        }
+    }
+    if (!empty($out['order_number']) && empty($out['last_order_number'])) {
+        $out['last_order_number'] = $out['order_number'];
+    }
+    if (!empty($out['order_total']) && empty($out['last_order_total'])) {
+        $out['last_order_total'] = $out['order_total'];
+    }
+    if (!empty($out['order_status']) && empty($out['last_order_status'])) {
+        $out['last_order_status'] = $out['order_status'];
     }
     return $out;
 }
@@ -886,7 +985,21 @@ function sk_wa_flow_campaign_resolve_payload(array $flowRow, array $user, array 
             ->get('addresses')
             ->row_array() ?: [];
     }
-    $flowCust = sk_wa_flow_studio_customer_payload($user, is_array($address) ? $address : []);
+    $orderCtx = [];
+    foreach (['order_number', 'order_total', 'order_status', 'last_order_number', 'last_order_total', 'last_order_status'] as $ok) {
+        if (isset($cloudCtx[$ok]) && (string)$cloudCtx[$ok] !== '') {
+            $orderCtx[$ok] = $cloudCtx[$ok];
+            if (strpos($ok, 'last_') === 0) {
+                $orderCtx[substr($ok, 5)] = $cloudCtx[$ok];
+            }
+        }
+    }
+    $flowCust = sk_wa_flow_studio_customer_payload(
+        $user,
+        is_array($address) ? $address : [],
+        $settings,
+        $orderCtx
+    );
     $merged = array_merge($cloudCtx, $flowCust);
     // Keep name aliases in sync so ${data.customer_name} / client_name / name all resolve.
     $displayName = trim((string)($merged['customer_name'] ?? $merged['client_name'] ?? $merged['name'] ?? $user['name'] ?? ''));
@@ -910,6 +1023,10 @@ function sk_wa_flow_campaign_resolve_payload(array $flowRow, array $user, array 
         }
         if ($src === 'users') {
             $val = trim((string)($user[$col] ?? $merged[$col] ?? $merged[$flowKey] ?? ''));
+        } elseif ($src === 'settings') {
+            $val = trim((string)($settings[$col] ?? $settings['shop_name'] ?? $merged[$flowKey] ?? ''));
+        } elseif ($src === 'orders') {
+            $val = trim((string)($orderCtx[$col] ?? $orderCtx['last_' . $col] ?? $merged[$flowKey] ?? ''));
         } else {
             $val = trim((string)($address[$col] ?? $merged[$flowKey] ?? ''));
         }

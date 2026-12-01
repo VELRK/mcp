@@ -762,9 +762,19 @@ class Whatsapp_flow_studio extends Sk_Base {
         } elseif ($this->db->table_exists('user_addresses')) {
             $address = $this->db->where('user_id', $id)->order_by('id', 'ASC')->get('user_addresses')->row_array() ?: [];
         }
+        $cloudCtx = sk_wa_cloud_load_customer_context($user, $settings);
+        $orderCtx = [];
+        foreach (['order_number', 'order_total', 'order_status', 'last_order_number', 'last_order_total', 'last_order_status'] as $ok) {
+            if (isset($cloudCtx[$ok]) && (string)$cloudCtx[$ok] !== '') {
+                $orderCtx[$ok] = $cloudCtx[$ok];
+                if (strpos($ok, 'last_') === 0) {
+                    $orderCtx[substr($ok, 5)] = $cloudCtx[$ok];
+                }
+            }
+        }
         $payload = array_merge(
-            sk_wa_cloud_load_customer_context($user, $settings),
-            sk_wa_flow_studio_customer_payload($user, is_array($address) ? $address : [])
+            $cloudCtx,
+            sk_wa_flow_studio_customer_payload($user, is_array($address) ? $address : [], is_array($settings) ? $settings : [], $orderCtx)
         );
         // Strip empty campaign-wide placeholders so send form examples can remain
         foreach (['start_date', 'end_date', 'report_title', 'custom_1', 'custom_2', 'pdf_url', 'pdf_label'] as $k) {

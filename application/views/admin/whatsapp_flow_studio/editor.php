@@ -4,8 +4,13 @@ $id = (int)($row['id'] ?? 0);
 $builder = $builder ?? [];
 $registry = $registry ?? [];
 unset($registry['_meta']);
+// Form is structural (nested children) — keep in registry, hide from simple palette.
+$paletteSkip = ['Form' => true];
 $groups = [];
 foreach ($registry as $type => $meta) {
+    if (isset($paletteSkip[$type])) {
+        continue;
+    }
     $groups[$meta['group'] ?? 'Other'][$type] = $meta;
 }
 $builderJson = json_encode($builder, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
@@ -38,11 +43,18 @@ $statusCls = $status === 'PUBLISHED' ? 'fs-pill-live' : ($status === 'DEPRECATED
 .fs-meta-row{display:grid;grid-template-columns:2fr 1fr 1fr 2fr;gap:10px;padding:12px 16px;background:#fafbfc;border-bottom:1px solid var(--fs-line)}
 .fs-meta-row label{display:block;font-size:.7rem;font-weight:600;color:var(--fs-muted);margin-bottom:4px;text-transform:uppercase;letter-spacing:.04em}
 .fs-meta-row .form-control{border-radius:8px;border-color:var(--fs-line);font-size:.85rem}
-.fs-body{display:grid;grid-template-columns:240px minmax(0,1fr) 300px;min-height:72vh}
-.fs-side,.fs-props{background:var(--fs-panel);border-right:1px solid var(--fs-line);overflow:auto}
-.fs-props{border-right:0;border-left:1px solid var(--fs-line)}
+.fs-body{display:grid;grid-template-columns:268px minmax(0,1fr) 320px;height:calc(100vh - 210px);min-height:560px}
+.fs-side,.fs-props,.fs-canvas-wrap{background:var(--fs-panel);overflow-x:hidden;overflow-y:auto;height:100%;max-height:100%;overscroll-behavior:contain}
+.fs-side{border-right:1px solid var(--fs-line);position:sticky;top:0}
+.fs-props{border-left:1px solid var(--fs-line);position:sticky;top:0}
 .fs-side-sec{padding:14px 12px 8px;border-bottom:1px solid var(--fs-line)}
 .fs-side-sec h6{margin:0 0 10px;font-size:.72rem;text-transform:uppercase;letter-spacing:.06em;color:var(--fs-muted);font-weight:700}
+.fs-side-sticky-head{position:sticky;top:0;z-index:2;background:var(--fs-panel);padding-top:12px;margin-top:-2px}
+.fs-search{width:100%;border:1px solid var(--fs-line);border-radius:8px;padding:7px 10px;font-size:.78rem;margin-bottom:8px}
+.fs-chip-row{display:flex;flex-wrap:wrap;gap:5px}
+.fs-chip{border:1px solid var(--fs-line);background:#fff;border-radius:999px;padding:4px 9px;font-size:.68rem;font-weight:600;cursor:pointer;color:var(--fs-ink)}
+.fs-chip:hover,.fs-chip.active{border-color:var(--fs-accent);background:var(--fs-soft);color:var(--fs-accent-dark)}
+.fs-var-hint{font-size:.7rem;color:var(--fs-muted);line-height:1.35;margin:0 0 8px}
 .fs-screen-list{display:flex;flex-direction:column;gap:6px}
 .fs-screen-item{display:flex;align-items:center;gap:8px;padding:9px 10px;border:1px solid transparent;border-radius:10px;cursor:pointer;background:#f7f8fa;text-align:left;width:100%}
 .fs-screen-item:hover{background:#eef0f2}
@@ -58,11 +70,16 @@ $statusCls = $status === 'PUBLISHED' ? 'fs-pill-live' : ($status === 'DEPRECATED
 .fs-comp-btn i{color:var(--fs-accent-dark);font-size:.95rem}
 .fs-comp-btn span{font-size:.72rem;font-weight:600;color:var(--fs-ink);line-height:1.2}
 .fs-canvas-wrap{padding:18px 16px 28px;display:flex;flex-direction:column;align-items:center;gap:12px;background:linear-gradient(180deg,#e8ebf0 0%,#f0f2f5 40%)}
-.fs-canvas-toolbar{width:100%;max-width:380px;display:flex;justify-content:space-between;align-items:center;gap:8px}
+.fs-canvas-toolbar{width:100%;max-width:380px;display:flex;justify-content:space-between;align-items:center;gap:8px;position:sticky;top:0;z-index:2;padding:8px 0;background:linear-gradient(180deg,#e8ebf0 70%,transparent)}
 .fs-canvas-toolbar .hint{font-size:.75rem;color:var(--fs-muted)}
-.fs-phone{width:min(100%,360px);background:#111b21;border-radius:28px;padding:10px;box-shadow:0 18px 50px rgba(15,23,42,.22)}
+.fs-phone{width:min(100%,360px);background:#111b21;border-radius:28px;padding:10px;box-shadow:0 18px 50px rgba(15,23,42,.22);flex-shrink:0}
 .fs-phone-notch{width:110px;height:8px;background:#0b141a;border-radius:999px;margin:4px auto 10px}
 .fs-phone-screen{background:#efeae2;border-radius:20px;overflow:hidden;min-height:520px;display:flex;flex-direction:column}
+.fs-fake-chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.fs-fake-chip{border:1px solid #d1d5db;border-radius:999px;padding:5px 10px;font-size:.75rem;color:#374151;background:#f9fafb}
+.fs-block-rich{font-size:.86rem;color:#374151;white-space:pre-wrap;line-height:1.45}
+.fs-carousel{display:flex;gap:6px;overflow:hidden}
+.fs-carousel .fs-block-img{min-width:42%;height:72px}
 .fs-phone-header{background:var(--fs-wa);color:#fff;padding:12px 14px;display:flex;align-items:center;gap:10px}
 .fs-phone-header .back{opacity:.85;font-size:1.1rem}
 .fs-phone-header .titles{min-width:0}
@@ -104,8 +121,8 @@ $statusCls = $status === 'PUBLISHED' ? 'fs-pill-live' : ($status === 'DEPRECATED
 .fs-toast{position:fixed;right:18px;bottom:18px;background:#111827;color:#fff;padding:10px 14px;border-radius:10px;font-size:.82rem;z-index:50;opacity:0;transform:translateY(8px);transition:.2s ease;pointer-events:none}
 .fs-toast.show{opacity:1;transform:none}
 @media(max-width:1100px){
-  .fs-body{grid-template-columns:1fr}
-  .fs-side,.fs-props{border:0;border-bottom:1px solid var(--fs-line);max-height:none}
+  .fs-body{grid-template-columns:1fr;height:auto;min-height:0}
+  .fs-side,.fs-props,.fs-canvas-wrap{border:0;border-bottom:1px solid var(--fs-line);max-height:none;height:auto;position:static}
   .fs-meta-row{grid-template-columns:1fr 1fr}
 }
 </style>
@@ -173,21 +190,23 @@ $statusCls = $status === 'PUBLISHED' ? 'fs-pill-live' : ($status === 'DEPRECATED
           <div class="fs-screen-list" id="fsScreenList"></div>
         </div>
         <div class="fs-side-sec">
-          <h6>Customer fields</h6>
-          <p class="small text-muted mb-2" style="font-size:.72rem">Click to add. Select a TextBody first to put <strong>multiple</strong> fields in the same text.</p>
+          <div class="fs-side-sticky-head">
+            <h6>Customer variables</h6>
+            <p class="fs-var-hint">Inserts <code>${data.field}</code> and registers that key on the screen data model so Meta accepts it. Select a text block to append several into the same body.</p>
+            <input type="search" class="fs-search" id="fsCustSearch" placeholder="Search customer fields…" autocomplete="off">
+          </div>
           <?php
           $custGroups = [];
           foreach ($customerFields as $key => $meta) {
               $custGroups[$meta['group'] ?? 'Customer'][$key] = $meta;
           }
           foreach ($custGroups as $cg => $citems): ?>
-            <div class="fs-comp-group">
+            <div class="fs-comp-group" data-cust-group="<?= htmlspecialchars($cg) ?>">
               <div class="fs-comp-group-title"><?= htmlspecialchars($cg) ?></div>
-              <div class="fs-comp-grid">
+              <div class="fs-chip-row">
                 <?php foreach ($citems as $ckey => $cmeta): ?>
-                  <button type="button" class="fs-comp-btn fs-cust-field" data-cust-key="<?= htmlspecialchars($ckey) ?>" title="${data.<?= htmlspecialchars($ckey) ?>}">
-                    <i class="bi bi-person-badge"></i>
-                    <span><?= htmlspecialchars($cmeta['label'] ?? $ckey) ?></span>
+                  <button type="button" class="fs-chip fs-cust-field" data-cust-key="<?= htmlspecialchars($ckey) ?>" data-search="<?= htmlspecialchars(strtolower(($cmeta['label'] ?? '') . ' ' . $ckey)) ?>" title="${data.<?= htmlspecialchars($ckey) ?>}">
+                    <?= htmlspecialchars($cmeta['label'] ?? $ckey) ?>
                   </button>
                 <?php endforeach; ?>
               </div>
@@ -195,32 +214,18 @@ $statusCls = $status === 'PUBLISHED' ? 'fs-pill-live' : ($status === 'DEPRECATED
           <?php endforeach; ?>
         </div>
         <div class="fs-side-sec">
-          <h6>Add content</h6>
-          <p class="small text-muted mb-2" style="font-size:.72rem">Click a block to place it on the selected screen.</p>
-          <?php
-          $icons = [
-            'TextHeading' => 'bi-type-h1',
-            'TextSubheading' => 'bi-type-h2',
-            'TextBody' => 'bi-text-paragraph',
-            'TextCaption' => 'bi-chat-left-quote',
-            'Image' => 'bi-image',
-            'EmbeddedLink' => 'bi-link-45deg',
-            'TextInput' => 'bi-input-cursor-text',
-            'TextArea' => 'bi-textarea-t',
-            'Dropdown' => 'bi-menu-button-wide',
-            'RadioButtonsGroup' => 'bi-ui-radios',
-            'CheckboxGroup' => 'bi-ui-checks',
-            'DatePicker' => 'bi-calendar-date',
-            'OptIn' => 'bi-check2-square',
-            'Footer' => 'bi-box-arrow-in-right',
-          ];
-          foreach ($groups as $g => $items): ?>
-            <div class="fs-comp-group">
+          <div class="fs-side-sticky-head">
+            <h6>Components</h6>
+            <p class="fs-var-hint">Meta Flow building blocks. Click to add to the selected screen.</p>
+            <input type="search" class="fs-search" id="fsCompSearch" placeholder="Search components…" autocomplete="off">
+          </div>
+          <?php foreach ($groups as $g => $items): ?>
+            <div class="fs-comp-group" data-comp-group="<?= htmlspecialchars($g) ?>">
               <div class="fs-comp-group-title"><?= htmlspecialchars($g) ?></div>
               <div class="fs-comp-grid">
                 <?php foreach ($items as $type => $meta): ?>
-                  <button type="button" class="fs-comp-btn" data-type="<?= htmlspecialchars($type) ?>">
-                    <i class="bi <?= htmlspecialchars($icons[$type] ?? 'bi-puzzle') ?>"></i>
+                  <button type="button" class="fs-comp-btn" data-type="<?= htmlspecialchars($type) ?>" data-search="<?= htmlspecialchars(strtolower(($meta['label'] ?? '') . ' ' . $type)) ?>">
+                    <i class="bi <?= htmlspecialchars($meta['icon'] ?? 'bi-puzzle') ?>"></i>
                     <span><?= htmlspecialchars($meta['label'] ?? $type) ?></span>
                   </button>
                 <?php endforeach; ?>
@@ -278,13 +283,25 @@ $statusCls = $status === 'PUBLISHED' ? 'fs-pill-live' : ($status === 'DEPRECATED
     TextSubheading: { type: 'TextSubheading', text: 'Subheading' },
     TextBody: { type: 'TextBody', text: 'Body text goes here.' },
     TextCaption: { type: 'TextCaption', text: 'Caption' },
-    Image: { type: 'Image', src: 'https://example.com/image.jpg', width: 400, height: 200 },
+    RichText: { type: 'RichText', text: '**Bold** and _italic_ markdown text.' },
+    Image: { type: 'Image', src: '', 'scale-type': 'contain', 'alt-text': 'Image', width: 400, height: 200 },
+    ImageCarousel: {
+      type: 'ImageCarousel',
+      images: [
+        { src: '', 'alt-text': 'Slide 1' },
+        { src: '', 'alt-text': 'Slide 2' }
+      ],
+      'aspect-ratio': '4:3',
+      'scale-type': 'contain'
+    },
     TextInput: { type: 'TextInput', name: 'field_name', label: 'Label', required: true, 'input-type': 'text', 'helper-text': '' },
     TextArea: { type: 'TextArea', name: 'notes', label: 'Notes', required: false, 'helper-text': '' },
     Dropdown: { type: 'Dropdown', name: 'choice', label: 'Choice', required: true, 'data-source': [{ id: 'a', title: 'Option A' }, { id: 'b', title: 'Option B' }] },
     RadioButtonsGroup: { type: 'RadioButtonsGroup', name: 'pick', label: 'Pick one', required: true, 'data-source': [{ id: 'a', title: 'Option A' }, { id: 'b', title: 'Option B' }] },
     CheckboxGroup: { type: 'CheckboxGroup', name: 'multi', label: 'Select', required: false, 'data-source': [{ id: 'a', title: 'Option A' }, { id: 'b', title: 'Option B' }] },
+    ChipsSelector: { type: 'ChipsSelector', name: 'tags', label: 'Pick tags', required: false, 'data-source': [{ id: 'a', title: 'Option A' }, { id: 'b', title: 'Option B' }, { id: 'c', title: 'Option C' }], 'max-selected-items': 3 },
     DatePicker: { type: 'DatePicker', name: 'date', label: 'Date', required: false },
+    CalendarPicker: { type: 'CalendarPicker', name: 'dates', label: 'Select dates', mode: 'single', required: false },
     OptIn: { type: 'OptIn', name: 'consent', label: 'I agree to the terms', required: true },
     Footer: { type: 'Footer', label: 'Continue', 'on-click-action': { name: 'complete', payload: {} } },
     EmbeddedLink: { type: 'EmbeddedLink', text: 'Open link', 'on-click-action': { name: 'open_url', url: 'https://example.com' } }
@@ -458,11 +475,28 @@ $statusCls = $status === 'PUBLISHED' ? 'fs-pill-live' : ($status === 'DEPRECATED
     if (t === 'TextSubheading') return '<div class="fs-block-type">Subheading</div><div class="fs-block-sub">' + esc(c.text || '') + '</div>';
     if (t === 'TextBody') return '<div class="fs-block-type">Body</div><div class="fs-block-body">' + esc(c.text || '') + '</div>';
     if (t === 'TextCaption') return '<div class="fs-block-type">Caption</div><div class="fs-block-caption">' + esc(c.text || '') + '</div>';
-    if (t === 'Image') return '<div class="fs-block-type">Image</div><div class="fs-block-img">Image</div>';
+    if (t === 'RichText') return '<div class="fs-block-type">Rich text</div><div class="fs-block-rich">' + esc(c.text || '') + '</div>';
+    if (t === 'Image') return '<div class="fs-block-type">Image</div><div class="fs-block-img">' + esc(c['alt-text'] || 'Image') + '</div>';
+    if (t === 'ImageCarousel') {
+      var imgs = Array.isArray(c.images) ? c.images : [];
+      var slides = (imgs.length ? imgs : [{}, {}]).slice(0, 3).map(function (im, i) {
+        return '<div class="fs-block-img">' + esc((im && im['alt-text']) || ('Slide ' + (i + 1))) + '</div>';
+      }).join('');
+      return '<div class="fs-block-type">Carousel</div><div class="fs-carousel">' + slides + '</div>';
+    }
     if (t === 'EmbeddedLink') return '<div class="fs-block-type">Link</div><div class="fs-block-link">' + esc(c.text || 'Link') + '</div>';
-    if (t === 'TextInput' || t === 'TextArea' || t === 'DatePicker') {
+    if (t === 'TextInput' || t === 'TextArea' || t === 'DatePicker' || t === 'CalendarPicker') {
+      var ph = t === 'DatePicker' || t === 'CalendarPicker' ? 'Select date' : (c['helper-text'] || 'Enter text');
       return '<div class="fs-block-field"><label>' + esc(c.label || t) + (c.required ? ' *' : '') + '</label>'
-        + '<div class="fs-fake-input">' + (t === 'DatePicker' ? 'Select date' : (c['helper-text'] || 'Enter text')) + '</div></div>';
+        + '<div class="fs-fake-input">' + esc(ph) + '</div></div>';
+    }
+    if (t === 'ChipsSelector') {
+      var chips = Array.isArray(c['data-source']) ? c['data-source'] : [];
+      var chipHtml = chips.slice(0, 6).map(function (o) {
+        return '<span class="fs-fake-chip">' + esc(o.title || o.id) + '</span>';
+      }).join('');
+      return '<div class="fs-block-field"><label>' + esc(c.label || 'Chips') + (c.required ? ' *' : '') + '</label>'
+        + '<div class="fs-fake-chips">' + chipHtml + '</div></div>';
     }
     if (t === 'Dropdown' || t === 'RadioButtonsGroup' || t === 'CheckboxGroup') {
       var opts = Array.isArray(c['data-source']) ? c['data-source'] : [];
@@ -548,6 +582,14 @@ $statusCls = $status === 'PUBLISHED' ? 'fs-pill-live' : ($status === 'DEPRECATED
 
     if (state.compIdx < 0 || !kids[state.compIdx]) {
       html += '<hr class="my-3"><div class="sub mb-0">Select a content block on the phone preview to edit its text, fields, and button.</div>';
+      var dataKeys = Object.keys((screen && screen.data) || {});
+      if (dataKeys.length) {
+        html += '<div class="fs-field mt-3"><label>Bound screen data keys</label>'
+          + '<div class="fs-chip-row mt-1">' + dataKeys.map(function (k) {
+            return '<span class="fs-chip" title="${data.' + esc(k) + '}">' + esc(k) + '</span>';
+          }).join('') + '</div>'
+          + '<div class="fs-field-help">These keys are registered so Meta accepts ${data.*} in this screen.</div></div>';
+      }
       elProps.innerHTML = html;
       bindScreenProps();
       return;
@@ -558,17 +600,37 @@ $statusCls = $status === 'PUBLISHED' ? 'fs-pill-live' : ($status === 'DEPRECATED
     html += '<hr class="my-3"><h6 style="font-size:.9rem;font-weight:700;margin-bottom:2px">' + esc(t) + '</h6>'
       + '<div class="sub">Block ' + (state.compIdx + 1) + ' of ' + kids.length + '</div>';
 
-    if (['TextHeading','TextSubheading','TextBody','TextCaption'].indexOf(t) >= 0) {
+    if (['TextHeading','TextSubheading','TextBody','TextCaption','RichText'].indexOf(t) >= 0) {
       html += field('Text', '<textarea class="form-control form-control-sm" id="propText" rows="4">' + esc(c.text || '') + '</textarea>',
-        'You can include many ${data.field} tokens in this same block.');
+        t === 'RichText'
+          ? 'Supports markdown (**bold**, _italic_). Include ${data.field} tokens as needed.'
+          : 'You can include many ${data.field} tokens in this same block.');
       html += customerInsertChipsHtml();
     }
     if (t === 'Image') {
-      html += field('Image URL', '<input type="url" class="form-control form-control-sm" id="propSrc" value="' + esc(c.src || '') + '">');
+      html += field('Image source (Base64 or URL for draft)', '<textarea class="form-control form-control-sm" id="propSrc" rows="3">' + esc(c.src || '') + '</textarea>',
+        'Meta publish expects Base64 image data. Draft URLs are fine while designing.');
+      html += field('Alt text', '<input type="text" class="form-control form-control-sm" id="propAlt" value="' + esc(c['alt-text'] || '') + '">');
+      html += field('Scale', '<select class="form-select form-select-sm" id="propScale">'
+        + ['contain','cover'].map(function (v) {
+          return '<option value="' + v + '"' + ((c['scale-type'] || 'contain') === v ? ' selected' : '') + '>' + v + '</option>';
+        }).join('') + '</select>');
       html += field('Width', '<input type="number" class="form-control form-control-sm" id="propWidth" value="' + esc(c.width || 400) + '">');
       html += field('Height', '<input type="number" class="form-control form-control-sm" id="propHeight" value="' + esc(c.height || 200) + '">');
     }
-    if (['TextInput','TextArea','Dropdown','RadioButtonsGroup','CheckboxGroup','DatePicker','OptIn'].indexOf(t) >= 0) {
+    if (t === 'ImageCarousel') {
+      html += field('Images JSON', '<textarea class="form-control form-control-sm" id="propImagesJson" rows="7">' + esc(JSON.stringify(c.images || [], null, 2)) + '</textarea>',
+        'Array of { "src": "...", "alt-text": "..." }. Meta expects Base64 src.');
+      html += field('Aspect ratio', '<select class="form-select form-select-sm" id="propAspect">'
+        + ['4:3','16:9'].map(function (v) {
+          return '<option value="' + v + '"' + ((c['aspect-ratio'] || '4:3') === v ? ' selected' : '') + '>' + v + '</option>';
+        }).join('') + '</select>');
+      html += field('Scale', '<select class="form-select form-select-sm" id="propScale">'
+        + ['contain','cover'].map(function (v) {
+          return '<option value="' + v + '"' + ((c['scale-type'] || 'contain') === v ? ' selected' : '') + '>' + v + '</option>';
+        }).join('') + '</select>');
+    }
+    if (['TextInput','TextArea','Dropdown','RadioButtonsGroup','CheckboxGroup','ChipsSelector','DatePicker','CalendarPicker','OptIn'].indexOf(t) >= 0) {
       html += field('Field name', '<input type="text" class="form-control form-control-sm" id="propName" value="' + esc(c.name || '') + '">', 'Used in Flow response payload');
       html += field('Label', '<input type="text" class="form-control form-control-sm" id="propLabel" value="' + esc(c.label || '') + '">');
       html += '<div class="fs-field"><label class="d-flex align-items-center gap-2"><input type="checkbox" id="propRequired" ' + (c.required ? 'checked' : '') + '> Required</label></div>';
@@ -583,9 +645,18 @@ $statusCls = $status === 'PUBLISHED' ? 'fs-pill-live' : ($status === 'DEPRECATED
     if (t === 'TextArea') {
       html += field('Helper text', '<input type="text" class="form-control form-control-sm" id="propHelper" value="' + esc(c['helper-text'] || '') + '">');
     }
-    if (['Dropdown','RadioButtonsGroup','CheckboxGroup'].indexOf(t) >= 0) {
+    if (t === 'CalendarPicker') {
+      html += field('Mode', '<select class="form-select form-select-sm" id="propMode">'
+        + ['single','range'].map(function (v) {
+          return '<option value="' + v + '"' + ((c.mode || 'single') === v ? ' selected' : '') + '>' + v + '</option>';
+        }).join('') + '</select>');
+    }
+    if (['Dropdown','RadioButtonsGroup','CheckboxGroup','ChipsSelector'].indexOf(t) >= 0) {
       html += field('Options', '<textarea class="form-control form-control-sm" id="propOptions" rows="5">' + esc(optionsToText(c['data-source'])) + '</textarea>',
         'One per line: id|Title');
+    }
+    if (t === 'ChipsSelector') {
+      html += field('Max selected', '<input type="number" class="form-control form-control-sm" id="propMaxSelected" value="' + esc(c['max-selected-items'] != null ? c['max-selected-items'] : 3) + '">');
     }
     if (t === 'Footer') {
       html += field('Button label', '<input type="text" class="form-control form-control-sm" id="propLabel" value="' + esc(c.label || '') + '">');
@@ -719,13 +790,23 @@ $statusCls = $status === 'PUBLISHED' ? 'fs-pill-live' : ($status === 'DEPRECATED
     var get = function (id) { var n = document.getElementById(id); return n ? n.value : null; };
     var chk = function (id) { var n = document.getElementById(id); return n ? !!n.checked : false; };
 
-    if (['TextHeading','TextSubheading','TextBody','TextCaption'].indexOf(t) >= 0) c.text = get('propText') || '';
+    if (['TextHeading','TextSubheading','TextBody','TextCaption','RichText'].indexOf(t) >= 0) c.text = get('propText') || '';
     if (t === 'Image') {
       c.src = get('propSrc') || '';
+      c['alt-text'] = get('propAlt') || '';
+      c['scale-type'] = get('propScale') || 'contain';
       c.width = parseInt(get('propWidth'), 10) || 400;
       c.height = parseInt(get('propHeight'), 10) || 200;
     }
-    if (['TextInput','TextArea','Dropdown','RadioButtonsGroup','CheckboxGroup','DatePicker','OptIn'].indexOf(t) >= 0) {
+    if (t === 'ImageCarousel') {
+      try {
+        var imgs = JSON.parse(get('propImagesJson') || '[]');
+        c.images = Array.isArray(imgs) ? imgs : [];
+      } catch (e) { /* keep existing */ }
+      c['aspect-ratio'] = get('propAspect') || '4:3';
+      c['scale-type'] = get('propScale') || 'contain';
+    }
+    if (['TextInput','TextArea','Dropdown','RadioButtonsGroup','CheckboxGroup','ChipsSelector','DatePicker','CalendarPicker','OptIn'].indexOf(t) >= 0) {
       if (get('propName') != null) c.name = get('propName');
       if (get('propLabel') != null) c.label = get('propLabel');
       c.required = chk('propRequired');
@@ -735,8 +816,13 @@ $statusCls = $status === 'PUBLISHED' ? 'fs-pill-live' : ($status === 'DEPRECATED
       c['helper-text'] = get('propHelper') || '';
     }
     if (t === 'TextArea') c['helper-text'] = get('propHelper') || '';
-    if (['Dropdown','RadioButtonsGroup','CheckboxGroup'].indexOf(t) >= 0) {
+    if (t === 'CalendarPicker') c.mode = get('propMode') || 'single';
+    if (['Dropdown','RadioButtonsGroup','CheckboxGroup','ChipsSelector'].indexOf(t) >= 0) {
       c['data-source'] = textToOptions(get('propOptions'));
+    }
+    if (t === 'ChipsSelector') {
+      var maxSel = parseInt(get('propMaxSelected'), 10);
+      if (!isNaN(maxSel) && maxSel > 0) c['max-selected-items'] = maxSel;
     }
     if (t === 'Footer') {
       c.label = get('propLabel') || 'Continue';
@@ -890,7 +976,33 @@ $statusCls = $status === 'PUBLISHED' ? 'fs-pill-live' : ($status === 'DEPRECATED
   }
 
   function isTextBlock(c) {
-    return c && ['TextHeading', 'TextSubheading', 'TextBody', 'TextCaption'].indexOf(c.type) >= 0;
+    return c && ['TextHeading', 'TextSubheading', 'TextBody', 'TextCaption', 'RichText'].indexOf(c.type) >= 0;
+  }
+
+  /** Mirror common name aliases into the same screen data model when one is inserted. */
+  function registerCustomerAliases(screen, key, meta) {
+    registerCustomerDataKey(screen, key, meta);
+    var aliases = {
+      customer_name: ['client_name', 'name'],
+      client_name: ['customer_name', 'name'],
+      name: ['customer_name', 'client_name'],
+      customer_phone: ['phone'],
+      phone: ['customer_phone'],
+      customer_email: ['email'],
+      email: ['customer_email'],
+      shop_name: ['site_name'],
+      site_name: ['shop_name'],
+      order_number: ['last_order_number'],
+      order_total: ['last_order_total'],
+      order_status: ['last_order_status']
+    };
+    (aliases[key] || []).forEach(function (alias) {
+      if (customerFields[alias]) {
+        registerCustomerDataKey(screen, alias, customerFields[alias]);
+      } else {
+        registerCustomerDataKey(screen, alias, meta);
+      }
+    });
   }
 
   /**
@@ -904,7 +1016,7 @@ $statusCls = $status === 'PUBLISHED' ? 'fs-pill-live' : ($status === 'DEPRECATED
     if (!meta) return;
     var screen = currentScreen();
     if (!screen) return;
-    registerCustomerDataKey(screen, key, meta);
+    registerCustomerAliases(screen, key, meta);
 
     var kids = childrenOf(screen);
     var selected = (state.compIdx >= 0 && kids[state.compIdx]) ? kids[state.compIdx] : null;
@@ -920,7 +1032,17 @@ $statusCls = $status === 'PUBLISHED' ? 'fs-pill-live' : ($status === 'DEPRECATED
       }
       selected.text = cur.trim() === '' ? token : (cur.replace(/\s+$/, '') + '\n' + token);
       syncHidden(); renderAll();
-      toast('Added ' + (meta.label || key) + ' into same text');
+      toast('Bound ${data.' + key + '} on screen data');
+      return;
+    }
+
+    // Also allow appending into Footer open_url / EmbeddedLink URL when selected
+    if (selected && selected.type === 'EmbeddedLink' && !opts.forceNew) {
+      var act = selected['on-click-action'] || { name: 'open_url', url: '' };
+      act.url = String(act.url || '') + '${data.' + key + '}';
+      selected['on-click-action'] = act;
+      syncHidden(); renderAll();
+      toast('Bound ${data.' + key + '} into link URL');
       return;
     }
 
@@ -932,7 +1054,7 @@ $statusCls = $status === 'PUBLISHED' ? 'fs-pill-live' : ($status === 'DEPRECATED
     kids.splice(idx, 0, stub);
     state.compIdx = idx;
     syncHidden(); renderAll();
-    toast('Added ' + (meta.label || key) + ' (${data.' + key + '})');
+    toast('Added ' + (meta.label || key) + ' + registered data.' + key);
   }
 
   function customerInsertChipsHtml() {
@@ -948,15 +1070,37 @@ $statusCls = $status === 'PUBLISHED' ? 'fs-pill-live' : ($status === 'DEPRECATED
       + '<div class="fs-field-help">Click several times to add multiple fields in the same TextBody.</div></div>';
   }
 
-  document.querySelectorAll('.fs-comp-btn').forEach(function (btn) {
+  document.querySelectorAll('.fs-comp-btn[data-type]').forEach(function (btn) {
     btn.addEventListener('click', function () {
-      if (btn.classList.contains('fs-cust-field')) {
-        insertCustomerField(btn.getAttribute('data-cust-key'));
-        return;
-      }
       insertComponent(btn.getAttribute('data-type'));
     });
   });
+  document.querySelectorAll('.fs-cust-field').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      insertCustomerField(btn.getAttribute('data-cust-key'));
+    });
+  });
+
+  function bindPaletteSearch(inputId, itemSel, groupSel) {
+    var input = document.getElementById(inputId);
+    if (!input) return;
+    input.addEventListener('input', function () {
+      var q = String(input.value || '').toLowerCase().trim();
+      document.querySelectorAll(itemSel).forEach(function (el) {
+        var hay = (el.getAttribute('data-search') || el.textContent || '').toLowerCase();
+        el.style.display = (!q || hay.indexOf(q) >= 0) ? '' : 'none';
+      });
+      document.querySelectorAll(groupSel).forEach(function (g) {
+        var any = false;
+        g.querySelectorAll(itemSel).forEach(function (el) {
+          if (el.style.display !== 'none') any = true;
+        });
+        g.style.display = any ? '' : 'none';
+      });
+    });
+  }
+  bindPaletteSearch('fsCustSearch', '.fs-cust-field', '[data-cust-group]');
+  bindPaletteSearch('fsCompSearch', '.fs-comp-btn[data-type]', '[data-comp-group]');
 
   document.getElementById('fsAddScreen').addEventListener('click', function () {
     var n = state.builder.screens.length + 1;
