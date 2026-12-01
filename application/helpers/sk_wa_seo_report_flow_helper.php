@@ -404,6 +404,9 @@ function sk_wa_flow_studio_send_preview(array $flowRow): array {
             continue;
         }
         $dataModel = is_array($screen['data'] ?? null) ? $screen['data'] : [];
+        if ($dataModel instanceof stdClass) {
+            $dataModel = (array)$dataModel;
+        }
         foreach ($dataModel as $key => $meta) {
             if (!is_string($key) || $key === '' || isset($fields[$key])) {
                 continue;
@@ -418,6 +421,16 @@ function sk_wa_flow_studio_send_preview(array $flowRow): array {
             }
             $fields[$key] = ['type' => $type, 'example' => $ex];
             $examples[$key] = $ex;
+        }
+        // Also discover keys only referenced in text (Hai ${data.customer_name}) so send/campaign can fill them.
+        if (function_exists('sk_wa_flow_studio_collect_data_refs')) {
+            foreach (sk_wa_flow_studio_collect_data_refs($screen['layout']['children'] ?? []) as $refKey) {
+                if ($refKey === '' || isset($fields[$refKey])) {
+                    continue;
+                }
+                $fields[$refKey] = ['type' => 'string', 'example' => ''];
+                $examples[$refKey] = '';
+            }
         }
     }
 
@@ -528,6 +541,16 @@ function sk_wa_flow_studio_send_message($waCloud, array $flowRow, string $peer, 
     foreach ($payloadData as $k => $v) {
         if (is_string($k) && $k !== '' && !array_key_exists($k, $data)) {
             $data[$k] = trim((string)$v);
+        }
+    }
+    // Alias customer display name so custom Flows using customer_name / client_name / name all work.
+    $displayName = trim((string)($data['customer_name'] ?? $data['client_name'] ?? $data['name']
+        ?? $payloadData['customer_name'] ?? $payloadData['client_name'] ?? $payloadData['name'] ?? ''));
+    if ($displayName !== '') {
+        foreach (['customer_name', 'client_name', 'name'] as $nk) {
+            if (isset($preview['fields'][$nk]) || array_key_exists($nk, $data) || array_key_exists($nk, $payloadData)) {
+                $data[$nk] = $displayName;
+            }
         }
     }
     // PDF is optional for in-WhatsApp details Flows (upload box still shown when pdf_url exists)

@@ -571,6 +571,94 @@ function sk_wa_flow_studio_normalize_connectivity(array $builder): array {
 }
 
 /**
+ * Collect ${data.key} references from a layout tree.
+ *
+ * @param mixed $nodes
+ * @return list<string>
+ */
+function sk_wa_flow_studio_collect_data_refs($nodes): array {
+    $keys = [];
+    $stack = is_array($nodes) ? $nodes : [];
+    while ($stack) {
+        $c = array_shift($stack);
+        if (!is_array($c)) {
+            continue;
+        }
+        foreach (['text', 'label', 'caption', 'url'] as $prop) {
+            $t = (string)($c[$prop] ?? '');
+            if ($t !== '' && preg_match_all('/\$\{data\.([a-zA-Z0-9_]+)\}/', $t, $m)) {
+                foreach ($m[1] as $k) {
+                    $keys[$k] = true;
+                }
+            }
+        }
+        $url = (string)($c['on-click-action']['url'] ?? '');
+        if ($url !== '' && preg_match_all('/\$\{data\.([a-zA-Z0-9_]+)\}/', $url, $m2)) {
+            foreach ($m2[1] as $k) {
+                $keys[$k] = true;
+            }
+        }
+        if (!empty($c['children']) && is_array($c['children'])) {
+            foreach ($c['children'] as $inner) {
+                $stack[] = $inner;
+            }
+        }
+    }
+    return array_keys($keys);
+}
+
+/**
+ * Register every ${data.*} used in screen text into that screen's data model
+ * so Meta can substitute values from flow_action_payload (fixes literal Hai ${data.customer_name}).
+ *
+ * @param array<string,mixed> $builder
+ * @return array<string,mixed>
+ */
+function sk_wa_flow_studio_ensure_data_model_refs(array $builder): array {
+    $screens = $builder['screens'] ?? [];
+    if (!is_array($screens)) {
+        return $builder;
+    }
+    $examples = [
+        'customer_name' => 'Priya Sharma',
+        'client_name'   => 'Priya Sharma',
+        'name'          => 'Priya Sharma',
+        'shop_name'     => 'Webpulls',
+        'start_date'    => '01-01-2026',
+        'end_date'      => '07-01-2026',
+        'pdf_url'       => 'https://example.com/report.pdf',
+        'pdf_label'     => 'Weekly SEO Report.pdf',
+        'website'       => 'https://example.com',
+    ];
+    foreach ($screens as $si => $screen) {
+        if (!is_array($screen)) {
+            continue;
+        }
+        $data = $screen['data'] ?? [];
+        if ($data instanceof stdClass) {
+            $data = (array)$data;
+        }
+        if (!is_array($data)) {
+            $data = [];
+        }
+        $refs = sk_wa_flow_studio_collect_data_refs($screen['layout']['children'] ?? []);
+        foreach ($refs as $key) {
+            if ($key === '' || isset($data[$key])) {
+                continue;
+            }
+            $data[$key] = [
+                'type'         => 'string',
+                '__example__'  => $examples[$key] ?? $key,
+            ];
+        }
+        // Keep object form when empty for Meta
+        $screens[$si]['data'] = $data === [] ? new stdClass() : $data;
+    }
+    $builder['screens'] = $screens;
+    return $builder;
+}
+
+/**
  * @param array<string,mixed> $builder
  * @return array{ok:bool,json:array,errors:array<int,string>}
  */
@@ -578,6 +666,7 @@ function sk_wa_flow_studio_generate_json(array $builder): array {
     $errors = [];
     $builder = sk_wa_flow_studio_normalize_screen_ids($builder);
     $builder = sk_wa_flow_studio_normalize_connectivity($builder);
+    $builder = sk_wa_flow_studio_ensure_data_model_refs($builder);
     $version = (string)($builder['version'] ?? '7.0');
     $screens = $builder['screens'] ?? [];
     if (!is_array($screens) || !$screens) {
@@ -799,6 +888,13 @@ function sk_wa_flow_campaign_resolve_payload(array $flowRow, array $user, array 
     }
     $flowCust = sk_wa_flow_studio_customer_payload($user, is_array($address) ? $address : []);
     $merged = array_merge($cloudCtx, $flowCust);
+    // Keep name aliases in sync so ${data.customer_name} / client_name / name all resolve.
+    $displayName = trim((string)($merged['customer_name'] ?? $merged['client_name'] ?? $merged['name'] ?? $user['name'] ?? ''));
+    if ($displayName !== '') {
+        $merged['customer_name'] = $displayName;
+        $merged['client_name'] = $displayName;
+        $merged['name'] = $displayName;
+    }
 
     // Honor editor customer_field_map: flowKey → customer column source
     $builder = json_decode((string)($flowRow['builder_json'] ?? ''), true);

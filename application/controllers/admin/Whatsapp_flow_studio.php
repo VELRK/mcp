@@ -1228,19 +1228,36 @@ class Whatsapp_flow_studio extends Sk_Base {
         $failN = 0;
         $this->load->model('Sk_User_model');
         foreach ($batch as $row) {
-            $payload = [];
+            $saved = [];
             if (!empty($row['payload_json'])) {
                 $decoded = json_decode((string)$row['payload_json'], true);
                 if (is_array($decoded)) {
-                    $payload = $decoded;
+                    $saved = $decoded;
                 }
             }
-            if (!$payload) {
-                $user = !empty($row['user_id']) ? $this->Sk_User_model->get_by_id((int)$row['user_id']) : [
+            $user = !empty($row['user_id']) ? $this->Sk_User_model->get_by_id((int)$row['user_id']) : null;
+            if (!is_array($user) || !$user) {
+                $user = [
+                    'id'    => (int)($row['user_id'] ?? 0),
                     'name'  => (string)($row['name'] ?? ''),
                     'phone' => (string)$row['phone'],
                 ];
-                $payload = sk_wa_flow_campaign_resolve_payload($flow, is_array($user) ? $user : [], $overrides, $settings);
+            }
+            // Always re-resolve customer fields (name etc.) like template campaigns; merge saved campaign-wide/PDF.
+            $fresh = sk_wa_flow_campaign_resolve_payload($flow, $user, $overrides, $settings);
+            $payload = array_merge($saved, $fresh);
+            // Prefer non-empty fresh customer values over stale/empty saved ones.
+            foreach ($fresh as $fk => $fv) {
+                $fv = trim((string)$fv);
+                if ($fv !== '') {
+                    $payload[$fk] = $fv;
+                }
+            }
+            foreach (['customer_name', 'client_name', 'name'] as $nk) {
+                $nm = trim((string)($payload['customer_name'] ?? $payload['client_name'] ?? $payload['name'] ?? $user['name'] ?? $row['name'] ?? ''));
+                if ($nm !== '') {
+                    $payload[$nk] = $nm;
+                }
             }
             $sent = sk_wa_flow_studio_send_message($this->whatsapp_cloud, $flow, (string)$row['phone'], $payload, $settings);
             $ok = !empty($sent['ok']);
