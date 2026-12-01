@@ -6,7 +6,13 @@ $uri3 = (string) $this->uri->segment(3);
 if (!function_exists('sk_active')) {
     function sk_active($seg, $match) { return $seg === $match ? 'active' : ''; }
 }
-$is_super = empty($impersonating) && empty($vendor_logged_in) && ($admin['role'] ?? '') === 'superadmin';
+$adminRole = strtolower(trim((string)($admin['role'] ?? $this->session->userdata('sk_admin_role') ?? '')));
+// Match Sk_Vendor_context: both "superadmin" and "admin" are platform admins.
+$is_platform_admin = empty($vendor_logged_in)
+    && !empty($this->session->userdata('sk_admin_id'))
+    && in_array($adminRole, ['superadmin', 'admin'], true);
+// Hide Vendors/Settings while impersonating a shop, but keep WhatsApp/Meta Agent links.
+$is_super = $is_platform_admin && empty($impersonating);
 $is_vendor = !empty($impersonating) || (!empty($vendor_context) && $vendor_context->vendor_id());
 $open = static function (array $keys) use ($uri) {
     return in_array($uri, $keys, true) ? 'mm-active' : '';
@@ -81,14 +87,12 @@ $open = static function (array $keys) use ($uri) {
                             <li><a href="<?= site_url('admin/whatsapp/tokens') ?>" class="<?= ($uri === 'whatsapp' && $uri3 === 'tokens') ? 'active' : '' ?>">Token usage</a></li>
                             <li><a href="<?= site_url('admin/whatsapp/ai-sales-steps') ?>" class="<?= ($uri === 'whatsapp' && $uri3 === 'ai-sales-steps') ? 'active' : '' ?>">AI sales steps</a></li>
                             <li><a href="<?= site_url('admin/whatsapp/payment-connect') ?>" class="<?= ($uri === 'whatsapp' && $uri3 === 'payment-connect') ? 'active' : '' ?>">Payment connect</a></li>
-                            <?php if ($is_super): ?>
+                            <?php if ($is_platform_admin): ?>
                             <li><a href="<?= site_url('admin/meta/agent') ?>" class="<?= ($uri === 'meta' && $uri3 === 'agent') ? 'active' : '' ?>">Meta Business Agent</a></li>
-                            <?php endif; ?>
-                            <?php if ($is_super): ?>
                             <li><a href="<?= site_url('admin/whatsapp_requests/pending') ?>" class="<?= ($uri === 'whatsapp_requests') ? 'active' : '' ?>">Vendor number requests</a></li>
-                            <li><a href="<?= site_url('admin/meta') ?>">Meta connect</a></li>
+                            <li><a href="<?= site_url('admin/meta') ?>" class="<?= ($uri === 'meta' && $uri3 !== 'agent') ? 'active' : '' ?>">Meta connect</a></li>
                             <?php endif; ?>
-                            <?php if ($is_vendor): ?>
+                            <?php if ($is_vendor && !$is_platform_admin): ?>
                             <li><a href="<?= site_url('admin/whatsapp_requests') ?>" class="<?= ($uri === 'whatsapp_requests') ? 'active' : '' ?>">Request WhatsApp number</a></li>
                             <?php endif; ?>
                         </ul>

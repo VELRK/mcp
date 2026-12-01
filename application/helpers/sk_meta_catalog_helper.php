@@ -251,6 +251,48 @@ function sk_meta_catalog_list_assigned(string $token): array {
 }
 
 /**
+ * Turn on the WhatsApp storefront icon + cart for a phone number.
+ * Cloud API defaults is_catalog_visible=false — BA connect does not enable it.
+ *
+ * @return array{ok:bool,error:string,http?:int}
+ */
+function sk_meta_catalog_enable_whatsapp_storefront(int $vendorId, string $phoneNumberId, ?array $settings = null): array {
+    $vendorId = (int)$vendorId;
+    $phoneNumberId = trim($phoneNumberId);
+    if ($vendorId < 1 || $phoneNumberId === '') {
+        return ['ok' => false, 'error' => 'Vendor and WhatsApp phone number id are required.'];
+    }
+    $tokens = sk_meta_catalog_candidate_tokens($vendorId, $phoneNumberId, $settings);
+    if (!$tokens) {
+        return ['ok' => false, 'error' => 'No Meta token available to update commerce settings.'];
+    }
+    $last = ['ok' => false, 'http' => 0, 'error' => 'Commerce settings update failed.', 'data' => null];
+    foreach ($tokens as $candidateToken) {
+        if ($candidateToken === '') {
+            continue;
+        }
+        $last = sk_meta_catalog_http(
+            'POST',
+            'https://graph.facebook.com/v21.0/' . rawurlencode($phoneNumberId) . '/whatsapp_commerce_settings',
+            $candidateToken,
+            [
+                'is_catalog_visible' => true,
+                'is_cart_enabled' => true,
+            ],
+            20
+        );
+        if (!empty($last['ok'])) {
+            return ['ok' => true, 'error' => ''];
+        }
+    }
+    return [
+        'ok' => false,
+        'error' => sk_meta_catalog_error_message('Enabling WhatsApp catalog storefront', $last),
+        'http' => (int)($last['http'] ?? 0),
+    ];
+}
+
+/**
  * True when this token can load the catalog and its products edge
  * (assigned_product_catalogs can list IDs the user cannot manage).
  *

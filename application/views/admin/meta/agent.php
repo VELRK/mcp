@@ -6,6 +6,7 @@ $webhook = $webhook_uri ?? '';
 ?>
 <div class="sk-page-header d-flex justify-content-between align-items-center flex-wrap gap-2">
   <h5 class="sk-page-title mb-0"><i class="bi bi-robot me-2 text-success"></i>Meta Business Agent</h5>
+  <p class="small text-muted mb-0 mt-1">Connecting the agent does not turn on the WhatsApp catalog storefront icon (Meta hides it by default). Use <strong>Show catalog icon</strong> on a number if the bag/catalog icon is missing in WhatsApp.</p>
   <a href="<?= site_url('admin/meta') ?>" class="btn btn-sm btn-outline-secondary">Meta connect</a>
 </div>
 
@@ -145,6 +146,7 @@ $webhook = $webhook_uri ?? '';
               <td>
                 <div class="d-flex flex-wrap gap-1">
                   <button type="button" class="btn btn-sm btn-outline-primary mba-op" data-op="sync_billing">Sync billing ID</button>
+                  <button type="button" class="btn btn-sm btn-outline-success mba-op" data-op="enable_catalog">Show catalog icon</button>
                   <button type="button" class="btn btn-sm btn-outline-success mba-op" data-op="sync">Sync tools</button>
                   <button type="button" class="btn btn-sm btn-outline-secondary mba-op" data-op="list_connectors">Connectors</button>
                   <button type="button" class="btn btn-sm btn-outline-secondary mba-op" data-op="connector_logs">Conn. logs</button>

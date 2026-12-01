@@ -10,8 +10,16 @@ class Meta_agent extends Sk_Base {
 
     public function __construct() {
         parent::__construct();
-        $this->vendor_context->require_super_admin();
-        $this->load->helper(['sk_whatsapp_cloud', 'sk_meta_business_agent', 'sk_dotenv', 'sk_ai_workflow']);
+        // Platform admin session only (role admin/superadmin). Still allow while
+        // impersonating a vendor so the sidebar Meta Business Agent link works.
+        $vendorLogin = !empty($this->session->userdata('sk_vendor_login'));
+        $adminId = (int)$this->session->userdata('sk_admin_id');
+        $role = strtolower(trim((string)($this->session->userdata('sk_admin_role') ?: ($this->admin['role'] ?? ''))));
+        $platformAdmin = !$vendorLogin && $adminId > 0 && in_array($role, ['superadmin', 'admin'], true);
+        if (!$platformAdmin && !$this->is_super_admin()) {
+            show_error('Access denied. Platform admin only.', 403);
+        }
+        $this->load->helper(['sk_whatsapp_cloud', 'sk_meta_business_agent', 'sk_meta_catalog', 'sk_dotenv', 'sk_ai_workflow']);
         $this->load->model(['Sk_Vendor_whatsapp_account_model', 'Sk_Vendor_meta_agent_model', 'Sk_Vendor_model']);
         sk_wa_cloud_ensure_schema();
         $this->Sk_Vendor_meta_agent_model->ensure_schema();
@@ -171,6 +179,11 @@ class Meta_agent extends Sk_Base {
                 if (empty($biz['ok'])) {
                     $setupNotes[] = 'business_info: ' . sk_meta_ba_human_error($biz);
                 }
+                // BA onboard does not enable the storefront icon (Meta default is hidden).
+                $storefront = sk_meta_catalog_enable_whatsapp_storefront($vendorId, $phoneNumberId, $settings);
+                if (empty($storefront['ok'])) {
+                    $setupNotes[] = 'catalog_icon: ' . (string)($storefront['error'] ?? 'could not enable');
+                }
             }
             $res['agent_id'] = $agentId;
             $res['setup_notes'] = $setupNotes;
@@ -252,6 +265,18 @@ class Meta_agent extends Sk_Base {
                         'ba_account_id' => (string)($billing['account_id'] ?? ''),
                         'data' => $billing,
                     ], !empty($billing['ok']) ? 200 : 400);
+
+                case 'enable_catalog':
+                case 'show_catalog':
+                    $storefront = sk_meta_catalog_enable_whatsapp_storefront($vendorId, $phoneNumberId, $settings);
+                    return $this->json([
+                        'success' => !empty($storefront['ok']),
+                        'message' => !empty($storefront['ok'])
+                            ? 'WhatsApp catalog storefront icon and cart enabled for this number.'
+                            : (string)($storefront['error'] ?? 'Could not enable catalog icon.'),
+                        'op' => 'enable_catalog',
+                        'data' => $storefront,
+                    ], !empty($storefront['ok']) ? 200 : 400);
 
                 case 'sync':
                     $prep = $ensurePrepared(false);
@@ -524,6 +549,12 @@ class Meta_agent extends Sk_Base {
                             );
                             if (empty($skills['ok'])) {
                                 $skillNote = ' Skills warning: ' . sk_meta_ba_human_error($skills);
+                            }
+                            $storefront = sk_meta_catalog_enable_whatsapp_storefront($vendorId, $phoneNumberId, $settings);
+                            if (empty($storefront['ok'])) {
+                                $skillNote .= ' Catalog icon warning: ' . (string)($storefront['error'] ?? 'not enabled');
+                            } else {
+                                $skillNote .= ' Catalog storefront icon enabled.';
                             }
                         }
                     } else {
