@@ -54,9 +54,13 @@ $fromCustomerFields = ['client_name', 'name', 'first_name', 'last_name', 'email'
         <div class="wa-camp-preview" id="waCampPreview">Select a template to see mapped fields.</div>
       </div>
       <div class="col-12" id="waCampMediaWrap" style="display:none;">
-        <label class="form-label" id="waCampMediaLabel">Campaign PDF (shared for all recipients)</label>
+        <label class="form-label" id="waCampMediaLabel">Campaign media (optional override)</label>
+        <div class="small text-muted mb-1 d-none" id="waCampTplMedia">
+          Template file: <a href="#" id="waCampTplMediaLink" target="_blank" rel="noopener">open</a>
+          — leave empty to send this file, or upload a new one for this campaign only.
+        </div>
         <input type="file" name="media" id="waCampMedia" class="form-control" accept=".pdf,application/pdf">
-        <div class="form-text" id="waCampMediaHint">PDF is not taken from the customer table — upload here (or use CSV pdf_url per client).</div>
+        <div class="form-text" id="waCampMediaHint">Same idea as image templates: sample file on the template for Meta approval; replace at send time for this campaign.</div>
         <div class="alert alert-warning py-2 small mt-2 mb-0 d-none" id="waCampMediaNeed">Upload a Campaign PDF for this document template (or choose CSV with pdf_url).</div>
       </div>
       <div class="col-12" id="waCampVarsWrap" style="display:none;">
@@ -193,33 +197,49 @@ $fromCustomerFields = ['client_name', 'name', 'first_name', 'last_name', 'email'
     }
 
     var mediaNeed = document.getElementById('waCampMediaNeed');
+    var tplMediaBox = document.getElementById('waCampTplMedia');
+    var tplMediaLink = document.getElementById('waCampTplMediaLink');
     if (kind === 'document' || kind === 'image' || kind === 'video') {
       mediaWrap.style.display = '';
-      var hasTplMedia = !!(opt.getAttribute('data-media') || '').trim();
+      var tplMedia = (opt.getAttribute('data-media') || '').trim();
+      var hasTplMedia = !!tplMedia;
+      if (tplMediaBox && tplMediaLink) {
+        if (hasTplMedia) {
+          tplMediaBox.classList.remove('d-none');
+          tplMediaLink.href = tplMedia;
+          tplMediaLink.textContent = kind === 'document' ? 'Open template PDF' : (kind === 'video' ? 'Open template video' : 'Open template image');
+        } else {
+          tplMediaBox.classList.add('d-none');
+          tplMediaLink.removeAttribute('href');
+        }
+      }
       if (kind === 'document') {
-        mediaLabel.textContent = 'Campaign PDF (shared)' + (hasTplMedia ? '' : ' *');
+        mediaLabel.textContent = hasTplMedia
+          ? 'Campaign PDF — optional override (same as image)'
+          : 'Campaign PDF *';
         mediaInput.setAttribute('accept', '.pdf,application/pdf');
         mediaHint.textContent = hasTplMedia
-          ? 'Same PDF for every recipient. Leave empty to use the template PDF. Not filled from customers.'
+          ? 'Like images: template keeps the sample PDF for Meta. Upload a new PDF here to send a different report for this campaign. Leave empty to reuse the template PDF. Or use CSV pdf_url per client.'
           : 'Required for all/selected customers (PDF is not from the customer table). Or use CSV with pdf_url.';
         if (mediaNeed) mediaNeed.classList.toggle('d-none', hasTplMedia);
         mediaInput.required = !hasTplMedia;
       } else if (kind === 'video') {
-        mediaLabel.textContent = 'Campaign video (shared)';
+        mediaLabel.textContent = 'Campaign video — optional override';
         mediaInput.setAttribute('accept', 'video/*');
-        mediaHint.textContent = 'Optional override of the template video.';
+        mediaHint.textContent = 'Leave empty to use the template video, or upload a new one for this campaign.';
         if (mediaNeed) mediaNeed.classList.add('d-none');
         mediaInput.required = false;
       } else {
-        mediaLabel.textContent = 'Campaign image (shared)';
+        mediaLabel.textContent = 'Campaign image — optional override';
         mediaInput.setAttribute('accept', 'image/*');
-        mediaHint.textContent = 'Optional override of the template image.';
+        mediaHint.textContent = 'Leave empty to use the template image, or upload a new one for this campaign.';
         if (mediaNeed) mediaNeed.classList.add('d-none');
         mediaInput.required = false;
       }
     } else {
       mediaWrap.style.display = 'none';
       if (mediaNeed) mediaNeed.classList.add('d-none');
+      if (tplMediaBox) tplMediaBox.classList.add('d-none');
       mediaInput.required = false;
     }
 
