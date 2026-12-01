@@ -3,7 +3,12 @@ $templates = $templates ?? [];
 $customers = $customers ?? [];
 $selected = (int)($selected_template_id ?? 0);
 $modules = sk_wa_cloud_customer_modules();
-$reportFields = ['client_name', 'start_date', 'end_date', 'report_title', 'custom_1', 'custom_2', 'shop_name', 'site_name'];
+// Only ask for values that are NOT filled from each customer / shop settings.
+// client_name, name, phone, shop_name, etc. resolve per recipient on send.
+$campaignWideFields = ['start_date', 'end_date', 'report_title', 'custom_1', 'custom_2'];
+$fromCustomerFields = ['client_name', 'name', 'first_name', 'last_name', 'email', 'phone', 'shop_name', 'site_name',
+    'company', 'address_line1', 'address_line2', 'city', 'state', 'pincode', 'country', 'full_address',
+    'last_order_number', 'last_order_total', 'last_order_status', 'order_number', 'order_status', 'order_total'];
 ?>
 <link rel="stylesheet" href="<?= base_url('assets/admin/css/whatsapp-cloud.css') ?>">
 <div class="sk-page-header d-flex flex-wrap align-items-center justify-content-between gap-2">
@@ -54,7 +59,7 @@ $reportFields = ['client_name', 'start_date', 'end_date', 'report_title', 'custo
       </div>
       <div class="col-12" id="waCampVarsWrap" style="display:none;">
         <label class="form-label">Campaign-wide field values</label>
-        <p class="small text-muted mb-2">Fill report fields that are not taken from each customer (e.g. start/end date).</p>
+        <p class="small text-muted mb-2">Only fields that are the same for every recipient (e.g. start/end date). Client name and other customer fields are filled automatically from each selected customer.</p>
         <div class="row g-2" id="waCampVars"></div>
       </div>
       <div class="col-12">
@@ -141,7 +146,8 @@ $reportFields = ['client_name', 'start_date', 'end_date', 'report_title', 'custo
 <script>
 (function () {
   var modules = <?= json_encode($modules, JSON_UNESCAPED_UNICODE) ?>;
-  var reportFields = <?= json_encode($reportFields, JSON_UNESCAPED_UNICODE) ?>;
+  var campaignWideFields = <?= json_encode($campaignWideFields, JSON_UNESCAPED_UNICODE) ?>;
+  var fromCustomerFields = <?= json_encode($fromCustomerFields, JSON_UNESCAPED_UNICODE) ?>;
   var sel = document.getElementById('waCampTpl');
   var preview = document.getElementById('waCampPreview');
   var mediaWrap = document.getElementById('waCampMediaWrap');
@@ -177,7 +183,10 @@ $reportFields = ['client_name', 'start_date', 'end_date', 'report_title', 'custo
       preview.innerHTML = found.map(function (n) {
         var field = map[String(n)] || '';
         var label = field && modules[field] ? modules[field].label : (field || 'not mapped');
-        return '<span class="badge text-bg-light me-1 mb-1">{{' + n + '}} → ' + label + '</span>';
+        var src = fromCustomerFields.indexOf(field) >= 0
+          ? ' <span class="text-success">(from customer)</span>'
+          : (campaignWideFields.indexOf(field) >= 0 ? ' <span class="text-muted">(campaign-wide)</span>' : '');
+        return '<span class="badge text-bg-light me-1 mb-1">{{' + n + '}} → ' + label + src + '</span>';
       }).join(' ');
     }
 
@@ -203,7 +212,7 @@ $reportFields = ['client_name', 'start_date', 'end_date', 'report_title', 'custo
     var needed = [];
     found.forEach(function (n) {
       var field = map[String(n)] || '';
-      if (field && reportFields.indexOf(field) !== -1 && needed.indexOf(field) === -1) {
+      if (field && campaignWideFields.indexOf(field) !== -1 && needed.indexOf(field) === -1) {
         needed.push(field);
       }
     });
