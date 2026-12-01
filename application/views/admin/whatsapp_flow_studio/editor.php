@@ -656,8 +656,58 @@ $statusCls = $status === 'PUBLISHED' ? 'fs-pill-live' : ($status === 'DEPRECATED
       var s = currentScreen(); if (!s) return;
       s.terminal = !!term.checked;
       if (s.terminal) s.success = true;
+      else delete s.success;
       syncHidden(); renderScreenList();
     });
+  }
+
+  /** Before save/publish: connect screens + terminal/complete rules (matches PHP normalize). */
+  function normalizeConnectivityClient() {
+    var screens = state.builder.screens || [];
+    if (screens.length < 1) return;
+    var ids = screens.map(function (s) { return s.id; });
+    function walk(nodes, fn) {
+      (nodes || []).forEach(function (c) {
+        if (!c || typeof c !== 'object') return;
+        fn(c);
+        if (Array.isArray(c.children)) walk(c.children, fn);
+      });
+    }
+    screens.forEach(function (s, si) {
+      var isLast = si === screens.length - 1;
+      var nextId = isLast ? null : ids[si + 1];
+      walk((s.layout && s.layout.children) || [], function (c) {
+        var act = c['on-click-action'];
+        if (!act) return;
+        if (!isLast && act.name === 'complete' && nextId) {
+          c['on-click-action'] = { name: 'navigate', next: { type: 'screen', name: nextId }, payload: {} };
+        }
+      });
+      if (isLast) {
+        var hasComplete = false;
+        walk((s.layout && s.layout.children) || [], function (c) {
+          if (c['on-click-action'] && c['on-click-action'].name === 'complete') hasComplete = true;
+        });
+        if (hasComplete || s.terminal) {
+          s.terminal = true;
+          s.success = true;
+        }
+      } else {
+        s.terminal = false;
+        delete s.success;
+      }
+    });
+    rebuildRouting();
+    // Ensure linear chain in routing_model
+    var rm = state.builder.routing_model || {};
+    for (var i = 0; i < ids.length - 1; i++) {
+      if (!rm[ids[i]]) rm[ids[i]] = [];
+      if (rm[ids[i]].indexOf(ids[i + 1]) < 0) rm[ids[i]].push(ids[i + 1]);
+    }
+    if (ids.length) {
+      if (!rm[ids[ids.length - 1]]) rm[ids[ids.length - 1]] = [];
+    }
+    state.builder.routing_model = rm;
   }
 
   function applyCompFromForm() {
@@ -911,24 +961,36 @@ $statusCls = $status === 'PUBLISHED' ? 'fs-pill-live' : ($status === 'DEPRECATED
   document.getElementById('fsAddScreen').addEventListener('click', function () {
     var n = state.builder.screens.length + 1;
     var id = nextScreenId('SCREEN');
+    // Previous screen must navigate here (Meta: all screens connected; complete only on terminal).
+    var prev = state.builder.screens[state.builder.screens.length - 1];
+    if (prev && prev.layout && Array.isArray(prev.layout.children)) {
+      prev.terminal = false;
+      delete prev.success;
+      prev.layout.children.forEach(function (c) {
+        if (!c || c.type !== 'Footer') return;
+        c.label = c.label || 'Continue';
+        c['on-click-action'] = { name: 'navigate', next: { type: 'screen', name: id }, payload: {} };
+      });
+    }
     state.builder.screens.push({
       id: id,
       title: 'Screen ' + n,
-      terminal: false,
+      terminal: true,
+      success: true,
       data: {},
       layout: {
         type: 'SingleColumnLayout',
         children: [
           { type: 'TextHeading', text: 'Screen ' + n },
           { type: 'TextBody', text: 'Add your content here.' },
-          { type: 'Footer', label: 'Continue', 'on-click-action': { name: 'complete', payload: {} } }
+          { type: 'Footer', label: 'Done', 'on-click-action': { name: 'complete', payload: {} } }
         ]
       }
     });
     state.screenIdx = state.builder.screens.length - 1;
     state.compIdx = -1;
     syncHidden(); renderAll();
-    toast('Screen added');
+    toast('Screen added — previous screen now navigates here');
   });
 
   document.getElementById('fsDupScreen').addEventListener('click', function () {
@@ -961,6 +1023,7 @@ $statusCls = $status === 'PUBLISHED' ? 'fs-pill-live' : ($status === 'DEPRECATED
 
   document.getElementById('fsForm').addEventListener('submit', function () {
     applyCompFromForm();
+    normalizeConnectivityClient();
     syncHidden();
   });
 
@@ -995,6 +1058,8 @@ $statusCls = $status === 'PUBLISHED' ? 'fs-pill-live' : ($status === 'DEPRECATED
   }
 
   document.getElementById('fsValidate').addEventListener('click', function () {
+    normalizeConnectivityClient();
+    syncHidden();
     applyCompFromForm();
     syncHidden();
     var fd = new FormData();
@@ -1025,6 +1090,7 @@ $statusCls = $status === 'PUBLISHED' ? 'fs-pill-live' : ($status === 'DEPRECATED
     ev.preventDefault();
     ev.stopPropagation();
     applyCompFromForm();
+    normalizeConnectivityClient();
     syncHidden();
     var btn = document.getElementById('fsPublish');
     if (btn.disabled) return;

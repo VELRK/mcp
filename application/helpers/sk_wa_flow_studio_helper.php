@@ -424,12 +424,160 @@ function sk_wa_flow_studio_normalize_screen_ids(array $builder): array {
 }
 
 /**
+ * Ensure Meta connectivity rules:
+ * - every screen is reachable via routing_model from the first screen
+ * - on-click-action "complete" only on terminal screens
+ *
+ * @param array<string,mixed> $builder
+ * @return array<string,mixed>
+ */
+function sk_wa_flow_studio_normalize_connectivity(array $builder): array {
+    $screens = $builder['screens'] ?? [];
+    if (!is_array($screens) || count($screens) < 1) {
+        return $builder;
+    }
+
+    $hasComplete = static function (array $nodes) use (&$hasComplete): bool {
+        foreach ($nodes as $c) {
+            if (!is_array($c)) {
+                continue;
+            }
+            $name = (string)($c['on-click-action']['name'] ?? '');
+            if ($name === 'complete') {
+                return true;
+            }
+            if (!empty($c['children']) && is_array($c['children']) && $hasComplete($c['children'])) {
+                return true;
+            }
+        }
+        return false;
+    };
+
+    $rewriteActions = static function (array &$nodes, ?string $navigateTo, bool $allowComplete) use (&$rewriteActions): void {
+        foreach ($nodes as &$c) {
+            if (!is_array($c)) {
+                continue;
+            }
+            $actName = (string)($c['on-click-action']['name'] ?? '');
+            if ($actName === 'complete' && !$allowComplete) {
+                if ($navigateTo !== null && $navigateTo !== '') {
+                    $c['on-click-action'] = [
+                        'name'    => 'navigate',
+                        'next'    => ['type' => 'screen', 'name' => $navigateTo],
+                        'payload' => new stdClass(),
+                    ];
+                }
+            }
+            if (!empty($c['children']) && is_array($c['children'])) {
+                $rewriteActions($c['children'], $navigateTo, $allowComplete);
+            }
+        }
+        unset($c);
+    };
+
+    $ids = [];
+    foreach ($screens as $si => $screen) {
+        if (!is_array($screen)) {
+            continue;
+        }
+        $ids[] = (string)($screen['id'] ?? '');
+    }
+    $ids = array_values(array_filter($ids, static function ($id) {
+        return $id !== '';
+    }));
+    $lastId = $ids ? $ids[count($ids) - 1] : '';
+
+    foreach ($screens as $si => $screen) {
+        if (!is_array($screen)) {
+            continue;
+        }
+        $sid = (string)($screen['id'] ?? '');
+        $children = $screen['layout']['children'] ?? [];
+        if (!is_array($children)) {
+            $children = [];
+        }
+        $isLast = ($sid !== '' && $sid === $lastId);
+        $nextId = null;
+        if (!$isLast) {
+            foreach ($ids as $i => $id) {
+                if ($id === $sid && isset($ids[$i + 1])) {
+                    $nextId = $ids[$i + 1];
+                    break;
+                }
+            }
+        }
+        // Non-last screens must not end with complete — navigate to next.
+        if (!$isLast && $nextId !== null) {
+            $rewriteActions($children, $nextId, false);
+            $screens[$si]['terminal'] = false;
+            unset($screens[$si]['success']);
+        } else {
+            // Last screen: complete is allowed → force terminal.
+            if ($hasComplete($children) || !empty($screen['terminal'])) {
+                $screens[$si]['terminal'] = true;
+                $screens[$si]['success'] = true;
+            }
+        }
+        $screens[$si]['layout']['children'] = $children;
+    }
+
+    // Rebuild routing_model from navigate actions + linear fallback so Meta sees all screens connected.
+    $rm = [];
+    foreach ($ids as $id) {
+        $rm[$id] = [];
+    }
+    foreach ($screens as $screen) {
+        if (!is_array($screen)) {
+            continue;
+        }
+        $sid = (string)($screen['id'] ?? '');
+        if ($sid === '' || !isset($rm[$sid])) {
+            continue;
+        }
+        $stack = $screen['layout']['children'] ?? [];
+        if (!is_array($stack)) {
+            $stack = [];
+        }
+        while ($stack) {
+            $c = array_shift($stack);
+            if (!is_array($c)) {
+                continue;
+            }
+            if ((string)($c['on-click-action']['name'] ?? '') === 'navigate') {
+                $to = trim((string)($c['on-click-action']['next']['name'] ?? ''));
+                if ($to !== '' && isset($rm[$to]) && !in_array($to, $rm[$sid], true)) {
+                    $rm[$sid][] = $to;
+                }
+            }
+            if (!empty($c['children']) && is_array($c['children'])) {
+                foreach ($c['children'] as $inner) {
+                    $stack[] = $inner;
+                }
+            }
+        }
+    }
+    // Linear chain fallback for any still-disconnected screen.
+    for ($i = 0; $i < count($ids) - 1; $i++) {
+        $from = $ids[$i];
+        $to = $ids[$i + 1];
+        if (!in_array($to, $rm[$from], true)) {
+            $rm[$from][] = $to;
+        }
+    }
+
+    $builder['screens'] = array_values($screens);
+    $builder['routing_model'] = $rm;
+    return $builder;
+}
+
+/**
  * @param array<string,mixed> $builder
  * @return array{ok:bool,json:array,errors:array<int,string>}
  */
 function sk_wa_flow_studio_generate_json(array $builder): array {
     $errors = [];
     $builder = sk_wa_flow_studio_normalize_screen_ids($builder);
+    $builder = sk_wa_flow_studio_normalize_connectivity($builder);
     $version = (string)($builder['version'] ?? '7.0');
     $screens = $builder['screens'] ?? [];
     if (!is_array($screens) || !$screens) {
