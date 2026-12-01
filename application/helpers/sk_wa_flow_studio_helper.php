@@ -111,6 +111,42 @@ function sk_wa_flow_studio_ensure_schema(): void {
             `created_at` DATETIME NOT NULL,
             PRIMARY KEY (`id`)
         ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4",
+        'wa_flow_campaigns' => "CREATE TABLE `wa_flow_campaigns` (
+            `id` INT UNSIGNED NOT NULL AUTO_INCREMENT,
+            `vendor_id` INT UNSIGNED NOT NULL DEFAULT 0,
+            `name` VARCHAR(190) NOT NULL,
+            `flow_id` INT UNSIGNED NOT NULL,
+            `var_overrides` MEDIUMTEXT NULL,
+            `status` VARCHAR(32) NOT NULL DEFAULT 'draft',
+            `total` INT UNSIGNED NOT NULL DEFAULT 0,
+            `queued` INT UNSIGNED NOT NULL DEFAULT 0,
+            `sent` INT UNSIGNED NOT NULL DEFAULT 0,
+            `delivered` INT UNSIGNED NOT NULL DEFAULT 0,
+            `read_count` INT UNSIGNED NOT NULL DEFAULT 0,
+            `failed` INT UNSIGNED NOT NULL DEFAULT 0,
+            `started_at` DATETIME NULL,
+            `finished_at` DATETIME NULL,
+            `created_at` DATETIME NOT NULL,
+            `updated_at` DATETIME NOT NULL,
+            PRIMARY KEY (`id`),
+            KEY `idx_wa_flow_camp_vendor` (`vendor_id`),
+            KEY `idx_wa_flow_camp_flow` (`flow_id`)
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4",
+        'wa_flow_campaign_recipients' => "CREATE TABLE `wa_flow_campaign_recipients` (
+            `id` INT UNSIGNED NOT NULL AUTO_INCREMENT,
+            `campaign_id` INT UNSIGNED NOT NULL,
+            `user_id` INT UNSIGNED NULL,
+            `phone` VARCHAR(32) NOT NULL DEFAULT '',
+            `name` VARCHAR(190) NOT NULL DEFAULT '',
+            `status` VARCHAR(32) NOT NULL DEFAULT 'queued',
+            `wamid` VARCHAR(128) NULL,
+            `error_text` VARCHAR(500) NULL,
+            `payload_json` MEDIUMTEXT NULL,
+            `sent_at` DATETIME NULL,
+            `updated_at` DATETIME NOT NULL,
+            PRIMARY KEY (`id`),
+            KEY `idx_wa_flow_camp_rec` (`campaign_id`, `status`)
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4",
     ];
     foreach ($tables as $name => $ddl) {
         if (!$CI->db->table_exists($name)) {
@@ -388,6 +424,49 @@ function sk_wa_flow_studio_customer_fields(): array {
 }
 
 /**
+ * Flow / campaign keys filled from the customer table (never asked on campaign form).
+ *
+ * @return list<string>
+ */
+function sk_wa_flow_campaign_from_customer_keys(): array {
+    return [
+        'client_name', 'name', 'customer_name', 'first_name', 'last_name',
+        'email', 'customer_email', 'phone', 'customer_phone',
+        'shop_name', 'site_name', 'company', 'company_name',
+        'address_line1', 'address_line2', 'city', 'state', 'pincode', 'country', 'full_address',
+        'last_order_number', 'last_order_total', 'last_order_status',
+        'order_number', 'order_status', 'order_total',
+    ];
+}
+
+/**
+ * Keys that are always campaign-wide (including PDF — never from customer).
+ *
+ * @return list<string>
+ */
+function sk_wa_flow_campaign_wide_keys(): array {
+    return [
+        'start_date', 'end_date', 'report_title', 'custom_1', 'custom_2',
+        'website', 'tagline', 'organic_traffic', 'keywords_ranked', 'conversions', 'report_summary',
+        'pdf_url', 'pdf_label',
+    ];
+}
+
+/**
+ * Classify a Flow data key: from_customer | campaign_wide | pdf.
+ */
+function sk_wa_flow_campaign_field_source(string $key): string {
+    $key = strtolower(trim($key));
+    if ($key === 'pdf_url' || $key === 'pdf_label') {
+        return 'pdf';
+    }
+    if (in_array($key, sk_wa_flow_campaign_from_customer_keys(), true)) {
+        return 'from_customer';
+    }
+    return 'campaign_wide';
+}
+
+/**
  * Resolve Flow payload values from a customer (users + primary address).
  *
  * @param array<string,mixed> $user
@@ -404,15 +483,116 @@ function sk_wa_flow_studio_customer_payload(array $user, array $address = []): a
         } else {
             $out[$flowKey] = trim((string)($address[$col] ?? ''));
         }
-        if ($out[$flowKey] === '' && !empty($meta['example'])) {
-            // keep empty — send form can fall back to example if needed
-        }
     }
     // Aliases used by SEO / common Flows
     if (!empty($out['customer_name'])) {
         $out['client_name'] = $out['customer_name'];
         $out['name'] = $out['customer_name'];
     }
+    if (!empty($out['customer_phone'])) {
+        $out['phone'] = $out['customer_phone'];
+    }
+    if (!empty($out['customer_email'])) {
+        $out['email'] = $out['customer_email'];
+    }
+    if (!empty($out['company_name'])) {
+        $out['company'] = $out['company_name'];
+    }
+    return $out;
+}
+
+/**
+ * Resolve per-recipient Flow payload: customer table + campaign-wide overrides.
+ * PDF / dates / metrics come from $overrides (or CSV row), never invent customer PDF.
+ *
+ * @param array<string,mixed> $flowRow
+ * @param array<string,mixed> $user
+ * @param array<string,string> $overrides
+ * @param array<string,mixed>|null $settings
+ * @return array<string,string>
+ */
+function sk_wa_flow_campaign_resolve_payload(array $flowRow, array $user, array $overrides = [], ?array $settings = null): array {
+    $CI =& get_instance();
+    $CI->load->helper(['sk_whatsapp_cloud', 'sk_wa_seo_report_flow']);
+    if ($settings === null && isset($CI->Sk_Admin_model)) {
+        $settings = $CI->Sk_Admin_model->get_settings();
+    }
+    $settings = is_array($settings) ? $settings : [];
+
+    $preview = sk_wa_flow_studio_send_preview($flowRow);
+    $fields = is_array($preview['fields'] ?? null) ? $preview['fields'] : [];
+
+    $cloudCtx = sk_wa_cloud_load_customer_context($user, $settings);
+    $address = [];
+    $userId = (int)($user['id'] ?? 0);
+    if ($userId > 0 && $CI->db->table_exists('addresses')) {
+        $address = $CI->db->where('user_id', $userId)
+            ->order_by('is_default', 'DESC')
+            ->order_by('id', 'DESC')
+            ->limit(1)
+            ->get('addresses')
+            ->row_array() ?: [];
+    }
+    $flowCust = sk_wa_flow_studio_customer_payload($user, is_array($address) ? $address : []);
+    $merged = array_merge($cloudCtx, $flowCust);
+
+    // Honor editor customer_field_map: flowKey → customer column source
+    $builder = json_decode((string)($flowRow['builder_json'] ?? ''), true);
+    $fieldMap = is_array($builder['customer_field_map'] ?? null) ? $builder['customer_field_map'] : [];
+    foreach ($fieldMap as $flowKey => $meta) {
+        if (!is_string($flowKey) || $flowKey === '') {
+            continue;
+        }
+        $col = is_array($meta) ? (string)($meta['column'] ?? '') : '';
+        $src = is_array($meta) ? (string)($meta['source'] ?? 'users') : 'users';
+        if ($col === '') {
+            continue;
+        }
+        if ($src === 'users') {
+            $val = trim((string)($user[$col] ?? $merged[$col] ?? $merged[$flowKey] ?? ''));
+        } else {
+            $val = trim((string)($address[$col] ?? $merged[$flowKey] ?? ''));
+        }
+        if ($val !== '') {
+            $merged[$flowKey] = $val;
+        }
+    }
+
+    $out = [];
+    foreach ($fields as $key => $meta) {
+        if (!is_string($key) || $key === '') {
+            continue;
+        }
+        $source = sk_wa_flow_campaign_field_source($key);
+        $example = is_array($meta) ? trim((string)($meta['example'] ?? '')) : '';
+        if ($source === 'from_customer') {
+            $val = trim((string)($merged[$key] ?? ''));
+            if ($val === '' && ($key === 'client_name' || $key === 'name' || $key === 'customer_name')) {
+                $val = trim((string)($merged['client_name'] ?? $merged['name'] ?? $merged['customer_name'] ?? ''));
+            }
+            $out[$key] = $val !== '' ? $val : $example;
+        } else {
+            // campaign_wide / pdf — prefer overrides, else leave empty (or example only for preview)
+            $ov = trim((string)($overrides[$key] ?? ''));
+            $out[$key] = $ov !== '' ? $ov : '';
+        }
+    }
+
+    // Apply remaining overrides (extra CSV columns)
+    foreach ($overrides as $k => $v) {
+        if (!is_string($k) || $k === '') {
+            continue;
+        }
+        $v = trim((string)$v);
+        if ($v === '') {
+            continue;
+        }
+        if (sk_wa_flow_campaign_field_source($k) === 'from_customer' && !empty($out[$k])) {
+            continue; // customer value wins unless empty
+        }
+        $out[$k] = $v;
+    }
+
     return $out;
 }
 

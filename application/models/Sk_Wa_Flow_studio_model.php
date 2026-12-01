@@ -94,4 +94,151 @@ class Sk_Wa_Flow_studio_model extends CI_Model {
         $this->db->insert('wa_flow_submissions', $row);
         return (int)$this->db->insert_id();
     }
+
+    public function list_campaigns(int $vendorId = 0): array {
+        sk_wa_flow_studio_ensure_schema();
+        $this->db->select('c.*, f.name AS flow_name, f.meta_status, f.meta_flow_id');
+        $this->db->from('wa_flow_campaigns c');
+        $this->db->join('wa_flows f', 'f.id = c.flow_id', 'left');
+        if ($vendorId > 0) {
+            $this->db->where('c.vendor_id', $vendorId);
+        }
+        return $this->db->order_by('c.id', 'DESC')->get()->result_array();
+    }
+
+    public function get_campaign(int $id, int $vendorId = 0): ?array {
+        sk_wa_flow_studio_ensure_schema();
+        $this->db->select('c.*, f.name AS flow_name, f.meta_status, f.meta_flow_id, f.builder_json, f.generated_json');
+        $this->db->from('wa_flow_campaigns c');
+        $this->db->join('wa_flows f', 'f.id = c.flow_id', 'left');
+        $this->db->where('c.id', $id);
+        if ($vendorId > 0) {
+            $this->db->where('c.vendor_id', $vendorId);
+        }
+        $row = $this->db->get()->row_array();
+        return $row ?: null;
+    }
+
+    /**
+     * @param list<array{user_id?:int,phone:string,name?:string,payload?:array}> $recipients
+     */
+    public function create_campaign(string $name, int $flowId, array $recipients, int $vendorId = 0, array $extra = []): int {
+        sk_wa_flow_studio_ensure_schema();
+        $now = date('Y-m-d H:i:s');
+        $total = count($recipients);
+        $row = [
+            'vendor_id'     => $vendorId > 0 ? $vendorId : 0,
+            'name'          => $name,
+            'flow_id'       => $flowId,
+            'status'        => 'draft',
+            'total'         => $total,
+            'queued'        => $total,
+            'sent'          => 0,
+            'delivered'     => 0,
+            'read_count'    => 0,
+            'failed'        => 0,
+            'created_at'    => $now,
+            'updated_at'    => $now,
+            'var_overrides' => $extra['var_overrides'] ?? null,
+        ];
+        $this->db->insert('wa_flow_campaigns', $row);
+        $id = (int)$this->db->insert_id();
+        foreach ($recipients as $r) {
+            $this->db->insert('wa_flow_campaign_recipients', [
+                'campaign_id'  => $id,
+                'user_id'      => (int)($r['user_id'] ?? 0) ?: null,
+                'phone'        => (string)($r['phone'] ?? ''),
+                'name'         => (string)($r['name'] ?? ''),
+                'status'       => 'queued',
+                'payload_json' => isset($r['payload'])
+                    ? json_encode($r['payload'], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES)
+                    : null,
+                'updated_at'   => $now,
+            ]);
+        }
+        return $id;
+    }
+
+    public function list_campaign_recipients(int $campaignId, int $limit = 200, int $offset = 0, string $status = ''): array {
+        if ($status !== '') {
+            $this->db->where('status', $status);
+        }
+        return $this->db->where('campaign_id', $campaignId)
+            ->order_by('id', 'ASC')
+            ->limit($limit, $offset)
+            ->get('wa_flow_campaign_recipients')
+            ->result_array();
+    }
+
+    public function next_queued_campaign_recipients(int $campaignId, int $limit = 20): array {
+        return $this->db->where('campaign_id', $campaignId)
+            ->where('status', 'queued')
+            ->order_by('id', 'ASC')
+            ->limit($limit)
+            ->get('wa_flow_campaign_recipients')
+            ->result_array();
+    }
+
+    public function update_campaign_recipient(int $id, array $data): void {
+        $data['updated_at'] = date('Y-m-d H:i:s');
+        $this->db->where('id', $id)->update('wa_flow_campaign_recipients', $data);
+    }
+
+    public function mark_flow_campaign_sending(int $id): void {
+        $this->db->where('id', $id)->update('wa_flow_campaigns', [
+            'status'     => 'sending',
+            'started_at' => date('Y-m-d H:i:s'),
+            'updated_at' => date('Y-m-d H:i:s'),
+        ]);
+    }
+
+    public function recount_flow_campaign(int $id): array {
+        $counts = [
+            'queued'    => 0,
+            'sent'      => 0,
+            'delivered' => 0,
+            'read'      => 0,
+            'failed'    => 0,
+        ];
+        $rows = $this->db->select('status, COUNT(*) AS n', false)
+            ->where('campaign_id', $id)
+            ->group_by('status')
+            ->get('wa_flow_campaign_recipients')
+            ->result_array();
+        foreach ($rows as $r) {
+            $st = (string)($r['status'] ?? '');
+            $n = (int)($r['n'] ?? 0);
+            if ($st === 'read') {
+                $counts['read'] += $n;
+            } elseif (isset($counts[$st])) {
+                $counts[$st] += $n;
+            }
+        }
+        $total = array_sum($counts);
+        $status = 'draft';
+        if ($counts['queued'] > 0 && ($counts['sent'] + $counts['failed'] + $counts['delivered'] + $counts['read']) > 0) {
+            $status = 'sending';
+        } elseif ($counts['queued'] > 0) {
+            $status = 'draft';
+        } elseif ($counts['failed'] > 0 && ($counts['sent'] + $counts['delivered'] + $counts['read']) === 0) {
+            $status = 'failed';
+        } elseif ($total > 0) {
+            $status = 'sent';
+        }
+        $upd = [
+            'queued'     => $counts['queued'],
+            'sent'       => $counts['sent'] + $counts['delivered'] + $counts['read'],
+            'delivered'  => $counts['delivered'] + $counts['read'],
+            'read_count' => $counts['read'],
+            'failed'     => $counts['failed'],
+            'total'      => $total,
+            'status'     => $status,
+            'updated_at' => date('Y-m-d H:i:s'),
+        ];
+        if ($counts['queued'] < 1 && $total > 0) {
+            $upd['finished_at'] = date('Y-m-d H:i:s');
+        }
+        $this->db->where('id', $id)->update('wa_flow_campaigns', $upd);
+        return $this->get_campaign($id) ?: $upd;
+    }
 }

@@ -53,9 +53,10 @@ $fromCustomerFields = ['client_name', 'name', 'first_name', 'last_name', 'email'
         <div class="wa-camp-preview" id="waCampPreview">Select a template to see mapped fields.</div>
       </div>
       <div class="col-12" id="waCampMediaWrap" style="display:none;">
-        <label class="form-label" id="waCampMediaLabel">Campaign media (shared for all recipients)</label>
-        <input type="file" name="media" id="waCampMedia" class="form-control">
-        <div class="form-text" id="waCampMediaHint">Optional override. If empty, the template’s saved file is used.</div>
+        <label class="form-label" id="waCampMediaLabel">Campaign PDF (shared for all recipients)</label>
+        <input type="file" name="media" id="waCampMedia" class="form-control" accept=".pdf,application/pdf">
+        <div class="form-text" id="waCampMediaHint">PDF is not taken from the customer table — upload here (or use CSV pdf_url per client).</div>
+        <div class="alert alert-warning py-2 small mt-2 mb-0 d-none" id="waCampMediaNeed">Upload a Campaign PDF for this document template (or choose CSV with pdf_url).</div>
       </div>
       <div class="col-12" id="waCampVarsWrap" style="display:none;">
         <label class="form-label">Campaign-wide field values</label>
@@ -190,23 +191,35 @@ $fromCustomerFields = ['client_name', 'name', 'first_name', 'last_name', 'email'
       }).join(' ');
     }
 
+    var mediaNeed = document.getElementById('waCampMediaNeed');
     if (kind === 'document' || kind === 'image' || kind === 'video') {
       mediaWrap.style.display = '';
+      var hasTplMedia = !!(opt.getAttribute('data-media') || '').trim();
       if (kind === 'document') {
-        mediaLabel.textContent = 'Campaign PDF (shared)';
+        mediaLabel.textContent = 'Campaign PDF (shared)' + (hasTplMedia ? '' : ' *');
         mediaInput.setAttribute('accept', '.pdf,application/pdf');
-        mediaHint.textContent = 'Same PDF for every recipient. Leave empty to use the template PDF.';
+        mediaHint.textContent = hasTplMedia
+          ? 'Same PDF for every recipient. Leave empty to use the template PDF. Not filled from customers.'
+          : 'Required for all/selected customers (PDF is not from the customer table). Or use CSV with pdf_url.';
+        if (mediaNeed) mediaNeed.classList.toggle('d-none', hasTplMedia);
+        mediaInput.required = !hasTplMedia;
       } else if (kind === 'video') {
         mediaLabel.textContent = 'Campaign video (shared)';
         mediaInput.setAttribute('accept', 'video/*');
         mediaHint.textContent = 'Optional override of the template video.';
+        if (mediaNeed) mediaNeed.classList.add('d-none');
+        mediaInput.required = false;
       } else {
         mediaLabel.textContent = 'Campaign image (shared)';
         mediaInput.setAttribute('accept', 'image/*');
         mediaHint.textContent = 'Optional override of the template image.';
+        if (mediaNeed) mediaNeed.classList.add('d-none');
+        mediaInput.required = false;
       }
     } else {
       mediaWrap.style.display = 'none';
+      if (mediaNeed) mediaNeed.classList.add('d-none');
+      mediaInput.required = false;
     }
 
     var needed = [];
@@ -250,6 +263,13 @@ $fromCustomerFields = ['client_name', 'name', 'first_name', 'last_name', 'email'
       cb.disabled = !audSel.checked;
     });
     if (all) all.disabled = !audSel.checked;
+    // CSV can supply pdf_url per row — don't block submit on shared PDF file.
+    var opt = sel.options[sel.selectedIndex];
+    var kind = opt && opt.value ? (opt.getAttribute('data-kind') || 'text') : 'text';
+    var hasTplMedia = !!(opt && (opt.getAttribute('data-media') || '').trim());
+    if (kind === 'document') {
+      mediaInput.required = !audCsv.checked && !hasTplMedia;
+    }
   }
   audAll.addEventListener('change', syncAud);
   audSel.addEventListener('change', syncAud);

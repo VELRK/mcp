@@ -742,18 +742,34 @@ class Whatsapp_flow_studio extends Sk_Base {
         if ($id < 1) {
             return $this->json(['ok' => false, 'error' => 'Customer id required.']);
         }
-        $this->load->helper('sk_wa_flow_studio');
+        $this->load->helper(['sk_wa_flow_studio', 'sk_whatsapp_cloud']);
         $user = $this->db->where('id', $id)->get('users')->row_array();
         if (!$user) {
             return $this->json(['ok' => false, 'error' => 'Customer not found.'], 404);
         }
+        $settings = $this->Sk_Admin_model->get_settings();
+        if ($vid > 0) {
+            $settings['vendor_id'] = $vid;
+        }
         $address = [];
         if ($this->db->table_exists('addresses')) {
-            $address = $this->db->where('user_id', $id)->order_by('id', 'ASC')->get('addresses')->row_array() ?: [];
+            $address = $this->db->where('user_id', $id)
+                ->order_by('is_default', 'DESC')
+                ->order_by('id', 'DESC')
+                ->limit(1)
+                ->get('addresses')
+                ->row_array() ?: [];
         } elseif ($this->db->table_exists('user_addresses')) {
             $address = $this->db->where('user_id', $id)->order_by('id', 'ASC')->get('user_addresses')->row_array() ?: [];
         }
-        $payload = sk_wa_flow_studio_customer_payload($user, is_array($address) ? $address : []);
+        $payload = array_merge(
+            sk_wa_cloud_load_customer_context($user, $settings),
+            sk_wa_flow_studio_customer_payload($user, is_array($address) ? $address : [])
+        );
+        // Strip empty campaign-wide placeholders so send form examples can remain
+        foreach (['start_date', 'end_date', 'report_title', 'custom_1', 'custom_2', 'pdf_url', 'pdf_label'] as $k) {
+            unset($payload[$k]);
+        }
         return $this->json([
             'ok'       => true,
             'customer' => [
@@ -872,6 +888,427 @@ class Whatsapp_flow_studio extends Sk_Base {
             'message' => 'Flow sent to ' . $phone . '.',
             'phone'   => $phone,
             'data'    => $sent['data'] ?? $clean,
+        ]);
+    }
+
+    /** Audience vendor scope — same rules as Customers / template campaigns. */
+    private function _audience_vendor_id(): int {
+        $own = (int)($this->current_vendor_id() ?? 0);
+        if ($own > 0) {
+            return $own;
+        }
+        if ($this->is_super_admin()) {
+            return max(0, (int)$this->input->get('vendor_id'));
+        }
+        return 0;
+    }
+
+    public function campaigns() {
+        $vid = $this->_vid();
+        $settings = $this->Sk_Admin_model->get_settings();
+        if ($vid > 0) {
+            $settings['vendor_id'] = $vid;
+        }
+        $data['title'] = 'Flow campaigns';
+        $data['campaigns'] = $this->Sk_Wa_Flow_studio_model->list_campaigns($vid);
+        $data['ready'] = sk_wa_cloud_is_ready($settings, $vid > 0 ? $vid : null);
+        $this->render('whatsapp_flow_studio/campaigns', $data);
+    }
+
+    public function campaign_form() {
+        $vid = $this->_vid();
+        $settings = $this->Sk_Admin_model->get_settings();
+        if ($vid > 0) {
+            $settings['vendor_id'] = $vid;
+        }
+        $this->load->helper(['sk_wa_seo_report_flow', 'sk_whatsapp_cloud']);
+        $this->load->model('Sk_Whatsapp_cloud_model');
+        $audienceVid = $this->_audience_vendor_id();
+        $search = trim((string)$this->input->get('q', TRUE));
+        $flows = $this->Sk_Wa_Flow_studio_model->list_flows($vid);
+        $published = [];
+        foreach ($flows as $f) {
+            if (trim((string)($f['meta_flow_id'] ?? '')) !== '') {
+                $published[] = $f;
+            }
+        }
+        $data['title'] = 'New Flow campaign';
+        $data['flows'] = $published;
+        $data['customers'] = [];
+        $data['customer_count'] = 0;
+        try {
+            $data['customers'] = $this->Sk_Whatsapp_cloud_model->list_customers_with_phone($search, 250, $audienceVid);
+            $data['customer_count'] = $this->Sk_Whatsapp_cloud_model->count_customers_with_phone('', $audienceVid);
+            if ($data['customer_count'] < 1 && $this->is_super_admin()) {
+                $data['customers'] = $this->Sk_Whatsapp_cloud_model->list_customers_with_phone($search, 250, 0);
+                $data['customer_count'] = $this->Sk_Whatsapp_cloud_model->count_customers_with_phone('', 0);
+                $audienceVid = 0;
+            }
+        } catch (Throwable $e) {
+            log_message('error', 'flow campaign_form audience: ' . $e->getMessage());
+        }
+        $data['search'] = $search;
+        $data['ready'] = sk_wa_cloud_is_ready($settings, $vid > 0 ? $vid : null);
+        $data['vendor_id'] = $vid;
+        $data['audience_vendor_id'] = $audienceVid;
+        $data['selected_flow_id'] = (int)$this->input->get('flow_id');
+        $data['from_customer_keys'] = sk_wa_flow_campaign_from_customer_keys();
+        $data['campaign_wide_keys'] = sk_wa_flow_campaign_wide_keys();
+        $this->render('whatsapp_flow_studio/campaign_form', $data);
+    }
+
+    public function campaign_save() {
+        $vid = $this->_vid();
+        if ($vid < 1 && !$this->is_super_admin()) {
+            $this->session->set_flashdata('error', 'Select a shop / vendor context first.');
+            redirect('admin/whatsapp/flow-campaigns/add');
+            return;
+        }
+        $this->load->helper(['sk_wa_seo_report_flow', 'sk_whatsapp', 'sk_whatsapp_cloud']);
+        $this->load->model('Sk_Whatsapp_cloud_model');
+        $settings = $this->Sk_Admin_model->get_settings();
+        if ($vid > 0) {
+            $settings['vendor_id'] = $vid;
+        }
+
+        $name = trim((string)$this->input->post('name', TRUE));
+        $flowId = (int)$this->input->post('flow_id');
+        $audience = (string)$this->input->post('audience', TRUE);
+        $flow = $this->Sk_Wa_Flow_studio_model->get($flowId, $vid > 0 ? $vid : 0);
+        if ($name === '' || !$flow) {
+            $this->session->set_flashdata('error', 'Campaign name and a published Flow are required.');
+            redirect('admin/whatsapp/flow-campaigns/add');
+            return;
+        }
+        if (trim((string)($flow['meta_flow_id'] ?? '')) === '') {
+            $this->session->set_flashdata('error', 'Publish the Flow on Meta before sending a campaign.');
+            redirect('admin/whatsapp/flow-campaigns/add?flow_id=' . $flowId);
+            return;
+        }
+
+        $overrides = [];
+        $postedVars = $this->input->post('var_overrides');
+        if (is_array($postedVars)) {
+            foreach ($postedVars as $field => $val) {
+                $field = preg_replace('/[^a-z0-9_]/', '', strtolower((string)$field));
+                $val = trim((string)$val);
+                if ($field !== '' && $val !== '') {
+                    $overrides[$field] = $val;
+                }
+            }
+        }
+
+        // Shared campaign PDF upload → pdf_url
+        if (!empty($_FILES['pdf']['tmp_name']) && is_uploaded_file($_FILES['pdf']['tmp_name'])) {
+            $mime = (string)($_FILES['pdf']['type'] ?? '');
+            $fname = (string)($_FILES['pdf']['name'] ?? 'report.pdf');
+            if (stripos($mime, 'pdf') !== false || preg_match('/\.pdf$/i', $fname)) {
+                $dir = FCPATH . 'assets/uploads/wa_flow_pdf/' . max(1, $vid) . '/';
+                if (!is_dir($dir)) {
+                    @mkdir($dir, 0755, true);
+                }
+                $safe = preg_replace('/[^A-Za-z0-9._-]+/', '_', pathinfo($fname, PATHINFO_FILENAME));
+                $safe = trim((string)$safe, '._') ?: 'report';
+                $file = $safe . '_' . date('YmdHis') . '.pdf';
+                if (@move_uploaded_file($_FILES['pdf']['tmp_name'], $dir . $file)) {
+                    $url = base_url('assets/uploads/wa_flow_pdf/' . max(1, $vid) . '/' . $file);
+                    $url = preg_replace('#^http://#i', 'https://', $url);
+                    $overrides['pdf_url'] = $url;
+                    if (empty($overrides['pdf_label'])) {
+                        $overrides['pdf_label'] = $file;
+                    }
+                }
+            }
+        }
+        $pdfUrlPosted = trim((string)$this->input->post('pdf_url', TRUE));
+        if ($pdfUrlPosted !== '' && empty($overrides['pdf_url'])) {
+            $overrides['pdf_url'] = $pdfUrlPosted;
+        }
+
+        $preview = sk_wa_flow_studio_send_preview($flow);
+        $needsPdf = !empty($preview['needs_pdf']) && empty($preview['pdf_optional']);
+        $recipients = [];
+        $seen = [];
+
+        if ($audience === 'csv') {
+            $csvFile = $_FILES['audience_csv'] ?? null;
+            if (empty($csvFile['tmp_name']) || !is_uploaded_file($csvFile['tmp_name'])) {
+                $this->session->set_flashdata('error', 'Upload a CSV (phone + optional pdf_url / dates).');
+                redirect('admin/whatsapp/flow-campaigns/add?flow_id=' . $flowId);
+                return;
+            }
+            $fh = fopen($csvFile['tmp_name'], 'r');
+            if (!$fh) {
+                $this->session->set_flashdata('error', 'Could not read CSV.');
+                redirect('admin/whatsapp/flow-campaigns/add?flow_id=' . $flowId);
+                return;
+            }
+            $header = fgetcsv($fh);
+            $mapCols = [];
+            if (is_array($header)) {
+                foreach ($header as $i => $col) {
+                    $key = preg_replace('/[^a-z0-9_]/', '', strtolower(trim((string)$col)));
+                    if ($key !== '') {
+                        $mapCols[$key] = $i;
+                    }
+                }
+            }
+            while (($line = fgetcsv($fh)) !== false) {
+                $get = static function (string $k) use ($mapCols, $line): string {
+                    return isset($mapCols[$k]) ? trim((string)($line[$mapCols[$k]] ?? '')) : '';
+                };
+                $phone = sk_whatsapp_normalize_phone($get('phone') ?: $get('mobile'), $settings);
+                if (strlen($phone) < 8 || isset($seen[$phone])) {
+                    continue;
+                }
+                $seen[$phone] = true;
+                $client = $get('client_name') ?: $get('name');
+                $rowOv = array_merge($overrides, array_filter([
+                    'client_name' => $client,
+                    'start_date'  => $get('start_date') ?: $get('start'),
+                    'end_date'    => $get('end_date') ?: $get('end'),
+                    'pdf_url'     => $get('pdf_url') ?: $get('pdf'),
+                    'website'     => $get('website') ?: $get('custom_1'),
+                    'shop_name'   => $get('shop_name'),
+                    'tagline'     => $get('tagline'),
+                ], static function ($v) {
+                    return $v !== '';
+                }));
+                $user = ['name' => $client, 'phone' => $phone];
+                $payload = sk_wa_flow_campaign_resolve_payload($flow, $user, $rowOv, $settings);
+                $recipients[] = [
+                    'user_id' => 0,
+                    'phone'   => $phone,
+                    'name'    => $client,
+                    'payload' => $payload,
+                ];
+            }
+            fclose($fh);
+        } elseif ($audience === 'all') {
+            $audienceVid = $this->_audience_vendor_id();
+            if ($audienceVid > 0) {
+                $ids = $this->Sk_Whatsapp_cloud_model->list_customer_ids_with_phone($audienceVid);
+                $users = $this->Sk_Whatsapp_cloud_model->get_customers_by_ids($ids, $audienceVid);
+            } else {
+                $users = $this->Sk_Whatsapp_cloud_model->list_customers_with_phone('', 50000, 0);
+            }
+            if (!$users && $this->is_super_admin()) {
+                $users = $this->Sk_Whatsapp_cloud_model->list_customers_with_phone('', 50000, 0);
+            }
+            foreach ($users as $user) {
+                $phone = sk_whatsapp_normalize_phone((string)($user['phone'] ?? ''), $settings);
+                if (strlen($phone) < 8 || isset($seen[$phone])) {
+                    continue;
+                }
+                $seen[$phone] = true;
+                $payload = sk_wa_flow_campaign_resolve_payload($flow, $user, $overrides, $settings);
+                $recipients[] = [
+                    'user_id' => (int)$user['id'],
+                    'phone'   => $phone,
+                    'name'    => (string)($user['name'] ?? ''),
+                    'payload' => $payload,
+                ];
+            }
+        } else {
+            $ids = $this->input->post('customer_ids');
+            $users = $this->Sk_Whatsapp_cloud_model->get_customers_by_ids(is_array($ids) ? $ids : [], 0);
+            foreach ($users as $user) {
+                $phone = sk_whatsapp_normalize_phone((string)($user['phone'] ?? ''), $settings);
+                if (strlen($phone) < 8 || isset($seen[$phone])) {
+                    continue;
+                }
+                $seen[$phone] = true;
+                $payload = sk_wa_flow_campaign_resolve_payload($flow, $user, $overrides, $settings);
+                $recipients[] = [
+                    'user_id' => (int)$user['id'],
+                    'phone'   => $phone,
+                    'name'    => (string)($user['name'] ?? ''),
+                    'payload' => $payload,
+                ];
+            }
+        }
+
+        if (!$recipients) {
+            $this->session->set_flashdata('error', 'No recipients found.');
+            redirect('admin/whatsapp/flow-campaigns/add?flow_id=' . $flowId);
+            return;
+        }
+
+        // Hard-require PDF only when Flow marks it non-optional; SEO Flows keep PDF optional.
+        if ($needsPdf && $audience !== 'csv' && empty($overrides['pdf_url'])) {
+            $this->session->set_flashdata('error', 'Upload a Campaign PDF or paste pdf_url (PDF is not taken from the customer table).');
+            redirect('admin/whatsapp/flow-campaigns/add?flow_id=' . $flowId);
+            return;
+        }
+        if ($needsPdf && $audience === 'csv') {
+            $anyPdf = !empty($overrides['pdf_url']);
+            if (!$anyPdf) {
+                foreach ($recipients as $r) {
+                    if (!empty($r['payload']['pdf_url'])) {
+                        $anyPdf = true;
+                        break;
+                    }
+                }
+            }
+            if (!$anyPdf) {
+                $this->session->set_flashdata('error', 'Provide a shared PDF or pdf_url per CSV row.');
+                redirect('admin/whatsapp/flow-campaigns/add?flow_id=' . $flowId);
+                return;
+            }
+        }
+
+        $id = $this->Sk_Wa_Flow_studio_model->create_campaign($name, $flowId, $recipients, $vid, [
+            'var_overrides' => $overrides
+                ? json_encode($overrides, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES)
+                : null,
+        ]);
+        $sendNow = (string)$this->input->post('send_now') === '1';
+        if ($sendNow) {
+            redirect('admin/whatsapp/flow-campaigns/view/' . $id . '?send=1');
+            return;
+        }
+        $this->session->set_flashdata('success', 'Flow campaign saved with ' . count($recipients) . ' recipient(s).');
+        redirect('admin/whatsapp/flow-campaigns/view/' . $id);
+    }
+
+    public function campaign_view($id = 0) {
+        $vid = $this->_vid();
+        $campaign = $this->Sk_Wa_Flow_studio_model->get_campaign((int)$id, $vid > 0 ? $vid : 0);
+        if (!$campaign) {
+            show_404();
+        }
+        $settings = $this->Sk_Admin_model->get_settings();
+        if ($vid > 0) {
+            $settings['vendor_id'] = $vid;
+        }
+        $status = trim((string)$this->input->get('status', TRUE));
+        $data['title'] = 'Flow campaign';
+        $data['campaign'] = $campaign;
+        $data['flow'] = $this->Sk_Wa_Flow_studio_model->get((int)$campaign['flow_id'], $vid > 0 ? $vid : 0);
+        $data['recipients'] = $this->Sk_Wa_Flow_studio_model->list_campaign_recipients((int)$id, 200, 0, $status);
+        $data['filter_status'] = $status;
+        $data['ready'] = sk_wa_cloud_is_ready($settings, $vid > 0 ? $vid : null);
+        $this->render('whatsapp_flow_studio/campaign_view', $data);
+    }
+
+    public function campaign_send($id = 0) {
+        $vid = $this->_vid();
+        $id = (int)$id;
+        $campaign = $this->Sk_Wa_Flow_studio_model->get_campaign($id, $vid > 0 ? $vid : 0);
+        if (!$campaign) {
+            return $this->json(['success' => false, 'message' => 'Campaign not found.'], 404);
+        }
+        $this->load->helper(['sk_wa_seo_report_flow', 'sk_whatsapp', 'sk_whatsapp_cloud']);
+        $settings = $this->Sk_Admin_model->get_settings();
+        if ($vid > 0) {
+            $settings['vendor_id'] = $vid;
+        }
+        if (!sk_wa_cloud_is_ready($settings, $vid > 0 ? $vid : null)) {
+            return $this->json(['success' => false, 'message' => sk_wa_cloud_not_ready_reason($settings, $vid > 0 ? $vid : null)]);
+        }
+        $flow = $this->Sk_Wa_Flow_studio_model->get((int)$campaign['flow_id'], $vid > 0 ? $vid : 0);
+        if (!$flow || trim((string)($flow['meta_flow_id'] ?? '')) === '') {
+            return $this->json(['success' => false, 'message' => 'Flow is missing or not on Meta.'], 400);
+        }
+        @set_time_limit(90);
+        $this->load->library('Whatsapp_cloud', $settings);
+        $this->Sk_Wa_Flow_studio_model->mark_flow_campaign_sending($id);
+
+        $overrides = [];
+        if (!empty($campaign['var_overrides'])) {
+            $decoded = json_decode((string)$campaign['var_overrides'], true);
+            if (is_array($decoded)) {
+                $overrides = $decoded;
+            }
+        }
+
+        $batch = $this->Sk_Wa_Flow_studio_model->next_queued_campaign_recipients($id, 20);
+        $processed = 0;
+        $okN = 0;
+        $failN = 0;
+        $this->load->model('Sk_User_model');
+        foreach ($batch as $row) {
+            $payload = [];
+            if (!empty($row['payload_json'])) {
+                $decoded = json_decode((string)$row['payload_json'], true);
+                if (is_array($decoded)) {
+                    $payload = $decoded;
+                }
+            }
+            if (!$payload) {
+                $user = !empty($row['user_id']) ? $this->Sk_User_model->get_by_id((int)$row['user_id']) : [
+                    'name'  => (string)($row['name'] ?? ''),
+                    'phone' => (string)$row['phone'],
+                ];
+                $payload = sk_wa_flow_campaign_resolve_payload($flow, is_array($user) ? $user : [], $overrides, $settings);
+            }
+            $sent = sk_wa_flow_studio_send_message($this->whatsapp_cloud, $flow, (string)$row['phone'], $payload, $settings);
+            $ok = !empty($sent['ok']);
+            $wamid = '';
+            if (!empty($sent['wamid'])) {
+                $wamid = (string)$sent['wamid'];
+            } elseif (!empty($sent['raw']['messages'][0]['id'])) {
+                $wamid = (string)$sent['raw']['messages'][0]['id'];
+            }
+            $this->Sk_Wa_Flow_studio_model->update_campaign_recipient((int)$row['id'], [
+                'status'       => $ok ? 'sent' : 'failed',
+                'wamid'        => $wamid ?: null,
+                'error_text'   => $ok ? null : (string)($sent['error'] ?? 'Send failed'),
+                'payload_json' => json_encode($sent['data'] ?? $payload, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES),
+                'sent_at'      => date('Y-m-d H:i:s'),
+            ]);
+            $processed++;
+            if ($ok) {
+                $okN++;
+            } else {
+                $failN++;
+            }
+            usleep(120000);
+        }
+        $campaign = $this->Sk_Wa_Flow_studio_model->recount_flow_campaign($id);
+        $done = (int)($campaign['queued'] ?? 0) < 1;
+        return $this->json([
+            'success'   => true,
+            'processed' => $processed,
+            'ok'        => $okN,
+            'failed'    => $failN,
+            'done'      => $done,
+            'campaign'  => $campaign,
+        ]);
+    }
+
+    public function campaign_stats($id = 0) {
+        $vid = $this->_vid();
+        $campaign = $this->Sk_Wa_Flow_studio_model->recount_flow_campaign((int)$id);
+        if (!$campaign || ($vid > 0 && (int)$campaign['vendor_id'] !== $vid && !$this->is_super_admin())) {
+            return $this->json(['success' => false], 404);
+        }
+        return $this->json(['success' => true, 'campaign' => $campaign]);
+    }
+
+    /** AJAX: Flow field map + preview blocks for campaign form. */
+    public function campaign_preview($id = 0) {
+        $vid = $this->_vid();
+        $row = $this->Sk_Wa_Flow_studio_model->get((int)$id, $vid > 0 ? $vid : 0);
+        if (!$row) {
+            return $this->json(['ok' => false, 'error' => 'Flow not found.'], 404);
+        }
+        $this->load->helper('sk_wa_seo_report_flow');
+        $preview = sk_wa_flow_studio_send_preview($row);
+        $sources = [];
+        foreach (array_keys($preview['fields'] ?? []) as $key) {
+            $sources[$key] = sk_wa_flow_campaign_field_source((string)$key);
+        }
+        return $this->json([
+            'ok'      => true,
+            'flow'    => [
+                'id'           => (int)$row['id'],
+                'name'         => (string)$row['name'],
+                'meta_flow_id' => (string)($row['meta_flow_id'] ?? ''),
+                'meta_status'  => (string)($row['meta_status'] ?? 'DRAFT'),
+            ],
+            'preview' => $preview,
+            'sources' => $sources,
         ]);
     }
 }

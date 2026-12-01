@@ -1705,6 +1705,59 @@ function sk_wa_cloud_resolve_recipient_pdf(string $mediaUrl): string {
     return '';
 }
 
+/**
+ * Upload a PDF to Meta media (local path or HTTPS URL). Uses $cache keyed by URL to reuse media ids.
+ *
+ * @param object $waCloud Whatsapp_cloud library instance
+ * @param array<string,string> $cache
+ * @return array{success:bool,id?:string,message?:string}
+ */
+function sk_wa_cloud_upload_pdf_for_meta($waCloud, string $mediaUrl, array &$cache = []): array {
+    $mediaUrl = trim($mediaUrl);
+    if ($mediaUrl === '') {
+        return ['success' => false, 'message' => 'PDF URL is empty.'];
+    }
+    if (isset($cache[$mediaUrl]) && $cache[$mediaUrl] !== '') {
+        return ['success' => true, 'id' => $cache[$mediaUrl]];
+    }
+    if (!is_object($waCloud) || !method_exists($waCloud, 'upload_media')) {
+        return ['success' => false, 'message' => 'WhatsApp Cloud client missing.'];
+    }
+
+    $tmpCreated = '';
+    $local = sk_wa_cloud_resolve_recipient_pdf($mediaUrl);
+    if ($local === '' && preg_match('#^https?://#i', $mediaUrl)) {
+        $tmpCreated = rtrim(sys_get_temp_dir(), DIRECTORY_SEPARATOR) . DIRECTORY_SEPARATOR . 'wa_pdf_' . md5($mediaUrl) . '.pdf';
+        $bin = @file_get_contents($mediaUrl);
+        if (is_string($bin) && strlen($bin) > 100) {
+            @file_put_contents($tmpCreated, $bin);
+            if (is_file($tmpCreated) && filesize($tmpCreated) > 100) {
+                $local = $tmpCreated;
+            }
+        }
+    }
+    if ($local === '' || !is_file($local)) {
+        if ($tmpCreated !== '' && is_file($tmpCreated)) {
+            @unlink($tmpCreated);
+        }
+        return ['success' => false, 'message' => 'Could not resolve PDF file for Meta upload.'];
+    }
+
+    $up = $waCloud->upload_media($local, 'application/pdf');
+    if ($tmpCreated !== '' && is_file($tmpCreated)) {
+        @unlink($tmpCreated);
+    }
+    if (!empty($up['success']) && !empty($up['id'])) {
+        $id = (string)$up['id'];
+        $cache[$mediaUrl] = $id;
+        return ['success' => true, 'id' => $id];
+    }
+    return [
+        'success' => false,
+        'message' => (string)($up['message'] ?? 'Could not upload PDF to Meta.'),
+    ];
+}
+
 function sk_wa_sample_pdf_path(): string {
     $path = rtrim(sys_get_temp_dir(), DIRECTORY_SEPARATOR) . DIRECTORY_SEPARATOR . 'wa-sample-invoice.pdf';
     if (is_file($path) && filesize($path) > 100) {

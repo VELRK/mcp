@@ -725,22 +725,20 @@ class Whatsapp extends Sk_Base {
             }
         }
         // Shared campaign PDF (fallback when recipient has no personal PDF).
+        $pdfIdCache = [];
         if ($kind === 'document' && $mediaId === '' && $mediaUrl !== '') {
-            $local = sk_wa_cloud_resolve_recipient_pdf($mediaUrl);
-            if ($local !== '') {
-                $up = $this->whatsapp_cloud->upload_media($local, 'application/pdf');
-                if (!empty($up['success']) && !empty($up['id'])) {
-                    $mediaId = (string)$up['id'];
-                    $this->db->where('id', $id)->update('wa_cloud_campaigns', [
-                        'media_id'   => $mediaId,
-                        'updated_at' => date('Y-m-d H:i:s'),
-                    ]);
-                } else {
-                    return $this->json([
-                        'success' => false,
-                        'message' => $up['message'] ?? 'Could not upload campaign PDF to Meta.',
-                    ], 400);
-                }
+            $up = sk_wa_cloud_upload_pdf_for_meta($this->whatsapp_cloud, $mediaUrl, $pdfIdCache);
+            if (!empty($up['success']) && !empty($up['id'])) {
+                $mediaId = (string)$up['id'];
+                $this->db->where('id', $id)->update('wa_cloud_campaigns', [
+                    'media_id'   => $mediaId,
+                    'updated_at' => date('Y-m-d H:i:s'),
+                ]);
+            } else {
+                return $this->json([
+                    'success' => false,
+                    'message' => $up['message'] ?? 'Could not upload campaign PDF to Meta.',
+                ], 400);
             }
         }
 
@@ -748,8 +746,6 @@ class Whatsapp extends Sk_Base {
         $processed = 0;
         $okN = 0;
         $failN = 0;
-        // Cache Meta media ids for repeated recipient PDF URLs in this batch.
-        $pdfIdCache = [];
         foreach ($batch as $row) {
             $user = !empty($row['user_id']) ? $this->Sk_User_model->get_by_id((int)$row['user_id']) : null;
             $ctx = array_merge(sk_wa_cloud_load_customer_context($user ?: [
@@ -774,30 +770,9 @@ class Whatsapp extends Sk_Base {
                 $docId = '';
                 $docName = sk_wa_cloud_seo_report_filename((string)($ctx['client_name'] ?? $row['name'] ?? 'Client'));
                 if ($rowPdf !== '') {
-                    if (isset($pdfIdCache[$rowPdf])) {
-                        $docId = $pdfIdCache[$rowPdf];
-                    } else {
-                        $local = sk_wa_cloud_resolve_recipient_pdf($rowPdf);
-                        if ($local !== '') {
-                            $up = $this->whatsapp_cloud->upload_media($local, 'application/pdf');
-                            if (!empty($up['success']) && !empty($up['id'])) {
-                                $docId = (string)$up['id'];
-                                $pdfIdCache[$rowPdf] = $docId;
-                            }
-                        } elseif (preg_match('#^https?://#i', $rowPdf)) {
-                            // Remote HTTPS PDF: download to temp then upload to Meta media.
-                            $tmp = rtrim(sys_get_temp_dir(), DIRECTORY_SEPARATOR) . DIRECTORY_SEPARATOR . 'wa_pdf_' . md5($rowPdf) . '.pdf';
-                            $bin = @file_get_contents($rowPdf);
-                            if (is_string($bin) && strlen($bin) > 100) {
-                                file_put_contents($tmp, $bin);
-                                $up = $this->whatsapp_cloud->upload_media($tmp, 'application/pdf');
-                                @unlink($tmp);
-                                if (!empty($up['success']) && !empty($up['id'])) {
-                                    $docId = (string)$up['id'];
-                                    $pdfIdCache[$rowPdf] = $docId;
-                                }
-                            }
-                        }
+                    $up = sk_wa_cloud_upload_pdf_for_meta($this->whatsapp_cloud, $rowPdf, $pdfIdCache);
+                    if (!empty($up['success']) && !empty($up['id'])) {
+                        $docId = (string)$up['id'];
                     }
                     $base = basename(parse_url($rowPdf, PHP_URL_PATH) ?: '');
                     if ($base !== '' && preg_match('/\.pdf$/i', $base)) {

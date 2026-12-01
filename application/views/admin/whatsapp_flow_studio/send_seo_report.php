@@ -27,9 +27,12 @@ $ready = !empty($ready);
   <div class="d-flex flex-wrap align-items-start justify-content-between gap-2 mb-3">
     <div>
       <h5 class="sk-page-title mb-0"><i class="bi bi-send me-2" style="color:var(--sf-accent)"></i>Send Flow</h5>
-      <div class="small text-muted">Pick a Flow → preview with real values → upload PDF if needed → confirm &amp; send.</div>
+      <div class="small text-muted">One-off send. For bulk with customer auto-fill use <a href="<?= site_url('admin/whatsapp/flow-campaigns') ?>">Flow campaigns</a>.</div>
     </div>
-    <a class="btn btn-sm btn-outline-secondary" href="<?= site_url('admin/whatsapp/flow-studio') ?>">Back</a>
+    <div class="d-flex gap-2">
+      <a class="btn btn-sm btn-outline-primary" href="<?= site_url('admin/whatsapp/flow-campaigns/add') ?>">Flow campaign</a>
+      <a class="btn btn-sm btn-outline-secondary" href="<?= site_url('admin/whatsapp/flow-studio') ?>">Back</a>
+    </div>
   </div>
 
   <?php if ($this->session->flashdata('success')): ?>
@@ -145,7 +148,8 @@ $ready = !empty($ready);
   var select = document.getElementById('sfFlowSelect');
   var modalEl = document.getElementById('sfSendModal');
   var modal = window.bootstrap ? new bootstrap.Modal(modalEl, { focus: true }) : null;
-  var state = { flowId: 0, preview: null, examples: {} };
+  var fromCustomerKeys = ['client_name','name','customer_name','first_name','last_name','email','customer_email','phone','customer_phone','shop_name','site_name','company','company_name','address_line1','address_line2','city','state','pincode','country','full_address','last_order_number','last_order_total','last_order_status','order_number','order_status','order_total'];
+  var state = { flowId: 0, preview: null, examples: {}, customerLoaded: false };
 
   function blurIfInsideModal() {
     var active = document.activeElement;
@@ -243,9 +247,13 @@ $ready = !empty($ready);
       body.innerHTML = '<div class="text-muted small p-3">No preview blocks on the first screen.</div>';
     }
   }
+  function isFromCustomer(k) {
+    return fromCustomerKeys.indexOf(k) >= 0;
+  }
   function buildFields(preview) {
     var wrap = document.getElementById('sfFields');
     wrap.innerHTML = '';
+    state.customerLoaded = false;
     var fields = preview.fields || {};
     var keys = Object.keys(fields);
     if (!keys.length) {
@@ -253,9 +261,22 @@ $ready = !empty($ready);
     }
     keys.forEach(function (k) {
       var ex = (fields[k] && fields[k].example) || '';
+      var fromCust = isFromCustomer(k);
+      var isPdf = (k === 'pdf_url' || k === 'pdf_label');
       var div = document.createElement('div');
-      div.innerHTML = '<label class="form-label small mb-1">' + esc(k) + '</label>'
-        + '<input type="text" class="form-control form-control-sm" data-key="' + esc(k) + '" value="' + esc(ex) + '">';
+      if (fromCust) {
+        div.innerHTML = '<label class="form-label small mb-1">' + esc(k)
+          + ' <span class="text-success">(from customer)</span></label>'
+          + '<input type="text" class="form-control form-control-sm" data-key="' + esc(k) + '" data-from-customer="1" value="" placeholder="Pick a customer below" readonly>';
+      } else if (isPdf) {
+        div.innerHTML = '<label class="form-label small mb-1">' + esc(k)
+          + ' <span class="text-warning">(campaign PDF)</span></label>'
+          + '<input type="text" class="form-control form-control-sm" data-key="' + esc(k) + '" value="">';
+      } else {
+        div.innerHTML = '<label class="form-label small mb-1">' + esc(k)
+          + ' <span class="text-muted">(campaign-wide)</span></label>'
+          + '<input type="text" class="form-control form-control-sm" data-key="' + esc(k) + '" value="' + esc(ex) + '">';
+      }
       wrap.appendChild(div);
     });
     wrap.querySelectorAll('input').forEach(function (inp) {
@@ -313,6 +334,7 @@ $ready = !empty($ready);
   });
 
   function applyCustomerData(data, phoneHint) {
+    state.customerLoaded = true;
     Object.keys(data || {}).forEach(function (k) {
       var inp = document.querySelector('#sfFields [data-key="' + k + '"]');
       if (inp && data[k] != null && String(data[k]) !== '') {
@@ -322,11 +344,18 @@ $ready = !empty($ready);
     // Map common aliases into existing SEO fields
     var aliases = {
       client_name: data.customer_name || data.client_name || data.name,
-      name: data.customer_name || data.name
+      name: data.customer_name || data.name,
+      phone: data.customer_phone || data.phone,
+      email: data.customer_email || data.email,
+      company: data.company_name || data.company
     };
     Object.keys(aliases).forEach(function (k) {
       var inp = document.querySelector('#sfFields [data-key="' + k + '"]');
       if (inp && aliases[k]) inp.value = aliases[k];
+    });
+    // Lock customer-mapped inputs after load
+    document.querySelectorAll('#sfFields [data-from-customer="1"]').forEach(function (inp) {
+      inp.readOnly = true;
     });
     if (phoneHint) {
       document.getElementById('sfPhone').value = phoneHint;
@@ -377,7 +406,7 @@ $ready = !empty($ready);
           return;
         }
         applyCustomerData(j.data || {}, (j.customer && j.customer.phone) || '');
-        showAlert(true, 'Loaded ' + ((j.customer && j.customer.name) || 'customer') + ' into Flow fields.');
+        showAlert(true, 'Loaded ' + ((j.customer && j.customer.name) || 'customer') + ' from customer table (name/phone/address auto). Enter only campaign-wide values + PDF.');
       })
       .catch(function (e) {
         showAlert(false, e.message || 'Load failed');

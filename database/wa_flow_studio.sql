@@ -86,3 +86,41 @@ CREATE TABLE IF NOT EXISTS `wa_flow_logs` (
   PRIMARY KEY (`id`),
   KEY `idx_wa_flow_logs` (`flow_id`, `id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE IF NOT EXISTS `wa_flow_campaigns` (
+  `id` INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `vendor_id` INT UNSIGNED NOT NULL DEFAULT 0,
+  `name` VARCHAR(190) NOT NULL,
+  `flow_id` INT UNSIGNED NOT NULL,
+  `var_overrides` MEDIUMTEXT NULL,
+  `status` VARCHAR(32) NOT NULL DEFAULT 'draft',
+  `total` INT UNSIGNED NOT NULL DEFAULT 0,
+  `queued` INT UNSIGNED NOT NULL DEFAULT 0,
+  `sent` INT UNSIGNED NOT NULL DEFAULT 0,
+  `delivered` INT UNSIGNED NOT NULL DEFAULT 0,
+  `read_count` INT UNSIGNED NOT NULL DEFAULT 0,
+  `failed` INT UNSIGNED NOT NULL DEFAULT 0,
+  `started_at` DATETIME NULL,
+  `finished_at` DATETIME NULL,
+  `created_at` DATETIME NOT NULL,
+  `updated_at` DATETIME NOT NULL,
+  PRIMARY KEY (`id`),
+  KEY `idx_wa_flow_camp_vendor` (`vendor_id`),
+  KEY `idx_wa_flow_camp_flow` (`flow_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE IF NOT EXISTS `wa_flow_campaign_recipients` (
+  `id` INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `campaign_id` INT UNSIGNED NOT NULL,
+  `user_id` INT UNSIGNED NULL,
+  `phone` VARCHAR(32) NOT NULL DEFAULT '',
+  `name` VARCHAR(190) NOT NULL DEFAULT '',
+  `status` VARCHAR(32) NOT NULL DEFAULT 'queued',
+  `wamid` VARCHAR(128) NULL,
+  `error_text` VARCHAR(500) NULL,
+  `payload_json` MEDIUMTEXT NULL,
+  `sent_at` DATETIME NULL,
+  `updated_at` DATETIME NOT NULL,
+  PRIMARY KEY (`id`),
+  KEY `idx_wa_flow_camp_rec` (`campaign_id`, `status`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;

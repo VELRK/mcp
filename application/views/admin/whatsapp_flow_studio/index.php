@@ -30,7 +30,8 @@
       <form method="post" action="<?= site_url('admin/whatsapp/flow-studio/seed-seo-report') ?>" class="d-inline">
         <button type="submit" class="btn btn-sm btn-outline-primary">Weekly SEO Report</button>
       </form>
-      <a href="<?= site_url('admin/whatsapp/flow-studio/send-seo-report') ?>" class="btn btn-sm btn-outline-primary">Send Flow</a>
+      <a href="<?= site_url('admin/whatsapp/flow-campaigns') ?>" class="btn btn-sm btn-outline-primary">Flow campaigns</a>
+      <a href="<?= site_url('admin/whatsapp/flow-studio/send-seo-report') ?>" class="btn btn-sm btn-outline-primary">Send one</a>
       <a href="<?= site_url('admin/whatsapp/flow-studio/sync') ?>" class="btn btn-sm btn-outline-secondary">Sync Meta</a>
       <a href="<?= site_url('admin/whatsapp/flow-studio/submissions') ?>" class="btn btn-sm btn-outline-secondary">Submissions</a>
       <a href="<?= site_url('admin/whatsapp/flow-studio/create') ?>" class="btn btn-sm btn-new"><i class="bi bi-plus-lg me-1"></i>New Flow</a>

@@ -1,0 +1,155 @@
+<?php
+$c = $campaign;
+$flow = $flow ?? null;
+$st = strtolower((string)$c['status']);
+$autoSend = (string)$this->input->get('send') === '1' && !empty($ready);
+?>
+<link rel="stylesheet" href="<?= base_url('assets/admin/css/whatsapp-cloud.css') ?>">
+<div class="sk-page-header d-flex flex-wrap align-items-center justify-content-between gap-2">
+  <div>
+    <h5 class="sk-page-title mb-0"><?= htmlspecialchars($c['name']) ?></h5>
+    <div class="small text-muted">Flow: <?= htmlspecialchars($c['flow_name'] ?? ($flow['name'] ?? '')) ?> · <?= htmlspecialchars($c['created_at'] ?? '') ?></div>
+  </div>
+  <div class="d-flex gap-2">
+    <a class="btn btn-sm btn-outline-secondary" href="<?= site_url('admin/whatsapp/flow-campaigns') ?>">All Flow campaigns</a>
+    <?php if ((int)$c['queued'] > 0): ?>
+      <button type="button" class="btn btn-sm btn-success" id="fcSendBtn" <?= empty($ready) ? 'disabled' : '' ?>>
+        Send remaining (<?= (int)$c['queued'] ?>)
+      </button>
+    <?php endif; ?>
+  </div>
+</div>
+
+<div class="row g-3 mb-3" id="fcCampStats">
+  <div class="col-6 col-md"><div class="wa-stat"><div class="wa-stat-n" data-k="total"><?= (int)$c['total'] ?></div><div class="wa-stat-l">Recipients</div></div></div>
+  <div class="col-6 col-md"><div class="wa-stat"><div class="wa-stat-n" data-k="queued"><?= (int)$c['queued'] ?></div><div class="wa-stat-l">Queued</div></div></div>
+  <div class="col-6 col-md"><div class="wa-stat ok"><div class="wa-stat-n" data-k="sent"><?= (int)$c['sent'] ?></div><div class="wa-stat-l">Sent</div></div></div>
+  <div class="col-6 col-md"><div class="wa-stat bad"><div class="wa-stat-n" data-k="failed"><?= (int)$c['failed'] ?></div><div class="wa-stat-l">Failed</div></div></div>
+</div>
+
+<p id="fcSendMsg" class="small text-muted" <?= $autoSend ? '' : 'style="display:none"' ?>>Sending in batches… keep this page open.</p>
+
+<div class="card sk-table-card shadow-sm">
+  <div class="card-header bg-white d-flex flex-wrap gap-2 align-items-center">
+    <strong>Tracking</strong>
+    <div class="ms-auto d-flex gap-1">
+      <?php foreach (['' => 'All', 'queued' => 'Queued', 'sent' => 'Sent', 'failed' => 'Failed'] as $k => $lab): ?>
+        <a class="btn btn-sm <?= ($filter_status ?? '') === $k ? 'btn-success' : 'btn-outline-secondary' ?>"
+           href="<?= site_url('admin/whatsapp/flow-campaigns/view/'.$c['id']) ?><?= $k !== '' ? ('?status='.$k) : '' ?>"><?= $lab ?></a>
+      <?php endforeach; ?>
+    </div>
+  </div>
+  <div class="card-body p-0">
+    <table class="table table-hover mb-0">
+      <thead>
+        <tr>
+          <th>Customer</th>
+          <th>Phone</th>
+          <th>Status</th>
+          <th>Payload</th>
+          <th>Error</th>
+          <th>Sent</th>
+        </tr>
+      </thead>
+      <tbody>
+        <?php foreach (($recipients ?? []) as $r): ?>
+        <tr>
+          <td><?= htmlspecialchars($r['name'] ?: '—') ?></td>
+          <td><?= htmlspecialchars($r['phone']) ?></td>
+          <td><span class="badge wa-st-<?= htmlspecialchars($r['status']) ?>"><?= htmlspecialchars($r['status']) ?></span></td>
+          <td class="small text-muted">
+            <?php
+              $vars = json_decode((string)($r['payload_json'] ?? ''), true);
+              if (is_array($vars) && $vars) {
+                  $bits = [];
+                  foreach ($vars as $k => $v) {
+                      if ($v === '' || $v === null) continue;
+                      $bits[] = $k . '=' . $v;
+                      if (count($bits) >= 6) break;
+                  }
+                  echo htmlspecialchars(implode(' · ', $bits));
+              } else {
+                  echo '—';
+              }
+            ?>
+          </td>
+          <td class="small text-danger"><?= htmlspecialchars($r['error_text'] ?? '') ?></td>
+          <td class="small"><?= htmlspecialchars($r['sent_at'] ?? '') ?></td>
+        </tr>
+        <?php endforeach; ?>
+        <?php if (empty($recipients)): ?>
+        <tr><td colspan="6" class="text-muted p-4">No recipients in this filter.</td></tr>
+        <?php endif; ?>
+      </tbody>
+    </table>
+  </div>
+</div>
+<script>
+(function () {
+  var id = <?= (int)$c['id'] ?>;
+  var sendUrl = <?= json_encode(site_url('admin/whatsapp/flow-campaigns/send/'.$c['id'])) ?>;
+  var statsUrl = <?= json_encode(site_url('admin/whatsapp/flow-campaigns/stats/'.$c['id'])) ?>;
+  var btn = document.getElementById('fcSendBtn');
+  var msg = document.getElementById('fcSendMsg');
+  var sending = false;
+
+  function applyCampaign(c) {
+    if (!c) return;
+    document.querySelectorAll('#fcCampStats [data-k]').forEach(function (el) {
+      var k = el.getAttribute('data-k');
+      if (c[k] != null) el.textContent = c[k];
+    });
+    if (btn) {
+      var q = parseInt(c.queued, 10) || 0;
+      if (q < 1) {
+        btn.style.display = 'none';
+      } else {
+        btn.textContent = 'Send remaining (' + q + ')';
+      }
+    }
+  }
+
+  function tickSend() {
+    if (sending) return;
+    sending = true;
+    if (msg) { msg.style.display = ''; msg.textContent = 'Sending batch…'; }
+    fetch(sendUrl, {
+      method: 'POST',
+      credentials: 'same-origin',
+      headers: { 'X-Requested-With': 'XMLHttpRequest', 'Accept': 'application/json' }
+    })
+      .then(function (r) { return r.json(); })
+      .then(function (j) {
+        sending = false;
+        if (!j.success) {
+          if (msg) msg.textContent = j.message || 'Send failed';
+          return;
+        }
+        applyCampaign(j.campaign);
+        if (j.done) {
+          if (msg) msg.textContent = 'Done. Sent ' + (j.ok || 0) + ', failed ' + (j.failed || 0) + '.';
+          setTimeout(function () { location.reload(); }, 800);
+          return;
+        }
+        if (msg) msg.textContent = 'Batch ok=' + (j.ok || 0) + ' fail=' + (j.failed || 0) + ' — continuing…';
+        setTimeout(tickSend, 400);
+      })
+      .catch(function (e) {
+        sending = false;
+        if (msg) msg.textContent = e.message || 'Network error';
+      });
+  }
+
+  if (btn) btn.addEventListener('click', function () { tickSend(); });
+  <?php if ($autoSend): ?>
+  tickSend();
+  <?php endif; ?>
+
+  setInterval(function () {
+    fetch(statsUrl, { headers: { 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest' } })
+      .then(function (r) { return r.json(); })
+      .then(function (j) { if (j.success) applyCampaign(j.campaign); })
+      .catch(function () {});
+  }, 5000);
+})();
+</script>

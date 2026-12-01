@@ -577,6 +577,10 @@ function sk_wa_flow_studio_send_message($waCloud, array $flowRow, string $peer, 
     }
     $res = $waCloud->send_interactive($peer, $interactive);
     if (!empty($res['success'])) {
+        $wamid = '';
+        if (!empty($res['data']['messages'][0]['id'])) {
+            $wamid = (string)$res['data']['messages'][0]['id'];
+        }
         if (isset($CI->Sk_Wa_Flow_studio_model)) {
             $CI->Sk_Wa_Flow_studio_model->add_submission([
                 'vendor_id'     => (int)($flowRow['vendor_id'] ?? 0),
@@ -587,7 +591,7 @@ function sk_wa_flow_studio_send_message($waCloud, array $flowRow, string $peer, 
                 'status'        => 'sent',
             ]);
         }
-        return ['ok' => true, 'error' => '', 'data' => $data];
+        return ['ok' => true, 'error' => '', 'data' => $data, 'wamid' => $wamid, 'raw' => $res['data'] ?? null];
     }
     return ['ok' => false, 'error' => (string)($res['message'] ?? 'Send Flow failed.')];
 }
