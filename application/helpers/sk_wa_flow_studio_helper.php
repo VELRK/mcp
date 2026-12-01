@@ -323,12 +323,14 @@ function sk_wa_flow_studio_default_builder(string $name = 'New flow'): array {
     return [
         'version' => '7.0',
         'routing_model' => ['START' => []],
-        // Meta requires a chat CTA card before Flow screens open — customize here.
+        // Chat opener only (NOT a Flow screen). Meta requires this CTA card before screens open.
         'send_message' => [
-            'header' => '',
-            'body'   => 'Hi ${data.customer_name}, tap Open to continue.',
-            'footer' => 'WhatsApp Flow',
-            'cta'    => 'Open',
+            'header'       => '', // empty = omit header (recommended)
+            'body'         => 'Hi ${data.customer_name}, tap Open to continue.',
+            'footer'       => '',
+            'cta'          => 'Open',
+            'omit_header'  => true,
+            'omit_footer'  => true,
         ],
         'screens' => [[
             'id' => 'START',
@@ -368,12 +370,13 @@ function sk_wa_flow_studio_resolve_template(string $text, array $data): string {
 }
 
 /**
- * Meta always sends a chat interactive FLOW card first; tapping CTA opens screens.
- * Build header/body/footer/cta from builder.send_message, else first-screen content.
+ * Chat CTA card only — NOT a Flow screen.
+ * Meta Cloud API requires this interactive message; tapping CTA opens screens[].
+ * Never copies Flow screen content into the chat card (that confused "first screen").
  *
  * @param array<string,mixed> $flowRow
  * @param array<string,string> $payloadData
- * @return array{header:string,body:string,footer:string,cta:string,screen:string}
+ * @return array{header:string,body:string,footer:string,cta:string,screen:string,omit_header:bool,omit_footer:bool}
  */
 function sk_wa_flow_studio_entry_message(array $flowRow, array $payloadData = []): array {
     $builder = json_decode((string)($flowRow['builder_json'] ?? ''), true);
@@ -383,95 +386,76 @@ function sk_wa_flow_studio_entry_message(array $flowRow, array $payloadData = []
     $cfg = is_array($builder['send_message'] ?? null) ? $builder['send_message'] : [];
     $screens = is_array($builder['screens'] ?? null) ? $builder['screens'] : [];
     $first = is_array($screens[0] ?? null) ? $screens[0] : [];
-    $kids = is_array($first['layout']['children'] ?? null) ? $first['layout']['children'] : [];
 
-    $heading = '';
-    $bodyText = '';
-    $footerLabel = '';
-    foreach ($kids as $c) {
-        if (!is_array($c)) {
-            continue;
-        }
-        $t = (string)($c['type'] ?? '');
-        if ($heading === '' && ($t === 'TextHeading' || $t === 'TextSubheading')) {
-            $heading = trim((string)($c['text'] ?? ''));
-        }
-        if ($bodyText === '' && ($t === 'TextBody' || $t === 'TextCaption' || $t === 'RichText')) {
-            $bodyText = trim((string)($c['text'] ?? ''));
-        }
-        if ($footerLabel === '' && $t === 'Footer') {
-            $footerLabel = trim((string)($c['label'] ?? ''));
-        }
-    }
+    // Default: no chat header/footer (card is opener only, not a screen lookalike).
+    $omitHeader = array_key_exists('omit_header', $cfg) ? !empty($cfg['omit_header']) : true;
+    $omitFooter = array_key_exists('omit_footer', $cfg) ? !empty($cfg['omit_footer']) : true;
 
-    $screenTitle = trim((string)($first['title'] ?? ''));
-    $flowName = trim((string)($flowRow['name'] ?? 'Flow'));
-    // Prefer first-screen heading over auto-generated "New flow YYYY-…" names.
-    $header = trim((string)($cfg['header'] ?? ''));
-    if ($header === '') {
-        $header = $heading !== '' ? $heading : ($screenTitle !== '' ? $screenTitle : $flowName);
-    }
-
+    $header = $omitHeader ? '' : trim((string)($cfg['header'] ?? ''));
     $body = trim((string)($cfg['body'] ?? ''));
-    if ($body === '') {
-        if ($bodyText !== '') {
-            $body = $bodyText;
-        } else {
-            $client = trim((string)($payloadData['customer_name'] ?? $payloadData['client_name'] ?? $payloadData['name'] ?? 'there'));
-            $body = 'Hi ' . ($client !== '' ? $client : 'there') . ', tap Open to continue.';
-        }
-    }
-
-    $footer = trim((string)($cfg['footer'] ?? ''));
-    if ($footer === '') {
-        $footer = 'WhatsApp Flow';
-    }
-
+    $footer = $omitFooter ? '' : trim((string)($cfg['footer'] ?? ''));
     $cta = trim((string)($cfg['cta'] ?? ''));
+
+    if ($body === '') {
+        $client = trim((string)($payloadData['customer_name'] ?? $payloadData['client_name'] ?? $payloadData['name'] ?? ''));
+        $body = $client !== ''
+            ? ('Hi ' . $client . ', tap Open to continue.')
+            : 'Tap Open to continue.';
+    }
     if ($cta === '') {
-        // Chat CTA opens the Flow — not the in-Flow Footer. Prefer configured CTA, else "Open".
         $cta = 'Open';
     }
 
-    $header = sk_wa_flow_studio_resolve_template($header, $payloadData);
+    $header = $header !== '' ? sk_wa_flow_studio_resolve_template($header, $payloadData) : '';
     $body = sk_wa_flow_studio_resolve_template($body, $payloadData);
-    $footer = sk_wa_flow_studio_resolve_template($footer, $payloadData);
+    $footer = $footer !== '' ? sk_wa_flow_studio_resolve_template($footer, $payloadData) : '';
     $cta = sk_wa_flow_studio_resolve_template($cta, $payloadData);
 
-    // Clean leftover empty placeholders / whitespace
     $header = trim(preg_replace('/\s+/', ' ', $header) ?? $header);
     $body = trim(preg_replace("/[ \t]+/", ' ', $body) ?? $body);
-    if ($header === '') {
-        $header = $flowName !== '' ? $flowName : 'Flow';
-    }
+    $footer = trim(preg_replace('/\s+/', ' ', $footer) ?? $footer);
+    $cta = trim(preg_replace('/\s+/', ' ', $cta) ?? $cta);
+
     if ($body === '') {
         $body = 'Tap Open to continue.';
     }
     if ($cta === '') {
         $cta = 'Open';
     }
+    // If omit flags set, force empty so send path drops header/footer objects.
+    if ($omitHeader) {
+        $header = '';
+    }
+    if ($omitFooter) {
+        $footer = '';
+    }
 
     $cut = static function (string $s, int $max): string {
+        if ($s === '') {
+            return '';
+        }
         if (function_exists('mb_substr')) {
             return (string)mb_substr($s, 0, $max);
         }
         return substr($s, 0, $max);
     };
 
-    $preview = function_exists('sk_wa_flow_studio_send_preview')
-        ? sk_wa_flow_studio_send_preview($flowRow)
-        : ['screen' => (string)($first['id'] ?? 'START')];
-    $screen = trim((string)($preview['screen'] ?? ''));
-    if ($screen === '') {
-        $screen = trim((string)($first['id'] ?? 'START')) ?: 'START';
+    $screen = trim((string)($first['id'] ?? 'START')) ?: 'START';
+    if (function_exists('sk_wa_flow_studio_send_preview')) {
+        $preview = sk_wa_flow_studio_send_preview($flowRow);
+        if (!empty($preview['screen'])) {
+            $screen = trim((string)$preview['screen']);
+        }
     }
 
     return [
-        'header' => $cut($header, 60),
-        'body'   => $cut($body, 1024),
-        'footer' => $cut($footer, 60),
-        'cta'    => $cut($cta, 30),
-        'screen' => $screen,
+        'header'      => $cut($header, 60),
+        'body'        => $cut($body, 1024),
+        'footer'      => $cut($footer, 60),
+        'cta'         => $cut($cta, 30),
+        'screen'      => $screen,
+        'omit_header' => $header === '',
+        'omit_footer' => $footer === '',
     ];
 }
 

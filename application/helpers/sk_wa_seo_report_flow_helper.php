@@ -39,12 +39,14 @@ function sk_wa_seo_report_flow_json(): array {
 
     return [
         'version'       => '7.0',
-        // Chat CTA card before Flow screens (Meta requirement) — not the Flow JSON itself.
+        // Chat opener only (not a Flow screen). Screens start at SUMMARY after tap.
         'send_message'  => [
-            'header' => 'Weekly SEO report',
-            'body'   => 'Hi ${data.client_name}, your ${data.shop_name} Weekly SEO report is ready. Tap to open.',
-            'footer' => 'WhatsApp Flow',
-            'cta'    => 'View report',
+            'header'      => '',
+            'body'        => 'Hi ${data.client_name}, your ${data.shop_name} Weekly SEO report is ready. Tap to open.',
+            'footer'      => '',
+            'cta'         => 'View report',
+            'omit_header' => true,
+            'omit_footer' => true,
         ],
         'routing_model' => [
             'SUMMARY' => ['DETAILS'],
@@ -573,17 +575,14 @@ function sk_wa_flow_studio_send_message($waCloud, array $flowRow, string $peer, 
         $data['pdf_url'] = '';
     }
 
-    // Meta Cloud API: interactive type=flow ALWAYS shows a chat card first.
-    // Tapping flow_cta opens the Flow JSON screens — this cannot be skipped per Meta docs.
+    // Meta: chat CTA card (NOT a screen) → tap → Flow screens[]. Cannot disable the card entirely.
     $entry = sk_wa_flow_studio_entry_message($flowRow, $data);
     if (!empty($entry['screen'])) {
         $screen = $entry['screen'];
     }
     $interactive = [
         'type'   => 'flow',
-        'header' => ['type' => 'text', 'text' => $entry['header']],
         'body'   => ['text' => $entry['body']],
-        'footer' => ['text' => $entry['footer']],
         'action' => [
             'name'       => 'flow',
             'parameters' => [
@@ -600,6 +599,13 @@ function sk_wa_flow_studio_send_message($waCloud, array $flowRow, string $peer, 
             ],
         ],
     ];
+    // Header/footer are optional on interactive FLOW messages — omit so chat card ≠ Flow screen.
+    if ($entry['header'] !== '' && empty($entry['omit_header'])) {
+        $interactive['header'] = ['type' => 'text', 'text' => $entry['header']];
+    }
+    if ($entry['footer'] !== '' && empty($entry['omit_footer'])) {
+        $interactive['footer'] = ['text' => $entry['footer']];
+    }
     // Meta only allows mode=draft for unpublished; omit mode when published
     if ($status === 'PUBLISHED') {
         unset($interactive['action']['parameters']['mode']);

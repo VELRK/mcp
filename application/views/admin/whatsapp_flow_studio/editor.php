@@ -189,25 +189,31 @@ $statusCls = $status === 'PUBLISHED' ? 'fs-pill-live' : ($status === 'DEPRECATED
       $sendMsg = is_array($builder['send_message'] ?? null) ? $builder['send_message'] : [];
       $sendHeader = (string)($sendMsg['header'] ?? '');
       $sendBody = (string)($sendMsg['body'] ?? 'Hi ${data.customer_name}, tap Open to continue.');
-      $sendFooter = (string)($sendMsg['footer'] ?? 'WhatsApp Flow');
+      $sendFooter = (string)($sendMsg['footer'] ?? '');
       $sendCta = (string)($sendMsg['cta'] ?? 'Open');
+      $omitHeader = array_key_exists('omit_header', $sendMsg) ? !empty($sendMsg['omit_header']) : ($sendHeader === '');
+      $omitFooter = array_key_exists('omit_footer', $sendMsg) ? !empty($sendMsg['omit_footer']) : true;
     ?>
     <div class="fs-entry-row">
-      <p class="fs-entry-note"><strong>Chat entry message (required by Meta).</strong> WhatsApp always shows this card in the chat first. The customer taps the button, then your Flow first screen opens. You cannot skip this step — customize the copy below so it matches your brand (not the Flow internal name).</p>
+      <p class="fs-entry-note"><strong>This is NOT a Flow screen.</strong> Meta requires a chat CTA card before any screen opens. Leave header/footer off so the chat card stays minimal. After the customer taps the button, your real first screen (left panel → Screens) opens.</p>
       <div>
-        <label>Chat header</label>
-        <input type="text" id="fsEntryHeader" class="form-control form-control-sm" maxlength="60" value="<?= htmlspecialchars($sendHeader) ?>" placeholder="Auto: first screen heading">
+        <label class="d-flex align-items-center gap-2" style="text-transform:none;font-weight:600">
+          <input type="checkbox" id="fsOmitHeader" <?= $omitHeader ? 'checked' : '' ?>> Disable chat header
+        </label>
+        <input type="text" id="fsEntryHeader" class="form-control form-control-sm mt-1" maxlength="60" value="<?= htmlspecialchars($sendHeader) ?>" placeholder="Optional header" <?= $omitHeader ? 'disabled' : '' ?>>
       </div>
       <div>
-        <label>Chat body</label>
-        <input type="text" id="fsEntryBody" class="form-control form-control-sm" maxlength="1024" value="<?= htmlspecialchars($sendBody) ?>" placeholder="Hi ${data.customer_name}, …">
+        <label>Chat body (opener text only)</label>
+        <input type="text" id="fsEntryBody" class="form-control form-control-sm" maxlength="1024" value="<?= htmlspecialchars($sendBody) ?>" placeholder="Hi ${data.customer_name}, tap Open…">
       </div>
       <div>
-        <label>Chat footer</label>
-        <input type="text" id="fsEntryFooter" class="form-control form-control-sm" maxlength="60" value="<?= htmlspecialchars($sendFooter) ?>">
+        <label class="d-flex align-items-center gap-2" style="text-transform:none;font-weight:600">
+          <input type="checkbox" id="fsOmitFooter" <?= $omitFooter ? 'checked' : '' ?>> Disable chat footer
+        </label>
+        <input type="text" id="fsEntryFooter" class="form-control form-control-sm mt-1" maxlength="60" value="<?= htmlspecialchars($sendFooter) ?>" placeholder="Optional footer" <?= $omitFooter ? 'disabled' : '' ?>>
       </div>
       <div>
-        <label>Button (CTA)</label>
+        <label>Open button (CTA)</label>
         <input type="text" id="fsEntryCta" class="form-control form-control-sm" maxlength="30" value="<?= htmlspecialchars($sendCta) ?>" placeholder="Open">
       </div>
     </div>
@@ -451,12 +457,20 @@ $statusCls = $status === 'PUBLISHED' ? 'fs-pill-live' : ($status === 'DEPRECATED
     var b = document.getElementById('fsEntryBody');
     var f = document.getElementById('fsEntryFooter');
     var c = document.getElementById('fsEntryCta');
+    var oh = document.getElementById('fsOmitHeader');
+    var of = document.getElementById('fsOmitFooter');
     if (!state.builder) return;
+    var omitH = oh ? !!oh.checked : true;
+    var omitF = of ? !!of.checked : true;
+    if (h) h.disabled = omitH;
+    if (f) f.disabled = omitF;
     state.builder.send_message = {
-      header: h ? String(h.value || '').trim() : '',
+      header: omitH ? '' : (h ? String(h.value || '').trim() : ''),
       body: b ? String(b.value || '').trim() : '',
-      footer: f ? String(f.value || '').trim() : 'WhatsApp Flow',
-      cta: c ? String(c.value || '').trim() : 'Open'
+      footer: omitF ? '' : (f ? String(f.value || '').trim() : ''),
+      cta: c ? String(c.value || '').trim() : 'Open',
+      omit_header: omitH,
+      omit_footer: omitF
     };
   }
 
@@ -1212,11 +1226,13 @@ $statusCls = $status === 'PUBLISHED' ? 'fs-pill-live' : ($status === 'DEPRECATED
     document.getElementById('fsTitleDisplay').textContent = elName.value || 'Flow';
   });
 
-  ['fsEntryHeader', 'fsEntryBody', 'fsEntryFooter', 'fsEntryCta'].forEach(function (id) {
+  ['fsEntryHeader', 'fsEntryBody', 'fsEntryFooter', 'fsEntryCta', 'fsOmitHeader', 'fsOmitFooter'].forEach(function (id) {
     var node = document.getElementById(id);
     if (!node) return;
-    node.addEventListener('input', function () { syncEntryMessage(); syncHidden(); });
+    var ev = (node.type === 'checkbox') ? 'change' : 'input';
+    node.addEventListener(ev, function () { syncEntryMessage(); syncHidden(); });
   });
+  syncEntryMessage();
 
   document.getElementById('fsForm').addEventListener('submit', function () {
     applyCompFromForm();
