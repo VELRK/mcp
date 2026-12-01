@@ -8,8 +8,26 @@ foreach ($modules as $key => $mod) {
     $groups[$mod['group']][$key] = $mod;
 }
 $kindNow = (string)($row['kind'] ?? 'text');
+$mediaUrl = trim((string)($row['media_url'] ?? ''));
+if ($mediaUrl !== '' && !preg_match('#^(https?:)?//#i', $mediaUrl) && strpos($mediaUrl, '/') === 0) {
+    $mediaUrlAbs = rtrim(base_url(), '/') . $mediaUrl;
+} elseif ($mediaUrl !== '' && !preg_match('#^(https?:)?//#i', $mediaUrl)) {
+    $mediaUrlAbs = base_url(ltrim($mediaUrl, '/'));
+} else {
+    $mediaUrlAbs = $mediaUrl;
+}
+$mediaExt = strtolower(pathinfo(parse_url($mediaUrlAbs, PHP_URL_PATH) ?: $mediaUrlAbs, PATHINFO_EXTENSION));
 ?>
 <link rel="stylesheet" href="<?= base_url('assets/admin/css/whatsapp-cloud.css') ?>">
+<style>
+.wa-tpl-preview{margin-top:10px;padding:10px;border:1px solid #e4e6eb;border-radius:10px;background:#f8f9fa;max-width:420px}
+.wa-tpl-preview[hidden]{display:none!important}
+.wa-tpl-preview img{max-width:100%;max-height:220px;border-radius:8px;display:block;object-fit:contain;background:#fff}
+.wa-tpl-preview video{max-width:100%;max-height:220px;border-radius:8px;display:block;background:#111}
+.wa-tpl-preview .wa-tpl-doc{display:flex;align-items:center;gap:10px;padding:8px 4px}
+.wa-tpl-preview .wa-tpl-doc i{font-size:1.6rem;color:#dc3545}
+.wa-tpl-preview .wa-tpl-cap{font-size:.75rem;color:#6c757d;margin-top:6px;word-break:break-all}
+</style>
 <div class="sk-page-header d-flex flex-wrap align-items-center justify-content-between gap-2">
   <h5 class="sk-page-title mb-0"><?= $row ? 'Edit template' : 'New template' ?></h5>
   <a class="btn btn-sm btn-outline-secondary" href="<?= site_url('shopkart/whatsapp/templates') ?><?= !empty($vendor_id) ? '?vendor_id='.(int)$vendor_id : '' ?>">Back</a>
@@ -59,9 +77,26 @@ $kindNow = (string)($row['kind'] ?? 'text');
       <div class="col-md-8" id="tplMediaWrap">
         <label class="form-label" id="tplMediaLabel">Header media</label>
         <input type="file" name="media" id="tplMediaInput" class="form-control" accept="image/*,video/*,.pdf,application/pdf">
-        <?php if (!empty($row['media_url'])): ?>
-          <div class="form-text">Current: <a href="<?= htmlspecialchars($row['media_url']) ?>" target="_blank">view file</a></div>
-        <?php endif; ?>
+        <div class="wa-tpl-preview" id="tplMediaPreview" <?= $mediaUrlAbs === '' ? 'hidden' : '' ?>
+             data-kind="<?= htmlspecialchars($kindNow) ?>"
+             data-url="<?= htmlspecialchars($mediaUrlAbs) ?>">
+          <?php if ($mediaUrlAbs !== ''): ?>
+            <?php if (in_array($mediaExt, ['jpg','jpeg','png','webp','gif'], true) || $kindNow === 'image'): ?>
+              <img src="<?= htmlspecialchars($mediaUrlAbs) ?>" alt="Header image preview" id="tplPrevImg">
+            <?php elseif (in_array($mediaExt, ['mp4','3gp','mov','webm'], true) || $kindNow === 'video'): ?>
+              <video src="<?= htmlspecialchars($mediaUrlAbs) ?>" controls playsinline id="tplPrevVideo"></video>
+            <?php else: ?>
+              <div class="wa-tpl-doc" id="tplPrevDoc">
+                <i class="bi bi-file-earmark-pdf"></i>
+                <div>
+                  <div class="fw-semibold">Current header file</div>
+                  <a href="<?= htmlspecialchars($mediaUrlAbs) ?>" target="_blank" rel="noopener">Open / download</a>
+                </div>
+              </div>
+            <?php endif; ?>
+            <div class="wa-tpl-cap">Saved header — choose a new file to replace.</div>
+          <?php endif; ?>
+        </div>
       </div>
       <div class="col-md-12" id="tplHeaderWrap">
         <label class="form-label">Header text (optional, text type)</label>
@@ -135,6 +170,40 @@ $kindNow = (string)($row['kind'] ?? 'text');
   var map = {};
   try { map = JSON.parse(mapInput.value || '{}') || {}; } catch (e) { map = {}; }
 
+  var preview = document.getElementById('tplMediaPreview');
+  var savedUrl = preview ? (preview.getAttribute('data-url') || '') : '';
+  var objectUrl = '';
+
+  function clearObjectUrl() {
+    if (objectUrl) {
+      try { URL.revokeObjectURL(objectUrl); } catch (e) {}
+      objectUrl = '';
+    }
+  }
+
+  function renderPreview(url, k, fromFile) {
+    if (!preview) return;
+    if (!url) {
+      preview.hidden = true;
+      preview.innerHTML = '';
+      return;
+    }
+    preview.hidden = false;
+    var cap = fromFile
+      ? '<div class="wa-tpl-cap">New file selected — save to keep this header.</div>'
+      : '<div class="wa-tpl-cap">Saved header — choose a new file to replace.</div>';
+    if (k === 'image') {
+      preview.innerHTML = '<img src="' + url.replace(/"/g, '&quot;') + '" alt="Header image preview">' + cap;
+    } else if (k === 'video') {
+      preview.innerHTML = '<video src="' + url.replace(/"/g, '&quot;') + '" controls playsinline></video>' + cap;
+    } else {
+      preview.innerHTML = '<div class="wa-tpl-doc"><i class="bi bi-file-earmark-pdf"></i><div>'
+        + '<div class="fw-semibold">' + (fromFile ? 'Selected PDF' : 'Current header file') + '</div>'
+        + '<a href="' + url.replace(/"/g, '&quot;') + '" target="_blank" rel="noopener">Open / download</a>'
+        + '</div></div>' + cap;
+    }
+  }
+
   function syncKind() {
     var k = kind.value;
     var needsMedia = (k === 'image' || k === 'video' || k === 'document');
@@ -150,8 +219,36 @@ $kindNow = (string)($row['kind'] ?? 'text');
       mediaLabel.textContent = 'Header image';
       mediaInput.setAttribute('accept', 'image/*');
     }
+    if (!needsMedia) {
+      clearObjectUrl();
+      if (preview) preview.hidden = true;
+      return;
+    }
+    if (mediaInput.files && mediaInput.files[0]) {
+      clearObjectUrl();
+      objectUrl = URL.createObjectURL(mediaInput.files[0]);
+      renderPreview(objectUrl, k, true);
+    } else if (savedUrl) {
+      renderPreview(savedUrl, k, false);
+    } else if (preview) {
+      preview.hidden = true;
+    }
   }
   kind.addEventListener('change', syncKind);
+  mediaInput.addEventListener('change', function () {
+    clearObjectUrl();
+    var file = mediaInput.files && mediaInput.files[0];
+    if (!file) {
+      syncKind();
+      return;
+    }
+    objectUrl = URL.createObjectURL(file);
+    var k = kind.value;
+    if (file.type.indexOf('image/') === 0) k = 'image';
+    else if (file.type.indexOf('video/') === 0) k = 'video';
+    else if (file.type === 'application/pdf' || /\.pdf$/i.test(file.name)) k = 'document';
+    renderPreview(objectUrl, k, true);
+  });
   syncKind();
 
   function indexesFromBody() {
