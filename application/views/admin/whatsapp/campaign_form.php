@@ -66,13 +66,19 @@ $reportFields = ['client_name', 'start_date', 'end_date', 'report_title', 'custo
           </label>
           <label class="form-check">
             <input class="form-check-input" type="radio" name="audience" value="selected" id="audSel">
-            <span class="form-check-label">Selected customers</span>
+            <span class="form-check-label">Selected customers (<?= count($customers ?? []) ?> listed)</span>
           </label>
           <label class="form-check">
             <input class="form-check-input" type="radio" name="audience" value="csv" id="audCsv">
             <span class="form-check-label">CSV (dynamic PDF per client)</span>
           </label>
         </div>
+        <?php if ((int)($customer_count ?? 0) < 1): ?>
+          <div class="alert alert-warning mt-2 mb-0 py-2 small">
+            No customers with a phone were found for this shop.
+            Add a phone on <a href="<?= site_url('admin/customers') ?>">Customers</a>, then reload this page.
+          </div>
+        <?php endif; ?>
       </div>
       <div class="col-12" id="waCsvWrap" style="display:none;">
         <label class="form-label">Audience CSV</label>
@@ -85,8 +91,9 @@ $reportFields = ['client_name', 'start_date', 'end_date', 'report_title', 'custo
       </div>
     </div>
 
-    <div id="waCustWrap" class="mt-3" style="display:none;">
+    <div id="waCustWrap" class="mt-3">
       <div class="d-flex flex-wrap gap-2 align-items-center mb-2">
+        <strong class="me-1">Customers with phone</strong>
         <input type="search" id="waCustFilter" class="form-control form-control-sm" style="max-width:280px" placeholder="Filter this list">
         <label class="form-check mb-0">
           <input class="form-check-input" type="checkbox" id="waCustAll">
@@ -123,7 +130,7 @@ $reportFields = ['client_name', 'start_date', 'end_date', 'report_title', 'custo
           </tbody>
         </table>
       </div>
-      <div class="form-text">Showing up to 250 customers from this shop. Use “All customers with a phone” for the full list.</div>
+      <div class="form-text">Showing up to 250 customers. Tick “Selected customers” above to send only checked rows; otherwise “All with a phone” is used.</div>
     </div>
   </div>
   <div class="card-footer d-flex flex-wrap gap-2">
@@ -223,18 +230,23 @@ $reportFields = ['client_name', 'start_date', 'end_date', 'report_title', 'custo
   var audCsv = document.getElementById('audCsv');
   var wrap = document.getElementById('waCustWrap');
   var csvWrap = document.getElementById('waCsvWrap');
+  var filter = document.getElementById('waCustFilter');
+  var all = document.getElementById('waCustAll');
+  var picked = document.getElementById('waCustPicked');
   function syncAud() {
-    wrap.style.display = audSel.checked ? '' : 'none';
+    // Keep the customer table visible so the audience is always reviewable.
+    wrap.style.display = audCsv.checked ? 'none' : '';
     csvWrap.style.display = audCsv.checked ? '' : 'none';
+    document.querySelectorAll('.wa-cust-cb').forEach(function (cb) {
+      cb.disabled = !audSel.checked;
+    });
+    if (all) all.disabled = !audSel.checked;
   }
   audAll.addEventListener('change', syncAud);
   audSel.addEventListener('change', syncAud);
   audCsv.addEventListener('change', syncAud);
   syncAud();
 
-  var filter = document.getElementById('waCustFilter');
-  var all = document.getElementById('waCustAll');
-  var picked = document.getElementById('waCustPicked');
   function rows() { return Array.prototype.slice.call(document.querySelectorAll('.wa-cust-row')); }
   function countPicked() {
     var n = document.querySelectorAll('.wa-cust-cb:checked').length;
