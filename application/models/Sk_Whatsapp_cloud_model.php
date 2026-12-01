@@ -538,17 +538,42 @@ class Sk_Whatsapp_cloud_model extends CI_Model {
         }
         if ($vendorId > 0) {
             $vendorId = (int)$vendorId;
-            $orderSql = 'SELECT DISTINCT o.user_id FROM orders o'
-                . ' INNER JOIN order_items oi ON oi.order_id = o.id'
-                . ' LEFT JOIN products p ON p.id = oi.product_id'
-                . ' WHERE o.user_id IS NOT NULL AND (oi.vendor_id = ' . $vendorId . ' OR p.vendor_id = ' . $vendorId . ')';
-            $chatSql = 'SELECT phone FROM wa_cloud_conversations WHERE vendor_id = ' . $vendorId
-                . " AND phone IS NOT NULL AND phone != ''";
-            $this->db->group_start()
-                ->where('vendor_id', $vendorId)
-                ->or_where('id IN (' . $orderSql . ')', null, false)
-                ->or_where('phone IN (' . $chatSql . ')', null, false)
-                ->group_end();
+            $this->db->group_start();
+            $hasClause = false;
+            // users.vendor_id is optional on older Hostinger DBs — guard before filtering.
+            if ($this->db->field_exists('vendor_id', 'users')) {
+                $this->db->where('vendor_id', $vendorId);
+                $hasClause = true;
+            }
+            if ($this->db->table_exists('orders') && $this->db->table_exists('order_items')) {
+                $orderSql = 'SELECT DISTINCT o.user_id FROM orders o'
+                    . ' INNER JOIN order_items oi ON oi.order_id = o.id'
+                    . ' LEFT JOIN products p ON p.id = oi.product_id'
+                    . ' WHERE o.user_id IS NOT NULL AND (oi.vendor_id = ' . $vendorId
+                    . ' OR p.vendor_id = ' . $vendorId . ')';
+                if ($hasClause) {
+                    $this->db->or_where('id IN (' . $orderSql . ')', null, false);
+                } else {
+                    $this->db->where('id IN (' . $orderSql . ')', null, false);
+                    $hasClause = true;
+                }
+            }
+            if ($this->db->table_exists('wa_cloud_conversations')
+                && $this->db->field_exists('vendor_id', 'wa_cloud_conversations')) {
+                $chatSql = 'SELECT phone FROM wa_cloud_conversations WHERE vendor_id = ' . $vendorId
+                    . " AND phone IS NOT NULL AND phone != ''";
+                if ($hasClause) {
+                    $this->db->or_where('phone IN (' . $chatSql . ')', null, false);
+                } else {
+                    $this->db->where('phone IN (' . $chatSql . ')', null, false);
+                    $hasClause = true;
+                }
+            }
+            if (!$hasClause) {
+                // No vendor scope available — keep empty result rather than leaking all phones.
+                $this->db->where('0=1', null, false);
+            }
+            $this->db->group_end();
         }
         $search = trim($search);
         if ($search !== '') {

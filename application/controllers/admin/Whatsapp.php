@@ -444,8 +444,14 @@ class Whatsapp extends Sk_Base {
         $search = trim((string)$this->input->get('q', TRUE));
         $data['title'] = 'New WhatsApp campaign';
         $data['templates'] = $this->Sk_Whatsapp_cloud_model->list_templates($vid > 0 ? $vid : null);
-        $data['customers'] = $this->Sk_Whatsapp_cloud_model->list_customers_with_phone($search, 250, $vid);
-        $data['customer_count'] = $this->Sk_Whatsapp_cloud_model->count_customers_with_phone('', $vid);
+        $data['customers'] = [];
+        $data['customer_count'] = 0;
+        try {
+            $data['customers'] = $this->Sk_Whatsapp_cloud_model->list_customers_with_phone($search, 250, $vid);
+            $data['customer_count'] = $this->Sk_Whatsapp_cloud_model->count_customers_with_phone('', $vid);
+        } catch (Throwable $e) {
+            log_message('error', 'campaign_form audience: ' . $e->getMessage());
+        }
         $data['search'] = $search;
         $data['ready'] = sk_wa_cloud_is_ready($settings, $vid > 0 ? $vid : null);
         $data['vendor_id'] = $vid;
