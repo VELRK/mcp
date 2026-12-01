@@ -250,6 +250,80 @@ function sk_meta_catalog_list_assigned(string $token): array {
     );
 }
 
+/**
+ * True when this token can load the catalog and its products edge
+ * (assigned_product_catalogs can list IDs the user cannot manage).
+ *
+ * @return array{ok:bool,error:string,name:string}
+ */
+function sk_meta_catalog_probe_access(string $catalogId, string $token): array {
+    $catalogId = preg_replace('/\D+/', '', trim($catalogId)) ?: '';
+    $token = trim($token);
+    if ($catalogId === '' || $token === '') {
+        return ['ok' => false, 'error' => 'Catalog id or token missing.', 'name' => ''];
+    }
+    $meta = sk_meta_catalog_http(
+        'GET',
+        'https://graph.facebook.com/v21.0/' . rawurlencode($catalogId) . '?fields=id,name',
+        $token,
+        null,
+        20
+    );
+    if (empty($meta['ok'])) {
+        return [
+            'ok' => false,
+            'error' => sk_meta_catalog_error_message('Reading product catalog', $meta),
+            'name' => '',
+        ];
+    }
+    $products = sk_meta_catalog_http(
+        'GET',
+        'https://graph.facebook.com/v21.0/' . rawurlencode($catalogId) . '/products?fields=id&limit=1',
+        $token,
+        null,
+        20
+    );
+    if (empty($products['ok'])) {
+        return [
+            'ok' => false,
+            'error' => sk_meta_catalog_error_message('Listing Meta catalog products', $products),
+            'name' => trim((string)($meta['data']['name'] ?? '')),
+        ];
+    }
+    return [
+        'ok' => true,
+        'error' => '',
+        'name' => trim((string)($meta['data']['name'] ?? '')),
+    ];
+}
+
+/**
+ * Businesses this Facebook login can manage (for creating a catalog).
+ *
+ * @return list<string>
+ */
+function sk_meta_catalog_token_business_ids(string $token): array {
+    $token = trim($token);
+    if ($token === '') {
+        return [];
+    }
+    $ids = [];
+    $res = sk_meta_catalog_http(
+        'GET',
+        'https://graph.facebook.com/v21.0/me/businesses?fields=id,name&limit=50',
+        $token,
+        null,
+        25
+    );
+    foreach (($res['data']['data'] ?? []) as $row) {
+        $id = trim((string)($row['id'] ?? ''));
+        if ($id !== '' && !in_array($id, $ids, true)) {
+            $ids[] = $id;
+        }
+    }
+    return $ids;
+}
+
 function sk_meta_catalog_ensure_vendor_catalog(int $vendorId, ?string $phoneNumberId = null, ?array $settings = null, ?string $forceCatalogId = null): array {
     $vendorId = (int)$vendorId;
     if ($vendorId < 1) {
@@ -372,6 +446,38 @@ function sk_meta_catalog_ensure_vendor_catalog(int $vendorId, ?string $phoneNumb
     $catalogName = $storedCatalogName;
     if ($forceCatalogId !== '') {
         $catalogName = $catalogName !== '' ? $catalogName : ('Catalog ' . $forceCatalogId);
+    }
+
+    // Drop a stored/forced catalog the current tokens cannot actually manage.
+    if ($catalogId !== '') {
+        $probeOk = false;
+        foreach ($tokens as $candidateToken) {
+            if ($candidateToken === '') {
+                continue;
+            }
+            $probe = sk_meta_catalog_probe_access($catalogId, $candidateToken);
+            if (!empty($probe['ok'])) {
+                $token = $candidateToken;
+                $probeOk = true;
+                if ($catalogName === '' && $probe['name'] !== '') {
+                    $catalogName = $probe['name'];
+                }
+                break;
+            }
+        }
+        if (!$probeOk) {
+            // Keep force_catalog_id failures explicit; clear stale stored IDs so Sync can recover.
+            if ($forceCatalogId !== '') {
+                return [
+                    'ok' => false,
+                    'error' => sk_meta_catalog_permission_hint(
+                        'Catalog ' . $catalogId . ' is not readable with the current Meta tokens.'
+                    ),
+                ];
+            }
+            $catalogId = '';
+            $catalogName = '';
+        }
     }
 
     // 1) Catalogs already linked to this WABA.
@@ -963,6 +1069,7 @@ function sk_meta_catalog_sync_vendor_products(int $vendorId, ?string $phoneNumbe
     // Remove Meta catalog items that no longer exist (or are inactive) in this shop.
     $deleted = [];
     $remote = ['ok' => false, 'error' => 'Could not list Meta catalog products.', 'items' => []];
+    $listWarning = '';
     foreach ($tokens ?: [$token] as $candidateToken) {
         if ($candidateToken === '') {
             continue;
@@ -974,14 +1081,29 @@ function sk_meta_catalog_sync_vendor_products(int $vendorId, ?string $phoneNumbe
         }
     }
     if (!$remote['ok']) {
-        return [
-            'ok' => false,
-            'error' => $remote['error'] ?: 'Could not list Meta catalog products for cleanup.',
-            'catalog_id' => $catalogId,
-            'catalog_name' => (string)($catalog['catalog_name'] ?? ''),
-            'synced' => $productsSynced,
-            'deleted' => $deleted,
-        ];
+        $failedUpsertsEarly = array_values(array_filter($productsSynced, static function (array $p): bool {
+            return empty($p['ok']);
+        }));
+        $listErr = strtolower((string)($remote['error'] ?? ''));
+        $permissionListFail = (strpos($listErr, 'missing permission') !== false
+            || strpos($listErr, 'does not exist') !== false
+            || strpos($listErr, 'unsupported get request') !== false
+            || strpos($listErr, 'code 100') !== false);
+        // Don't fail Connect/Sync solely on cleanup list when upserts are fine
+        // (or there is nothing to upsert). Probe already validated catalog access.
+        if ($permissionListFail && !$failedUpsertsEarly) {
+            $listWarning = (string)($remote['error'] ?? 'Could not list Meta catalog products for cleanup.');
+            $remote = ['ok' => true, 'error' => '', 'items' => []];
+        } else {
+            return [
+                'ok' => false,
+                'error' => $remote['error'] ?: 'Could not list Meta catalog products for cleanup.',
+                'catalog_id' => $catalogId,
+                'catalog_name' => (string)($catalog['catalog_name'] ?? ''),
+                'synced' => $productsSynced,
+                'deleted' => $deleted,
+            ];
+        }
     }
     foreach ($remote['items'] as $remoteItem) {
         $remoteRetailerId = (string)($remoteItem['retailer_id'] ?? '');
@@ -1029,12 +1151,17 @@ function sk_meta_catalog_sync_vendor_products(int $vendorId, ?string $phoneNumbe
         ];
     }
 
+    $linkWarning = trim((string)($catalog['link_warning'] ?? ''));
+    if ($listWarning !== '') {
+        $linkWarning = trim($linkWarning . ($linkWarning !== '' ? ' ' : '') . 'Cleanup skipped: ' . $listWarning);
+    }
+
     return [
         'ok' => true,
         'catalog_id' => $catalogId,
         'catalog_name' => (string)($catalog['catalog_name'] ?? ''),
         'waba_linked' => !empty($catalog['waba_linked']),
-        'link_warning' => (string)($catalog['link_warning'] ?? ''),
+        'link_warning' => $linkWarning,
         'synced' => $productsSynced,
         'deleted' => $deleted,
         'kept' => count($keepRetailerIds),
@@ -1112,20 +1239,27 @@ function sk_meta_catalog_apply_account_login(int $accountId, string $token, ?arr
             }
         }
     }
-    if (!$listed) {
-        $assigned = sk_meta_catalog_list_assigned($token);
-        if (!empty($assigned['ok'])) {
-            foreach (($assigned['data']['data'] ?? []) as $row) {
-                if (is_array($row) && trim((string)($row['id'] ?? '')) !== '') {
-                    $listed[] = $row;
-                }
+    $assigned = sk_meta_catalog_list_assigned($token);
+    if (!empty($assigned['ok'])) {
+        foreach (($assigned['data']['data'] ?? []) as $row) {
+            if (is_array($row) && trim((string)($row['id'] ?? '')) !== '') {
+                $listed[] = $row;
             }
         }
     }
-    if (!$listed && $businessId !== '') {
+    $businessIds = [];
+    if ($businessId !== '') {
+        $businessIds[] = $businessId;
+    }
+    foreach (sk_meta_catalog_token_business_ids($token) as $bid) {
+        if (!in_array($bid, $businessIds, true)) {
+            $businessIds[] = $bid;
+        }
+    }
+    foreach ($businessIds as $bid) {
         $owned = sk_meta_catalog_http(
             'GET',
-            'https://graph.facebook.com/v21.0/' . rawurlencode($businessId) . '/owned_product_catalogs?fields=id,name,product_count',
+            'https://graph.facebook.com/v21.0/' . rawurlencode($bid) . '/owned_product_catalogs?fields=id,name,product_count',
             $token,
             null,
             30
@@ -1139,39 +1273,89 @@ function sk_meta_catalog_apply_account_login(int $accountId, string $token, ?arr
         }
     }
 
-    $picked = ['id' => '', 'name' => '', 'on_waba' => false];
-    $onWaba = array_values(array_filter($listed, static function ($row) {
-        return !empty($row['_on_waba']);
-    }));
-    $pool = $onWaba ?: $listed;
-    foreach ($pool as $row) {
+    // Prefer WABA-linked, then name match — but only catalogs this login can actually manage.
+    $candidates = [];
+    $seenIds = [];
+    foreach ($listed as $row) {
         $id = trim((string)($row['id'] ?? ''));
-        $name = trim((string)($row['name'] ?? ''));
-        if ($picked['id'] === '') {
-            $picked = ['id' => $id, 'name' => $name, 'on_waba' => !empty($row['_on_waba'])];
+        if ($id === '' || isset($seenIds[$id])) {
+            continue;
         }
-        if ($shopName !== '' && strcasecmp($name, $shopName) === 0) {
-            $picked = ['id' => $id, 'name' => $name, 'on_waba' => !empty($row['_on_waba'])];
+        $seenIds[$id] = true;
+        $candidates[] = $row;
+    }
+    usort($candidates, static function ($a, $b) use ($shopName) {
+        $aWaba = !empty($a['_on_waba']) ? 0 : 1;
+        $bWaba = !empty($b['_on_waba']) ? 0 : 1;
+        if ($aWaba !== $bWaba) {
+            return $aWaba <=> $bWaba;
+        }
+        $aName = strcasecmp(trim((string)($a['name'] ?? '')), $shopName) === 0 ? 0 : 1;
+        $bName = strcasecmp(trim((string)($b['name'] ?? '')), $shopName) === 0 ? 0 : 1;
+        return $aName <=> $bName;
+    });
+
+    $picked = ['id' => '', 'name' => '', 'on_waba' => false];
+    $probeErrors = [];
+    foreach ($candidates as $row) {
+        $id = trim((string)($row['id'] ?? ''));
+        $probe = sk_meta_catalog_probe_access($id, $token);
+        if (empty($probe['ok'])) {
+            $probeErrors[] = $id . ': ' . ($probe['error'] ?? 'inaccessible');
+            continue;
+        }
+        $picked = [
+            'id' => $id,
+            'name' => $probe['name'] !== '' ? $probe['name'] : trim((string)($row['name'] ?? '')),
+            'on_waba' => !empty($row['_on_waba']),
+        ];
+        break;
+    }
+
+    $createError = '';
+    if ($picked['id'] === '') {
+        foreach ($businessIds as $bid) {
+            $createRes = sk_meta_catalog_http(
+                'POST',
+                'https://graph.facebook.com/v21.0/' . rawurlencode($bid) . '/owned_product_catalogs',
+                $token,
+                ['name' => $shopName, 'vertical' => 'commerce'],
+                30
+            );
+            $newId = trim((string)($createRes['data']['id'] ?? ''));
+            if ($newId === '') {
+                $createError = sk_meta_catalog_error_message('Opening Commerce Manager for this account', $createRes);
+                continue;
+            }
+            $probe = sk_meta_catalog_probe_access($newId, $token);
+            if (empty($probe['ok'])) {
+                $createError = $probe['error'] !== '' ? $probe['error'] : 'Created catalog is not manageable.';
+                continue;
+            }
+            $picked = [
+                'id' => $newId,
+                'name' => $probe['name'] !== '' ? $probe['name'] : $shopName,
+                'on_waba' => false,
+            ];
+            if ($businessId === '') {
+                $businessId = $bid;
+                $CI->db->where('id', $accountId)->update('vendor_whatsapp_accounts', [
+                    'business_id' => $bid,
+                    'updated_at' => date('Y-m-d H:i:s'),
+                ]);
+            }
             break;
         }
     }
-
-    if ($picked['id'] === '' && $businessId !== '') {
-        $createRes = sk_meta_catalog_http(
-            'POST',
-            'https://graph.facebook.com/v21.0/' . rawurlencode($businessId) . '/owned_product_catalogs',
-            $token,
-            ['name' => $shopName, 'vertical' => 'commerce'],
-            30
-        );
-        $picked['id'] = trim((string)($createRes['data']['id'] ?? ''));
-        $picked['name'] = $picked['id'] !== '' ? $shopName : '';
-        if ($picked['id'] === '') {
-            return ['ok' => false, 'error' => sk_meta_catalog_error_message('Opening Commerce Manager for this account', $createRes)];
-        }
-    }
     if ($picked['id'] === '') {
-        return ['ok' => false, 'error' => 'This Facebook login has no Commerce Manager catalog for this WhatsApp account.'];
+        $detail = $createError !== '' ? $createError : ($probeErrors ? implode(' | ', array_slice($probeErrors, 0, 3)) : '');
+        return [
+            'ok' => false,
+            'error' => sk_meta_catalog_permission_hint(
+                'This Facebook login could not open a manageable Commerce Manager catalog for this WhatsApp account.'
+                . ($detail !== '' ? ' ' . $detail : '')
+            ),
+        ];
     }
 
     $linked = !empty($picked['on_waba']);
