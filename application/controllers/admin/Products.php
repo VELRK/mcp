@@ -62,6 +62,37 @@ class Products extends Sk_Base {
         }
         unset($prod);
 
+        $settings = $this->Sk_Admin_model->get_settings();
+        $this->load->helper('sk_whatsapp_cloud');
+        $this->load->model('Sk_Vendor_whatsapp_account_model');
+        $waCfg = sk_wa_cloud_config($settings, $vendor_id ? (int)$vendor_id : null);
+        $waCatalogAccount = null;
+        $waCatalogByVendor = [];
+        $accountsForMap = [];
+        if ($vendor_id) {
+            $accountsForMap = $this->Sk_Vendor_whatsapp_account_model->get_for_vendor((int)$vendor_id);
+        } elseif ($this->is_super_admin()) {
+            $accountsForMap = $this->Sk_Vendor_whatsapp_account_model->list_all('active', 500);
+        }
+        foreach ($accountsForMap as $acc) {
+            if (($acc['status'] ?? '') !== 'active') {
+                continue;
+            }
+            $vid = (int)($acc['vendor_id'] ?? 0);
+            if ($vid < 1) {
+                continue;
+            }
+            if (!isset($waCatalogByVendor[$vid]) || !empty($acc['is_default'])) {
+                $waCatalogByVendor[$vid] = [
+                    'account_id' => (int)($acc['id'] ?? 0),
+                    'label' => trim((string)($acc['display_phone'] ?? '')) ?: ('WA #' . (int)($acc['id'] ?? 0)),
+                ];
+            }
+        }
+        if ($vendor_id && isset($waCatalogByVendor[(int)$vendor_id])) {
+            $waCatalogAccount = $waCatalogByVendor[(int)$vendor_id];
+        }
+
         $data = [
             'title'           => 'Products - Talk AI Pilot Admin',
             'products'        => $products,
@@ -75,7 +106,10 @@ class Products extends Sk_Base {
             'subcategories'   => $this->Sk_Admin_model->get_subcategories(null, 1),
             'impersonating'   => $impersonating,
             'show_vendor_col' => empty($vendor_id) && !$impersonating,
-            'settings'        => $this->Sk_Admin_model->get_settings(),
+            'settings'        => $settings,
+            'wa_cloud_cfg'   => $waCfg,
+            'wa_catalog_account' => $waCatalogAccount,
+            'wa_catalog_by_vendor' => $waCatalogByVendor,
         ];
         if ($this->is_super_admin()) {
             $data['vendors'] = $this->Sk_Vendor_model->get_all(['status' => 'approved'], 200, 0)['rows'];
@@ -110,7 +144,13 @@ class Products extends Sk_Base {
             return;
         }
 
-        $result = sk_meta_catalog_sync_vendor_products($vendorId, null, $this->Sk_Admin_model->get_settings());
+        $forceCatalogId = trim((string)($this->input->get('catalog_id') ?: $this->input->post('catalog_id')));
+        $result = sk_meta_catalog_sync_vendor_products(
+            $vendorId,
+            null,
+            $this->Sk_Admin_model->get_settings(),
+            $forceCatalogId !== '' ? $forceCatalogId : null
+        );
         if ($wantsJson) {
             $status = !empty($result['ok']) ? 200 : 502;
             $payload = [

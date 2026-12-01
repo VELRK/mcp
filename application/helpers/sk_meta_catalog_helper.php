@@ -81,7 +81,11 @@ function sk_meta_catalog_error_message(string $operation, array $response): stri
     if ($userMsg !== '' && stripos($error, $userMsg) === false) {
         $error .= ' ' . $userMsg;
     }
-    if ($code === '10' || $code === '200' || stripos($message, 'permission') !== false || stripos($userMsg, 'admin') !== false) {
+    if ($code === '10' || $code === '100' || $code === '200'
+        || stripos($message, 'permission') !== false
+        || stripos($userMsg, 'admin') !== false
+        || stripos($message, 'Missing Permission') !== false
+    ) {
         $error .= ' Token scopes like catalog_management are not enough — the token user must be an Admin of that Business Manager.';
     }
     return $error;
@@ -156,9 +160,9 @@ function sk_meta_catalog_access_token(int $vendorId, string $phoneNumberId, ?arr
 }
 
 function sk_meta_catalog_permission_hint(string $operationError = ''): string {
-    $hint = ' Fix in Meta Business Manager: open the WhatsApp number’s owning business → Users → System users'
-        . ' → assign this system user as Admin (or Catalog admin) on that business, then Sync again.'
-        . ' Or as a business Admin create one Product Catalog in Commerce Manager, link it to WhatsApp, then Sync will update products.';
+    $hint = ' Sync Catalog cannot create a new Meta catalog with the WhatsApp messaging token alone.'
+        . ' Use Products → Connect Catalog (Facebook login as a Business Admin) to create/link the catalog automatically,'
+        . ' or paste a Catalog ID from Commerce Manager, then Sync again.';
     return trim($operationError . $hint);
 }
 
@@ -246,7 +250,7 @@ function sk_meta_catalog_list_assigned(string $token): array {
     );
 }
 
-function sk_meta_catalog_ensure_vendor_catalog(int $vendorId, ?string $phoneNumberId = null, ?array $settings = null): array {
+function sk_meta_catalog_ensure_vendor_catalog(int $vendorId, ?string $phoneNumberId = null, ?array $settings = null, ?string $forceCatalogId = null): array {
     $vendorId = (int)$vendorId;
     if ($vendorId < 1) {
         return ['ok' => false, 'error' => 'Vendor id is required.'];
@@ -260,6 +264,7 @@ function sk_meta_catalog_ensure_vendor_catalog(int $vendorId, ?string $phoneNumb
         return ['ok' => false, 'error' => 'Meta access token is missing.'];
     }
     $token = $tokens[0];
+    $forceCatalogId = preg_replace('/\D+/', '', trim((string)$forceCatalogId)) ?: '';
 
     $shopName = 'Shop Catalog';
     $storedCatalogId = '';
@@ -363,8 +368,11 @@ function sk_meta_catalog_ensure_vendor_catalog(int $vendorId, ?string $phoneNumb
             ]);
         }
     }
-    $catalogId = $storedCatalogId;
+    $catalogId = $forceCatalogId !== '' ? $forceCatalogId : $storedCatalogId;
     $catalogName = $storedCatalogName;
+    if ($forceCatalogId !== '') {
+        $catalogName = $catalogName !== '' ? $catalogName : ('Catalog ' . $forceCatalogId);
+    }
 
     // 1) Catalogs already linked to this WABA.
     if ($catalogId === '' && $wabaId !== '') {
@@ -426,10 +434,18 @@ function sk_meta_catalog_ensure_vendor_catalog(int $vendorId, ?string $phoneNumb
         }
     }
 
-    // 4) No catalog yet → create on the WABA owner business (needs BM Admin there).
+    // 4) No catalog yet → try create on the WABA owner business (needs BM Admin).
+    // Most shop tokens only have messaging access — create often fails with (#100) Missing Permission.
     if ($catalogId === '') {
         if ($businessId === '') {
-            return ['ok' => false, 'error' => $businessLookupError !== '' ? $businessLookupError : 'No Meta catalog is assigned to this token, and the WhatsApp business id could not be resolved to create one.'];
+            return [
+                'ok' => false,
+                'error' => sk_meta_catalog_permission_hint(
+                    $businessLookupError !== ''
+                        ? $businessLookupError
+                        : 'No Meta catalog is linked to this WhatsApp number yet.'
+                ),
+            ];
         }
         $createRes = ['ok' => false, 'http' => 0, 'error' => '', 'data' => null];
         $createPayloads = [
@@ -452,9 +468,13 @@ function sk_meta_catalog_ensure_vendor_catalog(int $vendorId, ?string $phoneNumb
             }
         }
         if (!$createRes['ok']) {
+            $metaMsg = sk_meta_catalog_error_message('Creating a product catalog', $createRes);
+            // Prefer a Sync-focused message: Sync updates products; it is not a catalog creator for non-admins.
             return [
                 'ok' => false,
-                'error' => sk_meta_catalog_permission_hint(sk_meta_catalog_error_message('Creating a product catalog', $createRes)),
+                'error' => sk_meta_catalog_permission_hint(
+                    'No catalog found for this WhatsApp number, and auto-create was denied by Meta. ' . $metaMsg
+                ),
             ];
         }
         $catalogId = trim((string)($createRes['data']['id'] ?? ''));
@@ -833,12 +853,12 @@ function sk_meta_catalog_list_retailer_ids(string $catalogId, string $token): ar
  * - Upsert each active variant (or base product when no variants).
  * - Delete Meta items for this shop that are no longer in the local active set.
  */
-function sk_meta_catalog_sync_vendor_products(int $vendorId, ?string $phoneNumberId = null, ?array $settings = null): array {
+function sk_meta_catalog_sync_vendor_products(int $vendorId, ?string $phoneNumberId = null, ?array $settings = null, ?string $forceCatalogId = null): array {
     $vendorId = (int)$vendorId;
     if ($vendorId < 1) {
         return ['ok' => false, 'error' => 'Vendor id is required.'];
     }
-    $catalog = sk_meta_catalog_ensure_vendor_catalog($vendorId, $phoneNumberId, $settings);
+    $catalog = sk_meta_catalog_ensure_vendor_catalog($vendorId, $phoneNumberId, $settings, $forceCatalogId);
     if (!$catalog['ok']) {
         return ['ok' => false, 'error' => $catalog['error']];
     }

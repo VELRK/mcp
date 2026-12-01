@@ -96,6 +96,25 @@ $this->load->view('admin/partials/page_title', compact('page_title', 'breadcrumb
               data-url="<?= site_url('shopkart/products/bulk_delete') ?>">
         <i class="mdi mdi-trash-can-outline me-1"></i>Delete selected (<span id="bulkDeleteCount">0</span>)
       </button>
+      <?php
+        $waCfg = $wa_cloud_cfg ?? [];
+        $waAppId = trim((string)($waCfg['app_id'] ?? ''));
+        $waApiVer = trim((string)($waCfg['api_version'] ?? 'v21.0'));
+        $waHasSecret = !empty($waCfg['app_secret']);
+        $waCatAcc = $wa_catalog_account ?? null;
+        $waCatAccountId = (int)($waCatAcc['account_id'] ?? 0);
+      ?>
+      <input type="text" id="syncCatalogIdInput" class="form-control form-control-sm" style="width:160px"
+             placeholder="Meta Catalog ID" title="Optional: paste Catalog ID from Commerce Manager if Sync cannot create one"
+             autocomplete="off">
+      <button type="button" id="connectCatalogButton"
+         class="btn btn-sm btn-outline-primary"
+         data-exchange-url="<?= site_url('admin/whatsapp_requests/catalog_exchange') ?>"
+         data-account-id="<?= $waCatAccountId ?>"
+         data-accounts="<?= htmlspecialchars(json_encode($wa_catalog_by_vendor ?? new stdClass()), ENT_QUOTES, 'UTF-8') ?>"
+         <?= ($waAppId === '' || !$waHasSecret) ? 'disabled title="WhatsApp Cloud app id/secret missing in settings"' : '' ?>>
+        <i class="mdi mdi-facebook me-1"></i>Connect Catalog
+      </button>
       <button type="button" id="syncCatalogButton"
          data-url="<?= site_url('shopkart/products/sync_catalog' . (!empty($vendor_id) ? '?vendor_id=' . rawurlencode((string)$vendor_id) : '')) ?>"
          class="btn btn-sm btn-outline-success"><i class="mdi mdi-cloud-sync me-1"></i>Sync Catalog</button>
@@ -104,6 +123,7 @@ $this->load->view('admin/partials/page_title', compact('page_title', 'breadcrumb
   </div>
   <div class="card-body">
     <div id="catalogSyncResult" class="alert d-none" role="alert" aria-live="polite"></div>
+    <p class="small text-muted mb-2"><strong>Connect Catalog</strong> signs in with Facebook as a Business Admin and auto-creates/links the Meta catalog, then syncs products. <strong>Sync Catalog</strong> only updates products (use Catalog ID if the catalog already exists).</p>
     <div class="table-responsive text-nowrap">
       <table class="table align-middle mb-0">
         <thead class="table-light">
@@ -367,6 +387,10 @@ $this->load->view('admin/partials/page_title', compact('page_title', 'breadcrumb
       } else {
         url = syncButton.dataset.url;
       }
+      var catInput = document.getElementById('syncCatalogIdInput');
+      if (catInput && String(catInput.value || '').trim() !== '') {
+        url += (url.indexOf('?') >= 0 ? '&' : '?') + 'catalog_id=' + encodeURIComponent(String(catInput.value).trim());
+      }
       fetch(url, {
         credentials: 'same-origin',
         headers: { 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest' }
@@ -395,5 +419,97 @@ $this->load->view('admin/partials/page_title', compact('page_title', 'breadcrumb
         });
     });
   }
+
+  var connectButton = document.getElementById('connectCatalogButton');
+  function resolveCatalogAccountId() {
+    if (!connectButton) return 0;
+    var vendorSel = document.querySelector('#productFilterForm [name="vendor_id"]');
+    var map = {};
+    try { map = JSON.parse(connectButton.getAttribute('data-accounts') || '{}') || {}; } catch (e) { map = {}; }
+    if (vendorSel && vendorSel.value && map[vendorSel.value]) {
+      return parseInt(map[vendorSel.value].account_id || 0, 10) || 0;
+    }
+    return parseInt(connectButton.getAttribute('data-account-id') || '0', 10) || 0;
+  }
+  if (connectButton && syncResult) {
+    connectButton.addEventListener('click', function() {
+      if (connectButton.disabled) return;
+      var accountId = resolveCatalogAccountId();
+      var vendorSel = document.querySelector('#productFilterForm [name="vendor_id"]');
+      if (vendorSel && !vendorSel.value) {
+        syncResult.className = 'alert alert-danger';
+        syncResult.textContent = 'Select a vendor before connecting the catalog.';
+        return;
+      }
+      if (!accountId) {
+        syncResult.className = 'alert alert-danger';
+        syncResult.textContent = 'No active WhatsApp number found for this shop. Connect WhatsApp first, then Connect Catalog.';
+        return;
+      }
+      if (!window.FB) {
+        syncResult.className = 'alert alert-warning';
+        syncResult.textContent = 'Facebook SDK still loading… try again in a moment.';
+        return;
+      }
+      syncResult.className = 'alert alert-info';
+      syncResult.textContent = 'Opening Facebook… sign in as a Business Admin with catalog access.';
+      FB.login(function(response) {
+        var auth = response && response.authResponse ? response.authResponse : {};
+        if (!auth.code) {
+          syncResult.className = 'alert alert-danger';
+          syncResult.textContent = 'Catalog connect was cancelled or Facebook did not return a code.';
+          return;
+        }
+        syncResult.className = 'alert alert-info';
+        syncResult.textContent = 'Creating/linking catalog and syncing products…';
+        connectButton.disabled = true;
+        var body = new URLSearchParams();
+        body.set('code', auth.code);
+        body.set('account_id', String(accountId));
+        fetch(connectButton.getAttribute('data-exchange-url'), {
+          method: 'POST',
+          headers: { 'Accept': 'application/json' },
+          body: body,
+          credentials: 'same-origin'
+        }).then(function(r) { return r.json(); }).then(function(res) {
+          if (res && res.ok) {
+            syncResult.className = 'alert alert-success';
+            syncResult.textContent = res.message || 'Catalog connected and products synced.';
+            if (res.catalog_id) {
+              var catInput = document.getElementById('syncCatalogIdInput');
+              if (catInput) catInput.value = res.catalog_id;
+            }
+            return;
+          }
+          syncResult.className = 'alert alert-danger';
+          syncResult.textContent = (res && (res.message || res.error)) ? (res.message || res.error) : 'Catalog connect failed.';
+        }).catch(function() {
+          syncResult.className = 'alert alert-danger';
+          syncResult.textContent = 'Network error during catalog connect.';
+        }).finally(function() {
+          connectButton.disabled = false;
+        });
+      }, {
+        scope: 'catalog_management,business_management',
+        auth_type: 'rerequest',
+        response_type: 'code',
+        override_default_response_type: true
+      });
+    });
+  }
 })();
 </script>
+<?php if (!empty($waAppId)): ?>
+<script>
+window.fbAsyncInit = function () {
+  if (!window.FB) return;
+  FB.init({
+    appId: <?= json_encode($waAppId) ?>,
+    cookie: true,
+    xfbml: false,
+    version: <?= json_encode($waApiVer !== '' ? $waApiVer : 'v21.0') ?>
+  });
+};
+</script>
+<script async defer crossorigin="anonymous" src="https://connect.facebook.net/en_US/sdk.js"></script>
+<?php endif; ?>

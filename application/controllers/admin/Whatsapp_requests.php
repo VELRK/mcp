@@ -258,9 +258,6 @@ class Whatsapp_requests extends Sk_Base {
      * Writes products into that account's Commerce Manager catalog only.
      */
     public function catalog_exchange() {
-        if (!$this->is_super_admin()) {
-            return $this->json(['ok' => false, 'error' => 'Admin only'], 403);
-        }
         $accountId = (int)$this->input->post('account_id');
         $code = trim((string)$this->input->post('code', FALSE));
         if ($accountId < 1) {
@@ -268,6 +265,18 @@ class Whatsapp_requests extends Sk_Base {
         }
         if ($code === '') {
             return $this->json(['ok' => false, 'error' => 'Facebook did not return an auth code.'], 400);
+        }
+        $this->load->model('Sk_Vendor_whatsapp_account_model');
+        $account = $this->Sk_Vendor_whatsapp_account_model->get_by_id($accountId);
+        if (!$account) {
+            return $this->json(['ok' => false, 'error' => 'WhatsApp account not found.'], 404);
+        }
+        $accountVendorId = (int)($account['vendor_id'] ?? 0);
+        $vendorLoginId = (int)($this->current_vendor_id() ?: 0);
+        $allowed = $this->is_super_admin()
+            || ($vendorLoginId > 0 && $vendorLoginId === $accountVendorId);
+        if (!$allowed) {
+            return $this->json(['ok' => false, 'error' => 'Not allowed to connect catalog for this WhatsApp account.'], 403);
         }
         $settings = $this->Sk_Admin_model->get_settings();
         $exchanged = sk_wa_meta_exchange_code($code, '', $settings);
@@ -282,7 +291,7 @@ class Whatsapp_requests extends Sk_Base {
         }
         $this->load->helper('sk_meta_catalog');
         $result = sk_meta_catalog_apply_account_login($accountId, $token, $settings);
-        if (!empty($result['ok'])) {
+        if (!empty($result['ok']) && $this->is_super_admin()) {
             $this->activity_log->log_admin('wa_accounts', 'catalog_signin', $accountId, null, [
                 'catalog_id' => (string)($result['catalog_id'] ?? ''),
                 'catalog_name' => (string)($result['catalog_name'] ?? ''),
