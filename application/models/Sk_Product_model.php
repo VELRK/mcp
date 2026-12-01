@@ -193,22 +193,35 @@ class Sk_Product_model extends CI_Model {
                         ->get('product_images')->result_array();
     }
 
-    public function create($data) {
+    public function create($data, bool $syncCatalog = true) {
         $data['slug'] = $this->make_unique_slug($data['name'], 'products');
         $data['created_at'] = date('Y-m-d H:i:s');
         $this->db->insert('products', $data);
         $productId = (int)$this->db->insert_id();
-        $this->_sync_meta_catalog_for_product($productId, 'create', $data);
+        // Controllers that still save variants/images after create should pass false, then call sync_meta_catalog_now().
+        if ($syncCatalog) {
+            $this->sync_meta_catalog_now($productId, 'create');
+        }
         return $productId;
     }
 
-    public function update($id, $data) {
+    public function update($id, $data, bool $syncCatalog = true) {
         // Never regenerate slug on update — changing slug breaks existing product URLs.
         // Slug is fixed at creation and stays stable for the product's lifetime.
         unset($data['slug']);
         $this->db->where('id', $id)->update('products', $data);
-        $this->_sync_meta_catalog_for_product((int)$id, 'update', $data);
+        if ($syncCatalog) {
+            $this->sync_meta_catalog_now((int)$id, 'update');
+        }
         return $this->db->affected_rows();
+    }
+
+    /**
+     * Push one product to the WhatsApp/Meta catalog after local save (create/update),
+     * or remove it when deleted/inactive.
+     */
+    public function sync_meta_catalog_now(int $productId, string $event = 'update', array $data = []): void {
+        $this->_sync_meta_catalog_for_product($productId, $event, $data);
     }
 
     public function delete($id) {
@@ -275,25 +288,40 @@ class Sk_Product_model extends CI_Model {
         if ($phone === null || $phone === '') {
             return;
         }
-        if ($event === 'delete') {
-            // Prefer a stored catalog id so product delete is not blocked by Meta catalog create/link.
-            $catalogId = '';
-            if ($this->db->table_exists('vendor_meta_agents')) {
-                $meta = $this->db->select('catalog_id')
-                    ->where('vendor_id', $vendorId)
-                    ->where('phone_number_id', $phone)
-                    ->order_by('id', 'DESC')
-                    ->limit(1)
-                    ->get('vendor_meta_agents')
-                    ->row_array();
-                $catalogId = trim((string)($meta['catalog_id'] ?? ''));
+        $productRow = $row ?: [];
+        if ($event !== 'delete' && empty($productRow)) {
+            $productRow = $this->db->where('id', $productId)->get('products')->row_array() ?: [];
+        }
+        $status = strtolower((string)($productRow['status'] ?? 'active'));
+        $listing = strtoupper((string)($productRow['listing_status'] ?? 'ACTIVE'));
+        $shouldRemove = ($event === 'delete')
+            || ($status !== '' && $status !== 'active')
+            || in_array($listing, ['INACTIVE', 'ARCHIVED', 'DELETED'], true);
+
+        $resolveCatalogId = static function () use ($vendorId, $phone): string {
+            $CI =& get_instance();
+            if (!$CI->db->table_exists('vendor_meta_agents')) {
+                return '';
             }
+            $meta = $CI->db->select('catalog_id')
+                ->where('vendor_id', $vendorId)
+                ->where('phone_number_id', $phone)
+                ->order_by('id', 'DESC')
+                ->limit(1)
+                ->get('vendor_meta_agents')
+                ->row_array();
+            return trim((string)($meta['catalog_id'] ?? ''));
+        };
+
+        if ($shouldRemove) {
+            // Prefer a stored catalog id so product delete is not blocked by Meta catalog create/link.
+            $catalogId = $resolveCatalogId();
             if ($catalogId === '') {
                 return;
             }
             $token = function_exists('sk_meta_catalog_access_token')
                 ? sk_meta_catalog_access_token($vendorId, $phone)
-                : sk_meta_ba_access_token($phone);
+                : (function_exists('sk_meta_ba_access_token') ? sk_meta_ba_access_token($phone) : '');
             if ($token === '') {
                 return;
             }
@@ -315,22 +343,26 @@ class Sk_Product_model extends CI_Model {
         if (!$catalog['ok']) {
             return;
         }
-        $productRow = $row ?: $this->db->where('id', $productId)->get('products')->row_array();
+        if (!$productRow) {
+            $productRow = $this->db->where('id', $productId)->get('products')->row_array();
+        }
         if (!$productRow) {
             return;
         }
         $token = function_exists('sk_meta_catalog_access_token')
             ? sk_meta_catalog_access_token($vendorId, $phone)
-            : sk_meta_ba_access_token($phone);
+            : (function_exists('sk_meta_ba_access_token') ? sk_meta_ba_access_token($phone) : '');
         if ($token === '') {
             return;
         }
         foreach (sk_meta_catalog_expand_product_rows($productRow) as $entry) {
+            // allow_upsert so create + update both land in Meta at save time
+            $payload = is_array($entry['payload'] ?? null) ? $entry['payload'] : [];
             sk_meta_catalog_http(
                 'POST',
-                'https://graph.facebook.com/v21.0/' . rawurlencode((string)$catalog['catalog_id']) . '/products',
+                'https://graph.facebook.com/v21.0/' . rawurlencode((string)$catalog['catalog_id']) . '/products?allow_upsert=true',
                 $token,
-                $entry['payload'],
+                $payload,
                 30
             );
         }

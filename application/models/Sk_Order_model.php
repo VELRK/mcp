@@ -505,7 +505,7 @@ class Sk_Order_model extends CI_Model {
      */
     public function initiate_refund(int $orderId, array $settings = [], string $reason = 'Refund initiated'): array {
         $this->ensure_finance_schema();
-        $this->load->helper('sk_currency');
+        $this->load->helper(['sk_currency', 'sk_razorpay']);
         $order = $this->get_by_id($orderId);
         if (!$order) {
             return ['ok' => false, 'message' => 'Order not found.'];
@@ -525,8 +525,12 @@ class Sk_Order_model extends CI_Model {
         if ($paymentId === '') {
             return ['ok' => false, 'message' => 'Payment record missing. The refund cannot be started.'];
         }
+        // Refund with this shop's Razorpay keys (tenant), not platform-only.
+        $payCfg = function_exists('sk_razorpay_settings_for_order')
+            ? sk_razorpay_settings_for_order($order, $settings ?: null)
+            : $settings;
         $amount = round(max(0, (float)($order['total'] ?? 0)), 2);
-        $refund = $this->_razorpay_refund($paymentId, $amount, $settings, $reason);
+        $refund = $this->_razorpay_refund($paymentId, $amount, $payCfg, $reason);
         if (empty($refund['ok'])) {
             $this->db->where('id', $orderId)->update('orders', [
                 'refund_status' => 'failed',

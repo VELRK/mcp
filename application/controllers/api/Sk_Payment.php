@@ -191,14 +191,15 @@ class Sk_Payment extends Sk_Base_Api {
             return $this->success($payload, $msg);
         }
 
-        $settings = $this->get_settings();
+        $platform = $this->get_settings();
+        $payCfg = sk_razorpay_settings_for_order(is_array($existing) ? $existing : ['vendor_id' => 0], $platform);
         $result = sk_razorpay_finalize_order_payment(
             $order_id,
             $rzp_order_id,
             $rzp_payment_id,
             $rzp_signature,
             (int)$this->user['user_id'],
-            $settings
+            $payCfg
         );
 
         if (empty($result['success'])) {
@@ -209,7 +210,7 @@ class Sk_Payment extends Sk_Base_Api {
                 );
                 return $this->success($payload, $result['message'] ?? sk_razorpay_pending_message());
             }
-            $pay = $rzp_payment_id !== '' ? sk_razorpay_fetch_payment($rzp_payment_id, $settings) : null;
+            $pay = $rzp_payment_id !== '' ? sk_razorpay_fetch_payment($rzp_payment_id, $payCfg) : null;
             $outcome = sk_razorpay_outcome_from_gateway($pay);
             $orderRow = $result['order'] ?? $existing ?? [];
             if ($outcome['kind'] === 'pending') {
@@ -264,14 +265,14 @@ class Sk_Payment extends Sk_Base_Api {
         }
 
         if ($rzpPaymentId !== '' && $rzpOrderId !== '') {
-            $settings = $this->get_settings();
+            $payCfg = sk_razorpay_settings_for_order($order, $this->get_settings());
             $result = sk_razorpay_finalize_order_payment(
                 $orderId,
                 $rzpOrderId,
                 $rzpPaymentId,
                 '',
                 (int)$this->user['user_id'],
-                $settings
+                $payCfg
             );
             if (!empty($result['success'])) {
                 $payload = $result['response'] ?? sk_razorpay_order_payment_response(
@@ -290,7 +291,8 @@ class Sk_Payment extends Sk_Base_Api {
         }
 
         if ($rzpPaymentId !== '') {
-            $pay = sk_razorpay_fetch_payment($rzpPaymentId, $this->get_settings());
+            $payCfg = sk_razorpay_settings_for_order($order, $this->get_settings());
+            $pay = sk_razorpay_fetch_payment($rzpPaymentId, $payCfg);
             $outcome = sk_razorpay_outcome_from_gateway($pay);
             if ($outcome['kind'] === 'pending') {
                 return $this->success(sk_razorpay_pending_order_response($order, $outcome['message']), $outcome['message']);
@@ -345,12 +347,26 @@ class Sk_Payment extends Sk_Base_Api {
             return;
         }
         $params = sk_razorpay_collect_callback_params();
-        $settings = $this->get_settings();
+        $platform = $this->get_settings();
+        $settings = $platform;
 
         $rzpOrderId = $params['razorpay_order_id'];
         $rzpPaymentId = $params['razorpay_payment_id'];
         $rzpSignature = $params['razorpay_signature'];
         $errorDesc = $params['error_description'] ?: $params['error_reason'];
+
+        // Resolve shop keys early when we already know the order from payment row.
+        if ($rzpOrderId !== '') {
+            $this->load->model('Sk_Order_model');
+            $earlyPay = $this->Sk_Order_model->get_payment_by_rzp_order_id($rzpOrderId);
+            $earlyOrderId = (int)($earlyPay['order_id'] ?? 0);
+            if ($earlyOrderId > 0) {
+                $earlyOrder = $this->Sk_Order_model->get_by_id($earlyOrderId);
+                if ($earlyOrder) {
+                    $settings = sk_razorpay_settings_for_order($earlyOrder, $platform);
+                }
+            }
+        }
 
         if ($rzpOrderId !== '' && $rzpPaymentId === '') {
             $payments = sk_razorpay_fetch_order_payments($rzpOrderId, $settings);
@@ -394,6 +410,9 @@ class Sk_Payment extends Sk_Base_Api {
         if ($shopOrderId > 0 && $rzpPaymentId !== '') {
             $order = $this->Sk_Order_model->get_by_id($shopOrderId);
             $userId = $order ? (int)($order['user_id'] ?? 0) : null;
+            if ($order) {
+                $settings = sk_razorpay_settings_for_order($order, $platform);
+            }
             $result = sk_razorpay_finalize_order_payment(
                 $shopOrderId,
                 $rzpOrderId,
@@ -456,8 +475,9 @@ class Sk_Payment extends Sk_Base_Api {
     private function _return_paid_link_to_whatsapp(int $shopOrderId): void {
         $this->load->model('Sk_Order_model');
         $this->load->helper('sk_whatsapp');
-        $settings = $this->get_settings();
+        $platform = $this->get_settings();
         $order = $this->Sk_Order_model->get_by_id($shopOrderId);
+        $settings = $order ? sk_razorpay_settings_for_order($order, $platform) : $platform;
         $paymentId = trim((string)$this->input->get('razorpay_payment_id'));
         if ($order && strtolower((string)($order['payment_status'] ?? '')) !== 'paid' && $paymentId !== '') {
             $pay = sk_razorpay_fetch_payment($paymentId, $settings);
@@ -502,12 +522,13 @@ class Sk_Payment extends Sk_Base_Api {
      * Register this URL in Curlec Dashboard → Webhooks.
      */
     public function razorpay_webhook() {
-        $this->load->helper('sk_razorpay');
+        $this->load->helper(['sk_razorpay', 'sk_ai_workflow']);
         $raw = file_get_contents('php://input');
         $signature = (string)($this->input->get_request_header('X-Razorpay-Signature', true) ?: '');
-        $settings = $this->get_settings();
+        $platform = $this->get_settings();
+        $resolved = sk_razorpay_webhook_resolve_settings((string)$raw, $signature, $platform);
 
-        if (!sk_razorpay_webhook_signature_valid($raw, $signature, $settings)) {
+        if (empty($resolved['ok'])) {
             log_message('error', 'Razorpay webhook signature invalid');
             return $this->output
                 ->set_status_header(400)
@@ -515,6 +536,7 @@ class Sk_Payment extends Sk_Base_Api {
                 ->set_output(json_encode(['success' => false, 'message' => 'Invalid signature']));
         }
 
+        $settings = $resolved['settings'];
         $event = json_decode($raw, true);
         if (!is_array($event)) {
             return $this->output

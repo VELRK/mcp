@@ -136,6 +136,149 @@ function sk_razorpay_webhook_secret(array $settings = null): string {
     return trim((string)(config_item('razorpay_webhook_secret') ?? ''));
 }
 
+/**
+ * Resolve Razorpay Key ID / Secret / webhook secret for a shop (tenant).
+ * Prefers vendor_payment_gateway_accounts; falls back to platform when allowed.
+ *
+ * @param array<string,mixed>|null $platformSettings
+ * @return array<string,mixed>
+ */
+function sk_razorpay_settings_for_vendor(int $vendorId, ?array $platformSettings = null): array {
+    $CI =& get_instance();
+    if ($platformSettings === null) {
+        if (!isset($CI->Sk_Admin_model)) {
+            $CI->load->model('Sk_Admin_model');
+        }
+        $platformSettings = $CI->Sk_Admin_model->get_settings();
+    }
+    if (!function_exists('sk_ai_payment_gateway_settings')) {
+        $CI->load->helper('sk_ai_workflow');
+    }
+    return sk_ai_payment_gateway_settings($vendorId, is_array($platformSettings) ? $platformSettings : []);
+}
+
+/**
+ * Resolve Razorpay settings from an orders row (vendor_id).
+ *
+ * @param array<string,mixed> $order
+ * @param array<string,mixed>|null $platformSettings
+ * @return array<string,mixed>
+ */
+function sk_razorpay_settings_for_order(array $order, ?array $platformSettings = null): array {
+    $vendorId = (int)($order['vendor_id'] ?? 0);
+    if ($vendorId < 1 && function_exists('sk_whatsapp_order_vendor_id')) {
+        $vendorId = (int)sk_whatsapp_order_vendor_id($order);
+    }
+    return sk_razorpay_settings_for_vendor($vendorId, $platformSettings);
+}
+
+/**
+ * Best-effort vendor_id from a Razorpay webhook event payload.
+ */
+function sk_razorpay_vendor_id_from_webhook_event(array $event): int {
+    $CI =& get_instance();
+    if (!isset($CI->Sk_Order_model)) {
+        $CI->load->model('Sk_Order_model');
+    }
+    $payload = is_array($event['payload'] ?? null) ? $event['payload'] : [];
+    foreach (['payment_link', 'payment', 'order'] as $key) {
+        $entity = $payload[$key]['entity'] ?? null;
+        if (!is_array($entity)) {
+            continue;
+        }
+        $notes = is_array($entity['notes'] ?? null) ? $entity['notes'] : [];
+        $vid = (int)($notes['vendor_id'] ?? 0);
+        if ($vid > 0) {
+            return $vid;
+        }
+        $orderId = (int)($notes['order_id'] ?? 0);
+        if ($orderId > 0) {
+            $order = $CI->Sk_Order_model->get_by_id($orderId);
+            if ($order) {
+                $v = (int)($order['vendor_id'] ?? 0);
+                if ($v > 0) {
+                    return $v;
+                }
+            }
+        }
+        $rzpOrder = trim((string)($entity['order_id'] ?? $entity['id'] ?? ''));
+        if ($rzpOrder !== '' && strpos($rzpOrder, 'order_') === 0) {
+            $paymentRow = $CI->Sk_Order_model->get_payment_by_rzp_order_id($rzpOrder);
+            $shopOrderId = (int)($paymentRow['order_id'] ?? 0);
+            if ($shopOrderId > 0) {
+                $order = $CI->Sk_Order_model->get_by_id($shopOrderId);
+                if ($order) {
+                    $v = (int)($order['vendor_id'] ?? 0);
+                    if ($v > 0) {
+                        return $v;
+                    }
+                }
+            }
+        }
+    }
+    return 0;
+}
+
+/**
+ * Validate webhook HMAC using the shop secret when known, else try platform + connected shops.
+ *
+ * @param array<string,mixed>|null $platformSettings
+ * @return array{ok:bool,settings:array<string,mixed>}
+ */
+function sk_razorpay_webhook_resolve_settings(string $rawBody, string $signature, ?array $platformSettings = null): array {
+    $CI =& get_instance();
+    if ($platformSettings === null) {
+        if (!isset($CI->Sk_Admin_model)) {
+            $CI->load->model('Sk_Admin_model');
+        }
+        $platformSettings = $CI->Sk_Admin_model->get_settings();
+    }
+    $event = json_decode($rawBody, true);
+    $vendorId = is_array($event) ? sk_razorpay_vendor_id_from_webhook_event($event) : 0;
+    $candidates = [];
+    if ($vendorId > 0) {
+        $candidates[] = sk_razorpay_settings_for_vendor($vendorId, $platformSettings);
+    }
+    $candidates[] = $platformSettings;
+    // Last resort: any connected shop webhook secret (multi-tenant single webhook URL).
+    if (function_exists('sk_ai_workflow_ensure_schema')) {
+        sk_ai_workflow_ensure_schema();
+        if ($CI->db->table_exists('vendor_payment_gateway_accounts')) {
+            $rows = $CI->db->where('provider', 'razorpay')->where('is_connected', 1)
+                ->where('webhook_secret IS NOT NULL', null, false)
+                ->where('webhook_secret !=', '')
+                ->limit(50)
+                ->get('vendor_payment_gateway_accounts')
+                ->result_array();
+            foreach ($rows as $row) {
+                $candidates[] = [
+                    'razorpay_key_id' => (string)($row['key_id'] ?? ''),
+                    'razorpay_key_secret' => (string)($row['key_secret'] ?? ''),
+                    'razorpay_webhook_secret' => (string)($row['webhook_secret'] ?? ''),
+                    'razorpay_mode' => (string)($row['mode'] ?? 'test'),
+                    'source' => 'vendor',
+                    'vendor_connected' => true,
+                ];
+            }
+        }
+    }
+    $seen = [];
+    foreach ($candidates as $cfg) {
+        if (!is_array($cfg)) {
+            continue;
+        }
+        $secret = sk_razorpay_webhook_secret($cfg);
+        if ($secret === '' || isset($seen[$secret])) {
+            continue;
+        }
+        $seen[$secret] = true;
+        if (sk_razorpay_webhook_signature_valid($rawBody, $signature, $cfg)) {
+            return ['ok' => true, 'settings' => $cfg];
+        }
+    }
+    return ['ok' => false, 'settings' => $platformSettings];
+}
+
 function sk_razorpay_payment_signature_valid(
     string $rzpOrderId,
     string $rzpPaymentId,
@@ -501,6 +644,9 @@ function sk_razorpay_finalize_order_payment(
         return ['success' => false, 'message' => 'Order not found.'];
     }
 
+    // Always settle with this shop's Razorpay keys (tenant), not only platform settings.
+    $settings = sk_razorpay_settings_for_order($order, $settings);
+
     if (($order['payment_status'] ?? '') === 'paid') {
         $order = $CI->Sk_Order_model->get_by_id($orderId, $userId);
         $msg = 'Payment successful! Your order is confirmed.';
@@ -607,6 +753,10 @@ function sk_razorpay_finalize_order_payment(
  */
 function sk_razorpay_handle_webhook_event(array $event, array $settings = null): array {
     $eventName = (string)($event['event'] ?? '');
+    $vendorFromEvent = sk_razorpay_vendor_id_from_webhook_event($event);
+    if ($vendorFromEvent > 0) {
+        $settings = sk_razorpay_settings_for_vendor($vendorFromEvent, $settings);
+    }
     if ($eventName === 'payment_link.paid') {
         $link = $event['payload']['payment_link']['entity'] ?? null;
         $paid = $event['payload']['payment']['entity'] ?? null;

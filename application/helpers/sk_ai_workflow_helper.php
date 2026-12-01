@@ -647,7 +647,7 @@ function sk_ai_payment_gateway_get(int $vendorId): array {
             'key_secret' => '',
             'webhook_secret' => '',
             'is_connected' => 0,
-            'use_platform_fallback' => 1,
+            'use_platform_fallback' => 0,
             'has_key_secret' => false,
             'has_webhook_secret' => false,
         ];

@@ -5,7 +5,7 @@ $connected = !empty($g['is_connected']);
 <div class="sk-page-header d-flex justify-content-between align-items-center flex-wrap gap-2">
   <div>
     <h5 class="sk-page-title mb-0">Payment connect</h5>
-    <small class="text-muted">Connect this shop’s Razorpay keys separately from platform settings. Secrets are never shown after save — leave blank to keep the current value.</small>
+    <small class="text-muted">Each shop uses its own Razorpay account. Enter this client’s Key ID + Secret here. Secrets are never shown after save — leave blank to keep the current value.</small>
   </div>
   <a class="btn btn-outline-secondary btn-sm" href="<?= site_url('admin/whatsapp/ai-sales-steps' . (!empty($is_super) && (int)($vendor_id ?? 0) > 0 ? '?vendor_id='.(int)$vendor_id : '')) ?>">AI sales steps</a>
 </div>
@@ -28,11 +28,12 @@ $connected = !empty($g['is_connected']);
       <input type="hidden" name="vendor_id" value="<?= (int)($vendor_id ?? 0) ?>">
       <?php endif; ?>
 
-      <div class="alert <?= $connected ? 'alert-success' : 'alert-secondary' ?> small">
-        Status: <strong><?= $connected ? 'Connected' : 'Not connected' ?></strong>
+      <div class="alert <?= $connected ? 'alert-success' : 'alert-warning' ?> small">
+        Status: <strong><?= $connected ? 'Connected — this shop’s keys are used for checkout, WhatsApp pay, and refunds' : 'Not connected — add this client’s Razorpay Key ID + Secret' ?></strong>
         <?php if (!empty($g['has_key_secret'])): ?> · Key secret saved<?php endif; ?>
         <?php if (!empty($g['has_webhook_secret'])): ?> · Webhook secret saved<?php endif; ?>
       </div>
+      <p class="small text-muted mb-3">Get the keys from the client’s Razorpay Dashboard → API Keys. Each tenant stays separate; do not reuse another shop’s keys.</p>
 
       <div class="row g-3">
         <div class="col-md-4">
@@ -48,7 +49,7 @@ $connected = !empty($g['is_connected']);
         </div>
         <div class="col-md-6">
           <label class="form-label">Key Secret</label>
-          <input type="password" name="key_secret" class="form-control font-monospace" value="" autocomplete="new-password" placeholder="<?= !empty($g['has_key_secret']) ? '•••••••• (leave blank to keep)' : 'Enter key secret' ?>">
+          <input type="password" name="key_secret" class="form-control font-monospace" value="" autocomplete="new-password" placeholder="<?= !empty($g['has_key_secret']) ? '•••••••• (leave blank to keep)' : 'Enter key secret from client' ?>">
         </div>
         <div class="col-md-6">
           <label class="form-label">Webhook Secret</label>
@@ -56,8 +57,8 @@ $connected = !empty($g['is_connected']);
         </div>
         <div class="col-12">
           <div class="form-check">
-            <input class="form-check-input" type="checkbox" name="use_platform_fallback" value="1" id="plat_fb" <?= !isset($g['use_platform_fallback']) || !empty($g['use_platform_fallback']) ? 'checked' : '' ?>>
-            <label class="form-check-label" for="plat_fb">If this shop is not connected, fall back to platform Razorpay keys</label>
+            <input class="form-check-input" type="checkbox" name="use_platform_fallback" value="1" id="plat_fb" <?= !empty($g['use_platform_fallback']) ? 'checked' : '' ?>>
+            <label class="form-check-label" for="plat_fb">Allow platform Razorpay keys only if this shop is not connected (off = shop must use its own keys)</label>
           </div>
         </div>
       </div>

@@ -266,7 +266,8 @@ class Products extends Sk_Base {
         if (!empty($cv[0]['name'])) { $data['color'] = $cv[0]['name']; $data['color_hex'] = $cv[0]['hex'] ?? ''; }
         if (!empty($cv[1]['name'])) $data['color2'] = $cv[1]['name'];
 
-        $product_id = $this->Sk_Product_model->create($data);
+        // Defer Meta catalog sync until variants + images are saved.
+        $product_id = $this->Sk_Product_model->create($data, false);
 
         $this->_save_product_variants($product_id, $data, $thumbnail);
 
@@ -275,6 +276,7 @@ class Products extends Sk_Base {
             $this->_save_product_images($product_id);
         }
 
+        $this->Sk_Product_model->sync_meta_catalog_now((int)$product_id, 'create');
         $this->_clear_product_api_cache();
         $this->session->set_flashdata('success', 'Product created successfully.');
         redirect('admin/products');
@@ -434,7 +436,8 @@ class Products extends Sk_Base {
         if (!empty($cv[0]['name'])) { $data['color'] = $cv[0]['name']; $data['color_hex'] = $cv[0]['hex'] ?? ''; }
         if (!empty($cv[1]['name'])) $data['color2'] = $cv[1]['name'];
 
-        $this->Sk_Product_model->update($id, $data);
+        // Defer Meta catalog sync until variants + images are saved.
+        $this->Sk_Product_model->update($id, $data, false);
 
         $variantUploadFailed = $this->_save_product_variants($id, $product, $uploadedThumb);
 
@@ -442,6 +445,7 @@ class Products extends Sk_Base {
             $this->_save_product_images($id);
         }
 
+        $this->Sk_Product_model->sync_meta_catalog_now((int)$id, 'update');
         $this->_clear_product_api_cache();
         if ($thumbUploadFailed || $variantUploadFailed) {
             redirect('admin/products/edit/' . $id);
@@ -529,6 +533,7 @@ class Products extends Sk_Base {
         $product = $this->Sk_Product_model->get_by_id($product_id);
         $this->assert_product_vendor_access($product);
         $this->Sk_Product_model->delete_image((int)$image_id, (int)$product_id);
+        $this->Sk_Product_model->sync_meta_catalog_now((int)$product_id, 'update');
         $this->json(['success' => true]);
     }
 
@@ -540,6 +545,7 @@ class Products extends Sk_Base {
             $this->json(['success' => false, 'message' => 'Variant image not found.'], 404);
         }
         $this->db->where('id', (int)$variant_id)->where('product_id', (int)$product_id)->update('product_variants', ['image' => null]);
+        $this->Sk_Product_model->sync_meta_catalog_now((int)$product_id, 'update');
         $this->json(['success' => true]);
     }
 

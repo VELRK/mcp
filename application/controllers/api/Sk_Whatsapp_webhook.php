@@ -2569,7 +2569,18 @@ class Sk_Whatsapp_webhook extends Sk_Base_Api {
         $orderId = (int)$order['id'];
         $orderNumber = (string)($order['order_number'] ?? $orderId);
 
-        // Generate Razorpay Payment Link
+        // Per-shop Razorpay keys (tenant) — not platform-only.
+        $payCfg = sk_razorpay_settings_for_vendor($vendorId, $settings);
+        if (trim((string)($payCfg['razorpay_key_id'] ?? '')) === '' || trim((string)($payCfg['razorpay_key_secret'] ?? '')) === '') {
+            $waCloud->send_text(
+                $peer,
+                "Online payment is not set up for this shop yet.\n\n"
+                . "Please choose *Cash on Delivery*, or ask the shop to connect Razorpay under Payment connect (Key ID + Secret)."
+            );
+            return;
+        }
+
+        // Generate Razorpay Payment Link with this shop's keys
         $rzpRes = sk_razorpay_create_payment_link(
             $totalVal,
             "{$shopName} Order #{$orderNumber}",
@@ -2579,7 +2590,7 @@ class Sk_Whatsapp_webhook extends Sk_Base_Api {
                 'peer'      => $peer,
                 'vendor_id' => (string)$vendorId,
             ],
-            $settings
+            $payCfg
         );
 
         if (!empty($rzpRes['success']) && !empty($rzpRes['payment_link'])) {

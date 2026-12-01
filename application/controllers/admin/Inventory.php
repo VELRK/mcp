@@ -103,6 +103,7 @@ class Inventory extends Sk_Base {
                      ->where('product_id', $productId)
                      ->update('product_variants', ['stock' => $stock]);
             $this->Sk_Product_model->sync_product_stock_from_variants($productId);
+            $this->Sk_Product_model->sync_meta_catalog_now($productId, 'update');
             $productStock = (int)($this->db->select('stock')->where('id', $productId)->get('products')->row()->stock ?? 0);
             return $this->json([
                 'success'       => true,
@@ -124,6 +125,7 @@ class Inventory extends Sk_Base {
         }
 
         $this->db->where('id', $productId)->update('products', ['stock' => $stock]);
+        $this->Sk_Product_model->sync_meta_catalog_now($productId, 'update');
         return $this->json([
             'success'       => true,
             'message'       => 'Stock updated.',
