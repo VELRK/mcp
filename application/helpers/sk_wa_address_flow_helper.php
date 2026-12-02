@@ -304,7 +304,7 @@ function sk_wa_flow_private_key() {
     $path = APPPATH . 'config/wa_flow_private.pem';
     if (!is_file($path)) {
         if (getenv('OPENSSL_CONF') === false || getenv('OPENSSL_CONF') === '') {
-            foreach (['/etc/ssl/openssl.cnf', '/usr/lib/ssl/openssl.cnf'] as $cnf) {
+            foreach (['/etc/pki/tls/openssl.cnf', '/etc/ssl/openssl.cnf', '/usr/lib/ssl/openssl.cnf'] as $cnf) {
                 if (is_file($cnf)) {
                     putenv('OPENSSL_CONF=' . $cnf);
                     break;
@@ -492,7 +492,14 @@ function sk_wa_address_flow_token_parse(string $token): array {
 }
 
 function sk_wa_address_flow_endpoint_url(): string {
-    return function_exists('site_url') ? site_url('shopkart-api/whatsapp/flow/address') : '';
+    $url = function_exists('site_url') ? site_url('shopkart-api/whatsapp/flow/address') : '';
+    if ($url !== '' && stripos($url, 'http://') === 0) {
+        $host = strtolower((string)parse_url($url, PHP_URL_HOST));
+        if ($host !== '' && $host !== 'localhost' && $host !== '127.0.0.1') {
+            $url = 'https://' . substr($url, strlen('http://'));
+        }
+    }
+    return $url;
 }
 
 function sk_wa_address_flow_store_id(int $vendorId, string $flowId): void {
@@ -589,25 +596,35 @@ function sk_wa_address_flow_ensure(int $vendorId, string $phoneNumberId): array 
     if ($token === '' || $waba === '' || $phoneId === '' || stripos($endpoint, 'https://') !== 0) {
         return ['ok' => false, 'error' => 'WhatsApp Flow needs an HTTPS endpoint, WABA id, and access token.'];
     }
-    $public = sk_wa_flow_public_key_pem();
-    if ($public === '') {
-        return ['ok' => false, 'error' => 'Could not create the Flow encryption key.'];
-    }
-    $keyRes = sk_wa_meta_graph('POST', $phoneId . '/whatsapp_business_encryption', [], [
-        'business_public_key' => $public,
-    ], $token, $settings);
-    if (empty($keyRes['ok'])) {
-        $err = (string)($keyRes['error'] ?? '');
-        if ($err !== '' && stripos($err, 'already') === false) {
-            return ['ok' => false, 'error' => $err];
-        }
-    }
     $flowName = 'Shop delivery address ' . $vendorId;
     $existingId = sk_wa_address_flow_find_id($waba, $token, $settings, $flowName);
+    $public = sk_wa_flow_public_key_pem();
+    $keyErr = '';
+    if ($public === '') {
+        $keyErr = 'Could not create the Flow encryption key.';
+    } else {
+        $keyRes = sk_wa_meta_graph('POST', $phoneId . '/whatsapp_business_encryption', [], [
+            'business_public_key' => $public,
+        ], $token, $settings);
+        if (empty($keyRes['ok'])) {
+            $err = (string)($keyRes['error'] ?? '');
+            $benign = $err !== '' && (
+                stripos($err, 'already') !== false
+                || stripos($err, 'duplicate') !== false
+                || stripos($err, 'public key') !== false
+            );
+            if (!$benign) {
+                $keyErr = $err !== '' ? $err : 'Could not register the Flow encryption key.';
+            }
+        }
+    }
     if ($existingId !== '') {
         sk_wa_address_flow_sync_json($existingId, $token, $settings);
         sk_wa_address_flow_store_id($vendorId, $existingId);
         return ['ok' => true, 'flow_id' => $existingId];
+    }
+    if ($keyErr !== '') {
+        return ['ok' => false, 'error' => $keyErr];
     }
     $create = sk_wa_meta_graph('POST', $waba . '/flows', [], json_encode([
         'name'         => $flowName,
@@ -787,7 +804,10 @@ function sk_wa_address_flow_save(array $ctx, array $input): array {
 function sk_wa_address_flow_handle(array $payload): array {
     $action = strtolower((string)($payload['action'] ?? ''));
     if ($action === 'ping') {
-        return ['data' => ['status' => 'active']];
+        return [
+            'version' => '3.0',
+            'data'    => ['status' => 'active'],
+        ];
     }
     $token = sk_wa_address_flow_token_parse((string)($payload['flow_token'] ?? ''));
     if ($token === []) {
@@ -800,10 +820,16 @@ function sk_wa_address_flow_handle(array $payload): array {
         ];
     }
     if ($action === 'init' || $action === 'back') {
+        $data = sk_wa_address_flow_prefill($token['peer'], (int)$token['address_id']);
+        if (($token['mode'] ?? '') !== 'edit') {
+            foreach (['line1', 'line2', 'city', 'state', 'pincode'] as $col) {
+                $data[$col] = '';
+            }
+        }
         return [
             'version' => '3.0',
             'screen'  => 'ADDRESS',
-            'data'    => sk_wa_address_flow_prefill($token['peer'], (int)$token['address_id']),
+            'data'    => $data,
         ];
     }
     $input = is_array($payload['data'] ?? null) ? $payload['data'] : $payload;
@@ -824,7 +850,12 @@ function sk_wa_address_flow_send($waCloud, string $peer, int $vendorId, string $
         return false;
     }
     $mode = $mode === 'edit' ? 'edit' : 'create';
-    $prefill = sk_wa_address_flow_prefill($peer, $addressId);
+    $prefill = sk_wa_address_flow_prefill($peer, $mode === 'edit' ? $addressId : 0);
+    if ($mode !== 'edit') {
+        foreach (['line1', 'line2', 'city', 'state', 'pincode'] as $col) {
+            $prefill[$col] = '';
+        }
+    }
     $body = $mode === 'edit'
         ? "Update the delivery address for {$shopName}. We will check that the email and phone are not already used."
         : "Enter the delivery address for {$shopName}. We will check that the email and phone are not already used.";
@@ -848,6 +879,11 @@ function sk_wa_address_flow_send($waCloud, string $peer, int $vendorId, string $
             ],
         ],
     ];
+    $res = $waCloud->send_interactive($peer, $interactive);
+    if (!empty($res['success'])) {
+        return true;
+    }
+    unset($interactive['header'], $interactive['footer']);
     $res = $waCloud->send_interactive($peer, $interactive);
     if (!empty($res['success'])) {
         return true;

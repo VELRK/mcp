@@ -30,6 +30,7 @@ jobs:
             --exclude .env
             --exclude application/config/database.php
             --exclude application/config/deploy_webhook_secret.php
+            --exclude application/config/wa_flow_private.pem
             --exclude assets/uploads/
             --exclude assets/images/
             --exclude uploads/

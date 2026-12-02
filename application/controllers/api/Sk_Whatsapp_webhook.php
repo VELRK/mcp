@@ -775,9 +775,22 @@ class Sk_Whatsapp_webhook extends Sk_Base_Api {
             return;
         }
 
-        // 15b. CHANGE / ENTER DELIVERY ADDRESS (addr_change)
-        if ($interactiveId === 'addr_change') {
+        // 15b. Saved address: use it, edit it, or add a new one.
+        if ($interactiveId === 'addr_use') {
+            $addrId = $this->_materialize_customer_address($peer, $vendorId);
+            if ($addrId > 0) {
+                $this->_send_checkout_payment_mode_options($peer, $vendorId, $waCloud, $shopName, $addrId);
+            } else {
+                $this->_prompt_for_delivery_address($peer, $vendorId, $waCloud, $shopName, $conv, $phoneNumberId, 'create');
+            }
+            return;
+        }
+        if ($interactiveId === 'addr_edit' || $interactiveId === 'addr_change') {
             $this->_prompt_for_delivery_address($peer, $vendorId, $waCloud, $shopName, $conv, $phoneNumberId, 'edit');
+            return;
+        }
+        if ($interactiveId === 'addr_new') {
+            $this->_prompt_for_delivery_address($peer, $vendorId, $waCloud, $shopName, $conv, $phoneNumberId, 'create');
             return;
         }
 
@@ -1853,8 +1866,57 @@ class Sk_Whatsapp_webhook extends Sk_Base_Api {
         }
 
         $addr = $this->_get_latest_customer_address($peer);
-        $mode = ($addr && !empty($addr['line1'])) ? 'edit' : 'create';
-        $this->_prompt_for_delivery_address($peer, $vendorId, $waCloud, $shopName, $conv, $phoneNumberId, $mode);
+        if ($addr && !empty($addr['line1'])) {
+            $this->_ask_saved_address_choice($peer, $vendorId, $waCloud, $shopName, $conv, $addr);
+            return;
+        }
+        $this->_prompt_for_delivery_address($peer, $vendorId, $waCloud, $shopName, $conv, $phoneNumberId, 'create');
+    }
+
+    /**
+     * A saved address exists. Ask whether to use it, edit it, or add a new one.
+     * A customer with no address skips this and opens the add form.
+     */
+    private function _ask_saved_address_choice(string $peer, int $vendorId, Whatsapp_cloud $waCloud, string $shopName, array $conv, array $addr): void {
+        $this->db->where('id', (int)$conv['id'])->update('wa_cloud_conversations', [
+            'agent_state' => json_encode([
+                'step'       => 'address_choice',
+                'vendor_id'  => $vendorId,
+                'address_id' => (int)($addr['id'] ?? 0),
+            ], JSON_UNESCAPED_UNICODE),
+            'updated_at'  => date('Y-m-d H:i:s'),
+        ]);
+        $lines = [];
+        foreach (['full_name', 'line1', 'line2'] as $col) {
+            $value = trim((string)($addr[$col] ?? ''));
+            if ($value !== '') {
+                $lines[] = $value;
+            }
+        }
+        $city = trim((string)($addr['city'] ?? ''));
+        $state = trim((string)($addr['state'] ?? ''));
+        $place = trim($city . ($city !== '' && $state !== '' ? ', ' : '') . $state);
+        if ($place !== '') {
+            $lines[] = $place;
+        }
+        $pin = trim((string)($addr['pincode'] ?? ''));
+        if ($pin !== '') {
+            $lines[] = $pin;
+        }
+        $text = "This delivery address is already saved:\n\n"
+            . implode("\n", $lines)
+            . "\n\nUse this address, edit it, or add a new one.";
+        $waCloud->send_interactive($peer, [
+            'type'   => 'button',
+            'body'   => ['text' => $text],
+            'action' => [
+                'buttons' => [
+                    ['type' => 'reply', 'reply' => ['id' => 'addr_use', 'title' => 'Use this address']],
+                    ['type' => 'reply', 'reply' => ['id' => 'addr_edit', 'title' => 'Edit address']],
+                    ['type' => 'reply', 'reply' => ['id' => 'addr_new', 'title' => 'Add new address']],
+                ],
+            ],
+        ]);
     }
 
     /**
@@ -1881,13 +1943,14 @@ class Sk_Whatsapp_webhook extends Sk_Base_Api {
 
         $this->db->where('id', (int)$conv['id'])->update('wa_cloud_conversations', [
             'agent_state' => json_encode([
-                'step'      => 'waiting_for_address',
+                'step'      => 'address_flow',
                 'vendor_id' => $vendorId,
+                'mode'      => $mode === 'edit' ? 'edit' : 'create',
             ], JSON_UNESCAPED_UNICODE),
             'updated_at'  => date('Y-m-d H:i:s'),
         ]);
 
-        $promptText = "The address form could not be opened.\n\nReply with your address as:\nName, House, Street, City, State, Pincode\n\nExample: Priya Sharma, 14/2 Anna Salai, Madurai, Tamil Nadu, 625001";
+        $promptText = "The address form could not be opened. Tap Place order again to open it.";
         $res = $waCloud->send_interactive($peer, [
             'type'   => 'button',
             'body'   => ['text' => $promptText],
@@ -1909,7 +1972,7 @@ class Sk_Whatsapp_webhook extends Sk_Base_Api {
         $isLocation = (!empty($raw['type']) && $raw['type'] === 'location') || !empty($raw['location']);
         if ($isLocation) {
             $phoneNumberId = trim((string)($conv['phone_number_id'] ?? ''));
-            $this->_prompt_for_delivery_address($peer, $vendorId, $waCloud, $shopName, $conv, $phoneNumberId, 'edit');
+            $this->_initiate_checkout_address_flow($peer, $vendorId, $waCloud, $shopName, $conv, $phoneNumberId);
             return;
         }
 
@@ -2182,6 +2245,54 @@ class Sk_Whatsapp_webhook extends Sk_Base_Api {
         }
 
         return null;
+    }
+
+    /**
+     * Return the saved address id, creating one from the latest order snapshot when needed.
+     */
+    private function _materialize_customer_address(string $peer, int $vendorId): int {
+        $addr = $this->_get_latest_customer_address($peer);
+        if (!$addr || empty($addr['line1'])) {
+            return 0;
+        }
+        $addressId = (int)($addr['id'] ?? 0);
+        if ($addressId > 0) {
+            return $addressId;
+        }
+        $user = $this->db->where('phone', $peer)->or_like('phone', substr($peer, -10))->get('users')->row_array();
+        $now = date('Y-m-d H:i:s');
+        if (!$user) {
+            $this->db->insert('users', [
+                'name'       => (string)($addr['full_name'] ?? ''),
+                'phone'      => $peer,
+                'status'     => 'active',
+                'created_at' => $now,
+                'updated_at' => $now,
+            ]);
+            $userId = (int)$this->db->insert_id();
+        } else {
+            $userId = (int)$user['id'];
+        }
+        if ($userId < 1) {
+            return 0;
+        }
+        $this->db->insert('addresses', [
+            'vendor_id'    => $vendorId,
+            'user_id'      => $userId,
+            'label'        => 'Home',
+            'full_name'    => (string)($addr['full_name'] ?? ''),
+            'phone'        => (string)($addr['phone'] ?? $peer),
+            'line1'        => (string)$addr['line1'],
+            'line2'        => (string)($addr['line2'] ?? ''),
+            'city'         => (string)($addr['city'] ?? ''),
+            'state'        => (string)($addr['state'] ?? ''),
+            'pincode'      => (string)($addr['pincode'] ?? ''),
+            'country'      => (string)($addr['country'] ?? 'India'),
+            'is_default'   => 1,
+            'address_type' => 'shipping',
+            'created_at'   => $now,
+        ]);
+        return (int)$this->db->insert_id();
     }
 
     /**
