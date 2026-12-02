@@ -6,7 +6,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
   <meta name="csrf-token-name" content="<?= htmlspecialchars($this->security->get_csrf_token_name(), ENT_QUOTES) ?>">
   <meta name="csrf-token" content="<?= htmlspecialchars($this->security->get_csrf_hash(), ENT_QUOTES) ?>">
-  <link rel="shortcut icon" href="<?= base_url('assets/aquiry/images/logo-sm.png') ?>">
+  <link rel="icon" type="image/svg+xml" href="<?= base_url('assets/images/logo/favicon.svg') ?>">
+  <link rel="shortcut icon" href="<?= base_url('assets/images/logo/favicon.svg') ?>">
   <link rel="stylesheet" href="<?= base_url('assets/aquiry/libs/simplebar/simplebar.min.css') ?>">
   <link href="<?= base_url('assets/aquiry/css/bootstrap.min.css') ?>" id="bootstrap-style" rel="stylesheet" type="text/css">
   <link href="<?= base_url('assets/aquiry/css/icons.min.css') ?>" rel="stylesheet" type="text/css">
@@ -29,18 +30,18 @@
             <div class="navbar-logo-box">
                 <a href="<?= site_url('admin/dashboard') ?>" class="logo logo-dark">
                     <span class="logo-sm">
-                        <span class="brand-mark fs-16">AI</span>
+                        <img src="<?= base_url('assets/images/logo/favicon.svg') ?>" alt="AI" style="height:28px;width:28px;">
                     </span>
                     <span class="logo-lg">
-                        <span class="brand-mark fs-16 text-body">Talk <span class="brand-ai">AI</span> Pilot</span>
+                        <img src="<?= base_url('assets/images/logo/logo.svg') ?>" alt="Talk AI Pilot" style="height:34px;width:auto;">
                     </span>
                 </a>
                 <a href="<?= site_url('admin/dashboard') ?>" class="logo logo-light">
                     <span class="logo-sm">
-                        <span class="brand-mark fs-16">AI</span>
+                        <img src="<?= base_url('assets/images/logo/favicon.svg') ?>" alt="AI" style="height:28px;width:28px;">
                     </span>
                     <span class="logo-lg">
-                        <span class="brand-mark fs-16">Talk <span class="brand-ai">AI</span> Pilot</span>
+                        <img src="<?= base_url('assets/images/logo/logo-white.svg') ?>" alt="Talk AI Pilot" style="height:34px;width:auto;">
                     </span>
                 </a>
                 <button type="button" class="btn btn-icon top-icon sidebar-btn" id="sidebar-btn" aria-label="Toggle navigation">

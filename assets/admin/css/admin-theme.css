@@ -1,25 +1,39 @@
 /*
  * Talk AI Pilot admin theme
+ * Brand palette: Emerald #10b981, Deep Navy #0f223f, Cyan #06b6d4
  * Shared across every authenticated admin, vendor-admin, and auth page.
  */
 :root,
-[data-bs-theme="light"],
-[data-bs-theme="dark"] {
-  --bs-primary: #198754;
-  --bs-primary-rgb: 25, 135, 84;
-  --bs-primary-text-emphasis: #0f5132;
-  --bs-primary-bg-subtle: #d1e7dd;
-  --bs-primary-border-subtle: #a3cfbb;
-  --bs-link-color-rgb: 25, 135, 84;
-  --bs-link-hover-color-rgb: 20, 108, 67;
-  --sk-wa-accent: #25d366;
-  --sk-wa-teal: #128c7e;
+[data-bs-theme="light"] {
+  --bs-primary: #10b981;
+  --bs-primary-rgb: 16, 185, 129;
+  --bs-primary-text-emphasis: #047857;
+  --bs-primary-bg-subtle: #d1fae5;
+  --bs-primary-border-subtle: #a7f3d0;
+  --bs-link-color-rgb: 5, 150, 105;
+  --bs-link-hover-color-rgb: 4, 120, 87;
+  --bs-body-bg: #f3f6f9;
+  --sk-wa-accent: #10b981;
+  --sk-wa-teal: #059669;
+  --sk-navy: #0f223f;
+  --sk-navy-deep: #070d1a;
 }
 
 [data-bs-theme="dark"] {
-  --bs-primary-text-emphasis: #75b798;
-  --bs-primary-bg-subtle: rgba(25, 135, 84, 0.2);
-  --bs-primary-border-subtle: rgba(25, 135, 84, 0.4);
+  --bs-primary: #10b981;
+  --bs-primary-rgb: 16, 185, 129;
+  --bs-primary-text-emphasis: #6ee7b7;
+  --bs-primary-bg-subtle: rgba(16, 185, 129, 0.16);
+  --bs-primary-border-subtle: rgba(16, 185, 129, 0.35);
+  --bs-link-color-rgb: 52, 211, 153;
+  --bs-link-hover-color-rgb: 110, 231, 183;
+  --bs-body-bg: #0b1120;
+  --bs-card-bg: #111827;
+  --bs-tertiary-bg: #1e293b;
+  --sk-wa-accent: #10b981;
+  --sk-wa-teal: #059669;
+  --sk-navy: #0f223f;
+  --sk-navy-deep: #070d1a;
 }
 
 html {
@@ -28,10 +42,39 @@ html {
 
 body {
   font-size: 0.925rem;
+  background-color: var(--bs-body-bg);
+}
+
+.btn-primary {
+  --bs-btn-bg: #10b981;
+  --bs-btn-border-color: #10b981;
+  --bs-btn-hover-bg: #059669;
+  --bs-btn-hover-border-color: #059669;
+  --bs-btn-active-bg: #047857;
+  --bs-btn-active-border-color: #047857;
+  --bs-btn-disabled-bg: #6ee7b7;
+  --bs-btn-disabled-border-color: #6ee7b7;
+  color: #fff;
+}
+
+/* ── Topbar & Sidebar Polish ───────────────────────────────── */
+#page-topbar {
+  border-bottom: 1px solid var(--bs-border-color-translucent, rgba(15, 23, 42, 0.06));
+}
+
+[data-bs-theme="dark"] .navbar-logo-box .logo-dark { display: none; }
+[data-bs-theme="dark"] .navbar-logo-box .logo-light { display: inline-flex; }
+[data-bs-theme="light"] .navbar-logo-box .logo-light { display: none; }
+[data-bs-theme="light"] .navbar-logo-box .logo-dark { display: inline-flex; }
+
+.sidebar-left {
+  border-right: 1px solid var(--bs-border-color-translucent, rgba(15, 23, 42, 0.06));
 }
 
 .sidebar-left #sidebar-menu ul > li > a {
   font-size: 13.5px;
+  border-radius: 8px;
+  transition: background-color 0.15s ease, color 0.15s ease;
 }
 
 .sidebar-left #sidebar-menu ul > li ul.sub-menu li a {
@@ -40,7 +83,19 @@ body {
 
 .sidebar-left #sidebar-menu .menu-title {
   font-size: 11px;
-  letter-spacing: 0.06em;
+  letter-spacing: 0.07em;
+}
+
+.sidebar-left #sidebar-menu ul > li > a.active,
+.sidebar-left #sidebar-menu ul > li.mm-active > a {
+  color: var(--bs-primary-text-emphasis);
+  background: rgba(var(--bs-primary-rgb), 0.11);
+  font-weight: 600;
+}
+
+.sidebar-left #sidebar-menu ul > li ul.sub-menu li a.active {
+  color: var(--bs-primary);
+  font-weight: 600;
 }
 
 .form-control,
@@ -64,12 +119,14 @@ body {
 
 /* ── Shared Cards, Headers, Tables & Actions ───────────────── */
 .card {
-  border-radius: 12px;
+  border-radius: 14px;
+  border: 1px solid var(--bs-border-color-translucent, rgba(15, 23, 42, 0.06));
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
 }
 
 .sk-table-card {
-  border: 1px solid var(--bs-border-color-translucent, rgba(0, 0, 0, 0.075));
-  border-radius: 12px;
+  border: 1px solid var(--bs-border-color-translucent, rgba(15, 23, 42, 0.07));
+  border-radius: 14px;
   box-shadow: 0 1px 4px rgba(15, 23, 42, 0.04);
   overflow: hidden;
 }
@@ -84,20 +141,21 @@ body {
 }
 
 .sk-stat-card {
-  border: 1px solid var(--bs-border-color-translucent, rgba(0, 0, 0, 0.075));
-  border-radius: 12px;
-  transition: transform 0.16s ease, box-shadow 0.16s ease;
+  border: 1px solid var(--bs-border-color-translucent, rgba(15, 23, 42, 0.07));
+  border-radius: 14px;
+  transition: transform 0.16s ease, box-shadow 0.16s ease, border-color 0.16s ease;
 }
 
 .sk-stat-card:hover {
   transform: translateY(-2px);
-  box-shadow: 0 6px 18px rgba(15, 23, 42, 0.07);
+  box-shadow: 0 8px 22px rgba(15, 23, 42, 0.07);
+  border-color: rgba(var(--bs-primary-rgb), 0.28);
 }
 
 .sk-stat-icon {
   width: 44px;
   height: 44px;
-  border-radius: 10px;
+  border-radius: 12px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -126,7 +184,7 @@ body {
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.05em;
-  color: var(--bs-secondary-color, #6b7280);
+  color: var(--bs-secondary-color, #64748b);
   white-space: nowrap;
 }
 
@@ -141,7 +199,7 @@ body {
 .sk-empty-state {
   padding: 2.75rem 1.25rem;
   text-align: center;
-  color: var(--bs-secondary-color, #6b7280);
+  color: var(--bs-secondary-color, #64748b);
 }
 
 .sk-empty-state i {
@@ -151,7 +209,63 @@ body {
   opacity: 0.55;
 }
 
-/* Live WhatsApp MCP pulse badge */
+/* ── Dashboard Hero & WhatsApp Command Tiles ───────────────── */
+.sk-dash-hero {
+  background: linear-gradient(135deg, #070d1a 0%, #0f223f 56%, #064e3b 100%);
+  border: 1px solid rgba(16, 185, 129, 0.28);
+  color: #f8fafc;
+  position: relative;
+  overflow: hidden;
+}
+
+.sk-dash-hero::after {
+  content: "";
+  position: absolute;
+  width: 240px;
+  height: 240px;
+  right: -60px;
+  top: -80px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(16, 185, 129, 0.28) 0%, rgba(6, 182, 212, 0.08) 55%, transparent 72%);
+  pointer-events: none;
+}
+
+.sk-dash-hero .text-hero-muted {
+  color: rgba(226, 232, 240, 0.78);
+}
+
+.sk-dash-hero .sk-hero-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.3rem 0.75rem;
+  border-radius: 999px;
+  background: rgba(16, 185, 129, 0.16);
+  border: 1px solid rgba(52, 211, 153, 0.32);
+  color: #6ee7b7;
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+
+.sk-wa-tile {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.85rem 1rem;
+  border-radius: 12px;
+  background: var(--bs-tertiary-bg, #f8fafc);
+  border: 1px solid var(--bs-border-color-translucent, rgba(15, 23, 42, 0.06));
+  text-decoration: none;
+  transition: border-color 0.15s ease, transform 0.15s ease;
+}
+
+.sk-wa-tile:hover {
+  border-color: rgba(var(--bs-primary-rgb), 0.45);
+  transform: translateY(-1px);
+}
+
+/* Live WhatsApp MCP pulse dot */
 .sk-wa-dot {
   width: 8px;
   height: 8px;
@@ -161,33 +275,33 @@ body {
 }
 
 .sk-wa-dot.is-open {
-  background: #25d366;
-  box-shadow: 0 0 0 3px rgba(37, 211, 102, 0.22);
+  background: #10b981;
+  box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.24);
 }
 
 .sk-wa-dot.is-closed {
-  background: #dc3545;
-  box-shadow: 0 0 0 3px rgba(220, 53, 69, 0.18);
+  background: #ef4444;
+  box-shadow: 0 0 0 3px rgba(239, 68, 68, 0.2);
 }
 
 /* Legacy status badge compatibility */
 .badge-pending    { background: rgba(245, 158, 11, 0.16); color: #b45309; }
-.badge-confirmed  { background: rgba(13, 110, 253, 0.14); color: #0d6efd; }
-.badge-processing { background: rgba(111, 66, 193, 0.14); color: #6f42c1; }
-.badge-shipped    { background: rgba(13, 202, 240, 0.16); color: #087990; }
+.badge-confirmed  { background: rgba(99, 102, 241, 0.14); color: #4f46e5; }
+.badge-processing { background: rgba(6, 182, 212, 0.15); color: #0e7490; }
+.badge-shipped    { background: rgba(14, 165, 233, 0.15); color: #0369a1; }
 .badge-delivered,
-.badge-paid       { background: rgba(25, 135, 84, 0.16); color: #146c43; }
+.badge-paid       { background: rgba(16, 185, 129, 0.16); color: #047857; }
 .badge-cancelled,
-.badge-failed     { background: rgba(220, 53, 69, 0.15); color: #b02a37; }
+.badge-failed     { background: rgba(239, 68, 68, 0.15); color: #b91c1c; }
 
 [data-bs-theme="dark"] .badge-pending    { color: #fcd34d; }
-[data-bs-theme="dark"] .badge-confirmed  { color: #6ea8fe; }
-[data-bs-theme="dark"] .badge-processing { color: #c4b5fd; }
-[data-bs-theme="dark"] .badge-shipped    { color: #6edff6; }
+[data-bs-theme="dark"] .badge-confirmed  { color: #a5b4fc; }
+[data-bs-theme="dark"] .badge-processing { color: #67e8f9; }
+[data-bs-theme="dark"] .badge-shipped    { color: #7dd3fc; }
 [data-bs-theme="dark"] .badge-delivered,
-[data-bs-theme="dark"] .badge-paid       { color: #75b798; }
+[data-bs-theme="dark"] .badge-paid       { color: #6ee7b7; }
 [data-bs-theme="dark"] .badge-cancelled,
-[data-bs-theme="dark"] .badge-failed     { color: #ea868f; }
+[data-bs-theme="dark"] .badge-failed     { color: #fca5a5; }
 
 [data-bs-theme="dark"] .card-footer.bg-white,
 [data-bs-theme="dark"] .bg-white {
