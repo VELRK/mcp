@@ -329,12 +329,28 @@ $this->load->view('admin/partials/page_title', compact('page_title', 'breadcrumb
 
       <?php $seo = $p; $this->load->view('admin/partials/seo_fields', compact('seo')); ?>
 
-      <?php $product_variants = $product_variants ?? []; $this->load->view('admin/products/_variant_fields', compact('variant_units', 'product_variants')); ?>
+      <div class="card sk-table-card shadow-sm mb-3">
+        <div class="card-header bg-white border-0 py-3 fw-semibold">Price &amp; stock</div>
+        <div class="card-body">
+          <p class="small text-muted mb-3">This is the product price. With no variants, the catalog uses this amount. A variant price is used only when that variant has its own amount.</p>
+          <div class="row g-3">
+            <div class="col-md-4">
+              <label class="form-label">Price (<?= htmlspecialchars(sk_currency_symbol($settings ?? null)) ?>)</label>
+              <input type="number" step="0.01" min="0" name="price" class="form-control" value="<?= htmlspecialchars((string)$p['price']) ?>" required>
+            </div>
+            <div class="col-md-4">
+              <label class="form-label">Sale price (<?= htmlspecialchars(sk_currency_symbol($settings ?? null)) ?>)</label>
+              <input type="number" step="0.01" min="0" name="sale_price" class="form-control" value="<?= htmlspecialchars((string)($p['sale_price'] ?? '')) ?>" placeholder="Optional">
+            </div>
+            <div class="col-md-4">
+              <label class="form-label">Stock</label>
+              <input type="number" step="1" min="0" name="stock" class="form-control" value="<?= htmlspecialchars((string)$p['stock']) ?>">
+            </div>
+          </div>
+        </div>
+      </div>
 
-      <!-- Price / stock / sale stay as saved values. Change them on each pack in Unit & Variants. -->
-      <input type="hidden" name="price" value="<?= htmlspecialchars((string)$p['price']) ?>">
-      <input type="hidden" name="sale_price" value="<?= htmlspecialchars((string)($p['sale_price'] ?? '')) ?>">
-      <input type="hidden" name="stock" value="<?= htmlspecialchars((string)$p['stock']) ?>">
+      <?php $product_variants = $product_variants ?? []; $this->load->view('admin/products/_variant_fields', compact('variant_units', 'product_variants')); ?>
       <input type="hidden" name="weight" value="<?= htmlspecialchars((string)($p['weight'] ?? '')) ?>">
       <input type="hidden" name="sale_start_at" value="<?= htmlspecialchars($saleStartLocal) ?>">
       <input type="hidden" name="sale_end_at" value="<?= htmlspecialchars($saleEndLocal) ?>">

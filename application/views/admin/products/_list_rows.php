@@ -48,8 +48,13 @@ $statusBadge = static function (string $status): string {
   <td><?= htmlspecialchars($p['sku'] ?: '—') ?></td>
   <td>
     <?php if (!empty($p['variants'])): ?>
-      <?php $vr = $p['variants'][0]; ?>
-      <?= $currency . number_format((float) (!empty($vr['sale_price']) ? $vr['sale_price'] : $vr['price']), 2) ?>
+      <?php
+        $vr = $p['variants'][0];
+        $variantPrice = (float)($vr['price'] ?? 0);
+        $variantSale = (float)($vr['sale_price'] ?? 0);
+        $shown = $variantSale > 0 ? $variantSale : ($variantPrice > 0 ? $variantPrice : ($sale > 0 ? $sale : $price));
+      ?>
+      <?= $currency . number_format($shown, 2) ?>
       <?php if (count($p['variants']) > 1): ?><small class="text-muted d-block">+<?= count($p['variants']) - 1 ?> variants</small><?php endif; ?>
     <?php elseif ($sale > 0): ?>
       <span class="fw-semibold"><?= $currency . number_format($sale, 2) ?></span>

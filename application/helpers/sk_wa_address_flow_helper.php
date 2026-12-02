@@ -16,7 +16,7 @@ function sk_wa_shop_rules_defaults(): array {
             ['key' => 'offers',  'title' => 'Offers & Deals', 'enabled' => 1],
             ['key' => 'search',  'title' => 'Search Product', 'enabled' => 1],
             ['key' => 'track',   'title' => 'Track Order', 'enabled' => 1],
-            ['key' => 'human',   'title' => 'Talk to Team', 'enabled' => 1],
+            ['key' => 'human',   'title' => 'Talk to Team', 'enabled' => 0],
             ['key' => 'address', 'title' => 'Delivery address', 'enabled' => 1],
             ['key' => 'payment', 'title' => 'Payment', 'enabled' => 1],
         ],
@@ -158,7 +158,7 @@ function sk_wa_shop_welcome_interactive(int $vendorId, string $shopName): array 
     $rows = [];
     foreach ($rules['steps'] as $step) {
         $key = (string)($step['key'] ?? '');
-        if (!isset($ids[$key]) || empty($step['enabled'])) {
+        if ($key === 'human' || !isset($ids[$key]) || empty($step['enabled'])) {
             continue;
         }
         $rows[] = [
@@ -521,6 +521,53 @@ function sk_wa_address_flow_store_id(int $vendorId, string $flowId): void {
     ]);
 }
 
+function sk_wa_address_flow_find_id(string $waba, string $token, array $settings, string $name): string {
+    $CI =& get_instance();
+    $CI->load->helper('sk_whatsapp_cloud');
+    $list = sk_wa_meta_graph('GET', $waba . '/flows', [
+        'fields' => 'id,name,status',
+        'limit'  => '100',
+    ], null, $token, $settings);
+    $rows = $list['data']['data'] ?? [];
+    if (!is_array($rows)) {
+        return '';
+    }
+    foreach ($rows as $row) {
+        if (!is_array($row)) {
+            continue;
+        }
+        if (trim((string)($row['name'] ?? '')) === $name) {
+            return trim((string)($row['id'] ?? ''));
+        }
+    }
+    return '';
+}
+
+function sk_wa_address_flow_sync_json(string $flowId, string $token, array $settings): array {
+    $CI =& get_instance();
+    $CI->load->helper('sk_whatsapp_cloud');
+    $json = json_encode(sk_wa_address_flow_json(), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+    $tmp = tempnam(sys_get_temp_dir(), 'waflow');
+    if ($tmp === false || $json === false || @file_put_contents($tmp, $json) === false) {
+        return ['ok' => false, 'error' => 'Could not write the address Flow file.'];
+    }
+    $upload = sk_wa_meta_graph('POST', $flowId . '/assets', [], [
+        'name'       => 'flow.json',
+        'asset_type' => 'FLOW_JSON',
+        'file'       => new CURLFile($tmp, 'application/json', 'flow.json'),
+    ], $token, $settings);
+    @unlink($tmp);
+    if (empty($upload['ok'])) {
+        return $upload;
+    }
+    $pub = sk_wa_meta_graph('POST', $flowId . '/publish', [], [], $token, $settings);
+    $err = (string)($pub['error'] ?? '');
+    if (!empty($pub['ok']) || ($err !== '' && stripos($err, 'already') !== false)) {
+        return ['ok' => true, 'data' => $pub['data'] ?? []];
+    }
+    return $pub;
+}
+
 function sk_wa_address_flow_ensure(int $vendorId, string $phoneNumberId): array {
     $rules = sk_wa_shop_rules($vendorId);
     if ($rules['address_flow_id'] !== '') {
@@ -555,8 +602,15 @@ function sk_wa_address_flow_ensure(int $vendorId, string $phoneNumberId): array 
             return ['ok' => false, 'error' => $err];
         }
     }
+    $flowName = 'Shop delivery address ' . $vendorId;
+    $existingId = sk_wa_address_flow_find_id($waba, $token, $settings, $flowName);
+    if ($existingId !== '') {
+        sk_wa_address_flow_sync_json($existingId, $token, $settings);
+        sk_wa_address_flow_store_id($vendorId, $existingId);
+        return ['ok' => true, 'flow_id' => $existingId];
+    }
     $create = sk_wa_meta_graph('POST', $waba . '/flows', [], json_encode([
-        'name'         => 'Shop delivery address ' . $vendorId,
+        'name'         => $flowName,
         'categories'   => ['OTHER'],
         'flow_json'    => json_encode(sk_wa_address_flow_json(), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES),
         'endpoint_uri' => $endpoint,
@@ -564,9 +618,13 @@ function sk_wa_address_flow_ensure(int $vendorId, string $phoneNumberId): array 
     ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES), $token, $settings);
     $flowId = trim((string)($create['data']['id'] ?? ''));
     if ($flowId === '') {
+        $flowId = sk_wa_address_flow_find_id($waba, $token, $settings, $flowName);
+    }
+    if ($flowId === '') {
         $err = trim((string)($create['error'] ?? ''));
         return ['ok' => false, 'error' => $err !== '' ? $err : 'Meta did not return a Flow id.'];
     }
+    sk_wa_address_flow_sync_json($flowId, $token, $settings);
     sk_wa_address_flow_store_id($vendorId, $flowId);
     return ['ok' => true, 'flow_id' => $flowId];
 }
@@ -791,6 +849,23 @@ function sk_wa_address_flow_send($waCloud, string $peer, int $vendorId, string $
         ],
     ];
     $res = $waCloud->send_interactive($peer, $interactive);
+    if (!empty($res['success'])) {
+        return true;
+    }
+    $CI =& get_instance();
+    $CI->load->helper('sk_whatsapp_cloud');
+    $CI->load->model('Sk_Admin_model');
+    $settings = $CI->Sk_Admin_model->get_settings();
+    $settings['vendor_id'] = $vendorId;
+    if ($phoneNumberId !== '') {
+        $settings['_wa_phone_number_id'] = $phoneNumberId;
+    }
+    $cfg = sk_wa_cloud_config($settings, $vendorId);
+    $token = trim((string)($cfg['access_token'] ?? ''));
+    if ($token !== '') {
+        sk_wa_address_flow_sync_json((string)$ensured['flow_id'], $token, $settings);
+        $res = $waCloud->send_interactive($peer, $interactive);
+    }
     return !empty($res['success']);
 }
 

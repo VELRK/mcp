@@ -499,7 +499,7 @@ class Sk_Whatsapp_webhook extends Sk_Base_Api {
         $isGreeting = preg_match('/^(hi|hai|hello|hey|vanakkam|menu|main menu|start|help|வணக்கம்)(\s+(there|team|vel|bro|sir|mam|madam|all))?[\s!.,?]*$/iu', $trimBody)
             || in_array($interactiveId, ['main_menu', 'menu'], true);
 
-        // If customer is currently entering delivery address, process the address text or location pin
+        // Typed address only when the WhatsApp address form could not be opened.
         if ($isWaitingAddress && !$isGreeting && $interactiveId === '') {
             $this->_handle_inbound_address_entry($peer, $vendorId, $body, $raw, $waCloud, $shopName, $conv);
             return;
@@ -742,11 +742,17 @@ class Sk_Whatsapp_webhook extends Sk_Base_Api {
             }
         }
 
-        // Legacy remove/clear cart buttons → point shoppers to Meta catalog.
-        if (strpos($interactiveId, 'cart_remove_') === 0
-            || $interactiveId === 'cart_clear'
+        if (strpos($interactiveId, 'cart_remove_') === 0) {
+            $parts = explode('_', substr($interactiveId, 12));
+            $productId = (int)($parts[0] ?? 0);
+            $variantId = (int)($parts[1] ?? 0);
+            $this->_remove_cart_line($peer, $vendorId, $productId, $variantId, $waCloud, $shopName);
+            return;
+        }
+        if ($interactiveId === 'cart_clear'
             || preg_match('/^(clear cart|empty cart|clear bag|clear my cart|remove from cart)$/iu', $trimBody)) {
-            $waCloud->send_text($peer, "To remove items, open the product catalog in WhatsApp and update your cart there. Reply *1* to browse the catalog, or *cart* to review what is still in the bag.");
+            $this->db->where('session_id', 'wa_' . $peer)->where('vendor_id', $vendorId)->delete('cart');
+            $this->_send_cart_view($peer, $vendorId, $waCloud, $shopName);
             return;
         }
 
@@ -1241,6 +1247,7 @@ class Sk_Whatsapp_webhook extends Sk_Base_Api {
         $totalVal = 0.0;
         $lines = [];
         $itemRows = [];
+        $removeRows = [];
 
         foreach ($cartItems as $idx => $ci) {
             $q = (int)$ci['quantity'];
@@ -1265,6 +1272,11 @@ class Sk_Whatsapp_webhook extends Sk_Base_Api {
                 'title'       => $this->_wa_list_title('Update ' . $shown),
                 'description' => $this->_wa_list_title("Qty {$q} · tap to change", 72),
             ];
+            $removeRows[] = [
+                'id'          => "cart_remove_{$productId}_{$variantId}",
+                'title'       => $this->_wa_list_title('Remove ' . $shown),
+                'description' => $this->_wa_list_title('Take this item out of the cart', 72),
+            ];
         }
 
         $cartTot = function_exists('sk_mcp_tool_inr') ? sk_mcp_tool_inr($totalVal) : "₹{$totalVal}";
@@ -1272,7 +1284,7 @@ class Sk_Whatsapp_webhook extends Sk_Base_Api {
         $deliveryHint = function_exists('sk_mcp_tool_delivery_footer')
             ? sk_mcp_tool_delivery_footer($vendorId)
             : 'Delivery as per shop rates';
-        $body = "Your cart ({$totalItems} items)\n\n{$itemsText}\n\nCart total: {$cartTot}\nDelivery: {$deliveryHint}\n\nAdd more {$label} from the catalog. To remove items, use the WhatsApp catalog cart.";
+        $body = "Your cart ({$totalItems} items)\n\n{$itemsText}\n\nCart total: {$cartTot}\nDelivery: {$deliveryHint}\n\nRemove one item, Clear cart to empty it, or Place order to checkout.";
         if (function_exists('mb_strlen') && mb_strlen($body) > 1024) {
             $body = mb_substr($body, 0, 1020) . '...';
         } elseif (strlen($body) > 1024) {
@@ -1290,8 +1302,17 @@ class Sk_Whatsapp_webhook extends Sk_Base_Api {
                 'title'       => 'Place order',
                 'description' => "Checkout now ({$cartTot})",
             ],
+            [
+                'id'          => 'cart_clear',
+                'title'       => 'Clear cart',
+                'description' => 'Remove every item from this cart',
+            ],
         ];
         $room = 10 - count($actionRows);
+        if (count($removeRows) > $room) {
+            $removeRows = array_slice($removeRows, 0, max(0, $room));
+        }
+        $room -= count($removeRows);
         if (count($itemRows) > $room) {
             $itemRows = array_slice($itemRows, 0, max(0, $room));
         }
@@ -1299,6 +1320,9 @@ class Sk_Whatsapp_webhook extends Sk_Base_Api {
         $sections = [
             ['title' => 'Cart', 'rows' => $actionRows],
         ];
+        if ($removeRows !== []) {
+            $sections[] = ['title' => 'Remove item', 'rows' => $removeRows];
+        }
         if ($itemRows !== []) {
             $sections[] = ['title' => 'Update quantity', 'rows' => $itemRows];
         }
@@ -1307,7 +1331,7 @@ class Sk_Whatsapp_webhook extends Sk_Base_Api {
             'type'   => 'list',
             'header' => ['type' => 'text', 'text' => 'Your cart'],
             'body'   => ['text' => $body],
-            'footer' => ['text' => 'Remove items in catalog'],
+            'footer' => ['text' => 'Remove one item or clear the cart'],
             'action' => [
                 'button'   => 'Cart actions',
                 'sections' => $sections,
@@ -1316,6 +1340,23 @@ class Sk_Whatsapp_webhook extends Sk_Base_Api {
         if (empty($sent['success'])) {
             $waCloud->send_text($peer, $body);
         }
+    }
+
+    private function _remove_cart_line(string $peer, int $vendorId, int $productId, int $variantId, Whatsapp_cloud $waCloud, string $shopName): void {
+        if ($productId < 1) {
+            $this->_send_cart_view($peer, $vendorId, $waCloud, $shopName);
+            return;
+        }
+        $this->db->where('session_id', 'wa_' . $peer)
+            ->where('vendor_id', $vendorId)
+            ->where('product_id', $productId);
+        if ($variantId > 0) {
+            $this->db->where('variant_id', $variantId);
+        } else {
+            $this->db->where('(variant_id IS NULL OR variant_id = 0)', null, false);
+        }
+        $this->db->delete('cart');
+        $this->_send_cart_view($peer, $vendorId, $waCloud, $shopName);
     }
 
     /**
@@ -1365,15 +1406,28 @@ class Sk_Whatsapp_webhook extends Sk_Base_Api {
         if ($catalogId === '' || $prods === []) {
             return false;
         }
+        $this->load->helper('sk_meta_catalog');
         $items = [];
         foreach ($prods as $p) {
             $pid = (int)($p['id'] ?? 0);
             if ($pid < 1) {
                 continue;
             }
-            $items[] = ['product_retailer_id' => 'product_' . $pid];
-            if (count($items) >= 30) {
-                break;
+            $rows = function_exists('sk_meta_catalog_expand_product_rows')
+                ? sk_meta_catalog_expand_product_rows($p)
+                : [];
+            if ($rows === []) {
+                $rows = [['payload' => ['retailer_id' => 'product_' . $pid]]];
+            }
+            foreach ($rows as $row) {
+                $retailerId = trim((string)($row['payload']['retailer_id'] ?? ''));
+                if ($retailerId === '') {
+                    continue;
+                }
+                $items[] = ['product_retailer_id' => $retailerId];
+                if (count($items) >= 30) {
+                    break 2;
+                }
             }
         }
         if ($items === []) {
@@ -1799,76 +1853,32 @@ class Sk_Whatsapp_webhook extends Sk_Base_Api {
         }
 
         $addr = $this->_get_latest_customer_address($peer);
-        if ($addr && !empty($addr['line1'])) {
-            $addrId = (int)($addr['id'] ?? 0);
-            $name = !empty($addr['full_name']) ? $addr['full_name'] : (!empty($conv['name']) ? $conv['name'] : 'Customer');
-            $phone = !empty($addr['phone']) ? $addr['phone'] : $peer;
-            $line1 = (string)$addr['line1'];
-            $line2 = !empty($addr['line2']) ? ", " . $addr['line2'] : '';
-            $city = (string)($addr['city'] ?? '');
-            $state = (string)($addr['state'] ?? '');
-            $pin = (string)($addr['pincode'] ?? '');
-
-            $body = "📦 *Confirm Delivery Address*\n\n"
-                  . "Please confirm where your order should be delivered:\n\n"
-                  . "👤 *Recipient:* {$name}\n"
-                  . "📞 *Contact:* +{$phone}\n"
-                  . "🏠 *Address:* {$line1}{$line2}\n"
-                  . ($city !== '' ? "🏙️ *City / State:* {$city}, {$state}\n" : '')
-                  . ($pin !== '' ? "📮 *Pincode:* {$pin}\n" : '')
-                  . "🚚 *Delivery:* FREE Express Delivery across India (₹0.00)\n\n"
-                  . "Is this address correct for dispatch?";
-
-            $interactive = [
-                'type'   => 'button',
-                'header' => [
-                    'type' => 'text',
-                    'text' => '📍 Confirm Delivery Address',
-                ],
-                'body'   => [
-                    'text' => $body,
-                ],
-                'footer' => [
-                    'text' => '100% Free Express Delivery',
-                ],
-                'action' => [
-                    'buttons' => [
-                        [
-                            'type'  => 'reply',
-                            'reply' => [
-                                'id'    => "addr_confirm_{$addrId}",
-                                'title' => '✅ Deliver Here',
-                            ],
-                        ],
-                        [
-                            'type'  => 'reply',
-                            'reply' => [
-                                'id'    => 'addr_change',
-                                'title' => '✏️ Edit Address',
-                            ],
-                        ],
-                        [
-                            'type'  => 'reply',
-                            'reply' => [
-                                'id'    => 'cart_view',
-                                'title' => '🛒 View cart',
-                            ],
-                        ],
-                    ],
-                ],
-            ];
-            $waCloud->send_interactive($peer, $interactive);
-            return;
-        }
-
-        // If no saved address found, prompt customer to enter address
-        $this->_prompt_for_delivery_address($peer, $vendorId, $waCloud, $shopName, $conv, $phoneNumberId, 'create');
+        $mode = ($addr && !empty($addr['line1'])) ? 'edit' : 'create';
+        $this->_prompt_for_delivery_address($peer, $vendorId, $waCloud, $shopName, $conv, $phoneNumberId, $mode);
     }
 
     /**
      * Open the WhatsApp address Flow. Fall back to typed address if the Flow is not published yet.
      */
     private function _prompt_for_delivery_address(string $peer, int $vendorId, Whatsapp_cloud $waCloud, string $shopName, array $conv, string $phoneNumberId = '', string $mode = 'create'): void {
+        $this->load->helper('sk_wa_address_flow');
+        $addressId = 0;
+        if ($mode === 'edit') {
+            $existing = $this->_get_latest_customer_address($peer);
+            $addressId = (int)($existing['id'] ?? 0);
+        }
+        if (sk_wa_address_flow_send($waCloud, $peer, $vendorId, $phoneNumberId, $shopName, $mode, $addressId)) {
+            $this->db->where('id', (int)$conv['id'])->update('wa_cloud_conversations', [
+                'agent_state' => json_encode([
+                    'step'      => 'address_flow',
+                    'vendor_id' => $vendorId,
+                    'mode'      => $mode === 'edit' ? 'edit' : 'create',
+                ], JSON_UNESCAPED_UNICODE),
+                'updated_at'  => date('Y-m-d H:i:s'),
+            ]);
+            return;
+        }
+
         $this->db->where('id', (int)$conv['id'])->update('wa_cloud_conversations', [
             'agent_state' => json_encode([
                 'step'      => 'waiting_for_address',
@@ -1877,57 +1887,16 @@ class Sk_Whatsapp_webhook extends Sk_Base_Api {
             'updated_at'  => date('Y-m-d H:i:s'),
         ]);
 
-        $this->load->helper('sk_wa_address_flow');
-        $addressId = 0;
-        if ($mode === 'edit') {
-            $existing = $this->_get_latest_customer_address($peer);
-            $addressId = (int)($existing['id'] ?? 0);
-        }
-        if (sk_wa_address_flow_send($waCloud, $peer, $vendorId, $phoneNumberId, $shopName, $mode, $addressId)) {
-            return;
-        }
-
-        $promptText = "📍 *Enter Delivery Address*\n\n"
-                    . "Please reply with your shipping address in this easy format:\n\n"
-                    . "*Name, House/Flat No, Street/Road, City, State, Pincode*\n\n"
-                    . "_Example:_\n"
-                    . "*Priya Sharma, 14/2 Anna Salai, Opposite Temple, Madurai, Tamil Nadu, 625001*\n\n"
-                    . "💡 *Tip:* You can also tap the 📎 Attachment icon and share your *Location Pin* 📍\n"
-                    . "🚚 _Free Delivery across all locations in India._";
-
-        $interactive = [
+        $promptText = "The address form could not be opened.\n\nReply with your address as:\nName, House, Street, City, State, Pincode\n\nExample: Priya Sharma, 14/2 Anna Salai, Madurai, Tamil Nadu, 625001";
+        $res = $waCloud->send_interactive($peer, [
             'type'   => 'button',
-            'header' => [
-                'type' => 'text',
-                'text' => 'Delivery Address Required',
-            ],
-            'body'   => [
-                'text' => $promptText,
-            ],
-            'footer' => [
-                'text' => 'Reply below with your address',
-            ],
+            'body'   => ['text' => $promptText],
             'action' => [
                 'buttons' => [
-                    [
-                        'type'  => 'reply',
-                        'reply' => [
-                            'id'    => 'cart_view',
-                            'title' => '🛒 View cart',
-                        ],
-                    ],
-                    [
-                        'type'  => 'reply',
-                        'reply' => [
-                            'id'    => 'talk_to_team',
-                            'title' => '🙋 Help / Support',
-                        ],
-                    ],
+                    ['type' => 'reply', 'reply' => ['id' => 'cart_view', 'title' => 'View cart']],
                 ],
             ],
-        ];
-
-        $res = $waCloud->send_interactive($peer, $interactive);
+        ]);
         if (empty($res['success'])) {
             $waCloud->send_text($peer, $promptText);
         }
@@ -1937,28 +1906,19 @@ class Sk_Whatsapp_webhook extends Sk_Base_Api {
      * Handle incoming address text or location pin from customer.
      */
     private function _handle_inbound_address_entry(string $peer, int $vendorId, string $body, array $raw, Whatsapp_cloud $waCloud, string $shopName, array $conv): void {
-        // Handle WhatsApp Location Pin if provided
         $isLocation = (!empty($raw['type']) && $raw['type'] === 'location') || !empty($raw['location']);
-        $locationData = $raw['location'] ?? null;
-
-        $parsed = null;
-        if ($isLocation && is_array($locationData)) {
-            $lat = (string)($locationData['latitude'] ?? '');
-            $lng = (string)($locationData['longitude'] ?? '');
-            $locName = trim((string)($locationData['name'] ?? ''));
-            $locAddr = trim((string)($locationData['address'] ?? ''));
-            $fullLine = $locName !== '' ? "{$locName}, {$locAddr}" : ($locAddr !== '' ? $locAddr : "Location Pin: {$lat}, {$lng}");
-
-            $parsed = $this->_parse_address_text($fullLine, $peer, $conv['name'] ?? null);
-        } else {
-            // Validate minimum length
-            if (mb_strlen(trim($body)) < 5) {
-                $waCloud->send_text($peer, "📍 *Please provide a complete delivery address*\n\nInclude your Street / Area, City, and 6-digit Pincode so our courier can deliver smoothly! 📦\n\n_Example:_\n*Priya Sharma, 12 Lake View, Anna Salai, Madurai, Tamil Nadu, 625001*");
-                return;
-            }
-
-            $parsed = $this->_parse_address_text($body, $peer, $conv['name'] ?? null);
+        if ($isLocation) {
+            $phoneNumberId = trim((string)($conv['phone_number_id'] ?? ''));
+            $this->_prompt_for_delivery_address($peer, $vendorId, $waCloud, $shopName, $conv, $phoneNumberId, 'edit');
+            return;
         }
+
+        if (mb_strlen(trim($body)) < 5) {
+            $waCloud->send_text($peer, "Please send the full address: Name, House, Street, City, State, Pincode.");
+            return;
+        }
+
+        $parsed = $this->_parse_address_text($body, $peer, $conv['name'] ?? null);
 
         // Insert or update in addresses table
         $user = $this->db->where('phone', $peer)->or_like('phone', substr($peer, -10))->get('users')->row_array();
@@ -2346,13 +2306,6 @@ class Sk_Whatsapp_webhook extends Sk_Base_Api {
                             'title' => '💵 Pay COD',
                         ],
                     ],
-                    [
-                        'type'  => 'reply',
-                        'reply' => [
-                            'id'    => 'addr_change',
-                            'title' => '📍 Change Address',
-                        ],
-                    ],
                 ],
             ],
         ];
@@ -2518,7 +2471,7 @@ class Sk_Whatsapp_webhook extends Sk_Base_Api {
 
         $order = $this->_create_whatsapp_order($peer, $vendorId, 'cod', $cartItems, $totalVal, $conv, $addrId);
         if (!$order) {
-            $waCloud->send_text($peer, "We couldn't process your order right now. Please try again or tap *Talk to our team* for assistance.");
+            $waCloud->send_text($peer, "We couldn't process your order right now. Please try again.");
             return;
         }
 
@@ -2766,69 +2719,56 @@ class Sk_Whatsapp_webhook extends Sk_Base_Api {
     private function _send_invoice_message(array $order, array $items, string $paymentMode, string $peer, Whatsapp_cloud $waCloud, string $shopName, bool $isPaid): void {
         $orderNo = (string)($order['order_number'] ?? $order['id']);
         $totalVal = (float)($order['total'] ?? 0);
-        $subVal = (float)($order['subtotal'] ?? $totalVal);
-        $shipVal = (float)($order['shipping'] ?? 0);
-        $taxVal = (float)($order['tax'] ?? 0);
-        $fmtMoney = static function ($n) {
-            return function_exists('sk_mcp_tool_inr') ? sk_mcp_tool_inr($n) : ('₹' . number_format((float)$n, 2));
-        };
-        $cartTot = $fmtMoney($totalVal);
-        $subStr = $fmtMoney($subVal);
-        $shipStr = $shipVal <= 0 ? 'Free delivery (₹0.00)' : $fmtMoney($shipVal);
-        $taxStr = $fmtMoney($taxVal);
-        $custName = !empty($order['shipping_name']) ? $order['shipping_name'] : 'Valued Customer';
-        $orderDate = date('d M Y, h:i A');
-
-        $lines = [];
-        foreach ($items as $idx => $it) {
-            $pName = (string)($it['product_name'] ?? $it['name'] ?? 'Product');
-            $vLabel = !empty($it['variant_label']) ? " ({$it['variant_label']})" : '';
-            $q = (int)($it['quantity'] ?? 1);
-            $price = (float)($it['price'] ?? 0);
-            $sub = $price * $q;
-            $subStr = function_exists('sk_mcp_tool_inr') ? sk_mcp_tool_inr($sub) : "₹{$sub}";
-            $lines[] = ($idx + 1) . ". *{$pName}*{$vLabel}\n   Qty: {$q} · Amount: *{$subStr}*";
-        }
-        $itemsBlock = implode("\n", $lines);
-
-        $isCod = ($paymentMode === 'cod');
-        $payTitle = $isCod ? "Cash on Delivery (COD)" : "Razorpay Online (UPI/Card)";
-        $payStatusText = $isPaid ? "PAID & VERIFIED ✅" : ($isCod ? "Pay {$cartTot} on Delivery 📦" : "Payment Pending ⏳");
-
-        $destLine = '';
-        if (!empty($order['shipping_line1'])) {
-            $destLine = "🚚 *DELIVERY ADDRESS:*\n"
-                      . "👤 *Recipient:* " . ($order['shipping_name'] ?? $custName) . "\n"
-                      . "📞 *Contact:* +" . ($order['shipping_phone'] ?? $peer) . "\n"
-                      . "🏠 *Address:* " . $order['shipping_line1'] . (!empty($order['shipping_line2']) ? ", " . $order['shipping_line2'] : '') . "\n"
-                      . "🏙️ *City / State:* " . ($order['shipping_city'] ?? '') . ", " . ($order['shipping_state'] ?? '') . " - " . ($order['shipping_pincode'] ?? '') . "\n"
-                      . "🇮🇳 *Country:* " . ($order['shipping_country'] ?? 'India') . "\n\n";
+        $cartTot = function_exists('sk_mcp_tool_inr') ? sk_mcp_tool_inr($totalVal) : ('₹' . number_format($totalVal, 2));
+        $vendorId = (int)($order['vendor_id'] ?? 0);
+        if ($vendorId > 0) {
+            $this->db->where('vendor_id', $vendorId)->where('phone', $peer)->update('wa_cloud_conversations', [
+                'agent_state' => null,
+                'updated_at'  => date('Y-m-d H:i:s'),
+            ]);
         }
 
-        $invoiceMsg = ($isPaid ? "🎉 *PAYMENT RECEIVED & ORDER CONFIRMED!*" : "🎉 *ORDER CONFIRMED!*") . "\n"
-                    . "Thank you for shopping with *{$shopName}*!\n\n"
-                    . "🧾 *TAX INVOICE / ORDER SUMMARY*\n"
-                    . "━━━━━━━━━━━━━━━━━━━━\n"
-                    . "🆔 *Order #:* {$orderNo}\n"
-                    . "📅 *Date:* {$orderDate}\n"
-                    . "👤 *Customer:* {$custName} (+{$peer})\n"
-                    . "💳 *Payment Mode:* {$payTitle}\n"
-                    . "💵 *Payment Status:* {$payStatusText}\n"
-                    . "📦 *Order Status:* Confirmed (Preparing for dispatch)\n\n"
-                    . ($destLine !== '' ? "{$destLine}" : '')
-                    . "🛍️ *ITEMIZED DETAILS:*\n"
-                    . "{$itemsBlock}\n"
-                    . "━━━━━━━━━━━━━━━━━━━━\n"
-                    . "• *Subtotal:* {$subStr}\n"
-                    . "• *Delivery:* {$shipStr} 🚚\n"
-                    . "• *Tax:* {$taxStr}\n"
-                    . "💰 *" . ($isPaid ? "NET AMOUNT PAID" : "TOTAL AMOUNT DUE") . ":* *{$cartTot}*\n"
-                    . "━━━━━━━━━━━━━━━━━━━━\n"
-                    . "🚚 *Estimated Delivery:* 3 - 5 business days\n"
-                    . "📦 A live courier tracking link will be sent to your WhatsApp as soon as your package is dispatched!\n\n"
-                    . "Need any assistance? Reply *5* to chat with our team!";
-
-        $waCloud->send_text($peer, $invoiceMsg);
+        $this->load->helper(['sk_invoice', 'sk_invoice_pdf']);
+        $this->load->model('Sk_Admin_model');
+        $settings = $this->Sk_Admin_model->get_settings();
+        if ($vendorId > 0) {
+            $settings['vendor_id'] = $vendorId;
+        }
+        if (empty($order['items'])) {
+            $order['items'] = $items;
+        }
+        $invoice = sk_invoice_build($order, $settings);
+        $invoiceNo = (string)($invoice['invoice_no'] ?? $orderNo);
+        $pdf = sk_invoice_build_pdf($invoice);
+        $sentPdf = false;
+        if ($pdf !== '') {
+            $safe = preg_replace('/[^A-Za-z0-9_-]/', '', $invoiceNo);
+            $filename = 'invoice-' . ($safe !== '' ? $safe : 'order') . '.pdf';
+            $tmp = rtrim(sys_get_temp_dir(), DIRECTORY_SEPARATOR) . DIRECTORY_SEPARATOR . $filename;
+            if (@file_put_contents($tmp, $pdf) !== false) {
+                $up = $waCloud->upload_media($tmp, 'application/pdf');
+                @unlink($tmp);
+                if (!empty($up['success']) && !empty($up['id'])) {
+                    $payNote = $isPaid ? 'Paid' : ($paymentMode === 'cod' ? 'Cash on delivery' : 'Payment pending');
+                    $caption = "Order {$orderNo} from {$shopName} is confirmed.\nInvoice {$invoiceNo} is attached.\n{$payNote} · {$cartTot}";
+                    $doc = $waCloud->send_payload([
+                        'messaging_product' => 'whatsapp',
+                        'recipient_type'    => 'individual',
+                        'to'                => $peer,
+                        'type'              => 'document',
+                        'document'          => [
+                            'id'       => $up['id'],
+                            'filename' => $filename,
+                            'caption'  => $caption,
+                        ],
+                    ]);
+                    $sentPdf = !empty($doc['success']);
+                }
+            }
+        }
+        if (!$sentPdf) {
+            $waCloud->send_text($peer, "Order {$orderNo} is confirmed. Total {$cartTot}. The invoice PDF could not be attached just now.");
+        }
 
         $interactive = [
             'type'   => 'button',

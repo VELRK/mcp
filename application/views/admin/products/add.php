@@ -303,12 +303,28 @@ $this->load->view('admin/partials/page_title', compact('page_title', 'breadcrumb
         </div>
       </div>
 
-      <?php $product_variants = $product_variants ?? []; $this->load->view('admin/products/_variant_fields', compact('variant_units', 'product_variants')); ?>
+      <div class="card sk-table-card shadow-sm mb-3">
+        <div class="card-header bg-white border-0 py-3 fw-semibold">Price &amp; stock</div>
+        <div class="card-body">
+          <p class="small text-muted mb-3">This is the product price. Leave variants empty to sell this as one product. A variant uses its own price only when that price is filled in.</p>
+          <div class="row g-3">
+            <div class="col-md-4">
+              <label class="form-label">Price (<?= htmlspecialchars(sk_currency_symbol($settings ?? null)) ?>)</label>
+              <input type="number" step="0.01" min="0" name="price" class="form-control" value="0" required>
+            </div>
+            <div class="col-md-4">
+              <label class="form-label">Sale price (<?= htmlspecialchars(sk_currency_symbol($settings ?? null)) ?>)</label>
+              <input type="number" step="0.01" min="0" name="sale_price" class="form-control" placeholder="Optional">
+            </div>
+            <div class="col-md-4">
+              <label class="form-label">Stock</label>
+              <input type="number" step="1" min="0" name="stock" class="form-control" value="0">
+            </div>
+          </div>
+        </div>
+      </div>
 
-      <!-- Price / stock / sale: set per pack under Unit & Variants (optional product-level defaults). -->
-      <input type="hidden" name="price" value="0">
-      <input type="hidden" name="sale_price" value="">
-      <input type="hidden" name="stock" value="0">
+      <?php $product_variants = $product_variants ?? []; $this->load->view('admin/products/_variant_fields', compact('variant_units', 'product_variants')); ?>
       <input type="hidden" name="weight" value="">
       <input type="hidden" name="sale_start_at" value="">
       <input type="hidden" name="sale_end_at" value="">
@@ -378,8 +394,7 @@ $this->load->view('admin/partials/page_title', compact('page_title', 'breadcrumb
         <div class="card-body py-3">
           <p class="fw-semibold text-warning mb-2 small"><i class="bi bi-lightbulb me-1"></i>Product Tips</p>
           <ul class="small text-muted mb-0 ps-3">
-            <li>Select the correct unit (kg, gram, box, bottle, etc.)</li>
-            <li>Set price and stock on each pack in Unit &amp; Variants</li>
+            <li>Set the main price and stock. Add a variant only when this product has pack sizes.</li>
             <li>Use clear product photos</li>
             <li>Fill HSN and tax for compliance</li>
           </ul>

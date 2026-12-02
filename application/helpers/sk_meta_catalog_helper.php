@@ -769,18 +769,22 @@ function sk_meta_catalog_build_product_payload(array $product, ?array $variant =
         if ($sizeLabel !== '') {
             $name = ($name !== '' ? $name : 'Product') . ' - ' . $sizeLabel;
         }
-        $price = (float)($variant['price'] ?? $price);
-        $sale = isset($variant['sale_price']) && $variant['sale_price'] !== null && $variant['sale_price'] !== ''
+        $variantPrice = (float)($variant['price'] ?? 0);
+        $variantSale = isset($variant['sale_price']) && $variant['sale_price'] !== null && $variant['sale_price'] !== ''
             ? (float)$variant['sale_price']
             : 0.0;
-        if (!empty($variant['effective_price'])) {
-            $eff = (float)$variant['effective_price'];
-            if ($eff > 0) {
-                $price = $eff;
-                $sale = 0;
-            }
+        if ($variantPrice <= 0 && !empty($variant['effective_price'])) {
+            $variantPrice = (float)$variant['effective_price'];
         }
-        $stock = max(0, (int)($variant['stock'] ?? 0));
+        if ($variantPrice > 0) {
+            $price = $variantPrice;
+            $sale = $variantSale > 0 ? $variantSale : 0.0;
+        } elseif ($variantSale > 0) {
+            $sale = $variantSale;
+        }
+        if (array_key_exists('stock', $variant) && $variant['stock'] !== null && $variant['stock'] !== '') {
+            $stock = max(0, (int)$variant['stock']);
+        }
         $variantImage = trim((string)($variant['image_url'] ?? $variant['image'] ?? ''));
         if ($variantImage !== '') {
             $imageUrl = $variantImage;
@@ -882,11 +886,23 @@ function sk_meta_catalog_expand_product_rows(array $product): array {
         }
     }
     $out = [];
-    if (!empty($variants)) {
-        foreach ($variants as $variant) {
-            if (!is_array($variant) || empty($variant['id'])) {
-                continue;
-            }
+    $sellable = [];
+    foreach ($variants as $variant) {
+        if (!is_array($variant) || empty($variant['id'])) {
+            continue;
+        }
+        $label = trim((string)($variant['label'] ?? ''));
+        $ownPrice = (float)($variant['price'] ?? 0);
+        $ownSale = (float)($variant['sale_price'] ?? 0);
+        $ownImage = trim((string)($variant['image'] ?? $variant['image_url'] ?? ''));
+        $ownUnit = (int)($variant['unit_id'] ?? 0);
+        if ($label === '' && $ownPrice <= 0 && $ownSale <= 0 && $ownImage === '' && $ownUnit < 1) {
+            continue;
+        }
+        $sellable[] = $variant;
+    }
+    if ($sellable !== []) {
+        foreach ($sellable as $variant) {
             $out[] = [
                 'product' => $product,
                 'variant' => $variant,

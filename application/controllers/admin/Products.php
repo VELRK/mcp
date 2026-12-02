@@ -654,23 +654,6 @@ class Products extends Sk_Base {
             $this->session->set_flashdata('error', 'One or more variant images failed to upload. Use JPG, PNG, GIF or WebP under 8MB.');
         }
 
-        if (empty($parsed)) {
-            $default_unit = (int)$this->input->post('default_unit_id');
-            if ($default_unit) {
-                $parsed[] = [
-                    'unit_id'     => $default_unit,
-                    'unit_value'  => (float)($this->input->post('default_unit_value') ?: 1),
-                    'label'       => '',
-                    'price'       => $main_price,
-                    'sale_price'  => $main_sale,
-                    'stock'       => $main_stock,
-                    'sku'         => $main_sku,
-                    'image'       => null,
-                    'is_default'  => true,
-                ];
-            }
-        }
-
         $this->Sk_Product_variant_model->replace_for_product((int)$product_id, $parsed);
         $this->Sk_Product_model->sync_product_stock_from_variants((int)$product_id);
 

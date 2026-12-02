@@ -6,9 +6,7 @@ if (!empty($product_variants[0])) {
     $default_unit_id = $product_variants[0]['unit_id'] ?? '';
     $default_unit_value = $product_variants[0]['unit_value'] ?? 1;
 }
-$rows = !empty($product_variants)
-    ? $product_variants
-    : [['unit_id' => '', 'unit_value' => 1, 'label' => '', 'price' => '', 'sale_price' => '', 'stock' => '', 'sku' => '', 'image' => '', 'is_default' => 1]];
+$rows = !empty($product_variants) ? $product_variants : [];
 ?>
 <div class="card sk-table-card shadow-sm mb-3" style="border-left:4px solid #10b981;">
   <div class="card-header bg-white border-0 py-3 fw-semibold">
@@ -16,8 +14,7 @@ $rows = !empty($product_variants)
   </div>
   <div class="card-body">
     <p class="small text-muted mb-3">
-      Add sellable pack sizes (250g, 500g, 1kg, 1 box, etc.). Each variant can have its own <strong>image, price, sale price and stock</strong>.
-      Leave price/stock empty to keep the product's saved price and stock.
+      Optional. Leave this empty to sell one product at the main price. Add a row only for a real pack size. A filled variant price replaces the main price; a blank variant price keeps the main price.
     </p>
 
     <div class="row g-2 mb-3">
@@ -67,7 +64,7 @@ $rows = !empty($product_variants)
           </div>
           <div class="col-md-2">
             <label class="form-label small">Unit <span class="text-danger">*</span></label>
-            <select name="product_variants[<?= $vi ?>][unit_id]" class="form-select form-select-sm variant-unit-select" required>
+            <select name="product_variants[<?= $vi ?>][unit_id]" class="form-select form-select-sm variant-unit-select">
               <option value="">Unit</option>
               <?php foreach ($variant_units as $vu): ?>
                 <option value="<?= $vu['id'] ?>" <?= ((int)($vr['unit_id'] ?? 0) === (int)$vu['id']) ? 'selected' : '' ?>>
@@ -114,7 +111,7 @@ $rows = !empty($product_variants)
       </div>
       <?php endforeach; ?>
     </div>
-    <input type="hidden" id="variant_row_count" value="<?= max(1, count($rows)) ?>">
+    <input type="hidden" id="variant_row_count" value="<?= count($rows) ?>">
   </div>
 </div>
 
@@ -125,7 +122,7 @@ $rows = !empty($product_variants)
   }, $variant_units)) ?>;
 
   function unitSelectHtml(idx, selected) {
-    let html = '<select name="product_variants[' + idx + '][unit_id]" class="form-select form-select-sm variant-unit-select" required><option value="">Unit</option>';
+    let html = '<select name="product_variants[' + idx + '][unit_id]" class="form-select form-select-sm variant-unit-select"><option value="">Unit</option>';
     unitsOptions.forEach(u => {
       html += '<option value="' + u.id + '"' + (String(selected) === String(u.id) ? ' selected' : '') + '>' + u.symbol + '</option>';
     });
@@ -216,8 +213,6 @@ $rows = !empty($product_variants)
     }
     const btn = e.target.closest('.remove-variant-row');
     if (!btn) return;
-    const rows = document.querySelectorAll('.variant-row');
-    if (rows.length <= 1) return alert('At least one variant row is required.');
     btn.closest('.variant-row').remove();
     reindexVariantRows();
     syncDefaultFlags();
@@ -261,6 +256,8 @@ $rows = !empty($product_variants)
   document.querySelector('form')?.addEventListener('submit', function() {
     reindexVariantRows();
     document.querySelectorAll('.variant-row').forEach(row => {
+      const unit = row.querySelector('.variant-unit-select');
+      if (!unit || !unit.value) return;
       const vp = row.querySelector('.variant-price');
       const vs = row.querySelector('.variant-stock');
       if (vp && !vp.value && priceInput?.value) vp.value = priceInput.value;
