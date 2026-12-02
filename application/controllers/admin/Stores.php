@@ -136,6 +136,7 @@ class Stores extends Sk_Base {
         if ($this->input->method(true) === 'POST') {
             $result = sk_ai_payment_gateway_save($vendor_id, [
                 'key_id' => (string)$this->input->post('key_id', true),
+                'account_id' => (string)$this->input->post('account_id', true),
                 'key_secret' => (string)$this->input->post('key_secret', false),
                 'webhook_secret' => (string)$this->input->post('webhook_secret', false),
                 'mode' => (string)$this->input->post('mode', true),

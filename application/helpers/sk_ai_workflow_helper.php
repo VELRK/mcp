@@ -161,6 +161,7 @@ function sk_ai_workflow_ensure_schema(): void {
             `provider` VARCHAR(24) NOT NULL DEFAULT 'razorpay',
             `mode` VARCHAR(16) NOT NULL DEFAULT 'test',
             `key_id` VARCHAR(128) NULL,
+            `account_id` VARCHAR(64) NULL,
             `key_secret` VARCHAR(255) NULL,
             `webhook_secret` VARCHAR(255) NULL,
             `is_connected` TINYINT(1) NOT NULL DEFAULT 0,
@@ -170,6 +171,11 @@ function sk_ai_workflow_ensure_schema(): void {
             PRIMARY KEY (`id`),
             UNIQUE KEY `uq_vendor_provider` (`vendor_id`, `provider`)
         ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
+    }
+    if ($CI->db->table_exists('vendor_payment_gateway_accounts')) {
+        if (!$CI->db->field_exists('account_id', 'vendor_payment_gateway_accounts')) {
+            $CI->db->query('ALTER TABLE `vendor_payment_gateway_accounts` ADD COLUMN `account_id` VARCHAR(64) NULL AFTER `key_id`');
+        }
     }
 }
 
@@ -603,6 +609,7 @@ function sk_ai_payment_gateway_settings(int $vendorId, ?array $platformSettings 
         'razorpay_key_secret' => trim((string)($platformSettings['razorpay_key_secret'] ?? '')),
         'razorpay_webhook_secret' => trim((string)($platformSettings['razorpay_webhook_secret'] ?? '')),
         'razorpay_mode' => trim((string)($platformSettings['razorpay_mode'] ?? 'test')),
+        'razorpay_account_id' => '',
         'source' => 'platform',
         'vendor_connected' => false,
     ];
@@ -621,6 +628,7 @@ function sk_ai_payment_gateway_settings(int $vendorId, ?array $platformSettings 
             $out['razorpay_webhook_secret'] = trim((string)$row['webhook_secret']);
         }
         $out['razorpay_mode'] = trim((string)($row['mode'] ?? 'test')) ?: 'test';
+        $out['razorpay_account_id'] = trim((string)($row['account_id'] ?? ''));
         $out['source'] = 'vendor';
         $out['vendor_connected'] = true;
         return $out;
@@ -644,6 +652,7 @@ function sk_ai_payment_gateway_get(int $vendorId): array {
             'provider' => 'razorpay',
             'mode' => 'test',
             'key_id' => '',
+            'account_id' => '',
             'key_secret' => '',
             'webhook_secret' => '',
             'is_connected' => 0,
@@ -670,6 +679,7 @@ function sk_ai_payment_gateway_save(int $vendorId, array $payload): array {
     $existing = $CI->db->where('vendor_id', $vendorId)->where('provider', 'razorpay')
         ->get('vendor_payment_gateway_accounts')->row_array();
     $keyId = trim((string)($payload['key_id'] ?? ''));
+    $accountId = preg_replace('/[^A-Za-z0-9_\-]/', '', trim((string)($payload['account_id'] ?? ''))) ?: '';
     $keySecret = trim((string)($payload['key_secret'] ?? ''));
     $webhook = trim((string)($payload['webhook_secret'] ?? ''));
     $mode = strtolower(trim((string)($payload['mode'] ?? 'test'))) === 'live' ? 'live' : 'test';
@@ -682,6 +692,9 @@ function sk_ai_payment_gateway_save(int $vendorId, array $payload): array {
     ];
     if ($keyId !== '') {
         $data['key_id'] = $keyId;
+    }
+    if (array_key_exists('account_id', $payload)) {
+        $data['account_id'] = $accountId !== '' ? $accountId : null;
     }
     if ($keySecret !== '') {
         $data['key_secret'] = $keySecret;
@@ -699,6 +712,7 @@ function sk_ai_payment_gateway_save(int $vendorId, array $payload): array {
         $data['vendor_id'] = $vendorId;
         $data['provider'] = 'razorpay';
         $data['key_id'] = $keyId;
+        $data['account_id'] = $accountId !== '' ? $accountId : null;
         $data['key_secret'] = $keySecret !== '' ? $keySecret : null;
         $data['webhook_secret'] = $webhook !== '' ? $webhook : null;
         $data['created_at'] = $now;

@@ -6,7 +6,7 @@ $vendorId = (int)($vendor_id ?? 0);
 <div class="sk-page-header d-flex justify-content-between align-items-center flex-wrap gap-2">
   <div>
     <h5 class="sk-page-title mb-0"><i class="bi bi-credit-card me-2 text-primary"></i>Razorpay</h5>
-    <small class="text-muted">This shop’s checkout, WhatsApp pay, and refunds use the Key ID and Key Secret saved here.</small>
+    <small class="text-muted">This shop’s checkout uses its own Key ID, Key Secret, and Account ID.</small>
   </div>
   <a class="btn btn-outline-secondary btn-sm" href="<?= site_url('admin/stores/edit/'.$vendorId) ?>">Store settings</a>
 </div>
@@ -38,6 +38,11 @@ $vendorId = (int)($vendor_id ?? 0);
         <div class="col-md-8">
           <label class="form-label">Razorpay Key ID</label>
           <input type="text" name="key_id" class="form-control font-monospace" value="<?= htmlspecialchars((string)($g['key_id'] ?? '')) ?>" placeholder="rzp_test_... / rzp_live_..." autocomplete="off" required>
+        </div>
+        <div class="col-md-6">
+          <label class="form-label">Account ID</label>
+          <input type="text" name="account_id" class="form-control font-monospace" value="<?= htmlspecialchars((string)($g['account_id'] ?? '')) ?>" placeholder="acc_..." autocomplete="off" required>
+          <div class="form-text">Razorpay account id for this shop (starts with acc_).</div>
         </div>
         <div class="col-md-6">
           <label class="form-label">Key Secret</label>

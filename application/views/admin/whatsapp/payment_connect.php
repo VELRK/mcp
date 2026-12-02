@@ -48,6 +48,10 @@ $connected = !empty($g['is_connected']);
           <input type="text" name="key_id" class="form-control font-monospace" value="<?= htmlspecialchars((string)($g['key_id'] ?? '')) ?>" placeholder="rzp_test_... / rzp_live_..." autocomplete="off">
         </div>
         <div class="col-md-6">
+          <label class="form-label">Account ID</label>
+          <input type="text" name="account_id" class="form-control font-monospace" value="<?= htmlspecialchars((string)($g['account_id'] ?? '')) ?>" placeholder="acc_..." autocomplete="off">
+        </div>
+        <div class="col-md-6">
           <label class="form-label">Key Secret</label>
           <input type="password" name="key_secret" class="form-control font-monospace" value="" autocomplete="new-password" placeholder="<?= !empty($g['has_key_secret']) ? '•••••••• (leave blank to keep)' : 'Enter key secret from client' ?>">
         </div>

@@ -67,17 +67,22 @@ class Sk_Payment extends Sk_Base_Api {
 
         $currency = sk_currency_code($settings);
 
+        $notes = [
+            'shop_order_id'     => (string)$order_id,
+            'order_id'          => (string)$order_id,
+            'vendor_id'         => (string)$vendorId,
+            'shop_order_number' => (string)$order['order_number'],
+        ];
+        $accountId = trim((string)($payCfg['razorpay_account_id'] ?? ''));
+        if ($accountId !== '') {
+            $notes['account_id'] = $accountId;
+        }
         $payload = json_encode([
             'amount'          => $amount_paise,
             'currency'        => $currency,
             'receipt'         => $order['order_number'],
             'payment_capture' => 1,
-            'notes'           => [
-                'shop_order_id'     => (string)$order_id,
-                'order_id'          => (string)$order_id,
-                'vendor_id'         => (string)$vendorId,
-                'shop_order_number' => (string)$order['order_number'],
-            ],
+            'notes'           => $notes,
         ]);
 
         $ch = curl_init('https://api.razorpay.com/v1/orders');

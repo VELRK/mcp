@@ -67,6 +67,10 @@ function sk_razorpay_create_payment_link(
         'notify'          => ['sms' => false, 'email' => false, 'whatsapp' => false],
         'reminder_enable' => false,
     ];
+    $accountId = trim((string)($settings['razorpay_account_id'] ?? ''));
+    if ($accountId !== '') {
+        $noteOut['account_id'] = substr($accountId, 0, 250);
+    }
     $noteOut = sk_razorpay_apply_commission_notes($noteOut, $amount);
     if ($noteOut) {
         $payload['notes'] = $noteOut;
