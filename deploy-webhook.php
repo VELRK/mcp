@@ -122,6 +122,20 @@ if (is_file($schemaScript)) {
     }
 }
 
+$seedScript = $root . DIRECTORY_SEPARATOR . 'scripts' . DIRECTORY_SEPARATOR . 'seed_saree_catalog.php';
+if (is_file($seedScript)) {
+    $lines[] = '$ php scripts/seed_saree_catalog.php';
+    $output = [];
+    $code = 0;
+    exec('cd ' . escapeshellarg($root) . ' && php ' . escapeshellarg('scripts/seed_saree_catalog.php') . ' 2>&1', $output, $code);
+    $lines = array_merge($lines, $output);
+    if ($code !== 0) {
+        http_response_code(500);
+        echo "Deploy OK but saree catalog seed failed.\n" . implode("\n", $lines) . "\n";
+        exit;
+    }
+}
+
 http_response_code(200);
 echo "Deploy OK.\n" . implode("\n", $lines) . "\n";
 exit;

@@ -159,3 +159,6 @@ tmp-tpl-check.txt
 /*.bundle
 /*.tar
 /*.tar.gz
+
+# Downloaded on deploy by scripts/seed_saree_catalog.php
+/images/products/seed/

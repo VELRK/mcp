@@ -54,14 +54,17 @@ jobs:
           key: ${{ secrets.HOSTINGER_SSH_KEY }}
           port: 65002
           script_stop: true
-          command_timeout: 5m
+          command_timeout: 10m
           script: |
             set -euo pipefail
             APP_DIR="/home/u221026474/domains/talkaipilot.com/public_html"
             cd "$APP_DIR"
-            mkdir -p application/cache application/logs uploads assets/uploads assets/images
+            mkdir -p application/cache application/logs uploads assets/uploads assets/images images/products/seed
             find application/cache -type f ! -name 'index.html' ! -name '.htaccess' -delete 2>/dev/null || true
             if [[ -f scripts/ensure_schema.php ]]; then
               php scripts/ensure_schema.php || true
+            fi
+            if [[ -f scripts/seed_saree_catalog.php ]]; then
+              php scripts/seed_saree_catalog.php
             fi
             echo "OK deploy → https://talkaipilot.com/ (media preserved)"
