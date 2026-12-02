@@ -17,7 +17,10 @@ $delivery = $store['delivery_settings'] ?? [];
     <i class="bi bi-whatsapp text-success me-1"></i>
     Customer order status WhatsApp alerts are sent with this shop's Meta templates.
   </div>
-  <a href="<?= site_url('admin/whatsapp/order-templates') ?>" class="btn btn-sm btn-outline-success">Order templates</a>
+  <div class="d-flex flex-wrap gap-2">
+    <a href="<?= site_url('admin/stores/razorpay/'.(int)($vendor['id'] ?? 0)) ?>" class="btn btn-sm btn-outline-primary">Razorpay keys</a>
+    <a href="<?= site_url('admin/whatsapp/order-templates') ?>" class="btn btn-sm btn-outline-success">Order templates</a>
+  </div>
 </div>
 
 <form method="post" action="<?= site_url('admin/stores/update/'.$vendor['id']) ?>" enctype="multipart/form-data" class="row g-3">

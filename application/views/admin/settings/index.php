@@ -377,7 +377,7 @@
           <div class="sk-settings-section-head">
             <div>
               <h6 class="mb-0">Payment</h6>
-              <span class="text-muted small">Platform Razorpay keys (vendors may also use payment connect)</span>
+              <span class="text-muted small">Platform fallback only. Each shop pays with its own keys from My Store → Razorpay.</span>
             </div>
           </div>
           <div class="sk-settings-callout mb-3">

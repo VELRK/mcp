@@ -125,6 +125,32 @@ class Stores extends Sk_Base {
         redirect('admin/stores/edit/' . $vendor_id);
     }
 
+    /** Tenant Razorpay Key ID + Secret. Checkout uses this shop’s keys. */
+    public function razorpay($vendor_id = null) {
+        $this->load->helper('sk_ai_workflow');
+        $vendor_id = $this->_resolve_vendor_id($vendor_id);
+        $vendor = $this->Sk_Vendor_model->get_by_id($vendor_id, false);
+        if (!$vendor) {
+            show_404();
+        }
+        if ($this->input->method(true) === 'POST') {
+            $result = sk_ai_payment_gateway_save($vendor_id, [
+                'key_id' => (string)$this->input->post('key_id', true),
+                'key_secret' => (string)$this->input->post('key_secret', false),
+                'webhook_secret' => (string)$this->input->post('webhook_secret', false),
+                'mode' => (string)$this->input->post('mode', true),
+                'use_platform_fallback' => $this->input->post('use_platform_fallback') ? 1 : 0,
+            ]);
+            $this->session->set_flashdata($result['ok'] ? 'success' : 'error', $result['message']);
+            redirect('admin/stores/razorpay/' . $vendor_id);
+        }
+        $data['title'] = 'Razorpay — ' . ($vendor['business_name'] ?? 'Shop');
+        $data['vendor'] = $vendor;
+        $data['vendor_id'] = $vendor_id;
+        $data['gateway'] = sk_ai_payment_gateway_get($vendor_id);
+        $this->render('stores/razorpay', $data);
+    }
+
     protected function _resolve_vendor_id($vendor_id): int {
         if ($this->current_vendor_id()) {
             return $this->current_vendor_id();

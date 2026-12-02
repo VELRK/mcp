@@ -113,9 +113,15 @@ $open = static function (array $keys) use ($uri) {
                         </a>
                     </li>
                     <li>
-                        <a href="<?= site_url('admin/stores/edit/'.($vendor_context->vendor_id() ?? '')) ?>" class="<?= sk_active($uri, 'stores') ?>">
+                        <a href="<?= site_url('admin/stores/edit/'.($vendor_context->vendor_id() ?? '')) ?>" class="<?= ($uri === 'stores' && $uri3 !== 'razorpay') ? 'active' : '' ?>">
                             <i data-eva="home-outline"></i>
                             <span>Store settings</span>
+                        </a>
+                    </li>
+                    <li>
+                        <a href="<?= site_url('admin/stores/razorpay') ?>" class="<?= ($uri === 'stores' && $uri3 === 'razorpay') ? 'active' : '' ?>">
+                            <i data-eva="credit-card-outline"></i>
+                            <span>Razorpay</span>
                         </a>
                     </li>
                     <?php if (!empty($vendor_logged_in)): ?>

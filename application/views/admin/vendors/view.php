@@ -15,6 +15,7 @@ $status_badges = [
   <div class="d-flex flex-wrap gap-2">
     <a href="<?= site_url('admin/vendors/edit/'.$vendor['id']) ?>" class="btn btn-outline-primary btn-sm"><i class="bi bi-pencil me-1"></i>Edit</a>
     <a href="<?= site_url('admin/stores/edit/'.$vendor['id']) ?>" class="btn btn-outline-secondary btn-sm"><i class="bi bi-shop me-1"></i>Store</a>
+    <a href="<?= site_url('admin/stores/razorpay/'.$vendor['id']) ?>" class="btn btn-outline-primary btn-sm"><i class="bi bi-credit-card me-1"></i>Razorpay</a>
     <?php if ($vendor['status'] === 'pending'): ?>
     <a href="<?= site_url('admin/vendors/approve/'.$vendor['id']) ?>" class="btn btn-success btn-sm">Approve</a>
     <?php endif; ?>

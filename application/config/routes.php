@@ -333,6 +333,10 @@ $route['shopkart/vendors/reset_password/(:num)'] = 'admin/Vendors/reset_password
 $route['shopkart/stores/edit/(:num)'] = 'admin/Stores/edit/$1';
 $route['shopkart/stores/edit'] = 'admin/Stores/edit';
 $route['shopkart/stores/update/(:num)'] = 'admin/Stores/update/$1';
+$route['shopkart/stores/razorpay'] = 'admin/Stores/razorpay';
+$route['shopkart/stores/razorpay/(:num)'] = 'admin/Stores/razorpay/$1';
+$route['admin/stores/razorpay'] = 'admin/Stores/razorpay';
+$route['admin/stores/razorpay/(:num)'] = 'admin/Stores/razorpay/$1';
 // Roles
 $route['shopkart/roles'] = 'admin/Roles/index';
 $route['shopkart/roles/permissions/(:num)'] = 'admin/Roles/permissions/$1';

@@ -40,15 +40,9 @@ class Sk_Payment extends Sk_Base_Api {
         $payCfg = sk_ai_payment_gateway_settings($vendorId, $settings);
         $key_id = trim((string)($payCfg['razorpay_key_id'] ?? ''));
         $key_secret = trim((string)($payCfg['razorpay_key_secret'] ?? ''));
-        if ($key_id === '') {
-            $key_id = trim((string)($settings['razorpay_key_id'] ?? config_item('razorpay_key_id') ?? ''));
-        }
-        if ($key_secret === '') {
-            $key_secret = trim((string)($settings['razorpay_key_secret'] ?? config_item('razorpay_key_secret') ?? ''));
-        }
 
         if ($key_id === '' || $key_secret === '') {
-            return $this->error('Payment gateway not configured for this shop. Connect payment keys in Payment connect / Settings.', 503);
+            return $this->error('This shop has not connected Razorpay. Add Key ID and Key Secret under My Store → Razorpay.', 503);
         }
 
         $user = $this->Sk_User_model->get_by_id($this->user['user_id']);
@@ -80,6 +74,8 @@ class Sk_Payment extends Sk_Base_Api {
             'payment_capture' => 1,
             'notes'           => [
                 'shop_order_id'     => (string)$order_id,
+                'order_id'          => (string)$order_id,
+                'vendor_id'         => (string)$vendorId,
                 'shop_order_number' => (string)$order['order_number'],
             ],
         ]);
