@@ -1,13 +1,19 @@
-<?php $c = $contact; ?>
-<div class="sk-page-header d-flex flex-wrap align-items-center justify-content-between gap-2">
-  <div>
-    <h5 class="sk-page-title mb-1"><i class="bi bi-envelope-open me-2 text-info"></i>Contact #<?= (int)$c['id'] ?></h5>
-    <small class="text-muted"><?= !empty($c['created_at']) ? date('d M Y, h:i A', strtotime($c['created_at'])) : '' ?></small>
-  </div>
-  <a href="<?= site_url('shopkart/contacts') ?>" class="btn btn-outline-secondary btn-sm">← Back to list</a>
+<?php
+$c = $contact;
+$page_title = 'Contact #' . (int)$c['id'];
+$breadcrumb = [
+    ['label' => 'Contacts', 'url' => site_url('admin/contacts')],
+    '#' . (int)$c['id'],
+];
+$this->load->view('admin/partials/page_title', compact('page_title', 'breadcrumb'));
+?>
+<div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
+  <small class="text-muted"><?= !empty($c['created_at']) ? date('d M Y, h:i A', strtotime($c['created_at'])) : '' ?></small>
+  <a href="<?= site_url('admin/contacts') ?>" class="btn btn-light border btn-sm"><i class="mdi mdi-arrow-left me-1"></i>Back to list</a>
 </div>
 
-<div class="card shadow-sm" style="max-width:720px;">
+<div class="card sk-table-card" style="max-width:720px;">
+  <div class="card-header"><h5 class="card-title mb-0">Enquiry Details</h5></div>
   <div class="card-body">
     <div class="row g-3 mb-3">
       <div class="col-md-6">
@@ -40,8 +46,8 @@
         <div><?= !empty($c['subject']) ? htmlspecialchars($c['subject']) : '—' ?></div>
       </div>
       <div class="col-12">
-        <div class="text-muted small">Message</div>
-        <div class="p-3 bg-light rounded" style="white-space:pre-wrap;"><?= htmlspecialchars($c['message'] ?? '') ?></div>
+        <div class="text-muted small mb-1">Message</div>
+        <div class="p-3 bg-body-tertiary border rounded" style="white-space:pre-wrap;"><?= htmlspecialchars($c['message'] ?? '') ?></div>
       </div>
     </div>
     <div class="d-flex gap-2">

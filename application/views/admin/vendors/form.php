@@ -2,16 +2,20 @@
 $is_edit = !empty($vendor);
 $action  = $is_edit ? site_url('admin/vendors/update/'.$vendor['id']) : site_url('admin/vendors/store');
 $store   = $vendor['store'] ?? [];
+$page_title = $is_edit ? 'Edit Vendor' : 'Add Vendor';
+$breadcrumb = [
+    ['label' => 'Vendors', 'url' => site_url('admin/vendors')],
+    $page_title,
+];
+$this->load->view('admin/partials/page_title', compact('page_title', 'breadcrumb'));
 ?>
 
-<div class="sk-page-header">
-  <h5 class="sk-page-title">
-    <i class="bi bi-shop me-2 text-primary"></i><?= $is_edit ? 'Edit Vendor' : 'Add Vendor' ?>
-  </h5>
-  <a href="<?= site_url('admin/vendors') ?>" class="btn btn-outline-secondary btn-sm">Back to list</a>
+<div class="d-flex justify-content-end mb-3">
+  <a href="<?= site_url('admin/vendors') ?>" class="btn btn-light border btn-sm"><i class="mdi mdi-arrow-left me-1"></i>Back to list</a>
 </div>
 
-<form method="post" action="<?= $action ?>" class="card sk-table-card shadow-sm">
+<form method="post" action="<?= $action ?>" class="card sk-table-card">
+  <div class="card-header"><h5 class="card-title mb-0">Vendor Profile</h5></div>
   <div class="card-body">
     <div class="row g-3">
       <div class="col-12"><h6 class="text-muted text-uppercase small fw-bold">Business</h6></div>

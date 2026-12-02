@@ -2,6 +2,12 @@
 $catalogJson = json_encode(array_values($catalog), JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
 $groupsJson  = json_encode($groups, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
 $guideJson   = json_encode($guide, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
+$page_title = 'Mobile API Explorer';
+$breadcrumb = [
+    ['label' => 'Admin', 'url' => site_url('admin/dashboard')],
+    'API Explorer',
+];
+$this->load->view('admin/partials/page_title', compact('page_title', 'breadcrumb'));
 ?>
 <style>
 .ae-wrap{display:flex;gap:0;height:calc(100vh - 140px);max-height:calc(100vh - 140px);background:#1e1e2e;border-radius:12px;overflow:hidden;color:#cdd6f4;font-size:13px}
@@ -61,12 +67,9 @@ $guideJson   = json_encode($guide, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICO
 .ae-list::-webkit-scrollbar-track{background:#181825}
 </style>
 
-<div class="sk-page-header d-flex align-items-center justify-content-between mb-3">
-  <div>
-    <h5 class="sk-page-title mb-0"><i class="bi bi-braces-asterisk me-2 text-primary"></i>Mobile API Explorer</h5>
-    <small class="text-muted">Postman-style tester for all customer <code>shopkart-api</code> endpoints — live Send + docs</small>
-  </div>
-  <span class="badge bg-primary"><?= count($catalog) ?> APIs</span>
+<div class="d-flex align-items-center justify-content-between mb-3">
+  <small class="text-muted">Postman-style tester for all customer <code>shopkart-api</code> endpoints — live Send + docs</small>
+  <span class="badge badge-label-primary"><?= count($catalog) ?> APIs</span>
 </div>
 
 <div class="ae-wrap" id="aeApp">

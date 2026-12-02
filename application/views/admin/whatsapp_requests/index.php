@@ -12,29 +12,25 @@ $inactive = array_values(array_filter($accounts, static function ($a) {
 $pendingReqs = array_values(array_filter($requests, static function ($r) {
     return ($r['status'] ?? '') === 'pending';
 }));
+$page_title = 'Connect WhatsApp';
+$breadcrumb = [
+    ['label' => 'WhatsApp', 'url' => site_url('admin/whatsapp')],
+    'Connect Number',
+];
+$this->load->view('admin/partials/page_title', compact('page_title', 'breadcrumb'));
 ?>
-<div class="sk-page-header d-flex flex-wrap align-items-center justify-content-between gap-2">
-  <div>
-    <h5 class="sk-page-title mb-1"><i class="bi bi-whatsapp text-success me-2"></i>Connect WhatsApp</h5>
-    <div class="small text-muted">
-      Request a WhatsApp number → marketplace admin connects it with Embed Login → then create templates for your store.
-    </div>
+<div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
+  <div class="small text-muted">
+    Request a WhatsApp number → marketplace admin connects it with Embed Login → then create templates for your store.
   </div>
   <div class="d-flex flex-wrap gap-2">
-    <a href="<?= site_url('shopkart/whatsapp/templates?vendor_id='.$vendorId) ?>" class="btn btn-sm btn-outline-success">Templates</a>
-    <a href="<?= site_url('shopkart/whatsapp') ?>" class="btn btn-sm btn-outline-secondary">Inbox</a>
+    <a href="<?= site_url('admin/whatsapp/templates?vendor_id='.$vendorId) ?>" class="btn btn-sm btn-label-primary">Templates</a>
+    <a href="<?= site_url('admin/whatsapp') ?>" class="btn btn-sm btn-light border">Inbox</a>
   </div>
 </div>
 
-<?php if ($this->session->flashdata('error')): ?>
-  <div class="alert alert-danger"><?= htmlspecialchars($this->session->flashdata('error')) ?></div>
-<?php endif; ?>
-<?php if ($this->session->flashdata('success')): ?>
-  <div class="alert alert-success"><?= htmlspecialchars($this->session->flashdata('success')) ?></div>
-<?php endif; ?>
-
-<div class="card sk-table-card shadow-sm mb-3">
-  <div class="card-header bg-white border-0 py-3 fw-semibold">Request a WhatsApp number</div>
+<div class="card sk-table-card mb-3">
+  <div class="card-header"><h5 class="card-title mb-0">Request a WhatsApp Number</h5></div>
   <div class="card-body">
     <p class="small text-muted mb-3">
       Submit the display phone you want connected. The <strong>master admin</strong> will run Facebook Embed Login
@@ -59,17 +55,17 @@ $pendingReqs = array_values(array_filter($requests, static function ($r) {
 </div>
 
 <?php if (!empty($requests)): ?>
-<div class="card sk-table-card shadow-sm mb-3">
-  <div class="card-header bg-white border-0 py-3 fw-semibold">
-    Your requests
+<div class="card sk-table-card mb-3">
+  <div class="card-header">
+    <h5 class="card-title mb-0">Your Requests</h5>
     <?php if (count($pendingReqs)): ?>
-      <span class="badge bg-warning text-dark"><?= count($pendingReqs) ?> pending</span>
+      <span class="badge badge-label-warning"><?= count($pendingReqs) ?> pending</span>
     <?php endif; ?>
   </div>
   <div class="card-body p-0">
     <div class="table-responsive">
       <table class="table table-hover align-middle mb-0">
-        <thead>
+        <thead class="table-light">
           <tr>
             <th>Phone</th>
             <th>Note</th>
@@ -99,21 +95,21 @@ $pendingReqs = array_values(array_filter($requests, static function ($r) {
 </div>
 <?php endif; ?>
 
-<div class="card sk-table-card shadow-sm mb-3">
-  <div class="card-header bg-white border-0 py-3 fw-semibold">
-    Connected numbers
-    <span class="badge bg-success"><?= count($active) ?> active</span>
-    <?php if (count($inactive)): ?><span class="badge bg-secondary"><?= count($inactive) ?> inactive</span><?php endif; ?>
+<div class="card sk-table-card mb-3">
+  <div class="card-header">
+    <h5 class="card-title mb-0">Connected Numbers</h5>
+    <div class="d-flex gap-1">
+      <span class="badge badge-label-success"><?= count($active) ?> active</span>
+      <?php if (count($inactive)): ?><span class="badge badge-label-secondary"><?= count($inactive) ?> inactive</span><?php endif; ?>
+    </div>
   </div>
   <div class="card-body p-0">
     <?php if (empty($accounts)): ?>
-      <div class="text-muted text-center py-4 px-3">
-        No numbers yet. Submit a request above — after the admin completes Embed Login, your Phone ID and token appear here and you can create templates.
-      </div>
+      <div class="sk-empty-state"><i class="mdi mdi-whatsapp"></i>No numbers yet. Submit a request above — after the admin completes Embed Login, your Phone ID and token appear here and you can create templates.</div>
     <?php else: ?>
       <div class="table-responsive">
         <table class="table table-hover align-middle mb-0">
-          <thead>
+          <thead class="table-light">
             <tr>
               <th>Display</th>
               <th>Phone Number ID</th>
@@ -143,7 +139,7 @@ $pendingReqs = array_values(array_filter($requests, static function ($r) {
                 </td>
                 <td class="text-end text-nowrap">
                   <?php if (!$isInactive): ?>
-                    <a href="<?= site_url('shopkart/whatsapp/templates?vendor_id='.$vendorId) ?>" class="btn btn-sm btn-success">Templates</a>
+                    <a href="<?= site_url('admin/whatsapp/templates?vendor_id='.$vendorId) ?>" class="btn btn-sm btn-primary">Templates</a>
                     <?php if (empty($a['is_default'])): ?>
                       <form method="post" action="<?= site_url('admin/whatsapp_requests/vendor_set_default') ?>" class="d-inline">
                         <input type="hidden" name="wa_account_id" value="<?= (int)$a['id'] ?>">

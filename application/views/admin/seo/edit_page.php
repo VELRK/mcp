@@ -1,6 +1,13 @@
-<div class="sk-page-header d-flex align-items-center gap-2">
-  <a href="<?= site_url('admin/seo') ?>" class="btn btn-sm btn-outline-secondary"><i class="bi bi-arrow-left"></i></a>
-  <h5 class="sk-page-title mb-0"><i class="bi bi-search me-2 text-warning"></i><?= htmlspecialchars($page['page_label']) ?> — SEO</h5>
+<?php
+$page_title = ($page['page_label'] ?? 'Page') . ' — SEO';
+$breadcrumb = [
+    ['label' => 'SEO Manager', 'url' => site_url('admin/seo')],
+    $page['page_label'] ?? 'Edit Page',
+];
+$this->load->view('admin/partials/page_title', compact('page_title', 'breadcrumb'));
+?>
+<div class="d-flex justify-content-end mb-3">
+  <a href="<?= site_url('admin/seo') ?>" class="btn btn-sm btn-light border"><i class="mdi mdi-arrow-left me-1"></i>Back to SEO Manager</a>
 </div>
 
 <form method="post" action="<?= site_url('admin/seo/update_page/'.$page['id']) ?>" enctype="multipart/form-data" class="mt-3">
@@ -82,8 +89,8 @@
           </div>
         </div>
       </div>
-      <button type="submit" class="btn btn-warning w-100 fw-semibold">
-        <i class="bi bi-check-lg me-1"></i> Save Page SEO
+      <button type="submit" class="btn btn-primary w-100 fw-semibold">
+        <i class="mdi mdi-check me-1"></i> Save Page SEO
       </button>
     </div>
   </div>

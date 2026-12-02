@@ -5,23 +5,23 @@ $isEdit = !empty($c['id']);
 $action = $isEdit
     ? site_url('admin/customers/update/' . (int)$c['id'])
     : site_url('admin/customers/store');
+$page_title = $isEdit ? 'Edit Customer' : 'Add Customer';
+$breadcrumb = [
+    ['label' => 'Customers', 'url' => site_url('admin/customers')],
+    $page_title,
+];
+$this->load->view('admin/partials/page_title', compact('page_title', 'breadcrumb'));
 ?>
 
-<div class="sk-page-header d-flex justify-content-between align-items-center flex-wrap gap-2">
-  <h5 class="sk-page-title mb-0">
-    <i class="bi bi-<?= $isEdit ? 'pencil-square' : 'person-plus' ?> me-2 text-warning"></i>
-    <?= $isEdit ? 'Edit Customer' : 'Add Customer' ?>
-  </h5>
-  <div class="d-flex gap-2">
-    <?php if ($isEdit): ?>
-    <a href="<?= site_url('admin/customers/view/'.$c['id']) ?>" class="btn btn-sm btn-outline-primary">
-      <i class="bi bi-eye me-1"></i> View
-    </a>
-    <?php endif; ?>
-    <a href="<?= site_url('admin/customers') ?>" class="btn btn-sm btn-outline-secondary">
-      <i class="bi bi-arrow-left me-1"></i> Back
-    </a>
-  </div>
+<div class="d-flex justify-content-end align-items-center flex-wrap gap-2 mb-3">
+  <?php if ($isEdit): ?>
+  <a href="<?= site_url('admin/customers/view/'.$c['id']) ?>" class="btn btn-sm btn-label-primary">
+    <i class="mdi mdi-eye-outline me-1"></i> View
+  </a>
+  <?php endif; ?>
+  <a href="<?= site_url('admin/customers') ?>" class="btn btn-sm btn-light border">
+    <i class="mdi mdi-arrow-left me-1"></i> Back
+  </a>
 </div>
 
 <?php if (!empty($form_error)): ?>
@@ -138,10 +138,10 @@ $action = $isEdit
       </div>
     </div>
   </div>
-  <div class="card-footer bg-white d-flex gap-2">
-    <button type="submit" class="btn btn-warning fw-semibold px-4">
-      <i class="bi bi-check-lg me-1"></i> <?= $isEdit ? 'Save Customer' : 'Create Customer' ?>
+  <div class="card-footer d-flex gap-2">
+    <button type="submit" class="btn btn-primary fw-semibold px-4">
+      <i class="mdi mdi-check me-1"></i> <?= $isEdit ? 'Save Customer' : 'Create Customer' ?>
     </button>
-    <a href="<?= site_url($isEdit ? 'admin/customers/view/'.$c['id'] : 'admin/customers') ?>" class="btn btn-outline-secondary">Cancel</a>
+    <a href="<?= site_url($isEdit ? 'admin/customers/view/'.$c['id'] : 'admin/customers') ?>" class="btn btn-light border">Cancel</a>
   </div>
 </form>

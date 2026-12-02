@@ -1,10 +1,13 @@
+<?php
+$page_title = 'Platform Settings';
+$breadcrumb = [
+    ['label' => 'Admin', 'url' => site_url('admin/dashboard')],
+    'Settings',
+];
+$this->load->view('admin/partials/page_title', compact('page_title', 'breadcrumb'));
+?>
 <div class="sk-settings">
-  <div class="sk-page-header sk-settings-header">
-    <div>
-      <h5 class="sk-page-title mb-1"><i class="bi bi-sliders me-2 text-primary"></i>Settings</h5>
-      <p class="text-muted small mb-0">Store, messaging, payments, and platform configuration</p>
-    </div>
-  </div>
+  <p class="text-muted small mb-3">Store, WhatsApp Cloud messaging, payments, and platform configuration.</p>
 
 <form action="<?= site_url('admin/settings/update') ?>" method="POST" enctype="multipart/form-data" class="sk-settings-form">
   <input type="hidden" name="settings_tab" id="settingsTabInput" value="general">

@@ -1,28 +1,31 @@
 <?php
 $status_badges = [
-  'pending'   => 'bg-warning text-dark',
-  'approved'  => 'bg-success',
-  'rejected'  => 'bg-danger',
-  'suspended' => 'bg-secondary',
-  'inactive'  => 'bg-dark',
+  'pending'   => 'badge-label-warning',
+  'approved'  => 'badge-label-success',
+  'rejected'  => 'badge-label-danger',
+  'suspended' => 'badge-label-secondary',
+  'inactive'  => 'badge-label-dark',
 ];
+$page_title = 'Vendors';
+$breadcrumb = [
+    ['label' => 'Admin', 'url' => site_url('admin/dashboard')],
+    'Vendors',
+];
+$this->load->view('admin/partials/page_title', compact('page_title', 'breadcrumb'));
 ?>
 
-<div class="sk-page-header d-flex flex-wrap align-items-center justify-content-between gap-2">
-  <div>
-    <h5 class="sk-page-title mb-1"><i class="bi bi-shop-window me-2 text-primary"></i>Vendors</h5>
-    <small class="text-muted">
-      <?= (int)$counts['total'] ?> total ·
-      <?= (int)$counts['pending'] ?> pending ·
-      <?= (int)$counts['approved'] ?> approved
-    </small>
-  </div>
+<div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
+  <small class="text-muted">
+    <?= (int)$counts['total'] ?> total ·
+    <?= (int)$counts['pending'] ?> pending ·
+    <?= (int)$counts['approved'] ?> approved
+  </small>
   <div class="d-flex gap-2">
-    <a href="<?= site_url('admin/vendors/export?format=csv&'.http_build_query($filters)) ?>" class="btn btn-outline-secondary btn-sm">
-      <i class="bi bi-download me-1"></i> Export CSV
+    <a href="<?= site_url('admin/vendors/export?format=csv&'.http_build_query($filters)) ?>" class="btn btn-light border btn-sm">
+      <i class="mdi mdi-download me-1"></i> Export CSV
     </a>
     <a href="<?= site_url('admin/vendors/add') ?>" class="btn btn-primary btn-sm fw-semibold">
-      <i class="bi bi-plus-lg me-1"></i> Add Vendor
+      <i class="mdi mdi-plus me-1"></i> Add Vendor
     </a>
   </div>
 </div>
@@ -87,29 +90,34 @@ foreach ($vendors as $v) {
         </select>
       </div>
       <div class="col-md-2">
-        <button type="submit" class="btn btn-sm btn-dark w-100">Filter</button>
+        <button type="submit" class="btn btn-sm btn-primary w-100">Filter</button>
       </div>
       <div class="col-md-2">
-        <a href="<?= site_url('admin/vendors') ?>" class="btn btn-sm btn-outline-secondary w-100">Reset</a>
+        <a href="<?= site_url('admin/vendors') ?>" class="btn btn-sm btn-light border w-100">Reset</a>
       </div>
     </form>
   </div>
 </div>
 
-<div class="card sk-table-card shadow-sm">
+<div class="card sk-table-card">
+  <div class="card-header">
+    <h5 class="card-title mb-0">Vendor Directory</h5>
+    <span class="badge badge-label-secondary"><?= (int)$total ?> vendors</span>
+  </div>
   <div class="card-body p-0">
-    <table class="table table-hover align-middle mb-0">
-      <thead>
-        <tr>
-          <th>Vendor</th>
-          <th>Contact</th>
-          <th>Commission</th>
-          <th>WhatsApp</th>
-          <th>Status</th>
-          <th>Joined</th>
-          <th></th>
-        </tr>
-      </thead>
+    <div class="table-responsive">
+      <table class="table table-hover align-middle mb-0">
+        <thead class="table-light">
+          <tr>
+            <th>Vendor</th>
+            <th>Contact</th>
+            <th>Commission</th>
+            <th>WhatsApp</th>
+            <th>Status</th>
+            <th>Joined</th>
+            <th class="text-end">Actions</th>
+          </tr>
+        </thead>
       <tbody>
         <?php if (empty($vendors)): ?>
         <tr><td colspan="7" class="text-center text-muted py-4">No vendors found.</td></tr>
@@ -141,11 +149,11 @@ foreach ($vendors as $v) {
           </td>
           <td><?= date('d M Y', strtotime($v['created_at'])) ?></td>
           <td class="text-end">
-            <div class="btn-group btn-group-sm">
-              <a href="<?= site_url('admin/vendors/view/'.$v['id']) ?>" class="btn btn-outline-primary" title="View"><i class="bi bi-eye"></i></a>
-              <a href="<?= site_url('admin/vendors/edit/'.$v['id']) ?>" class="btn btn-outline-secondary" title="Edit"><i class="bi bi-pencil"></i></a>
+            <div class="sk-actions">
+              <a href="<?= site_url('admin/vendors/view/'.$v['id']) ?>" class="btn btn-sm btn-label-primary btn-icon" title="View" aria-label="View"><i class="mdi mdi-eye-outline"></i></a>
+              <a href="<?= site_url('admin/vendors/edit/'.$v['id']) ?>" class="btn btn-sm btn-label-info btn-icon" title="Edit" aria-label="Edit"><i class="mdi mdi-pencil-outline"></i></a>
               <?php if ($v['status'] === 'approved'): ?>
-              <a href="<?= site_url('admin/vendors/login_as/'.$v['id']) ?>" class="btn btn-outline-info" title="Login as vendor"><i class="bi bi-box-arrow-in-right"></i></a>
+              <a href="<?= site_url('admin/vendors/login_as/'.$v['id']) ?>" class="btn btn-sm btn-label-success btn-icon" title="Login as vendor" aria-label="Login as vendor"><i class="mdi mdi-login"></i></a>
               <?php endif; ?>
             </div>
           </td>
@@ -153,6 +161,7 @@ foreach ($vendors as $v) {
         <?php endforeach; ?>
       </tbody>
     </table>
+    </div>
   </div>
   <?php if ($total > $limit): ?>
   <div class="card-footer d-flex justify-content-between align-items-center">

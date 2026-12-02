@@ -3,16 +3,18 @@ $account = $account ?? [];
 $report = $report ?? ['summary'=>[], 'breakdown'=>[], 'details'=>[]];
 $from = $from ?? null;
 $to = $to ?? null;
+$page_title = 'Vendor WhatsApp Report';
+$breadcrumb = [
+    ['label' => 'Vendors', 'url' => site_url('admin/vendors')],
+    ['label' => 'Vendor #' . (int)($account['vendor_id'] ?? 0), 'url' => site_url('admin/vendors/view/'.intval($account['vendor_id'] ?? 0))],
+    'WhatsApp Report',
+];
+$this->load->view('admin/partials/page_title', compact('page_title', 'breadcrumb'));
 ?>
 
-<div class="sk-page-header d-flex align-items-center justify-content-between">
-  <div>
-    <h5 class="sk-page-title mb-1">WhatsApp Report</h5>
-    <div class="small text-muted">Account: <?= htmlspecialchars($account['display_phone'] ?: $account['phone_number_id']) ?></div>
-  </div>
-  <div>
-    <a href="<?= site_url('admin/vendors/view/'.intval($account['vendor_id'])) ?>" class="btn btn-link">Back to vendor</a>
-  </div>
+<div class="d-flex align-items-center justify-content-between mb-3">
+  <div class="small text-muted">Account: <code><?= htmlspecialchars($account['display_phone'] ?: $account['phone_number_id']) ?></code></div>
+  <a href="<?= site_url('admin/vendors/view/'.intval($account['vendor_id'])) ?>" class="btn btn-light border btn-sm"><i class="mdi mdi-arrow-left me-1"></i>Back to vendor</a>
 </div>
 
 <div class="card mb-3">

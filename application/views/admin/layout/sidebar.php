@@ -30,7 +30,7 @@ $open = static function (array $keys) use ($uri) {
                     </li>
 
                     <li class="menu-title">Store</li>
-                    <li class="<?= $open(['products']) ?>">
+                    <li class="<?= $open(['products', 'categories', 'brands', 'inventory', 'variant-units', 'variant_units']) ?>">
                         <a href="javascript:void(0);" class="has-arrow">
                             <i data-eva="shopping-bag-outline"></i>
                             <span>Products</span>
@@ -38,10 +38,10 @@ $open = static function (array $keys) use ($uri) {
                         <ul class="sub-menu" aria-expanded="false">
                             <li><a href="<?= site_url('admin/products') ?>" class="<?= ($uri === 'products' && $uri3 !== 'add') ? 'active' : '' ?>">Product List</a></li>
                             <li><a href="<?= site_url('admin/products/add') ?>" class="<?= ($uri === 'products' && $uri3 === 'add') ? 'active' : '' ?>">Create Product</a></li>
-                            <li><a href="<?= site_url('admin/categories') ?>">Categories</a></li>
-                            <li><a href="<?= site_url('admin/brands') ?>">Brands</a></li>
-                            <li><a href="<?= site_url('admin/inventory') ?>">Inventory</a></li>
-                            <li><a href="<?= site_url('admin/variant-units') ?>">Variant Units</a></li>
+                            <li><a href="<?= site_url('admin/categories') ?>" class="<?= sk_active($uri, 'categories') ?>">Categories</a></li>
+                            <li><a href="<?= site_url('admin/brands') ?>" class="<?= sk_active($uri, 'brands') ?>">Brands</a></li>
+                            <li><a href="<?= site_url('admin/inventory') ?>" class="<?= sk_active($uri, 'inventory') ?>">Inventory</a></li>
+                            <li><a href="<?= site_url('admin/variant-units') ?>" class="<?= ($uri === 'variant-units' || $uri === 'variant_units') ? 'active' : '' ?>">Variant Units</a></li>
                         </ul>
                     </li>
                     <li class="<?= $open(['orders']) ?>">
@@ -56,33 +56,33 @@ $open = static function (array $keys) use ($uri) {
                             <span>Customers</span>
                         </a>
                     </li>
-                    <li>
+                    <li class="<?= $open(['banners']) ?>">
                         <a href="<?= site_url('admin/banners') ?>" class="<?= sk_active($uri, 'banners') ?>">
                             <i data-eva="image-outline"></i>
                             <span>Banners</span>
                         </a>
                     </li>
-                    <li>
+                    <li class="<?= $open(['promo']) ?>">
                         <a href="<?= site_url('admin/promo') ?>" class="<?= sk_active($uri, 'promo') ?>">
                             <i data-eva="pricetags-outline"></i>
                             <span>Promo Codes</span>
                         </a>
                     </li>
 
-                    <li class="menu-title">Apps</li>
-                    <li class="<?= $open(['whatsapp', 'whatsapp-report', 'whatsapp_requests', 'meta', 'whatsapp_flow_studio']) ?>">
+                    <li class="menu-title">WhatsApp Automation</li>
+                    <li class="<?= $open(['whatsapp', 'whatsapp-report', 'whatsapp_report', 'whatsapp_requests', 'meta', 'whatsapp_flow_studio']) ?>">
                         <a href="javascript:void(0);" class="has-arrow">
                             <i data-eva="message-circle-outline"></i>
                             <span>WhatsApp</span>
                         </a>
                         <ul class="sub-menu" aria-expanded="false">
                             <li><a href="<?= site_url('admin/whatsapp') ?>" class="<?= ($uri === 'whatsapp' && $uri3 === '') ? 'active' : '' ?>">Inbox</a></li>
-                            <li><a href="<?= site_url('admin/whatsapp/flow-studio') ?>" class="<?= ($uri === 'whatsapp' && $uri3 === 'flow-studio') || ($uri === 'whatsapp_flow_studio') ? 'active' : '' ?>">Flow Studio</a></li>
-                            <li><a href="<?= site_url('admin/whatsapp/flow-campaigns') ?>" class="<?= ($uri === 'whatsapp' && $uri3 === 'flow-campaigns') ? 'active' : '' ?>">Flow campaigns</a></li>
-                            <li><a href="<?= site_url('admin/whatsapp/templates') ?>">Templates</a></li>
+                            <li><a href="<?= site_url('admin/whatsapp/flow-studio') ?>" class="<?= ($uri === 'whatsapp' && $uri3 === 'flow-studio') || ($uri === 'whatsapp_flow_studio' && strpos($this->uri->uri_string(), 'campaign') === false) ? 'active' : '' ?>">Flow Studio</a></li>
+                            <li><a href="<?= site_url('admin/whatsapp/flow-campaigns') ?>" class="<?= ($uri === 'whatsapp' && ($uri3 === 'flow-campaigns' || $uri3 === 'flow-campaign' || strpos($uri3, 'flow-campaign') === 0)) ? 'active' : '' ?>">Flow campaigns</a></li>
+                            <li><a href="<?= site_url('admin/whatsapp/templates') ?>" class="<?= ($uri === 'whatsapp' && ($uri3 === 'templates' || $uri3 === 'template-form' || $uri3 === 'template_form')) ? 'active' : '' ?>">Templates</a></li>
                             <li><a href="<?= site_url('admin/whatsapp/order-templates') ?>" class="<?= ($uri === 'whatsapp' && $uri3 === 'order-templates') ? 'active' : '' ?>">Order templates</a></li>
-                            <li><a href="<?= site_url('admin/whatsapp/campaigns') ?>">Campaigns</a></li>
-                            <li><a href="<?= site_url('admin/whatsapp-report') ?>">Delivery report</a></li>
+                            <li><a href="<?= site_url('admin/whatsapp/campaigns') ?>" class="<?= ($uri === 'whatsapp' && ($uri3 === 'campaigns' || strpos($uri3, 'campaign') === 0) && strpos($uri3, 'flow') === false) ? 'active' : '' ?>">Campaigns</a></li>
+                            <li><a href="<?= site_url('admin/whatsapp-report') ?>" class="<?= ($uri === 'whatsapp-report' || $uri === 'whatsapp_report') ? 'active' : '' ?>">Delivery report</a></li>
                             <li><a href="<?= site_url('admin/whatsapp/billing') ?>" class="<?= ($uri === 'whatsapp' && $uri3 === 'billing') ? 'active' : '' ?>">Billing &amp; usage</a></li>
                             <li><a href="<?= site_url('admin/whatsapp/tokens') ?>" class="<?= ($uri === 'whatsapp' && $uri3 === 'tokens') ? 'active' : '' ?>">Token usage</a></li>
                             <li><a href="<?= site_url('admin/whatsapp/ai-sales-steps') ?>" class="<?= ($uri === 'whatsapp' && $uri3 === 'ai-sales-steps') ? 'active' : '' ?>">AI sales steps</a></li>
@@ -97,7 +97,7 @@ $open = static function (array $keys) use ($uri) {
                             <?php endif; ?>
                         </ul>
                     </li>
-                    <li>
+                    <li class="<?= $open(['contacts']) ?>">
                         <a href="<?= site_url('admin/contacts') ?>" class="<?= sk_active($uri, 'contacts') ?>">
                             <i data-eva="email-outline"></i>
                             <span>Contacts</span>

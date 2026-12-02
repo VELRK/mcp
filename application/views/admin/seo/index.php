@@ -1,7 +1,15 @@
-<div class="sk-page-header d-flex align-items-center justify-content-between flex-wrap gap-2">
-  <h5 class="sk-page-title mb-0"><i class="bi bi-search me-2 text-warning"></i>SEO Manager</h5>
-  <a href="<?= site_url('admin/settings') ?>#tab-seo" class="btn btn-outline-secondary btn-sm">
-    <i class="bi bi-gear me-1"></i> Global Settings
+<?php
+$page_title = 'SEO Manager';
+$breadcrumb = [
+    ['label' => 'Admin', 'url' => site_url('admin/dashboard')],
+    'SEO Manager',
+];
+$this->load->view('admin/partials/page_title', compact('page_title', 'breadcrumb'));
+?>
+<div class="d-flex align-items-center justify-content-between flex-wrap gap-2 mb-3">
+  <span class="text-muted small">Manage global metadata, Open Graph tags, analytics scripts, and per-page SEO.</span>
+  <a href="<?= site_url('admin/settings') ?>#tab-seo" class="btn btn-light border btn-sm">
+    <i class="mdi mdi-cog-outline me-1"></i> Global Settings
   </a>
 </div>
 
@@ -79,39 +87,41 @@
           <textarea name="footer_scripts" class="form-control font-monospace small" rows="4"><?= htmlspecialchars($globals['footer_scripts'] ?? '') ?></textarea>
         </div>
       </div>
-      <button type="submit" class="btn btn-warning mt-3"><i class="bi bi-check-lg me-1"></i> Save Global SEO</button>
+      <button type="submit" class="btn btn-primary mt-3"><i class="mdi mdi-check me-1"></i> Save Global SEO</button>
     </form>
   </div>
 </div>
 
 <!-- Site pages -->
-<div class="card sk-table-card shadow-sm mb-4">
-  <div class="card-header fw-semibold"><i class="bi bi-file-earmark-text me-1"></i> Site Pages</div>
+<div class="card sk-table-card mb-4">
+  <div class="card-header"><h5 class="card-title mb-0">Site Pages</h5></div>
   <div class="card-body p-0">
-    <table class="table table-hover mb-0 align-middle">
-      <thead class="sk-table-head">
-        <tr><th>Page</th><th>Route</th><th>Meta Title</th><th>Status</th><th></th></tr>
-      </thead>
-      <tbody>
-        <?php foreach ($pages as $p): ?>
-        <tr>
-          <td class="fw-semibold"><?= htmlspecialchars($p['page_label']) ?></td>
-          <td><code><?= htmlspecialchars($p['route_path']) ?></code></td>
-          <td class="small text-muted"><?= htmlspecialchars(mb_strimwidth($p['meta_title'] ?? '—', 0, 50, '…')) ?></td>
-          <td>
-            <?php if (!empty($p['meta_title']) && !empty($p['meta_description'])): ?>
-              <span class="badge bg-success">OK</span>
-            <?php else: ?>
-              <span class="badge bg-warning text-dark">Incomplete</span>
-            <?php endif; ?>
-          </td>
-          <td class="text-end">
-            <a href="<?= site_url('admin/seo/edit_page/'.$p['id']) ?>" class="btn btn-sm btn-outline-primary">Edit SEO</a>
-          </td>
-        </tr>
-        <?php endforeach; ?>
-      </tbody>
-    </table>
+    <div class="table-responsive">
+      <table class="table table-hover mb-0 align-middle">
+        <thead class="table-light">
+          <tr><th>Page</th><th>Route</th><th>Meta Title</th><th>Status</th><th class="text-end">Action</th></tr>
+        </thead>
+        <tbody>
+          <?php foreach ($pages as $p): ?>
+          <tr>
+            <td class="fw-semibold"><?= htmlspecialchars($p['page_label']) ?></td>
+            <td><code><?= htmlspecialchars($p['route_path']) ?></code></td>
+            <td class="small text-muted"><?= htmlspecialchars(mb_strimwidth($p['meta_title'] ?? '—', 0, 50, '…')) ?></td>
+            <td>
+              <?php if (!empty($p['meta_title']) && !empty($p['meta_description'])): ?>
+                <span class="badge badge-label-success">OK</span>
+              <?php else: ?>
+                <span class="badge badge-label-warning">Incomplete</span>
+              <?php endif; ?>
+            </td>
+            <td class="text-end">
+              <a href="<?= site_url('admin/seo/edit_page/'.$p['id']) ?>" class="btn btn-sm btn-label-primary">Edit SEO</a>
+            </td>
+          </tr>
+          <?php endforeach; ?>
+        </tbody>
+      </table>
+    </div>
   </div>
 </div>
 

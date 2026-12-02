@@ -1,64 +1,77 @@
-<div class="sk-page-header">
-  <h5 class="sk-page-title"><i class="bi bi-shop me-2 text-warning"></i>Brands</h5>
-  <button class="btn btn-warning btn-sm" data-bs-toggle="modal" data-bs-target="#brandModal" onclick="openAddBrand()">
-    <i class="bi bi-plus-lg me-1"></i> Add Brand
+<?php
+$page_title = 'Brands';
+$breadcrumb = [
+    ['label' => 'Store', 'url' => site_url('admin/products')],
+    'Brands',
+];
+$this->load->view('admin/partials/page_title', compact('page_title', 'breadcrumb'));
+?>
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <span class="text-muted small">Manage product brands displayed across your storefront and catalog.</span>
+  <button class="btn btn-primary btn-sm" data-bs-toggle="modal" data-bs-target="#brandModal" onclick="openAddBrand()">
+    <i class="mdi mdi-plus me-1"></i> Add Brand
   </button>
 </div>
 
-<?php if ($this->session->flashdata('success')): ?>
-  <div class="alert alert-success alert-dismissible fade show"><i class="bi bi-check-circle me-2"></i><?= $this->session->flashdata('success') ?><button type="button" class="btn-close" data-bs-dismiss="alert"></button></div>
-<?php endif; ?>
-
-<div class="card sk-table-card shadow-sm">
+<div class="card sk-table-card">
+  <div class="card-header">
+    <h5 class="card-title mb-0">Brand List</h5>
+    <span class="badge badge-label-secondary"><?= count($brands ?? []) ?> brands</span>
+  </div>
   <div class="card-body p-0">
-    <table class="table table-hover align-middle mb-0" id="brandsTable">
-      <thead class="sk-table-head">
-        <tr>
-          <th>#</th>
-          <th>Logo</th>
-          <th>Brand Name</th>
-          <th>Slug</th>
-          <th>Status</th>
-          <th class="text-end">Actions</th>
-        </tr>
-      </thead>
-      <tbody>
-        <?php foreach ($brands as $i => $b): ?>
-        <tr id="row-<?= $b['id'] ?>">
-          <td class="text-muted small"><?= $i + 1 ?></td>
-          <td>
-            <?php if ($b['logo']): ?>
-              <img src="<?= base_url($b['logo']) ?>" height="36" class="rounded border" style="object-fit:contain;">
-            <?php else: ?>
-              <div class="bg-light rounded d-flex align-items-center justify-content-center" style="width:36px;height:36px;">
-                <i class="bi bi-shop text-muted"></i>
+    <div class="table-responsive">
+      <table class="table table-hover align-middle mb-0" id="brandsTable">
+        <thead class="table-light">
+          <tr>
+            <th>#</th>
+            <th>Logo</th>
+            <th>Brand Name</th>
+            <th>Slug</th>
+            <th>Status</th>
+            <th class="text-end">Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          <?php foreach ($brands as $i => $b): ?>
+          <tr id="row-<?= $b['id'] ?>">
+            <td class="text-muted small"><?= $i + 1 ?></td>
+            <td>
+              <?php if ($b['logo']): ?>
+                <img src="<?= base_url($b['logo']) ?>" height="36" class="rounded border" style="object-fit:contain;">
+              <?php else: ?>
+                <div class="bg-body-tertiary rounded d-flex align-items-center justify-content-center" style="width:36px;height:36px;">
+                  <i class="mdi mdi-storefront-outline text-muted"></i>
+                </div>
+              <?php endif; ?>
+            </td>
+            <td class="fw-semibold"><?= htmlspecialchars($b['name']) ?></td>
+            <td><code class="text-muted small"><?= htmlspecialchars($b['slug']) ?></code></td>
+            <td>
+              <span class="badge <?= $b['status'] ? 'badge-label-success' : 'badge-label-secondary' ?>">
+                <?= $b['status'] ? 'Active' : 'Inactive' ?>
+              </span>
+            </td>
+            <td class="text-end">
+              <div class="sk-actions">
+                <button class="btn btn-sm btn-label-primary btn-icon" aria-label="Edit"
+                  onclick="editBrand(<?= $b['id'] ?>, '<?= htmlspecialchars(addslashes($b['name'])) ?>', <?= $b['status'] ?>)">
+                  <i class="mdi mdi-pencil-outline"></i>
+                </button>
+                <button class="btn btn-sm btn-label-danger btn-icon" aria-label="Delete"
+                  onclick="skConfirmDelete('<?= site_url('admin/brands/delete/'.$b['id']) ?>', 'row-<?= $b['id'] ?>')">
+                  <i class="mdi mdi-trash-can-outline"></i>
+                </button>
               </div>
-            <?php endif; ?>
-          </td>
-          <td class="fw-semibold"><?= htmlspecialchars($b['name']) ?></td>
-          <td><code class="text-muted small"><?= htmlspecialchars($b['slug']) ?></code></td>
-          <td>
-            <span class="badge <?= $b['status'] ? 'bg-success' : 'bg-secondary' ?>">
-              <?= $b['status'] ? 'Active' : 'Inactive' ?>
-            </span>
-          </td>
-          <td class="text-end">
-            <button class="btn btn-sm btn-outline-warning me-1"
-              onclick="editBrand(<?= $b['id'] ?>, '<?= htmlspecialchars(addslashes($b['name'])) ?>', <?= $b['status'] ?>)">
-              <i class="bi bi-pencil"></i>
-            </button>
-            <button class="btn btn-sm btn-outline-danger"
-              onclick="skConfirmDelete('<?= site_url('admin/brands/delete/'.$b['id']) ?>', 'row-<?= $b['id'] ?>')">
-              <i class="bi bi-trash"></i>
-            </button>
-          </td>
-        </tr>
-        <?php endforeach; ?>
-        <?php if (empty($brands)): ?>
-          <tr><td colspan="6" class="text-center py-5 text-muted">No brands yet. Add your first brand.</td></tr>
-        <?php endif; ?>
-      </tbody>
-    </table>
+            </td>
+          </tr>
+          <?php endforeach; ?>
+          <?php if (empty($brands)): ?>
+            <tr><td colspan="6" class="sk-empty-state"><i class="mdi mdi-tag-multiple-outline"></i>No brands yet. Add your first brand.</td></tr>
+          <?php endif; ?>
+        </tbody>
+      </table>
+    </div>
   </div>
 </div>
 
@@ -90,8 +103,8 @@
           </div>
         </div>
         <div class="modal-footer border-0">
-          <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
-          <button type="submit" class="btn btn-warning fw-semibold px-4">Save Brand</button>
+          <button type="button" class="btn btn-light border" data-bs-dismiss="modal">Cancel</button>
+          <button type="submit" class="btn btn-primary fw-semibold px-4">Save Brand</button>
         </div>
       </form>
     </div>

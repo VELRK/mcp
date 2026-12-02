@@ -84,10 +84,10 @@ $this->load->view('admin/partials/page_title', compact('page_title', 'breadcrumb
                value="<?= htmlspecialchars($filters['date_to'] ?? '') ?>">
       </div>
       <div class="col-md-1">
-        <button type="submit" class="btn btn-sm btn-dark w-100">Filter</button>
+        <button type="submit" class="btn btn-sm btn-primary w-100">Filter</button>
       </div>
       <div class="col-md-2">
-        <a href="<?= site_url('admin/customers') ?>" class="btn btn-sm btn-outline-secondary w-100">Reset</a>
+        <a href="<?= site_url('admin/customers') ?>" class="btn btn-sm btn-light border w-100">Reset</a>
       </div>
     </form>
   </div>
@@ -121,8 +121,7 @@ $this->load->view('admin/partials/page_title', compact('page_title', 'breadcrumb
         <tr id="row-<?= (int)$c['id'] ?>">
           <td>
             <div class="d-flex align-items-center gap-2">
-              <div class="rounded-circle bg-warning text-dark d-flex align-items-center justify-content-center fw-bold"
-                   style="width:36px;height:36px;font-size:14px;">
+              <div class="avatar avatar-sm avatar-circle bg-primary-subtle text-primary d-flex align-items-center justify-content-center fw-bold">
                 <?= strtoupper(substr($c['name'] ?: '?', 0, 1)) ?>
               </div>
               <span class="fw-semibold"><?= htmlspecialchars($c['name']) ?></span>
@@ -136,24 +135,26 @@ $this->load->view('admin/partials/page_title', compact('page_title', 'breadcrumb
               <?= !empty($c['status']) ? 'Active' : 'Blocked' ?>
             </span>
           </td>
-          <td class="d-flex gap-1 flex-wrap">
-            <a href="<?= site_url('admin/customers/view/'.$c['id']) ?>" class="btn btn-sm btn-outline-primary" title="View">
-              <i class="bi bi-eye"></i>
-            </a>
-            <a href="<?= site_url('admin/customers/edit/'.$c['id']) ?>" class="btn btn-sm btn-outline-warning" title="Edit">
-              <i class="bi bi-pencil"></i>
-            </a>
-            <button onclick="skToggleStatus('<?= site_url('admin/customers/toggle/'.$c['id']) ?>')"
-                    class="btn btn-sm <?= !empty($c['status']) ? 'btn-outline-danger' : 'btn-outline-success' ?>"
-                    title="<?= !empty($c['status']) ? 'Block' : 'Activate' ?>">
-              <i class="bi bi-<?= !empty($c['status']) ? 'slash-circle' : 'check-circle' ?>"></i>
-            </button>
-            <button type="button"
-                    class="btn btn-sm btn-outline-danger"
-                    title="Delete permanently"
-                    onclick="skConfirmDelete('<?= site_url('admin/customers/delete/'.$c['id']) ?>', 'row-<?= (int)$c['id'] ?>')">
-              <i class="bi bi-trash"></i>
-            </button>
+          <td class="text-end">
+            <div class="sk-actions">
+              <a href="<?= site_url('admin/customers/view/'.$c['id']) ?>" class="btn btn-sm btn-label-primary btn-icon" title="View" aria-label="View">
+                <i class="mdi mdi-eye-outline"></i>
+              </a>
+              <a href="<?= site_url('admin/customers/edit/'.$c['id']) ?>" class="btn btn-sm btn-label-info btn-icon" title="Edit" aria-label="Edit">
+                <i class="mdi mdi-pencil-outline"></i>
+              </a>
+              <button onclick="skToggleStatus('<?= site_url('admin/customers/toggle/'.$c['id']) ?>')"
+                      class="btn btn-sm btn-icon <?= !empty($c['status']) ? 'btn-label-warning' : 'btn-label-success' ?>"
+                      title="<?= !empty($c['status']) ? 'Block' : 'Activate' ?>">
+                <i class="mdi mdi-<?= !empty($c['status']) ? 'cancel' : 'check-circle-outline' ?>"></i>
+              </button>
+              <button type="button"
+                      class="btn btn-sm btn-label-danger btn-icon"
+                      title="Delete permanently" aria-label="Delete"
+                      onclick="skConfirmDelete('<?= site_url('admin/customers/delete/'.$c['id']) ?>', 'row-<?= (int)$c['id'] ?>')">
+                <i class="mdi mdi-trash-can-outline"></i>
+              </button>
+            </div>
           </td>
         </tr>
         <?php endforeach; ?>

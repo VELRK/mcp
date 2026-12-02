@@ -8,35 +8,29 @@ $appId = (string)($cfg['app_id'] ?? '');
 $configId = (string)($cfg['config_id'] ?? '1661379532355089');
 $hasSecret = !empty($cfg['app_secret']);
 $selected = (int)($selected_request_id ?? 0);
+$page_title = 'WhatsApp Numbers & Requests';
+$breadcrumb = [
+    ['label' => 'WhatsApp', 'url' => site_url('admin/whatsapp')],
+    'Vendor Numbers',
+];
+$this->load->view('admin/partials/page_title', compact('page_title', 'breadcrumb'));
 ?>
-<div class="sk-page-header d-flex flex-wrap align-items-center justify-content-between gap-2">
-  <div>
-    <h5 class="sk-page-title mb-1">
-      <i class="bi bi-whatsapp me-2 text-success"></i>WhatsApp Numbers
-      <?php if ($pending_count > 0): ?>
-        <span class="badge bg-danger align-middle"><?= $pending_count ?> pending</span>
-      <?php endif; ?>
-    </h5>
-    <div class="small text-muted">
-      Reconnect signs in WhatsApp. Sign in catalog updates Commerce Manager for that number only.
-    </div>
+<div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
+  <div class="small text-muted">
+    Reconnect signs in WhatsApp. Sign in catalog updates Commerce Manager for that number only.
+    <?php if ($pending_count > 0): ?>
+      <span class="badge badge-label-danger ms-1"><?= $pending_count ?> pending</span>
+    <?php endif; ?>
   </div>
   <div class="d-flex flex-wrap gap-2">
-    <a href="<?= site_url('admin/whatsapp/templates') ?>" class="btn btn-sm btn-outline-success">
-      <i class="bi bi-file-earmark-text me-1"></i> Templates
+    <a href="<?= site_url('admin/whatsapp/templates') ?>" class="btn btn-sm btn-label-primary">
+      <i class="mdi mdi-file-document-outline me-1"></i> Templates
     </a>
-    <a href="<?= site_url('admin/meta') ?>" class="btn btn-sm btn-outline-primary">
-      <i class="bi bi-facebook me-1"></i> Meta app
+    <a href="<?= site_url('admin/meta') ?>" class="btn btn-sm btn-light border">
+      <i class="mdi mdi-facebook me-1"></i> Meta app
     </a>
   </div>
 </div>
-
-<?php if ($this->session->flashdata('error')): ?>
-  <div class="alert alert-danger"><?= htmlspecialchars($this->session->flashdata('error')) ?></div>
-<?php endif; ?>
-<?php if ($this->session->flashdata('success')): ?>
-  <div class="alert alert-success"><?= htmlspecialchars($this->session->flashdata('success')) ?></div>
-<?php endif; ?>
 
 <?php if ($appId === '' || !$hasSecret): ?>
   <div class="alert alert-warning">
@@ -45,18 +39,18 @@ $selected = (int)($selected_request_id ?? 0);
   </div>
 <?php endif; ?>
 
-<div class="card sk-table-card shadow-sm mb-3">
-  <div class="card-header bg-white border-0 py-3 d-flex justify-content-between align-items-center">
-    <span class="fw-semibold">Pending requests <span class="badge bg-danger"><?= $pending_count ?></span></span>
+<div class="card sk-table-card mb-3">
+  <div class="card-header">
+    <h5 class="card-title mb-0">Pending Requests <span class="badge badge-label-danger ms-1"><?= $pending_count ?></span></h5>
     <span class="small text-muted" id="waLoginStatus"></span>
   </div>
   <div class="card-body p-0">
     <?php if (empty($requests)): ?>
-      <div class="text-muted text-center py-4">No pending requests.</div>
+      <div class="sk-empty-state"><i class="mdi mdi-check-circle-outline"></i>No pending requests.</div>
     <?php else: ?>
       <div class="table-responsive">
         <table class="table table-hover align-middle mb-0">
-          <thead>
+          <thead class="table-light">
             <tr>
               <th>ID</th>
               <th>Vendor</th>
@@ -104,17 +98,17 @@ $selected = (int)($selected_request_id ?? 0);
   </div>
 </div>
 
-<div class="card sk-table-card shadow-sm mb-3">
-  <div class="card-header bg-white border-0 py-3 fw-semibold">
-    Active numbers <span class="badge bg-success"><?= count($active_accounts) ?></span>
+<div class="card sk-table-card mb-3">
+  <div class="card-header">
+    <h5 class="card-title mb-0">Active Numbers <span class="badge badge-label-success ms-1"><?= count($active_accounts) ?></span></h5>
   </div>
   <div class="card-body p-0">
     <?php if (empty($active_accounts)): ?>
-      <div class="text-muted text-center py-4">No connected WhatsApp numbers yet.</div>
+      <div class="sk-empty-state"><i class="mdi mdi-whatsapp"></i>No connected WhatsApp numbers yet.</div>
     <?php else: ?>
       <div class="table-responsive">
         <table class="table table-hover align-middle mb-0">
-          <thead>
+          <thead class="table-light">
             <tr>
               <th>Vendor</th>
               <th>Display</th>
@@ -171,9 +165,9 @@ $selected = (int)($selected_request_id ?? 0);
   </div>
 </div>
 
-<div class="card sk-table-card shadow-sm mb-3">
-  <div class="card-header bg-white border-0 py-3 fw-semibold">
-    Inactive numbers <span class="badge bg-secondary"><?= count($inactive_accounts) ?></span>
+<div class="card sk-table-card mb-3">
+  <div class="card-header">
+    <h5 class="card-title mb-0">Inactive Numbers <span class="badge badge-label-secondary ms-1"><?= count($inactive_accounts) ?></span></h5>
   </div>
   <div class="card-body p-0">
     <?php if (empty($inactive_accounts)): ?>
@@ -181,7 +175,7 @@ $selected = (int)($selected_request_id ?? 0);
     <?php else: ?>
       <div class="table-responsive">
         <table class="table table-hover align-middle mb-0">
-          <thead>
+          <thead class="table-light">
             <tr>
               <th>Vendor</th>
               <th>Display</th>
@@ -221,7 +215,7 @@ $selected = (int)($selected_request_id ?? 0);
   </div>
 </div>
 
-<pre class="small bg-light border rounded p-2 mb-0" id="waSessionLog" style="min-height:3rem;white-space:pre-wrap">Session / exchange log…</pre>
+<pre class="small bg-body-tertiary border rounded p-2 mb-0" id="waSessionLog" style="min-height:3rem;white-space:pre-wrap">Session / exchange log…</pre>
 
 <?php if ($appId !== ''): ?>
 <div id="fb-root"></div>

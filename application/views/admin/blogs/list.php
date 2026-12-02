@@ -1,16 +1,27 @@
-<div class="sk-page-header d-flex align-items-center justify-content-between">
-  <h5 class="sk-page-title mb-0"><i class="bi bi-journal-richtext me-2 text-primary"></i>Blogs</h5>
+<?php
+$page_title = 'Blogs';
+$breadcrumb = [
+    ['label' => 'Admin', 'url' => site_url('admin/dashboard')],
+    'Blogs',
+];
+$this->load->view('admin/partials/page_title', compact('page_title', 'breadcrumb'));
+?>
+
+<div class="d-flex align-items-center justify-content-between mb-3">
+  <span class="text-muted small">Publish articles, product guides, and SEO posts.</span>
   <button class="btn btn-primary btn-sm" onclick="openAdd()" data-bs-toggle="modal" data-bs-target="#blogModal">
-    <i class="bi bi-plus-lg me-1"></i> Add Blog
+    <i class="mdi mdi-plus me-1"></i> Add Blog
   </button>
 </div>
 
 <div id="alertBox" class="mt-2"></div>
 
-<div class="card sk-table-card shadow-sm mt-3">
+<div class="card sk-table-card mt-3">
+  <div class="card-header"><h5 class="card-title mb-0">Blog Posts</h5></div>
   <div class="card-body p-0">
-    <table class="table table-hover align-middle mb-0">
-      <thead class="sk-table-head">
+    <div class="table-responsive">
+      <table class="table table-hover align-middle mb-0">
+        <thead class="table-light">
         <tr>
           <th style="width:40px">#</th>
           <th style="width:80px">Image</th>
@@ -57,10 +68,11 @@
         </tr>
         <?php endforeach; ?>
         <?php if (empty($blogs)): ?>
-        <tr><td colspan="8" class="text-center text-muted py-4">No blogs yet. Add one above.</td></tr>
+        <tr><td colspan="8" class="sk-empty-state"><i class="mdi mdi-post-outline"></i>No blogs yet. Add one above.</td></tr>
         <?php endif; ?>
       </tbody>
     </table>
+    </div>
   </div>
 </div>
 

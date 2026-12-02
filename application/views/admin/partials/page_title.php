@@ -9,7 +9,7 @@ $crumbs = $breadcrumb ?? [];
       <nav aria-label="breadcrumb" class="page-title-right">
         <ol class="breadcrumb border-0 mb-0">
           <li class="breadcrumb-item">
-            <a href="<?= site_url('shopkart/dashboard') ?>">
+            <a href="<?= site_url('admin/dashboard') ?>">
               <i class="mdi mdi-home-outline fs-18 lh-1"></i>
               <span class="visually-hidden">Home</span>
             </a>

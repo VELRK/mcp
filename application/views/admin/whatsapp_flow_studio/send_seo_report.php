@@ -1,17 +1,24 @@
 <?php
 $flows = $flows ?? [];
 $ready = !empty($ready);
+$page_title = 'Send Flow';
+$breadcrumb = [
+    ['label' => 'WhatsApp', 'url' => site_url('admin/whatsapp')],
+    ['label' => 'Flow Studio', 'url' => site_url('admin/whatsapp/flow-studio')],
+    'Send Flow',
+];
+$this->load->view('admin/partials/page_title', compact('page_title', 'breadcrumb'));
 ?>
 <link rel="stylesheet" href="<?= base_url('assets/admin/css/whatsapp-cloud.css') ?>">
 <style>
-.sf-wrap{--sf-accent:#00a884;--sf-line:#e4e6eb;--sf-muted:#65676b}
-.sf-card{background:#fff;border:1px solid var(--sf-line);border-radius:14px;padding:18px}
+.sf-wrap{--sf-accent:#198754;--sf-line:var(--bs-border-color,#e4e6eb);--sf-muted:var(--bs-secondary-color,#65676b)}
+.sf-card{background:var(--bs-card-bg,#fff);border:1px solid var(--sf-line);border-radius:12px;padding:18px}
 .sf-phone{width:300px;max-width:100%;background:#111b21;border-radius:24px;padding:10px;margin:0 auto}
 .sf-phone-screen{background:#efeae2;border-radius:18px;overflow:hidden;min-height:420px}
 .sf-phone-head{background:#128c7e;color:#fff;padding:12px 14px;font-weight:700;font-size:.9rem}
 .sf-phone-body{padding:12px;display:flex;flex-direction:column;gap:8px}
-.sf-b{background:#fff;border-radius:10px;padding:10px 12px;box-shadow:0 1px 1px rgba(0,0,0,.04)}
-.sf-b .t{font-size:.62rem;text-transform:uppercase;letter-spacing:.04em;color:var(--sf-muted);margin-bottom:3px}
+.sf-b{background:#fff;color:#111;border-radius:10px;padding:10px 12px;box-shadow:0 1px 1px rgba(0,0,0,.04)}
+.sf-b .t{font-size:.62rem;text-transform:uppercase;letter-spacing:.04em;color:#65676b;margin-bottom:3px}
 .sf-b.h{font-size:1.05rem;font-weight:700}
 .sf-b.s{font-size:.9rem;font-weight:600}
 .sf-b.p{font-size:.86rem;color:#374151;white-space:pre-wrap}
@@ -24,23 +31,13 @@ $ready = !empty($ready);
 </style>
 
 <div class="sf-wrap">
-  <div class="d-flex flex-wrap align-items-start justify-content-between gap-2 mb-3">
-    <div>
-      <h5 class="sk-page-title mb-0"><i class="bi bi-send me-2" style="color:var(--sf-accent)"></i>Send Flow</h5>
-      <div class="small text-muted">One-off send. For bulk with customer auto-fill use <a href="<?= site_url('admin/whatsapp/flow-campaigns') ?>">Flow campaigns</a>.</div>
-    </div>
+  <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
+    <div class="small text-muted">One-off Flow send. For bulk sends with customer auto-fill use <a href="<?= site_url('admin/whatsapp/flow-campaigns') ?>">Flow campaigns</a>.</div>
     <div class="d-flex gap-2">
-      <a class="btn btn-sm btn-outline-primary" href="<?= site_url('admin/whatsapp/flow-campaigns/add') ?>">Flow campaign</a>
-      <a class="btn btn-sm btn-outline-secondary" href="<?= site_url('admin/whatsapp/flow-studio') ?>">Back</a>
+      <a class="btn btn-sm btn-label-primary" href="<?= site_url('admin/whatsapp/flow-campaigns/add') ?>">Flow campaign</a>
+      <a class="btn btn-sm btn-light border" href="<?= site_url('admin/whatsapp/flow-studio') ?>">Back</a>
     </div>
   </div>
-
-  <?php if ($this->session->flashdata('success')): ?>
-    <div class="alert alert-success"><?= htmlspecialchars($this->session->flashdata('success')) ?></div>
-  <?php endif; ?>
-  <?php if ($this->session->flashdata('error')): ?>
-    <div class="alert alert-danger"><?= htmlspecialchars($this->session->flashdata('error')) ?></div>
-  <?php endif; ?>
   <?php if (!$ready): ?>
     <div class="alert alert-warning">Connect an active WhatsApp number before sending.</div>
   <?php endif; ?>

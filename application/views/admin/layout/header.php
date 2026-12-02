@@ -58,6 +58,14 @@
                     <?php elseif (!empty($vendor_logged_in)): ?>
                     <span class="badge badge-label-primary d-none d-md-inline-flex"><?= htmlspecialchars($admin['shop_name'] ?? $admin['name'] ?? 'Store') ?></span>
                     <?php endif; ?>
+                    <?php $waStat = $sidebar_wa ?? []; $waOpen = !empty($waStat['mcp_open']); ?>
+                    <a href="<?= site_url('admin/whatsapp') ?>" class="badge <?= $waOpen ? 'badge-label-success' : 'badge-label-secondary' ?> d-none d-md-inline-flex align-items-center gap-2 text-decoration-none py-2 px-2" title="WhatsApp Automation Status">
+                        <span class="sk-wa-dot <?= $waOpen ? 'is-open' : 'is-closed' ?>"></span>
+                        <span>WA Bot: <?= htmlspecialchars($waStat['mcp_label'] ?? ($waOpen ? 'Active' : 'Closed')) ?></span>
+                        <?php if (!empty($waStat['unread'])): ?>
+                        <span class="badge rounded-pill bg-primary"><?= (int) $waStat['unread'] ?> unread</span>
+                        <?php endif; ?>
+                    </a>
                 </div>
                 <div class="d-flex align-items-center gap-3">
                     <form class="app-search d-none d-lg-block me-2" action="<?= site_url('admin/products') ?>" method="get">

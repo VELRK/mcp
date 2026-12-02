@@ -18,7 +18,7 @@ $qs = function (array $extra = []) use ($filters, $tab) {
 <?php
 $page_title = 'Order List';
 $breadcrumb = [
-    ['label' => 'Ecommerce', 'url' => site_url('shopkart/orders')],
+    ['label' => 'Store', 'url' => site_url('admin/orders')],
     'Order List',
 ];
 $this->load->view('admin/partials/page_title', compact('page_title', 'breadcrumb'));
@@ -93,8 +93,8 @@ $orderBadge = static function (string $status): string {
         <option value="app" <?= ($filters['order_source'] ?? '') === 'app' ? 'selected' : '' ?>>App</option>
         <option value="unknown" <?= ($filters['order_source'] ?? '') === 'unknown' ? 'selected' : '' ?>>Unknown</option>
       </select>
-      <button class="btn btn-sm btn-outline-warning px-3">Filter</button>
-      <a href="<?= site_url('admin/orders?tab=' . urlencode($tab)) ?>" class="btn btn-sm btn-outline-secondary">Reset</a>
+      <button class="btn btn-sm btn-primary px-3">Filter</button>
+      <a href="<?= site_url('admin/orders?tab=' . urlencode($tab)) ?>" class="btn btn-sm btn-light border">Reset</a>
     </form>
   </div>
 </div>

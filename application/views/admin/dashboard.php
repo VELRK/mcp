@@ -52,12 +52,13 @@ $orderBadge = static function (string $status): string {
     ];
     return $map[$status] ?? 'badge-label-secondary';
 };
-$page_title = 'Ecommerce';
+$page_title = 'WhatsApp & Store Overview';
 $breadcrumb = [
-    ['label' => 'Dashboard', 'url' => site_url('shopkart/dashboard')],
-    'Ecommerce',
+    ['label' => 'Dashboard', 'url' => site_url('admin/dashboard')],
+    'Overview',
 ];
 $this->load->view('admin/partials/page_title', compact('page_title', 'breadcrumb'));
+$wa = $sidebar_wa ?? ['sent_today' => 0, 'sent_total' => 0, 'unread' => 0, 'mcp_enabled' => false, 'mcp_open' => false, 'mcp_label' => 'Closed'];
 ?>
 <style>
 .dash-list .rich-list-content { min-width: 0; }
@@ -65,6 +66,59 @@ $this->load->view('admin/partials/page_title', compact('page_title', 'breadcrumb
 .dash-list .rich-list-append { flex-shrink: 0; white-space: nowrap; }
 .dash-cat-name { max-width: 9rem; }
 </style>
+
+<div class="row g-3 mb-3">
+  <div class="col-6 col-xl-3">
+    <a href="<?= site_url('admin/whatsapp') ?>" class="card sk-stat-card text-decoration-none h-100 mb-0">
+      <div class="card-body d-flex align-items-center justify-content-between gap-2">
+        <div>
+          <span class="text-muted small d-block">WhatsApp Automation</span>
+          <div class="d-flex align-items-center gap-2 mt-1">
+            <span class="sk-wa-dot <?= !empty($wa['mcp_open']) ? 'is-open' : 'is-closed' ?>"></span>
+            <h5 class="mb-0 fw-semibold text-body"><?= htmlspecialchars($wa['mcp_label'] ?? 'Closed') ?></h5>
+          </div>
+        </div>
+        <div class="sk-stat-icon bg-success-subtle text-success"><i class="mdi mdi-whatsapp"></i></div>
+      </div>
+    </a>
+  </div>
+  <div class="col-6 col-xl-3">
+    <a href="<?= site_url('admin/whatsapp') ?>" class="card sk-stat-card text-decoration-none h-100 mb-0">
+      <div class="card-body d-flex align-items-center justify-content-between gap-2">
+        <div>
+          <span class="text-muted small d-block">Unread Chats</span>
+          <h5 class="mb-0 mt-1 fw-semibold text-body"><?= number_format((int)($wa['unread'] ?? 0)) ?></h5>
+        </div>
+        <div class="sk-stat-icon bg-primary-subtle text-primary"><i class="mdi mdi-message-badge-outline"></i></div>
+      </div>
+    </a>
+  </div>
+  <div class="col-6 col-xl-3">
+    <a href="<?= site_url('admin/whatsapp-report') ?>" class="card sk-stat-card text-decoration-none h-100 mb-0">
+      <div class="card-body d-flex align-items-center justify-content-between gap-2">
+        <div>
+          <span class="text-muted small d-block">Sent Today / Total</span>
+          <h5 class="mb-0 mt-1 fw-semibold text-body"><?= number_format((int)($wa['sent_today'] ?? 0)) ?> <small class="text-muted fw-normal">/ <?= number_format((int)($wa['sent_total'] ?? 0)) ?></small></h5>
+        </div>
+        <div class="sk-stat-icon bg-info-subtle text-info"><i class="mdi mdi-send-check-outline"></i></div>
+      </div>
+    </a>
+  </div>
+  <div class="col-6 col-xl-3">
+    <div class="card sk-stat-card h-100 mb-0">
+      <div class="card-body d-flex align-items-center justify-content-between gap-2">
+        <div>
+          <span class="text-muted small d-block">Automation Studio</span>
+          <div class="d-flex flex-wrap gap-1 mt-2">
+            <a href="<?= site_url('admin/whatsapp/flow-studio') ?>" class="btn btn-sm btn-label-primary py-0 px-2">Flows</a>
+            <a href="<?= site_url('admin/whatsapp/campaigns') ?>" class="btn btn-sm btn-label-success py-0 px-2">Campaigns</a>
+          </div>
+        </div>
+        <div class="sk-stat-icon bg-warning-subtle text-warning"><i class="mdi mdi-robot-outline"></i></div>
+      </div>
+    </div>
+  </div>
+</div>
 
 <div class="row">
   <div class="col-xl-8 col-xxl-9">
@@ -76,8 +130,8 @@ $this->load->view('admin/partials/page_title', compact('page_title', 'breadcrumb
               <h4 class="fw-medium mb-3">Welcome Back, <?= $name ?>!</h4>
               <p class="mb-4 text-muted fs-14 lh-base">
                 <?= $is_admin
-                    ? "Here's a quick look at your platform today. Stay on top of vendors, sales, and orders."
-                    : "Here's a quick look at your store today. Stay on top of sales, orders, and stock." ?>
+                    ? "Here's a quick look at your WhatsApp automation, AI sales, vendors, and orders today."
+                    : "Here's a quick look at your WhatsApp storefront, AI chats, sales, and stock today." ?>
               </p>
             </div>
             <div class="position-relative" style="z-index:3;">
@@ -136,7 +190,7 @@ $this->load->view('admin/partials/page_title', compact('page_title', 'breadcrumb
         <div class="card w-100 overflow-hidden">
           <div class="card-header">
             <h5 class="card-title">Sales by Category</h5>
-            <a href="<?= site_url('shopkart/categories') ?>" class="text-muted">See All <i class="mdi mdi-arrow-right"></i></a>
+            <a href="<?= site_url('admin/categories') ?>" class="text-muted">See All <i class="mdi mdi-arrow-right"></i></a>
           </div>
           <div class="card-body">
             <div class="table-responsive">
@@ -170,7 +224,7 @@ $this->load->view('admin/partials/page_title', compact('page_title', 'breadcrumb
         <div class="card w-100 overflow-hidden">
           <div class="card-header">
             <h5 class="card-title">Top Products</h5>
-            <a href="<?= site_url('shopkart/products') ?>" class="text-muted">See All</a>
+            <a href="<?= site_url('admin/products') ?>" class="text-muted">See All</a>
           </div>
           <div class="card-body">
             <?php if (empty($topProducts)): ?>
@@ -185,7 +239,7 @@ $this->load->view('admin/partials/page_title', compact('page_title', 'breadcrumb
                 </div>
               </div>
               <div class="rich-list-content">
-                <a href="<?= !empty($tp['product_id']) ? site_url('shopkart/products/edit/'.$tp['product_id']) : site_url('shopkart/products') ?>" class="rich-list-title text-body fs-14 fw-semibold">
+                <a href="<?= !empty($tp['product_id']) ? site_url('admin/products/edit/'.$tp['product_id']) : site_url('admin/products') ?>" class="rich-list-title text-body fs-14 fw-semibold">
                   <?= htmlspecialchars($tp['product_name'] ?? 'Product') ?>
                 </a>
                 <span class="rich-list-subtitle"><?= number_format((float) ($tp['qty_sold'] ?? 0)) ?> units sold</span>
@@ -274,14 +328,15 @@ $this->load->view('admin/partials/page_title', compact('page_title', 'breadcrumb
         <div class="mt-4 pt-3 border-top">
           <h5 class="card-title mb-3">Quick Links</h5>
           <div class="d-grid gap-2">
-            <a href="<?= site_url('shopkart/products/add') ?>" class="btn btn-primary"><i class="mdi mdi-plus-circle-outline me-1"></i>Add Product</a>
-            <a href="<?= site_url('shopkart/orders') ?>" class="btn btn-light border"><i class="mdi mdi-receipt-text-outline me-1"></i>View Orders</a>
+            <a href="<?= site_url('admin/whatsapp') ?>" class="btn btn-primary"><i class="mdi mdi-whatsapp me-1"></i>WhatsApp Inbox</a>
+            <a href="<?= site_url('admin/products/add') ?>" class="btn btn-light border"><i class="mdi mdi-plus-circle-outline me-1"></i>Add Product</a>
+            <a href="<?= site_url('admin/orders') ?>" class="btn btn-light border"><i class="mdi mdi-receipt-text-outline me-1"></i>View Orders</a>
             <a href="<?= site_url('admin/customers') ?>" class="btn btn-light border"><i class="mdi mdi-account-group-outline me-1"></i>View Customers</a>
             <?php if ($is_admin): ?>
-            <a href="<?= site_url('shopkart/vendors') ?>" class="btn btn-light border"><i class="mdi mdi-storefront-outline me-1"></i>Vendors</a>
+            <a href="<?= site_url('admin/vendors') ?>" class="btn btn-light border"><i class="mdi mdi-storefront-outline me-1"></i>Vendors</a>
             <a href="<?= site_url('admin/reports') ?>" class="btn btn-light border"><i class="mdi mdi-chart-line me-1"></i>Reports</a>
             <?php else: ?>
-            <a href="<?= site_url('shopkart/stores/edit/'.($vendor['id'] ?? '')) ?>" class="btn btn-light border"><i class="mdi mdi-store-outline me-1"></i>Store Settings</a>
+            <a href="<?= site_url('admin/stores/edit/'.($vendor['id'] ?? '')) ?>" class="btn btn-light border"><i class="mdi mdi-store-outline me-1"></i>Store Settings</a>
             <?php endif; ?>
           </div>
         </div>
@@ -320,7 +375,7 @@ $this->load->view('admin/partials/page_title', compact('page_title', 'breadcrumb
     <div class="card w-100">
       <div class="card-header">
         <h5 class="card-title">Top Selling Products</h5>
-        <a href="<?= site_url('shopkart/products') ?>" class="text-muted">View all</a>
+        <a href="<?= site_url('admin/products') ?>" class="text-muted">View all</a>
       </div>
       <div class="card-body">
         <div class="table-responsive">
@@ -341,7 +396,7 @@ $this->load->view('admin/partials/page_title', compact('page_title', 'breadcrumb
                 <td><?= $money($tp['revenue'] ?? 0) ?></td>
                 <td class="text-end">
                   <?php if (!empty($tp['product_id'])): ?>
-                  <a href="<?= site_url('shopkart/products/edit/'.$tp['product_id']) ?>" class="btn btn-sm btn-label-primary btn-icon" aria-label="Edit"><i class="mdi mdi-pencil-outline"></i></a>
+                  <a href="<?= site_url('admin/products/edit/'.$tp['product_id']) ?>" class="btn btn-sm btn-label-primary btn-icon" aria-label="Edit"><i class="mdi mdi-pencil-outline"></i></a>
                   <?php endif; ?>
                 </td>
               </tr>
@@ -391,7 +446,7 @@ $this->load->view('admin/partials/page_title', compact('page_title', 'breadcrumb
 <div class="card">
   <div class="card-header">
     <h5 class="card-title">Recent Orders</h5>
-    <a href="<?= site_url('shopkart/orders') ?>" class="btn btn-sm btn-primary">View All</a>
+    <a href="<?= site_url('admin/orders') ?>" class="btn btn-sm btn-primary">View All</a>
   </div>
   <div class="card-body">
     <div class="table-responsive">
@@ -413,14 +468,14 @@ $this->load->view('admin/partials/page_title', compact('page_title', 'breadcrumb
             $pay = (string) ($o['payment_status'] ?? '');
           ?>
           <tr>
-            <td class="text-nowrap"><a href="<?= site_url('shopkart/orders/view/'.$o['id']) ?>" class="fw-semibold text-body">#<?= htmlspecialchars($o['order_number']) ?></a></td>
+            <td class="text-nowrap"><a href="<?= site_url('admin/orders/view/'.$o['id']) ?>" class="fw-semibold text-body">#<?= htmlspecialchars($o['order_number']) ?></a></td>
             <td style="max-width:12rem;"><span class="d-block text-truncate"><?= htmlspecialchars($o['customer_name'] ?? '-') ?></span></td>
             <td class="fw-medium"><?= $currency . number_format((float) ($o['vendor_total'] ?? $o['total'] ?? 0), 2) ?></td>
             <td><span class="badge <?= $orderBadge($st) ?>"><?= htmlspecialchars(class_exists('Sk_Order_model') ? Sk_Order_model::status_label($st) : ucfirst($st)) ?></span></td>
             <td><span class="badge <?= $orderBadge($pay) ?>"><?= htmlspecialchars(ucfirst($pay)) ?></span></td>
             <td class="text-muted"><?= !empty($o['created_at']) ? date('d M Y', strtotime($o['created_at'])) : '-' ?></td>
             <td class="text-end">
-              <a href="<?= site_url('shopkart/orders/view/'.$o['id']) ?>" class="btn btn-sm btn-label-success btn-icon" aria-label="View"><i class="mdi mdi-eye-outline"></i></a>
+              <a href="<?= site_url('admin/orders/view/'.$o['id']) ?>" class="btn btn-sm btn-label-success btn-icon" aria-label="View"><i class="mdi mdi-eye-outline"></i></a>
             </td>
           </tr>
           <?php endforeach; ?>

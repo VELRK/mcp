@@ -6,50 +6,51 @@ $qs = http_build_query(array_filter([
     'from'   => $from ?: null,
     'to'     => $to ?: null,
 ], fn($v) => $v !== null && $v !== ''));
+$page_title = 'WhatsApp Delivery Report';
+$breadcrumb = [
+    ['label' => 'WhatsApp', 'url' => site_url('admin/whatsapp')],
+    'Delivery Report',
+];
+$this->load->view('admin/partials/page_title', compact('page_title', 'breadcrumb'));
 ?>
 
-<div class="sk-page-header d-flex justify-content-between align-items-center flex-wrap gap-2">
-  <div>
-    <h5 class="sk-page-title mb-0"><i class="bi bi-whatsapp me-2 text-success"></i>WhatsApp Delivery Report</h5>
-    <small class="text-muted">Meta template deliveries for order created, updated, cancelled, and delivered</small>
-  </div>
-</div>
+<p class="small text-muted mb-3">Meta template deliveries for order created, updated, cancelled, and delivered notifications.</p>
 
 <div class="row g-3 mb-3">
-  <div class="col-md-3">
-    <div class="card shadow-sm border-0"><div class="card-body py-3">
+  <div class="col-6 col-md-3">
+    <div class="card sk-stat-card h-100 mb-0"><div class="card-body py-3">
       <div class="text-muted small">Total attempts</div>
-      <div class="fs-4 fw-bold"><?= (int)$summary['total'] ?></div>
+      <div class="fs-4 fw-bold mt-1"><?= (int)$summary['total'] ?></div>
     </div></div>
   </div>
-  <div class="col-md-2">
-    <div class="card shadow-sm border-0"><div class="card-body py-3">
+  <div class="col-6 col-md-2">
+    <div class="card sk-stat-card h-100 mb-0"><div class="card-body py-3">
       <div class="text-muted small">Sent</div>
-      <div class="fs-4 fw-bold text-primary"><?= (int)($summary['sent'] ?? 0) ?></div>
+      <div class="fs-4 fw-bold text-primary mt-1"><?= (int)($summary['sent'] ?? 0) ?></div>
     </div></div>
   </div>
-  <div class="col-md-2">
-    <div class="card shadow-sm border-0"><div class="card-body py-3">
+  <div class="col-6 col-md-2">
+    <div class="card sk-stat-card h-100 mb-0"><div class="card-body py-3">
       <div class="text-muted small">Delivered</div>
-      <div class="fs-4 fw-bold text-success"><?= (int)($summary['delivered'] ?? 0) ?></div>
+      <div class="fs-4 fw-bold text-success mt-1"><?= (int)($summary['delivered'] ?? 0) ?></div>
     </div></div>
   </div>
-  <div class="col-md-2">
-    <div class="card shadow-sm border-0"><div class="card-body py-3">
+  <div class="col-6 col-md-2">
+    <div class="card sk-stat-card h-100 mb-0"><div class="card-body py-3">
       <div class="text-muted small">Read</div>
-      <div class="fs-4 fw-bold text-success"><?= (int)($summary['read'] ?? 0) ?></div>
+      <div class="fs-4 fw-bold text-success mt-1"><?= (int)($summary['read'] ?? 0) ?></div>
     </div></div>
   </div>
-  <div class="col-md-3">
-    <div class="card shadow-sm border-0"><div class="card-body py-3">
+  <div class="col-12 col-md-3">
+    <div class="card sk-stat-card h-100 mb-0"><div class="card-body py-3">
       <div class="text-muted small">Failed</div>
-      <div class="fs-4 fw-bold text-danger"><?= (int)($summary['failed'] ?? 0) ?></div>
+      <div class="fs-4 fw-bold text-danger mt-1"><?= (int)($summary['failed'] ?? 0) ?></div>
     </div></div>
   </div>
 </div>
 
-<div class="card sk-table-card shadow-sm mb-3">
-  <div class="card-body py-2">
+<div class="card sk-table-card mb-3">
+  <div class="card-body py-3">
     <form method="get" class="row g-2 align-items-end">
       <div class="col-md-2">
         <label class="form-label small mb-1">Status</label>
@@ -75,18 +76,22 @@ $qs = http_build_query(array_filter([
                value="<?= htmlspecialchars($search) ?>">
       </div>
       <div class="col-md-2 d-flex gap-1">
-        <button class="btn btn-sm btn-warning flex-grow-1">Filter</button>
-        <a href="<?= site_url('shopkart/whatsapp-report') ?>" class="btn btn-sm btn-outline-secondary">Reset</a>
+        <button class="btn btn-sm btn-primary flex-grow-1">Filter</button>
+        <a href="<?= site_url('admin/whatsapp-report') ?>" class="btn btn-sm btn-light border">Reset</a>
       </div>
     </form>
   </div>
 </div>
 
-<div class="card sk-table-card shadow-sm">
+<div class="card sk-table-card">
+  <div class="card-header">
+    <h5 class="card-title mb-0">Delivery Logs</h5>
+    <span class="badge badge-label-secondary"><?= (int)$total ?> records</span>
+  </div>
   <div class="card-body p-0">
     <div class="table-responsive">
       <table class="table table-hover align-middle mb-0">
-        <thead>
+        <thead class="table-light">
           <tr>
             <th>Time</th>
             <th>Order</th>
@@ -94,7 +99,7 @@ $qs = http_build_query(array_filter([
             <th>Trigger</th>
             <th>Template</th>
             <th>Status</th>
-            <th>Reason / detail</th>
+            <th>Reason / Detail</th>
             <th class="text-end">Actions</th>
           </tr>
         </thead>
@@ -102,18 +107,18 @@ $qs = http_build_query(array_filter([
         <?php foreach ($logs as $log): ?>
           <?php
             $badge = [
-              'sent' => 'bg-primary',
-              'delivered' => 'bg-success',
-              'read' => 'bg-success',
-              'failed' => 'bg-danger',
-            ][$log['delivery_status']] ?? 'bg-secondary';
+              'sent' => 'badge-label-primary',
+              'delivered' => 'badge-label-success',
+              'read' => 'badge-label-success',
+              'failed' => 'badge-label-danger',
+            ][$log['delivery_status']] ?? 'badge-label-secondary';
             $canResend = !empty($log['order_id']);
           ?>
           <tr>
             <td class="small text-nowrap"><?= sk_format_datetime($log['created_at'], 'd M Y, h:i A') ?></td>
             <td>
               <?php if (!empty($log['order_id'])): ?>
-                <a href="<?= site_url('shopkart/orders/view/'.$log['order_id']) ?>" class="fw-semibold text-decoration-none">
+                <a href="<?= site_url('admin/orders/view/'.$log['order_id']) ?>" class="fw-semibold text-decoration-none">
                   <?= htmlspecialchars($log['order_number'] ?: ('#'.$log['order_id'])) ?>
                 </a>
               <?php else: ?>
@@ -126,7 +131,7 @@ $qs = http_build_query(array_filter([
                 <div class="text-muted" style="font-size:11px;"><?= htmlspecialchars($log['phone_source']) ?></div>
               <?php endif; ?>
             </td>
-            <td><span class="badge bg-light text-dark border"><?= htmlspecialchars($log['status_trigger'] ?: '—') ?></span></td>
+            <td><span class="badge badge-label-secondary"><?= htmlspecialchars($log['status_trigger'] ?: '—') ?></span></td>
             <td class="small"><code><?= htmlspecialchars($log['template_name'] ?: ($log['channel'] ?: '—')) ?></code></td>
             <td><span class="badge <?= $badge ?>"><?= htmlspecialchars(ucfirst($log['delivery_status'])) ?></span></td>
             <td class="small" style="max-width:320px;">
@@ -138,29 +143,31 @@ $qs = http_build_query(array_filter([
               <?php endif; ?>
             </td>
             <td class="text-end text-nowrap">
-              <?php if ($canResend): ?>
-              <a href="<?= site_url('shopkart/whatsapp-report/resend/'.$log['id']) ?>"
-                 class="btn btn-sm btn-outline-success"
-                 title="Resend WhatsApp for this order status"
-                 onclick="return confirm('Resend WhatsApp for <?= htmlspecialchars(addslashes($log['order_number'] ?: ('#'.$log['order_id']))) ?> (<?= htmlspecialchars(addslashes($log['status_trigger'] ?: 'status')) ?>)?');">
-                <i class="bi bi-arrow-repeat"></i> Resend
-              </a>
-              <?php endif; ?>
-              <a href="<?= site_url('shopkart/whatsapp-report/view/'.$log['id']) ?>" class="btn btn-sm btn-outline-primary" title="Details">
-                <i class="bi bi-eye"></i>
-              </a>
+              <div class="sk-actions">
+                <?php if ($canResend): ?>
+                <a href="<?= site_url('admin/whatsapp-report/resend/'.$log['id']) ?>"
+                   class="btn btn-sm btn-label-success"
+                   title="Resend WhatsApp for this order status"
+                   onclick="return confirm('Resend WhatsApp for <?= htmlspecialchars(addslashes($log['order_number'] ?: ('#'.$log['order_id']))) ?> (<?= htmlspecialchars(addslashes($log['status_trigger'] ?: 'status')) ?>)?');">
+                  <i class="mdi mdi-refresh me-1"></i>Resend
+                </a>
+                <?php endif; ?>
+                <a href="<?= site_url('admin/whatsapp-report/view/'.$log['id']) ?>" class="btn btn-sm btn-label-primary btn-icon" title="Details">
+                  <i class="mdi mdi-eye-outline"></i>
+                </a>
+              </div>
             </td>
           </tr>
         <?php endforeach; ?>
         <?php if (empty($logs)): ?>
-          <tr><td colspan="8" class="text-center text-muted py-5">No Meta template deliveries yet. Order status messages are sent with the shop's WhatsApp template.</td></tr>
+          <tr><td colspan="8" class="sk-empty-state"><i class="mdi mdi-message-alert-outline"></i>No Meta template deliveries yet. Order status messages are sent with the shop's WhatsApp template.</td></tr>
         <?php endif; ?>
         </tbody>
       </table>
     </div>
   </div>
   <?php if ($pages > 1): ?>
-  <div class="card-footer bg-white d-flex justify-content-between align-items-center">
+  <div class="card-footer d-flex justify-content-between align-items-center">
     <small class="text-muted"><?= (int)$total ?> records</small>
     <nav><ul class="pagination pagination-sm mb-0">
       <?php for ($i = 1; $i <= $pages; $i++): ?>

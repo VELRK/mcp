@@ -3,19 +3,17 @@ $cfg = $cfg ?? [];
 $rows = $rows ?? [];
 $platform_ready = !empty($platform_ready);
 $webhook = $webhook_uri ?? '';
+$page_title = 'Meta Business Agent';
+$breadcrumb = [
+    ['label' => 'WhatsApp', 'url' => site_url('admin/whatsapp')],
+    'Meta Business Agent',
+];
+$this->load->view('admin/partials/page_title', compact('page_title', 'breadcrumb'));
 ?>
-<div class="sk-page-header d-flex justify-content-between align-items-center flex-wrap gap-2">
-  <h5 class="sk-page-title mb-0"><i class="bi bi-robot me-2 text-success"></i>Meta Business Agent</h5>
-  <p class="small text-muted mb-0 mt-1">Connecting the agent does not turn on the WhatsApp catalog storefront icon (Meta hides it by default). Use <strong>Show catalog icon</strong> on a number if the bag/catalog icon is missing in WhatsApp.</p>
-  <a href="<?= site_url('admin/meta') ?>" class="btn btn-sm btn-outline-secondary">Meta connect</a>
+<div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+  <p class="small text-muted mb-0">Connecting the agent does not turn on the WhatsApp catalog storefront icon (Meta hides it by default). Use <strong>Show catalog icon</strong> on a number if the bag/catalog icon is missing in WhatsApp.</p>
+  <a href="<?= site_url('admin/meta') ?>" class="btn btn-sm btn-light border"><i class="mdi mdi-facebook me-1"></i>Meta connect</a>
 </div>
-
-<?php if ($this->session->flashdata('success')): ?>
-  <div class="alert alert-success"><?= htmlspecialchars($this->session->flashdata('success')) ?></div>
-<?php endif; ?>
-<?php if ($this->session->flashdata('error')): ?>
-  <div class="alert alert-danger"><?= htmlspecialchars($this->session->flashdata('error')) ?></div>
-<?php endif; ?>
 
 <div class="row g-3 mb-3">
   <div class="col-lg-8">

@@ -20,21 +20,30 @@ $mediaExt = strtolower(pathinfo(parse_url($mediaUrlAbs, PHP_URL_PATH) ?: $mediaU
 ?>
 <link rel="stylesheet" href="<?= base_url('assets/admin/css/whatsapp-cloud.css') ?>">
 <style>
-.wa-tpl-preview{margin-top:10px;padding:10px;border:1px solid #e4e6eb;border-radius:10px;background:#f8f9fa;max-width:420px}
+.wa-tpl-preview{margin-top:10px;padding:10px;border:1px solid var(--bs-border-color,#e4e6eb);border-radius:10px;background:var(--bs-tertiary-bg,#f8f9fa);max-width:420px}
 .wa-tpl-preview[hidden]{display:none!important}
-.wa-tpl-preview img{max-width:100%;max-height:220px;border-radius:8px;display:block;object-fit:contain;background:#fff}
+.wa-tpl-preview img{max-width:100%;max-height:220px;border-radius:8px;display:block;object-fit:contain;background:var(--bs-body-bg,#fff)}
 .wa-tpl-preview video{max-width:100%;max-height:220px;border-radius:8px;display:block;background:#111}
 .wa-tpl-preview .wa-tpl-doc{display:flex;align-items:center;gap:10px;padding:8px 4px}
 .wa-tpl-preview .wa-tpl-doc i{font-size:1.6rem;color:#dc3545}
-.wa-tpl-preview .wa-tpl-cap{font-size:.75rem;color:#6c757d;margin-top:6px;word-break:break-all}
+.wa-tpl-preview .wa-tpl-cap{font-size:.75rem;color:var(--bs-secondary-color,#6c757d);margin-top:6px;word-break:break-all}
 </style>
-<div class="sk-page-header d-flex flex-wrap align-items-center justify-content-between gap-2">
-  <h5 class="sk-page-title mb-0"><?= $row ? 'Edit template' : 'New template' ?></h5>
-  <a class="btn btn-sm btn-outline-secondary" href="<?= site_url('shopkart/whatsapp/templates') ?><?= !empty($vendor_id) ? '?vendor_id='.(int)$vendor_id : '' ?>">Back</a>
+<?php
+$page_title = $row ? 'Edit Template' : 'New Template';
+$breadcrumb = [
+    ['label' => 'WhatsApp', 'url' => site_url('admin/whatsapp')],
+    ['label' => 'Templates', 'url' => site_url('admin/whatsapp/templates' . (!empty($vendor_id) ? '?vendor_id='.(int)$vendor_id : ''))],
+    $page_title,
+];
+$this->load->view('admin/partials/page_title', compact('page_title', 'breadcrumb'));
+?>
+<div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
+  <span class="text-muted small">Create or update a Meta WhatsApp template and map customer variables.</span>
+  <a class="btn btn-sm btn-light border" href="<?= site_url('admin/whatsapp/templates') ?><?= !empty($vendor_id) ? '?vendor_id='.(int)$vendor_id : '' ?>">Back to Templates</a>
 </div>
 
-<form class="card sk-table-card shadow-sm" method="post" enctype="multipart/form-data"
-      action="<?= site_url($id ? 'shopkart/whatsapp/templates/save/'.$id : 'shopkart/whatsapp/templates/save') ?>">
+<form class="card sk-table-card" method="post" enctype="multipart/form-data"
+      action="<?= site_url($id ? 'admin/whatsapp/templates/save/'.$id : 'admin/whatsapp/templates/save') ?>">
   <?php if (!empty($vendor_id)): ?>
   <input type="hidden" name="vendor_id" value="<?= (int)$vendor_id ?>">
   <?php endif; ?>
@@ -151,8 +160,8 @@ $mediaExt = strtolower(pathinfo(parse_url($mediaUrlAbs, PHP_URL_PATH) ?: $mediaU
     <?php endif; ?>
   </div>
   <div class="card-footer d-flex gap-2">
-    <button class="btn btn-success">Save &amp; submit to Meta</button>
-    <a class="btn btn-outline-secondary" href="<?= site_url('shopkart/whatsapp/templates') ?>">Cancel</a>
+    <button class="btn btn-primary"><i class="mdi mdi-cloud-upload-outline me-1"></i>Save &amp; submit to Meta</button>
+    <a class="btn btn-light border" href="<?= site_url('admin/whatsapp/templates') ?>">Cancel</a>
   </div>
 </form>
 <script>

@@ -1,6 +1,11 @@
-<div class="sk-page-header">
-  <h5 class="sk-page-title"><i class="bi bi-images me-2 text-warning"></i>Banners</h5>
-</div>
+<?php
+$page_title = 'Banners & Popups';
+$breadcrumb = [
+    ['label' => 'Store', 'url' => site_url('admin/dashboard')],
+    'Banners',
+];
+$this->load->view('admin/partials/page_title', compact('page_title', 'breadcrumb'));
+?>
 
 <div id="alertBox"></div>
 
@@ -8,12 +13,12 @@
 <ul class="nav nav-tabs mb-3" id="bannerTabs">
   <li class="nav-item">
     <a class="nav-link active" href="#heroTab" data-bs-toggle="tab">
-      <i class="bi bi-aspect-ratio me-1"></i> Hero Slides
+      <i class="mdi mdi-view-carousel-outline me-1"></i> Hero Slides
     </a>
   </li>
   <li class="nav-item">
     <a class="nav-link" href="#offerTab" data-bs-toggle="tab">
-      <i class="bi bi-gift me-1"></i> Offer Popup
+      <i class="mdi mdi-gift-outline me-1"></i> Offer Popup
     </a>
   </li>
 </ul>
@@ -23,14 +28,15 @@
   <!-- ── Hero Banners Tab ── -->
   <div class="tab-pane fade show active" id="heroTab">
     <div class="d-flex justify-content-end mb-2">
-      <button class="btn btn-warning btn-sm" onclick="openAddBanner('hero')" data-bs-toggle="modal" data-bs-target="#bannerModal">
-        <i class="bi bi-plus-lg me-1"></i> Add Slide
+      <button class="btn btn-primary btn-sm" onclick="openAddBanner('hero')" data-bs-toggle="modal" data-bs-target="#bannerModal">
+        <i class="mdi mdi-plus me-1"></i> Add Slide
       </button>
     </div>
-    <div class="card sk-table-card shadow-sm">
+    <div class="card sk-table-card">
       <div class="card-body p-0">
-        <table class="table table-hover align-middle mb-0">
-          <thead class="sk-table-head">
+        <div class="table-responsive">
+          <table class="table table-hover align-middle mb-0">
+            <thead class="table-light">
             <tr>
               <th style="width:50px">#</th>
               <th style="width:140px">Image</th>
@@ -64,6 +70,7 @@
             <?php endif; ?>
           </tbody>
         </table>
+        </div>
       </div>
     </div>
   </div>
@@ -71,14 +78,15 @@
   <!-- ── Offer Popup Tab ── -->
   <div class="tab-pane fade" id="offerTab">
     <div class="d-flex justify-content-end mb-2">
-      <button class="btn btn-warning btn-sm" onclick="openAddBanner('offer')" data-bs-toggle="modal" data-bs-target="#bannerModal">
-        <i class="bi bi-plus-lg me-1"></i> Add Offer Popup
+      <button class="btn btn-primary btn-sm" onclick="openAddBanner('offer')" data-bs-toggle="modal" data-bs-target="#bannerModal">
+        <i class="mdi mdi-plus me-1"></i> Add Offer Popup
       </button>
     </div>
-    <div class="card sk-table-card shadow-sm">
+    <div class="card sk-table-card">
       <div class="card-body p-0">
-        <table class="table table-hover align-middle mb-0">
-          <thead class="sk-table-head">
+        <div class="table-responsive">
+          <table class="table table-hover align-middle mb-0">
+            <thead class="table-light">
             <tr>
               <th style="width:50px">#</th>
               <th style="width:160px">Image</th>
@@ -110,6 +118,7 @@
             <?php endif; ?>
           </tbody>
         </table>
+        </div>
       </div>
     </div>
     <p class="text-muted small mt-2"><i class="bi bi-info-circle me-1"></i>Only the first <strong>Active</strong> offer popup is shown. It appears once per browser session.</p>
@@ -166,8 +175,8 @@
         </form>
       </div>
       <div class="modal-footer border-0 pt-0">
-        <button type="button" class="btn btn-light" data-bs-dismiss="modal">Cancel</button>
-        <button type="button" class="btn btn-warning" id="saveBannerBtn" onclick="saveBanner()">
+        <button type="button" class="btn btn-light border" data-bs-dismiss="modal">Cancel</button>
+        <button type="button" class="btn btn-primary" id="saveBannerBtn" onclick="saveBanner()">
           <span id="saveBannerSpinner" class="spinner-border spinner-border-sm d-none me-1"></span>
           Save
         </button>

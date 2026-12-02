@@ -1,58 +1,71 @@
-<div class="sk-page-header">
-  <h5 class="sk-page-title"><i class="bi bi-rulers me-2 text-warning"></i>Variant Units</h5>
-  <button class="btn btn-warning btn-sm" data-bs-toggle="modal" data-bs-target="#unitModal" onclick="openAddUnit()">
-    <i class="bi bi-plus-lg me-1"></i> Add Unit
+<?php
+$page_title = 'Variant Units';
+$breadcrumb = [
+    ['label' => 'Store', 'url' => site_url('admin/products')],
+    'Variant Units',
+];
+$this->load->view('admin/partials/page_title', compact('page_title', 'breadcrumb'));
+?>
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <span class="text-muted small">Define measurement units (kg, gram, box, litre, piece) used by product variants.</span>
+  <button class="btn btn-primary btn-sm" data-bs-toggle="modal" data-bs-target="#unitModal" onclick="openAddUnit()">
+    <i class="mdi mdi-plus me-1"></i> Add Unit
   </button>
 </div>
 
-<?php if ($this->session->flashdata('success')): ?>
-  <div class="alert alert-success alert-dismissible fade show"><?= $this->session->flashdata('success') ?><button type="button" class="btn-close" data-bs-dismiss="alert"></button></div>
-<?php endif; ?>
-
-<div class="card sk-table-card shadow-sm">
+<div class="card sk-table-card">
+  <div class="card-header">
+    <h5 class="card-title mb-0">Units</h5>
+    <span class="badge badge-label-secondary"><?= count($units ?? []) ?> units</span>
+  </div>
   <div class="card-body p-0">
-    <table class="table table-hover align-middle mb-0">
-      <thead class="sk-table-head">
-        <tr>
-          <th>#</th>
-          <th>Name</th>
-          <th>Symbol</th>
-          <th>Type</th>
-          <th>Sort</th>
-          <th>Status</th>
-          <th class="text-end">Actions</th>
-        </tr>
-      </thead>
-      <tbody>
-        <?php foreach ($units as $i => $u): ?>
-        <tr id="row-<?= $u['id'] ?>">
-          <td class="text-muted small"><?= $i + 1 ?></td>
-          <td class="fw-semibold"><?= htmlspecialchars($u['name']) ?></td>
-          <td><code><?= htmlspecialchars($u['symbol']) ?></code></td>
-          <td><span class="badge bg-light text-dark border text-capitalize"><?= htmlspecialchars($u['unit_type']) ?></span></td>
-          <td><?= (int)$u['sort_order'] ?></td>
-          <td>
-            <span class="badge <?= $u['status'] ? 'bg-success' : 'bg-secondary' ?>">
-              <?= $u['status'] ? 'Active' : 'Inactive' ?>
-            </span>
-          </td>
-          <td class="text-end">
-            <button class="btn btn-sm btn-outline-warning me-1"
-              onclick='editUnit(<?= json_encode($u, JSON_HEX_APOS | JSON_HEX_QUOT) ?>)'>
-              <i class="bi bi-pencil"></i>
-            </button>
-            <button class="btn btn-sm btn-outline-danger"
-              onclick="skConfirmDelete('<?= site_url('shopkart/variant-units/delete/'.$u['id']) ?>', 'row-<?= $u['id'] ?>')">
-              <i class="bi bi-trash"></i>
-            </button>
-          </td>
-        </tr>
-        <?php endforeach; ?>
-        <?php if (empty($units)): ?>
-          <tr><td colspan="7" class="text-center py-5 text-muted">No units yet. Add kg, gram, box, litre, etc.</td></tr>
-        <?php endif; ?>
-      </tbody>
-    </table>
+    <div class="table-responsive">
+      <table class="table table-hover align-middle mb-0">
+        <thead class="table-light">
+          <tr>
+            <th>#</th>
+            <th>Name</th>
+            <th>Symbol</th>
+            <th>Type</th>
+            <th>Sort</th>
+            <th>Status</th>
+            <th class="text-end">Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          <?php foreach ($units as $i => $u): ?>
+          <tr id="row-<?= $u['id'] ?>">
+            <td class="text-muted small"><?= $i + 1 ?></td>
+            <td class="fw-semibold"><?= htmlspecialchars($u['name']) ?></td>
+            <td><code><?= htmlspecialchars($u['symbol']) ?></code></td>
+            <td><span class="badge badge-label-secondary text-capitalize"><?= htmlspecialchars($u['unit_type']) ?></span></td>
+            <td><?= (int)$u['sort_order'] ?></td>
+            <td>
+              <span class="badge <?= $u['status'] ? 'badge-label-success' : 'badge-label-secondary' ?>">
+                <?= $u['status'] ? 'Active' : 'Inactive' ?>
+              </span>
+            </td>
+            <td class="text-end">
+              <div class="sk-actions">
+                <button class="btn btn-sm btn-label-primary btn-icon" aria-label="Edit"
+                  onclick='editUnit(<?= json_encode($u, JSON_HEX_APOS | JSON_HEX_QUOT) ?>)'>
+                  <i class="mdi mdi-pencil-outline"></i>
+                </button>
+                <button class="btn btn-sm btn-label-danger btn-icon" aria-label="Delete"
+                  onclick="skConfirmDelete('<?= site_url('admin/variant-units/delete/'.$u['id']) ?>', 'row-<?= $u['id'] ?>')">
+                  <i class="mdi mdi-trash-can-outline"></i>
+                </button>
+              </div>
+            </td>
+          </tr>
+          <?php endforeach; ?>
+          <?php if (empty($units)): ?>
+            <tr><td colspan="7" class="sk-empty-state"><i class="mdi mdi-ruler"></i>No units yet. Add kg, gram, box, litre, etc.</td></tr>
+          <?php endif; ?>
+        </tbody>
+      </table>
+    </div>
   </div>
 </div>
 
@@ -96,8 +109,8 @@
           </div>
         </div>
         <div class="modal-footer border-0">
-          <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
-          <button type="submit" class="btn btn-warning fw-semibold px-4">Save Unit</button>
+          <button type="button" class="btn btn-light border" data-bs-dismiss="modal">Cancel</button>
+          <button type="submit" class="btn btn-primary fw-semibold px-4">Save Unit</button>
         </div>
       </form>
     </div>
@@ -129,8 +142,8 @@ document.getElementById('unitForm').addEventListener('submit', function(e) {
   const fd = new FormData(this);
   const id = document.getElementById('unit_id').value;
   const url = id
-    ? '<?= site_url('shopkart/variant-units/update') ?>/' + id
-    : '<?= site_url('shopkart/variant-units/store') ?>';
+    ? '<?= site_url('admin/variant-units/update') ?>/' + id
+    : '<?= site_url('admin/variant-units/store') ?>';
   fetch(url, { method: 'POST', body: fd })
     .then(r => r.json())
     .then(data => {

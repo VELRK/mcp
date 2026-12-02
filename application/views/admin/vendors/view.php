@@ -1,35 +1,40 @@
 <?php
 $store = $vendor['store'] ?? [];
 $status_badges = [
-  'pending' => 'bg-warning text-dark', 'approved' => 'bg-success', 'rejected' => 'bg-danger',
-  'suspended' => 'bg-secondary', 'inactive' => 'bg-dark',
+  'pending' => 'badge-label-warning', 'approved' => 'badge-label-success', 'rejected' => 'badge-label-danger',
+  'suspended' => 'badge-label-secondary', 'inactive' => 'badge-label-dark',
 ];
+$page_title = $vendor['business_name'] ?? 'Vendor';
+$breadcrumb = [
+    ['label' => 'Vendors', 'url' => site_url('admin/vendors')],
+    $page_title,
+];
+$this->load->view('admin/partials/page_title', compact('page_title', 'breadcrumb'));
 ?>
 
-<div class="sk-page-header d-flex flex-wrap align-items-center justify-content-between gap-2">
+<div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
   <div>
-    <h5 class="sk-page-title mb-1"><?= htmlspecialchars($vendor['business_name']) ?></h5>
-    <span class="badge <?= $status_badges[$vendor['status']] ?? 'bg-secondary' ?>"><?= ucfirst($vendor['status']) ?></span>
-    <span class="badge bg-light text-dark border ms-1"><?= ucfirst($vendor['verification_status']) ?></span>
+    <span class="badge <?= $status_badges[$vendor['status']] ?? 'badge-label-secondary' ?>"><?= ucfirst($vendor['status']) ?></span>
+    <span class="badge badge-label-secondary ms-1"><?= ucfirst($vendor['verification_status']) ?></span>
   </div>
   <div class="d-flex flex-wrap gap-2">
-    <a href="<?= site_url('admin/vendors/edit/'.$vendor['id']) ?>" class="btn btn-outline-primary btn-sm"><i class="bi bi-pencil me-1"></i>Edit</a>
-    <a href="<?= site_url('admin/stores/edit/'.$vendor['id']) ?>" class="btn btn-outline-secondary btn-sm"><i class="bi bi-shop me-1"></i>Store</a>
-    <a href="<?= site_url('admin/stores/razorpay/'.$vendor['id']) ?>" class="btn btn-outline-primary btn-sm"><i class="bi bi-credit-card me-1"></i>Razorpay</a>
+    <a href="<?= site_url('admin/vendors/edit/'.$vendor['id']) ?>" class="btn btn-label-primary btn-sm"><i class="mdi mdi-pencil-outline me-1"></i>Edit</a>
+    <a href="<?= site_url('admin/stores/edit/'.$vendor['id']) ?>" class="btn btn-light border btn-sm"><i class="mdi mdi-storefront-outline me-1"></i>Store</a>
+    <a href="<?= site_url('admin/stores/razorpay/'.$vendor['id']) ?>" class="btn btn-label-info btn-sm"><i class="mdi mdi-credit-card-outline me-1"></i>Razorpay</a>
     <?php if ($vendor['status'] === 'pending'): ?>
     <a href="<?= site_url('admin/vendors/approve/'.$vendor['id']) ?>" class="btn btn-success btn-sm">Approve</a>
     <?php endif; ?>
     <?php if ($vendor['status'] === 'approved'): ?>
-    <a href="<?= site_url('admin/vendors/suspend/'.$vendor['id']) ?>" class="btn btn-warning btn-sm">Suspend</a>
-    <a href="<?= site_url('admin/vendors/login_as/'.$vendor['id']) ?>" class="btn btn-info btn-sm text-white">Login as Vendor</a>
+    <a href="<?= site_url('admin/vendors/suspend/'.$vendor['id']) ?>" class="btn btn-label-warning btn-sm">Suspend</a>
+    <a href="<?= site_url('admin/vendors/login_as/'.$vendor['id']) ?>" class="btn btn-primary btn-sm">Login as Vendor</a>
     <?php elseif ($vendor['status'] === 'suspended'): ?>
     <a href="<?= site_url('admin/vendors/activate/'.$vendor['id']) ?>" class="btn btn-success btn-sm">Activate</a>
     <?php endif; ?>
-    <button type="button" class="btn btn-outline-dark btn-sm" data-bs-toggle="modal" data-bs-target="#resetPwdModal">Reset Password</button>
+    <button type="button" class="btn btn-light border btn-sm" data-bs-toggle="modal" data-bs-target="#resetPwdModal">Reset Password</button>
     <?php if ($vendor['status'] !== 'rejected'): ?>
-    <button type="button" class="btn btn-outline-danger btn-sm" data-bs-toggle="modal" data-bs-target="#rejectModal">Reject</button>
+    <button type="button" class="btn btn-label-danger btn-sm" data-bs-toggle="modal" data-bs-target="#rejectModal">Reject</button>
     <?php endif; ?>
-    <button type="button" class="btn btn-outline-danger btn-sm"
+    <button type="button" class="btn btn-label-danger btn-sm"
             onclick="skConfirmDelete('<?= site_url('admin/vendors/delete/'.$vendor['id']) ?>','<?= htmlspecialchars($vendor['business_name']) ?>')">
       Delete
     </button>
@@ -102,8 +107,8 @@ $status_badges = [
                   <?php endif; ?>
                 </div>
               </div>
-              <div class="small text-muted mb-1">Phone ID: <span class="font-monospace text-dark"><?= htmlspecialchars($acc['phone_number_id']) ?></span></div>
-              <div class="small text-muted mb-2">WABA: <span class="font-monospace text-dark"><?= htmlspecialchars($acc['waba_id'] ?: '—') ?></span></div>
+              <div class="small text-muted mb-1">Phone ID: <span class="font-monospace text-body"><?= htmlspecialchars($acc['phone_number_id']) ?></span></div>
+              <div class="small text-muted mb-2">WABA: <span class="font-monospace text-body"><?= htmlspecialchars($acc['waba_id'] ?: '—') ?></span></div>
               <div class="d-flex flex-wrap gap-1">
                 <?php if (!$isInactive): ?>
                   <button type="button" class="btn btn-primary btn-sm wa-vendor-embed-btn"

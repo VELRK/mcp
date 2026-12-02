@@ -1,25 +1,28 @@
 <?php
 $filters = $filters ?? ['status' => '', 'source' => '', 'search' => ''];
 $status_badges = [
-    'new'     => 'bg-warning text-dark',
-    'read'    => 'bg-secondary',
-    'replied' => 'bg-info text-dark',
-    'closed'  => 'bg-success',
+    'new'     => 'badge-label-warning',
+    'read'    => 'badge-label-secondary',
+    'replied' => 'badge-label-info',
+    'closed'  => 'badge-label-success',
 ];
+$page_title = 'Contact Enquiries';
+$breadcrumb = [
+    ['label' => 'Apps', 'url' => site_url('admin/dashboard')],
+    'Contacts',
+];
+$this->load->view('admin/partials/page_title', compact('page_title', 'breadcrumb'));
 ?>
-<div class="sk-page-header d-flex flex-wrap align-items-center justify-content-between gap-2">
-  <div>
-    <h5 class="sk-page-title mb-1"><i class="bi bi-envelope me-2 text-info"></i>Contact Enquiries</h5>
-    <small class="text-muted">Messages from website &amp; mobile app contact form</small>
-  </div>
-  <span class="badge bg-info text-dark"><?= count($contacts) ?> shown<?= !empty($new_count) ? ' · '.(int)$new_count.' new' : '' ?></span>
+<div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
+  <small class="text-muted">Messages from website &amp; mobile app contact form</small>
+  <span class="badge badge-label-info"><?= count($contacts) ?> shown<?= !empty($new_count) ? ' · '.(int)$new_count.' new' : '' ?></span>
 </div>
 
 <div id="alertBox" class="mt-2"></div>
 
-<div class="card shadow-sm mb-3">
+<div class="card sk-table-card mb-3">
   <div class="card-body py-3">
-    <form method="get" action="<?= site_url('shopkart/contacts') ?>" class="row g-2 align-items-end">
+    <form method="get" action="<?= site_url('admin/contacts') ?>" class="row g-2 align-items-end">
       <div class="col-md-4">
         <label class="form-label small mb-1">Search</label>
         <input type="text" name="search" class="form-control form-control-sm" value="<?= htmlspecialchars($filters['search'] ?? '') ?>" placeholder="Name, email, phone, subject…">
@@ -43,17 +46,17 @@ $status_badges = [
       </div>
       <div class="col-md-3">
         <button type="submit" class="btn btn-sm btn-primary">Filter</button>
-        <a href="<?= site_url('shopkart/contacts') ?>" class="btn btn-sm btn-outline-secondary">Reset</a>
+        <a href="<?= site_url('admin/contacts') ?>" class="btn btn-sm btn-light border">Reset</a>
       </div>
     </form>
   </div>
 </div>
 
-<div class="card sk-table-card shadow-sm">
+<div class="card sk-table-card">
   <div class="card-body p-0">
     <div class="table-responsive">
       <table class="table table-hover align-middle mb-0">
-        <thead class="sk-table-head">
+        <thead class="table-light">
           <tr>
             <th style="width:50px">#</th>
             <th>Name</th>

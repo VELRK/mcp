@@ -5,18 +5,22 @@ $map = sk_wa_cloud_decode_variable_map($tpl['variable_map'] ?? $c['variable_map'
 $modules = $modules ?? sk_wa_cloud_customer_modules();
 $st = strtolower((string)$c['status']);
 $autoSend = (string)$this->input->get('send') === '1' && !empty($ready);
+$page_title = $c['name'] ?? 'Campaign Tracking';
+$breadcrumb = [
+    ['label' => 'WhatsApp', 'url' => site_url('admin/whatsapp')],
+    ['label' => 'Campaigns', 'url' => site_url('admin/whatsapp/campaigns')],
+    'Track',
+];
+$this->load->view('admin/partials/page_title', compact('page_title', 'breadcrumb'));
 ?>
 <link rel="stylesheet" href="<?= base_url('assets/admin/css/whatsapp-cloud.css') ?>">
-<div class="sk-page-header d-flex flex-wrap align-items-center justify-content-between gap-2">
-  <div>
-    <h5 class="sk-page-title mb-0"><?= htmlspecialchars($c['name']) ?></h5>
-    <div class="small text-muted">Template: <?= htmlspecialchars($c['template_name'] ?? '') ?> · <?= htmlspecialchars($c['created_at']) ?></div>
-  </div>
+<div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
+  <div class="small text-muted">Template: <code><?= htmlspecialchars($c['template_name'] ?? '') ?></code> · Created <?= htmlspecialchars($c['created_at']) ?></div>
   <div class="d-flex gap-2">
-    <a class="btn btn-sm btn-outline-secondary" href="<?= site_url('shopkart/whatsapp/campaigns') ?>">All campaigns</a>
+    <a class="btn btn-sm btn-light border" href="<?= site_url('admin/whatsapp/campaigns') ?>">All campaigns</a>
     <?php if ((int)$c['queued'] > 0): ?>
-      <button type="button" class="btn btn-sm btn-success" id="waSendBtn" <?= empty($ready) ? 'disabled' : '' ?>>
-        Send remaining (<?= (int)$c['queued'] ?>)
+      <button type="button" class="btn btn-sm btn-primary" id="waSendBtn" <?= empty($ready) ? 'disabled' : '' ?>>
+        <i class="mdi mdi-send me-1"></i>Send remaining (<?= (int)$c['queued'] ?>)
       </button>
     <?php endif; ?>
   </div>
@@ -36,12 +40,12 @@ $autoSend = (string)$this->input->get('send') === '1' && !empty($ready);
   <?php if (!$map): ?>
     <span class="text-muted"> — no customer fields mapped on this template.</span>
     <?php if (!empty($tpl['id'])): ?>
-      <a href="<?= site_url('shopkart/whatsapp/templates/edit/'.$tpl['id']) ?>">Edit mapping</a>
+      <a href="<?= site_url('admin/whatsapp/templates/edit/'.$tpl['id']) ?>">Edit mapping</a>
     <?php endif; ?>
   <?php else: ?>
     <div class="mt-2">
       <?php foreach ($map as $n => $field): ?>
-        <span class="badge text-bg-light me-1 mb-1">{{<?= htmlspecialchars((string)$n) ?>}} → <?= htmlspecialchars($modules[$field]['label'] ?? $field) ?></span>
+        <span class="badge badge-label-secondary me-1 mb-1">{{<?= htmlspecialchars((string)$n) ?>}} → <?= htmlspecialchars($modules[$field]['label'] ?? $field) ?></span>
       <?php endforeach; ?>
     </div>
   <?php endif; ?>
@@ -49,19 +53,20 @@ $autoSend = (string)$this->input->get('send') === '1' && !empty($ready);
 
 <p id="waSendMsg" class="small text-muted" <?= $autoSend ? '' : 'style="display:none"' ?>>Sending in batches… keep this page open.</p>
 
-<div class="card sk-table-card shadow-sm">
-  <div class="card-header bg-white d-flex flex-wrap gap-2 align-items-center">
-    <strong>Tracking</strong>
-    <div class="ms-auto d-flex gap-1">
+<div class="card sk-table-card">
+  <div class="card-header d-flex flex-wrap gap-2 align-items-center">
+    <h5 class="card-title mb-0">Recipient Tracking</h5>
+    <div class="ms-auto d-flex flex-wrap gap-1">
       <?php foreach (['' => 'All', 'queued' => 'Queued', 'sent' => 'Sent', 'delivered' => 'Delivered', 'read' => 'Read', 'failed' => 'Failed'] as $k => $lab): ?>
-        <a class="btn btn-sm <?= ($filter_status ?? '') === $k ? 'btn-success' : 'btn-outline-secondary' ?>"
-           href="<?= site_url('shopkart/whatsapp/campaigns/view/'.$c['id']) ?><?= $k !== '' ? ('?status='.$k) : '' ?>"><?= $lab ?></a>
+        <a class="btn btn-sm <?= ($filter_status ?? '') === $k ? 'btn-primary' : 'btn-light border' ?>"
+           href="<?= site_url('admin/whatsapp/campaigns/view/'.$c['id']) ?><?= $k !== '' ? ('?status='.$k) : '' ?>"><?= $lab ?></a>
       <?php endforeach; ?>
     </div>
   </div>
   <div class="card-body p-0">
-    <table class="table table-hover mb-0" id="waRecipients">
-      <thead>
+    <div class="table-responsive">
+      <table class="table table-hover align-middle mb-0" id="waRecipients">
+        <thead class="table-light">
         <tr>
           <th>Customer</th>
           <th>Phone</th>
@@ -100,6 +105,7 @@ $autoSend = (string)$this->input->get('send') === '1' && !empty($ready);
         <?php endif; ?>
       </tbody>
     </table>
+    </div>
   </div>
 </div>
 <script>

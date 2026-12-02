@@ -7,26 +7,32 @@ $campaignWideKeys = $campaign_wide_keys ?? sk_wa_flow_campaign_wide_keys();
 ?>
 <link rel="stylesheet" href="<?= base_url('assets/admin/css/whatsapp-cloud.css') ?>">
 <style>
-.fc-phone{width:280px;max-width:100%;border:1px solid #e4e6eb;border-radius:18px;overflow:hidden;background:#efeae2;margin:0 auto}
+.fc-phone{width:280px;max-width:100%;border:1px solid var(--bs-border-color,#e4e6eb);border-radius:18px;overflow:hidden;background:#efeae2;margin:0 auto}
 .fc-phone .hd{background:#075e54;color:#fff;padding:10px 12px;font-size:.85rem;font-weight:600}
 .fc-phone .bd{padding:10px;min-height:220px;max-height:360px;overflow:auto}
-.fc-phone .b{background:#fff;border-radius:8px;padding:8px 10px;margin-bottom:8px;font-size:.8rem}
+.fc-phone .b{background:#fff;color:#111;border-radius:8px;padding:8px 10px;margin-bottom:8px;font-size:.8rem}
 .fc-phone .b .t{font-size:.65rem;color:#667781;text-transform:uppercase;margin-bottom:2px}
 .fc-phone .foot{background:#00a884;color:#fff;text-align:center;padding:8px;border-radius:8px;font-weight:600;font-size:.8rem}
 </style>
-<div class="sk-page-header d-flex flex-wrap align-items-center justify-content-between gap-2">
-  <h5 class="sk-page-title mb-0">New Flow campaign</h5>
-  <a class="btn btn-sm btn-outline-secondary" href="<?= site_url('admin/whatsapp/flow-campaigns') ?>">All Flow campaigns</a>
+<?php
+$page_title = 'New Flow Campaign';
+$breadcrumb = [
+    ['label' => 'WhatsApp', 'url' => site_url('admin/whatsapp')],
+    ['label' => 'Flow Campaigns', 'url' => site_url('admin/whatsapp/flow-campaigns')],
+    'New Flow Campaign',
+];
+$this->load->view('admin/partials/page_title', compact('page_title', 'breadcrumb'));
+?>
+<div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
+  <span class="text-muted small">Preview the Flow opening message and choose your customer audience.</span>
+  <a class="btn btn-sm btn-light border" href="<?= site_url('admin/whatsapp/flow-campaigns') ?>">All Flow campaigns</a>
 </div>
 
 <?php if (empty($ready)): ?>
 <div class="alert alert-warning">Connect Meta Cloud API before sending. You can still save a draft audience.</div>
 <?php endif; ?>
-<?php if ($this->session->flashdata('error')): ?>
-  <div class="alert alert-danger"><?= htmlspecialchars($this->session->flashdata('error')) ?></div>
-<?php endif; ?>
 
-<form class="card sk-table-card shadow-sm" method="post" enctype="multipart/form-data" action="<?= site_url('admin/whatsapp/flow-campaigns/save') ?>" id="fcForm">
+<form class="card sk-table-card" method="post" enctype="multipart/form-data" action="<?= site_url('admin/whatsapp/flow-campaigns/save') ?>" id="fcForm">
   <div class="card-body">
     <div class="row g-3">
       <div class="col-md-6">
@@ -126,8 +132,8 @@ $campaignWideKeys = $campaign_wide_keys ?? sk_wa_flow_campaign_wide_keys();
     </div>
   </div>
   <div class="card-footer d-flex flex-wrap gap-2">
-    <button class="btn btn-outline-secondary" name="send_now" value="0">Save draft</button>
-    <button class="btn btn-success" name="send_now" value="1" <?= empty($ready) ? 'disabled' : '' ?>>Save and send</button>
+    <button class="btn btn-light border" name="send_now" value="0">Save draft</button>
+    <button class="btn btn-primary" name="send_now" value="1" <?= empty($ready) ? 'disabled' : '' ?>><i class="mdi mdi-send me-1"></i>Save and send</button>
   </div>
 </form>
 <script>

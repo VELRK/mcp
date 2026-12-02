@@ -1,13 +1,18 @@
-<div class="sk-page-header">
-  <h5 class="sk-page-title"><i class="bi bi-diagram-3 me-2 text-warning"></i>Categories</h5>
-</div>
+<?php
+$page_title = 'Categories & Menu';
+$breadcrumb = [
+    ['label' => 'Store', 'url' => site_url('admin/products')],
+    'Categories',
+];
+$this->load->view('admin/partials/page_title', compact('page_title', 'breadcrumb'));
+?>
 
 <div id="alertBox"></div>
 
 <ul class="nav nav-tabs mb-3">
-    <li class="nav-item"><a class="nav-link active" href="#catTab" data-bs-toggle="tab"><i class="bi bi-folder me-1"></i>Categories <span class="badge bg-warning text-dark ms-1"><?= count($categories) ?></span></a></li>
-    <li class="nav-item"><a class="nav-link" href="#subTab" data-bs-toggle="tab"><i class="bi bi-folder2-open me-1"></i>Subcategories <span class="badge bg-secondary ms-1"><?= count($subcategories) ?></span></a></li>
-    <li class="nav-item"><a class="nav-link" href="#titleTab" data-bs-toggle="tab"><i class="bi bi-list-task me-1"></i>Mega Menu Titles <span class="badge bg-info ms-1"><?= count($mega_menu_titles) ?></span></a></li>
+    <li class="nav-item"><a class="nav-link active" href="#catTab" data-bs-toggle="tab"><i class="mdi mdi-folder-outline me-1"></i>Categories <span class="badge badge-label-primary ms-1"><?= count($categories) ?></span></a></li>
+    <li class="nav-item"><a class="nav-link" href="#subTab" data-bs-toggle="tab"><i class="mdi mdi-folder-open-outline me-1"></i>Subcategories <span class="badge badge-label-secondary ms-1"><?= count($subcategories) ?></span></a></li>
+    <li class="nav-item"><a class="nav-link" href="#titleTab" data-bs-toggle="tab"><i class="mdi mdi-format-list-bulleted me-1"></i>Mega Menu Titles <span class="badge badge-label-info ms-1"><?= count($mega_menu_titles) ?></span></a></li>
   </ul>
 
 <div class="tab-content">
@@ -15,16 +20,17 @@
   <!-- ── Categories Tab ── -->
   <div class="tab-pane fade show active" id="catTab">
     <div class="d-flex justify-content-end mb-2">
-      <button class="btn btn-warning btn-sm" onclick="openCat()" data-bs-toggle="modal" data-bs-target="#catModal">
-        <i class="bi bi-plus-lg me-1"></i> Add Category
+      <button class="btn btn-primary btn-sm" onclick="openCat()" data-bs-toggle="modal" data-bs-target="#catModal">
+        <i class="mdi mdi-plus me-1"></i> Add Category
       </button>
     </div>
-    <div class="card sk-table-card shadow-sm">
+    <div class="card sk-table-card">
       <div class="card-body p-0">
-        <table class="table table-hover align-middle mb-0">
-          <thead class="sk-table-head">
-            <tr><th>#</th><th>Order</th><th>Image</th><th>Nav Image</th><th>Name</th><th>Slug</th><th>Products</th><th>Status</th><th class="text-end">Actions</th></tr>
-          </thead>
+        <div class="table-responsive">
+          <table class="table table-hover align-middle mb-0">
+            <thead class="table-light">
+              <tr><th>#</th><th>Order</th><th>Image</th><th>Nav Image</th><th>Name</th><th>Slug</th><th>Products</th><th>Status</th><th class="text-end">Actions</th></tr>
+            </thead>
           <tbody>
             <?php foreach ($categories as $i => $c): ?>
             <tr id="cat-row-<?= $c['id'] ?>">
@@ -56,6 +62,7 @@
             <?php endforeach; ?>
           </tbody>
         </table>
+        </div>
       </div>
     </div>
   </div>
@@ -63,16 +70,17 @@
   <!-- ── Subcategories Tab ── -->
   <div class="tab-pane fade" id="subTab">
     <div class="d-flex justify-content-end mb-2">
-      <button class="btn btn-warning btn-sm" onclick="openSub()" data-bs-toggle="modal" data-bs-target="#subModal">
-        <i class="bi bi-plus-lg me-1"></i> Add Subcategory
+      <button class="btn btn-primary btn-sm" onclick="openSub()" data-bs-toggle="modal" data-bs-target="#subModal">
+        <i class="mdi mdi-plus me-1"></i> Add Subcategory
       </button>
     </div>
-    <div class="card sk-table-card shadow-sm">
+    <div class="card sk-table-card">
       <div class="card-body p-0">
-        <table class="table table-hover align-middle mb-0">
-          <thead class="sk-table-head">
-            <tr><th>#</th><th>Order</th><th>Image</th><th>Subcategory</th><th>Parent Category</th><th>Menu Title</th><th>Slug</th><th>Status</th><th class="text-end">Actions</th></tr>
-          </thead>
+        <div class="table-responsive">
+          <table class="table table-hover align-middle mb-0">
+            <thead class="table-light">
+              <tr><th>#</th><th>Order</th><th>Image</th><th>Subcategory</th><th>Parent Category</th><th>Menu Title</th><th>Slug</th><th>Status</th><th class="text-end">Actions</th></tr>
+            </thead>
           <tbody>
             <?php
             // Build category lookup
@@ -106,6 +114,7 @@
             <?php endforeach; ?>
           </tbody>
         </table>
+        </div>
       </div>
     </div>
   </div>
@@ -113,16 +122,17 @@
   <!-- ── Mega Menu Titles Tab ── -->
   <div class="tab-pane fade" id="titleTab">
     <div class="d-flex justify-content-end mb-2">
-      <button class="btn btn-warning btn-sm" onclick="openTitle()" data-bs-toggle="modal" data-bs-target="#titleModal">
-        <i class="bi bi-plus-lg me-1"></i> Add Menu Title
+      <button class="btn btn-primary btn-sm" onclick="openTitle()" data-bs-toggle="modal" data-bs-target="#titleModal">
+        <i class="mdi mdi-plus me-1"></i> Add Menu Title
       </button>
     </div>
-    <div class="card sk-table-card shadow-sm">
+    <div class="card sk-table-card">
       <div class="card-body p-0">
-        <table class="table table-hover align-middle mb-0">
-          <thead class="sk-table-head">
-            <tr><th>#</th><th>Title</th><th>Sort Order</th><th class="text-end">Actions</th></tr>
-          </thead>
+        <div class="table-responsive">
+          <table class="table table-hover align-middle mb-0">
+            <thead class="table-light">
+              <tr><th>#</th><th>Title</th><th>Sort Order</th><th class="text-end">Actions</th></tr>
+            </thead>
           <tbody>
             <?php foreach ($mega_menu_titles as $i => $t): ?>
             <tr id="title-row-<?= $t['id'] ?>">
@@ -137,6 +147,7 @@
             <?php endforeach; ?>
           </tbody>
         </table>
+        </div>
       </div>
     </div>
   </div>

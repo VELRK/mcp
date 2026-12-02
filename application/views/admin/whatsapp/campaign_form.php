@@ -11,16 +11,25 @@ $fromCustomerFields = ['client_name', 'name', 'first_name', 'last_name', 'email'
     'last_order_number', 'last_order_total', 'last_order_status', 'order_number', 'order_status', 'order_total'];
 ?>
 <link rel="stylesheet" href="<?= base_url('assets/admin/css/whatsapp-cloud.css') ?>">
-<div class="sk-page-header d-flex flex-wrap align-items-center justify-content-between gap-2">
-  <h5 class="sk-page-title mb-0">New WhatsApp campaign</h5>
-  <a class="btn btn-sm btn-outline-secondary" href="<?= site_url('shopkart/whatsapp/campaigns') ?>">All campaigns</a>
+<?php
+$page_title = 'New WhatsApp Campaign';
+$breadcrumb = [
+    ['label' => 'WhatsApp', 'url' => site_url('admin/whatsapp')],
+    ['label' => 'Campaigns', 'url' => site_url('admin/whatsapp/campaigns')],
+    'New Campaign',
+];
+$this->load->view('admin/partials/page_title', compact('page_title', 'breadcrumb'));
+?>
+<div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
+  <span class="text-muted small">Choose an approved template, map any campaign-wide values, and pick your audience.</span>
+  <a class="btn btn-sm btn-light border" href="<?= site_url('admin/whatsapp/campaigns') ?>">All campaigns</a>
 </div>
 
 <?php if (empty($ready)): ?>
 <div class="alert alert-warning">Connect Meta Cloud API before sending. You can still save a draft audience.</div>
 <?php endif; ?>
 
-<form class="card sk-table-card shadow-sm" method="post" enctype="multipart/form-data" action="<?= site_url('admin/whatsapp/campaigns/save') ?>" id="waCampaignForm">
+<form class="card sk-table-card" method="post" enctype="multipart/form-data" action="<?= site_url('admin/whatsapp/campaigns/save') ?>" id="waCampaignForm">
   <div class="card-body">
     <div class="row g-3">
       <div class="col-md-6">
@@ -145,8 +154,8 @@ $fromCustomerFields = ['client_name', 'name', 'first_name', 'last_name', 'email'
     </div>
   </div>
   <div class="card-footer d-flex flex-wrap gap-2">
-    <button class="btn btn-outline-secondary" name="send_now" value="0">Save draft</button>
-    <button class="btn btn-success" name="send_now" value="1" <?= empty($ready) ? 'disabled' : '' ?>>Save and send</button>
+    <button class="btn btn-light border" name="send_now" value="0">Save draft</button>
+    <button class="btn btn-primary" name="send_now" value="1" <?= empty($ready) ? 'disabled' : '' ?>><i class="mdi mdi-send me-1"></i>Save and send</button>
   </div>
 </form>
 <script>

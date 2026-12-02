@@ -1,16 +1,27 @@
-<div class="sk-page-header d-flex align-items-center justify-content-between">
-  <h5 class="sk-page-title mb-0"><i class="bi bi-chat-quote me-2 text-warning"></i>Testimonials</h5>
-  <button class="btn btn-warning btn-sm" onclick="openAdd()" data-bs-toggle="modal" data-bs-target="#testiModal">
-    <i class="bi bi-plus-lg me-1"></i> Add Testimonial
+<?php
+$page_title = 'Testimonials';
+$breadcrumb = [
+    ['label' => 'Admin', 'url' => site_url('admin/dashboard')],
+    'Testimonials',
+];
+$this->load->view('admin/partials/page_title', compact('page_title', 'breadcrumb'));
+?>
+
+<div class="d-flex align-items-center justify-content-between mb-3">
+  <span class="text-muted small">Showcase verified customer testimonials on your storefront.</span>
+  <button class="btn btn-primary btn-sm" onclick="openAdd()" data-bs-toggle="modal" data-bs-target="#testiModal">
+    <i class="mdi mdi-plus me-1"></i> Add Testimonial
   </button>
 </div>
 
 <div id="alertBox" class="mt-2"></div>
 
-<div class="card sk-table-card shadow-sm mt-3">
+<div class="card sk-table-card mt-3">
+  <div class="card-header"><h5 class="card-title mb-0">Customer Testimonials</h5></div>
   <div class="card-body p-0">
-    <table class="table table-hover align-middle mb-0">
-      <thead class="sk-table-head">
+    <div class="table-responsive">
+      <table class="table table-hover align-middle mb-0">
+        <thead class="table-light">
         <tr>
           <th style="width:40px">#</th>
           <th>Author</th>
@@ -59,10 +70,11 @@
         </tr>
         <?php endforeach; ?>
         <?php if (empty($testimonials)): ?>
-        <tr><td colspan="8" class="text-center text-muted py-4">No testimonials yet. Add one above.</td></tr>
+        <tr><td colspan="8" class="sk-empty-state"><i class="mdi mdi-comment-quote-outline"></i>No testimonials yet. Add one above.</td></tr>
         <?php endif; ?>
       </tbody>
     </table>
+    </div>
   </div>
 </div>
 

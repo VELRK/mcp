@@ -16,16 +16,17 @@ $qs = http_build_query(array_filter([
     'granularity' => $metaFilters['granularity'] ?? 'DAY',
     'sender_mode' => $metaFilters['sender_mode'] ?? 'this_number',
 ], function ($v) { return $v !== null && $v !== ''; }));
+$page_title = 'AI Token Usage';
+$breadcrumb = [
+    ['label' => 'WhatsApp', 'url' => site_url('admin/whatsapp')],
+    'Token Usage',
+];
+$this->load->view('admin/partials/page_title', compact('page_title', 'breadcrumb'));
 ?>
 
-<div class="sk-page-header d-flex justify-content-between align-items-center flex-wrap gap-2">
-  <div>
-    <h5 class="sk-page-title mb-0">Token usage</h5>
-    <small class="text-muted">Meta Business Agent billable tokens and charges from usage insights. Estimate uses $2.00 per 1,000,000 tokens.</small>
-  </div>
-</div>
+<p class="text-muted small mb-3">Meta Business Agent billable tokens and charges from usage insights. Estimate uses $2.00 per 1,000,000 tokens.</p>
 
-<div class="card shadow-sm mb-3">
+<div class="card sk-table-card mb-3">
   <div class="card-body py-2">
     <form method="get" class="row g-2 align-items-end">
       <div class="col-md-2">
@@ -71,7 +72,7 @@ $qs = http_build_query(array_filter([
       </div>
       <?php endif; ?>
       <div class="col-md-2">
-        <button class="btn btn-sm btn-warning w-100">Apply filters</button>
+        <button class="btn btn-sm btn-primary w-100">Apply filters</button>
       </div>
     </form>
   </div>
@@ -117,7 +118,7 @@ if ($needsBizMgmt && (int)($vendor_id ?? 0) > 0):
                placeholder="Auto-detect via API, or paste from Billing Hub">
       </div>
       <div class="col-md-2">
-        <button class="btn btn-sm btn-warning w-100" name="auto_detect" value="0">Save</button>
+        <button class="btn btn-sm btn-primary w-100" name="auto_detect" value="0">Save</button>
       </div>
       <div class="col-md-3">
         <button class="btn btn-sm btn-outline-primary w-100" name="auto_detect" value="1"
@@ -133,40 +134,40 @@ if ($needsBizMgmt && (int)($vendor_id ?? 0) > 0):
 <?php endif; ?>
 
 <div class="row g-3 mb-3">
-  <div class="col-md-3">
-    <div class="border rounded p-3 h-100 bg-white">
+  <div class="col-6 col-md-3">
+    <div class="card sk-stat-card h-100 mb-0"><div class="card-body">
       <div class="text-muted small">Billable tokens</div>
-      <div class="fs-4 fw-bold"><?= number_format($tokens) ?></div>
-    </div>
+      <div class="fs-4 fw-bold mt-1"><?= number_format($tokens) ?></div>
+    </div></div>
   </div>
-  <div class="col-md-3">
-    <div class="border rounded p-3 h-100 bg-white">
+  <div class="col-6 col-md-3">
+    <div class="card sk-stat-card h-100 mb-0"><div class="card-body">
       <div class="text-muted small">Estimated cost</div>
-      <div class="fs-4 fw-bold">$<?= number_format($estimate, 4) ?></div>
+      <div class="fs-4 fw-bold mt-1">$<?= number_format($estimate, 4) ?></div>
       <div class="text-muted small">$<?= number_format($rate, 2) ?> per 1,000,000 tokens</div>
-    </div>
+    </div></div>
   </div>
-  <div class="col-md-3">
-    <div class="border rounded p-3 h-100 bg-white">
+  <div class="col-6 col-md-3">
+    <div class="card sk-stat-card h-100 mb-0"><div class="card-body">
       <div class="text-muted small">Meta reported charge</div>
-      <div class="fs-4 fw-bold"><?= number_format($metaCost, 4) ?></div>
+      <div class="fs-4 fw-bold mt-1"><?= number_format($metaCost, 4) ?></div>
       <div class="text-muted small">Account currency from Meta</div>
-    </div>
+    </div></div>
   </div>
-  <div class="col-md-3">
-    <div class="border rounded p-3 h-100 bg-white">
+  <div class="col-6 col-md-3">
+    <div class="card sk-stat-card h-100 mb-0"><div class="card-body">
       <div class="text-muted small">Agent messages</div>
-      <div class="fs-4 fw-bold"><?= number_format($messages) ?></div>
+      <div class="fs-4 fw-bold mt-1"><?= number_format($messages) ?></div>
       <div class="text-muted small"><?= $typical > 0 ? ('About ' . number_format($typical) . ' replies at 22,500 tokens each') : 'A typical reply uses 20,000–25,000 tokens' ?></div>
-    </div>
+    </div></div>
   </div>
 </div>
 
-<div class="card shadow-sm mb-3">
-  <div class="card-header">Daily tokens</div>
+<div class="card sk-table-card mb-3">
+  <div class="card-header"><h5 class="card-title mb-0">Daily Tokens</h5></div>
   <div class="table-responsive">
-    <table class="table table-sm mb-0">
-      <thead>
+    <table class="table table-hover align-middle mb-0">
+      <thead class="table-light">
         <tr>
           <th>Date</th>
           <th>Tokens</th>

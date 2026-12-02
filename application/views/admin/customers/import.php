@@ -1,14 +1,23 @@
-<div class="sk-page-header d-flex justify-content-between align-items-center flex-wrap gap-2">
-  <h5 class="sk-page-title mb-0"><i class="bi bi-upload me-2 text-warning"></i>Import Customers</h5>
-  <a href="<?= site_url('admin/customers') ?>" class="btn btn-sm btn-outline-secondary">
-    <i class="bi bi-arrow-left me-1"></i> Back
+<?php
+$page_title = 'Import Customers';
+$breadcrumb = [
+    ['label' => 'Customers', 'url' => site_url('admin/customers')],
+    'Import CSV',
+];
+$this->load->view('admin/partials/page_title', compact('page_title', 'breadcrumb'));
+?>
+
+<div class="d-flex justify-content-end mb-3">
+  <a href="<?= site_url('admin/customers') ?>" class="btn btn-sm btn-light border">
+    <i class="mdi mdi-arrow-left me-1"></i> Back
   </a>
 </div>
 
 <div class="row g-3">
   <div class="col-lg-7">
     <form method="post" action="<?= site_url('admin/customers/import') ?>" enctype="multipart/form-data"
-          class="card sk-table-card shadow-sm">
+          class="card sk-table-card">
+      <div class="card-header"><h5 class="card-title mb-0">Upload Customer CSV</h5></div>
       <div class="card-body">
         <p class="text-muted small mb-3">
           Upload a CSV exported from Excel. Required column: <code>name</code>.
@@ -23,19 +32,19 @@
           Duplicate emails/phones are skipped. Passwords are auto-generated.
         </div>
       </div>
-      <div class="card-footer bg-white d-flex flex-wrap gap-2">
-        <button type="submit" class="btn btn-warning fw-semibold">
-          <i class="bi bi-upload me-1"></i> Import Customers
+      <div class="card-footer d-flex flex-wrap gap-2">
+        <button type="submit" class="btn btn-primary fw-semibold">
+          <i class="mdi mdi-upload me-1"></i> Import Customers
         </button>
-        <a href="<?= site_url('admin/customers/import_template') ?>" class="btn btn-outline-secondary">
-          <i class="bi bi-file-earmark-spreadsheet me-1"></i> Download template
+        <a href="<?= site_url('admin/customers/import_template') ?>" class="btn btn-light border">
+          <i class="mdi mdi-file-delimited-outline me-1"></i> Download template
         </a>
       </div>
     </form>
   </div>
   <div class="col-lg-5">
-    <div class="card sk-table-card shadow-sm">
-      <div class="card-header bg-white border-0 py-3 fw-semibold">How to import from Excel</div>
+    <div class="card sk-table-card">
+      <div class="card-header"><h5 class="card-title mb-0">How to Import from Excel</h5></div>
       <div class="card-body small text-muted">
         <ol class="mb-0 ps-3">
           <li class="mb-2">Download the template or export the current customer list.</li>

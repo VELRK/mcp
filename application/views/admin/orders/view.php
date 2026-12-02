@@ -3,19 +3,19 @@
 <?php
 $page_title = 'Order ' . ($order['order_number'] ?? '');
 $breadcrumb = [
-    ['label' => 'Order List', 'url' => site_url('shopkart/orders')],
+    ['label' => 'Order List', 'url' => site_url('admin/orders')],
     $order['order_number'] ?? 'Overview',
 ];
 $this->load->view('admin/partials/page_title', compact('page_title', 'breadcrumb'));
 ?>
 <div class="d-flex flex-wrap gap-2 justify-content-end mb-3">
-  <a href="<?= site_url('shopkart/orders/invoice/'.$order['id']) ?>" target="_blank" class="btn btn-sm btn-light">
+  <a href="<?= site_url('admin/orders/invoice/'.$order['id']) ?>" target="_blank" class="btn btn-sm btn-light border">
     <i class="mdi mdi-printer me-1"></i> Invoice
   </a>
   <button type="button" class="btn btn-sm btn-primary" id="btnSendInvoice" onclick="sendInvoice(<?= (int)$order['id'] ?>)">
     <i class="mdi mdi-email-outline me-1"></i> Email Invoice
   </button>
-  <a href="<?= site_url('shopkart/orders') ?>" class="btn btn-sm btn-light">
+  <a href="<?= site_url('admin/orders') ?>" class="btn btn-sm btn-light border">
     <i class="mdi mdi-arrow-left me-1"></i> Back
   </a>
 </div>
@@ -23,11 +23,12 @@ $this->load->view('admin/partials/page_title', compact('page_title', 'breadcrumb
 <div class="row g-3">
   <!-- Order Items -->
   <div class="col-lg-8">
-    <div class="card sk-table-card shadow-sm mb-3">
-      <div class="card-header bg-white border-0 py-3 fw-semibold">Order Items</div>
+    <div class="card sk-table-card mb-3">
+      <div class="card-header"><h5 class="card-title mb-0">Order Items</h5></div>
       <div class="card-body p-0">
-        <table class="table mb-0">
-          <thead><tr><th>Product</th><th>Price</th><th>Qty</th><th>Subtotal</th></tr></thead>
+        <div class="table-responsive">
+          <table class="table mb-0 align-middle">
+            <thead class="table-light"><tr><th>Product</th><th>Price</th><th>Qty</th><th>Subtotal</th></tr></thead>
           <tbody>
             <?php foreach ($order['items'] as $item): ?>
             <tr>
@@ -65,20 +66,21 @@ $this->load->view('admin/partials/page_title', compact('page_title', 'breadcrumb
             <tr><td colspan="3" class="text-end fw-bold fs-6">Total</td><td class="fw-bold fs-6"><?= $currency . number_format($order['total'],2) ?></td></tr>
           </tfoot>
         </table>
+        </div>
       </div>
     </div>
 
     <!-- Payment Info -->
     <?php if ($order['payment']): $pay = $order['payment']; ?>
-    <div class="card sk-table-card shadow-sm">
-      <div class="card-header bg-white border-0 py-3 fw-semibold">Payment Details</div>
+    <div class="card sk-table-card">
+      <div class="card-header"><h5 class="card-title mb-0">Payment Details</h5></div>
       <div class="card-body">
         <div class="row g-2">
           <div class="col-6"><small class="text-muted d-block">Razorpay Order ID</small><?= $pay['razorpay_order_id'] ?? '-' ?></div>
           <div class="col-6"><small class="text-muted d-block">Payment ID</small><?= $pay['razorpay_payment_id'] ?? '-' ?></div>
           <div class="col-6"><small class="text-muted d-block">Amount</small><?= $currency . number_format($pay['amount'],2) ?></div>
           <div class="col-6"><small class="text-muted d-block">Status</small>
-            <span class="badge badge-<?= $pay['status'] ?>"><?= ucfirst($pay['status']) ?></span>
+            <span class="badge <?= ($pay['status'] ?? '') === 'paid' ? 'badge-label-success' : (($pay['status'] ?? '') === 'failed' ? 'badge-label-danger' : 'badge-label-warning') ?>"><?= ucfirst($pay['status']) ?></span>
           </div>
         </div>
       </div>

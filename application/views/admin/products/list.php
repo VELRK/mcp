@@ -7,7 +7,7 @@ $show_vendor_col = !empty($show_vendor_col);
 <?php
 $page_title = 'Product List';
 $breadcrumb = [
-    ['label' => 'Ecommerce', 'url' => site_url('shopkart/products')],
+    ['label' => 'Store', 'url' => site_url('admin/products')],
     'Product List',
 ];
 $this->load->view('admin/partials/page_title', compact('page_title', 'breadcrumb'));

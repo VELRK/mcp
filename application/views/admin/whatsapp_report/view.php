@@ -1,65 +1,68 @@
-<?php $log = $log ?? []; ?>
-
-<div class="sk-page-header d-flex justify-content-between align-items-center flex-wrap gap-2">
-  <h5 class="sk-page-title mb-0"><i class="bi bi-whatsapp me-2 text-success"></i>WhatsApp Log #<?= (int)$log['id'] ?></h5>
-  <div class="d-flex gap-2">
-    <?php if (!empty($log['order_id'])): ?>
-    <a href="<?= site_url('shopkart/whatsapp-report/resend/'.$log['id'].'?back=view') ?>"
-       class="btn btn-sm btn-success"
-       onclick="return confirm('Resend WhatsApp for this order status again?');">
-      <i class="bi bi-arrow-repeat me-1"></i> Resend
-    </a>
-    <?php endif; ?>
-    <a href="<?= site_url('shopkart/whatsapp-report') ?>" class="btn btn-sm btn-outline-secondary">
-      <i class="bi bi-arrow-left me-1"></i> Back to report
-    </a>
-  </div>
-</div>
-
 <?php
-  $badge = [
-    'sent' => 'bg-primary',
-    'delivered' => 'bg-success',
-    'read' => 'bg-success',
-    'failed' => 'bg-danger',
-  ][$log['delivery_status'] ?? ''] ?? 'bg-secondary';
+$log = $log ?? [];
+$page_title = 'WhatsApp Log #' . (int)($log['id'] ?? 0);
+$breadcrumb = [
+    ['label' => 'WhatsApp', 'url' => site_url('admin/whatsapp')],
+    ['label' => 'Delivery Report', 'url' => site_url('admin/whatsapp-report')],
+    'Log #' . (int)($log['id'] ?? 0),
+];
+$this->load->view('admin/partials/page_title', compact('page_title', 'breadcrumb'));
+$badge = [
+  'sent' => 'badge-label-primary',
+  'delivered' => 'badge-label-success',
+  'read' => 'badge-label-success',
+  'failed' => 'badge-label-danger',
+][$log['delivery_status'] ?? ''] ?? 'badge-label-secondary';
 ?>
+
+<div class="d-flex justify-content-end gap-2 mb-3">
+  <?php if (!empty($log['order_id'])): ?>
+  <a href="<?= site_url('admin/whatsapp-report/resend/'.$log['id'].'?back=view') ?>"
+     class="btn btn-sm btn-primary"
+     onclick="return confirm('Resend WhatsApp for this order status again?');">
+    <i class="mdi mdi-refresh me-1"></i> Resend
+  </a>
+  <?php endif; ?>
+  <a href="<?= site_url('admin/whatsapp-report') ?>" class="btn btn-sm btn-light border">
+    <i class="mdi mdi-arrow-left me-1"></i> Back to report
+  </a>
+</div>
 
 <div class="row g-3">
   <div class="col-lg-6">
-    <div class="card shadow-sm">
-      <div class="card-header fw-semibold">Delivery summary</div>
-      <div class="card-body">
+    <div class="card sk-table-card">
+      <div class="card-header"><h5 class="card-title mb-0">Delivery Summary</h5></div>
+      <div class="card-body p-0">
         <table class="table table-sm mb-0">
-          <tr><th width="40%">Status</th><td><span class="badge <?= $badge ?>"><?= htmlspecialchars(ucfirst($log['delivery_status'] ?? '')) ?></span></td></tr>
-          <tr><th>Time</th><td><?= htmlspecialchars($log['created_at'] ?? '') ?></td></tr>
-          <tr><th>Order</th>
+          <tr><th style="width:36%" class="ps-3">Status</th><td><span class="badge <?= $badge ?>"><?= htmlspecialchars(ucfirst($log['delivery_status'] ?? '')) ?></span></td></tr>
+          <tr><th class="ps-3">Time</th><td><?= htmlspecialchars($log['created_at'] ?? '') ?></td></tr>
+          <tr><th class="ps-3">Order</th>
             <td>
               <?php if (!empty($log['order_id'])): ?>
-                <a href="<?= site_url('shopkart/orders/view/'.$log['order_id']) ?>"><?= htmlspecialchars($log['order_number'] ?: '#'.$log['order_id']) ?></a>
+                <a href="<?= site_url('admin/orders/view/'.$log['order_id']) ?>" class="fw-semibold"><?= htmlspecialchars($log['order_number'] ?: '#'.$log['order_id']) ?></a>
               <?php else: ?>—<?php endif; ?>
             </td>
           </tr>
-          <tr><th>Phone</th><td><?= htmlspecialchars($log['phone'] ?: '—') ?> <span class="text-muted small">(<?= htmlspecialchars($log['phone_source'] ?: 'none') ?>)</span></td></tr>
-          <tr><th>Status trigger</th><td><?= htmlspecialchars($log['status_trigger'] ?: '—') ?></td></tr>
-          <tr><th>Template</th><td><code><?= htmlspecialchars($log['template_name'] ?: '—') ?></code></td></tr>
-          <tr><th>Channel</th><td><?= htmlspecialchars($log['channel'] ?: '—') ?></td></tr>
-          <tr><th>HTTP</th><td><?= $log['http_code'] !== null && $log['http_code'] !== '' ? (int)$log['http_code'] : '—' ?></td></tr>
-          <tr><th>Reason</th><td class="text-break"><?= htmlspecialchars($log['reason'] ?: '—') ?></td></tr>
-          <tr><th>API message</th><td class="text-break"><?= htmlspecialchars($log['api_message'] ?: '—') ?></td></tr>
+          <tr><th class="ps-3">Phone</th><td><?= htmlspecialchars($log['phone'] ?: '—') ?> <span class="text-muted small">(<?= htmlspecialchars($log['phone_source'] ?: 'none') ?>)</span></td></tr>
+          <tr><th class="ps-3">Status trigger</th><td><?= htmlspecialchars($log['status_trigger'] ?: '—') ?></td></tr>
+          <tr><th class="ps-3">Template</th><td><code><?= htmlspecialchars($log['template_name'] ?: '—') ?></code></td></tr>
+          <tr><th class="ps-3">Channel</th><td><?= htmlspecialchars($log['channel'] ?: '—') ?></td></tr>
+          <tr><th class="ps-3">HTTP</th><td><?= $log['http_code'] !== null && $log['http_code'] !== '' ? (int)$log['http_code'] : '—' ?></td></tr>
+          <tr><th class="ps-3">Reason</th><td class="text-break"><?= htmlspecialchars($log['reason'] ?: '—') ?></td></tr>
+          <tr><th class="ps-3">API message</th><td class="text-break"><?= htmlspecialchars($log['api_message'] ?: '—') ?></td></tr>
         </table>
       </div>
     </div>
   </div>
   <div class="col-lg-6">
-    <div class="card shadow-sm mb-3">
-      <div class="card-header fw-semibold">Message body</div>
+    <div class="card sk-table-card mb-3">
+      <div class="card-header"><h5 class="card-title mb-0">Message Body</h5></div>
       <div class="card-body">
         <pre class="mb-0 small" style="white-space:pre-wrap;"><?= htmlspecialchars($log['message_body'] ?: '(none)') ?></pre>
       </div>
     </div>
-    <div class="card shadow-sm">
-      <div class="card-header fw-semibold">API response</div>
+    <div class="card sk-table-card">
+      <div class="card-header"><h5 class="card-title mb-0">API Response</h5></div>
       <div class="card-body">
         <pre class="mb-0 small" style="white-space:pre-wrap;max-height:320px;overflow:auto;"><?php
           $raw = $log['api_response'] ?? '';

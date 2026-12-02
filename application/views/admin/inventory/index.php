@@ -2,28 +2,27 @@
 /** @var array $rows */ /** @var array $filters */ /** @var int $total */ /** @var int $page */ /** @var int $limit */
 $currency = sk_currency_symbol($settings ?? null);
 $pages = max(1, (int)ceil($total / $limit));
+$page_title = 'Inventory';
+$breadcrumb = [
+    ['label' => 'Store', 'url' => site_url('admin/products')],
+    'Inventory',
+];
+$this->load->view('admin/partials/page_title', compact('page_title', 'breadcrumb'));
 ?>
-<div class="sk-page-header d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
-  <div>
-    <h5 class="sk-page-title mb-0"><i class="bi bi-boxes text-warning me-2"></i>Inventory</h5>
-    <div class="small text-muted mt-1">Edit stock inline per product or pack variant — no need to open full product edit</div>
-  </div>
+<div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+  <div class="small text-muted">Edit stock inline per product or pack variant without opening the full product editor.</div>
   <div class="d-flex gap-2">
     <?php if (!empty($neg_count)): ?>
-    <a href="<?= site_url('shopkart/inventory') ?>?fix_stock=1" class="btn btn-sm btn-outline-danger"
+    <a href="<?= site_url('admin/inventory') ?>?fix_stock=1" class="btn btn-sm btn-label-danger"
        onclick="return confirm('Reset all negative stock values to 0? You can then edit products to set the correct quantity.');">
-      <i class="bi bi-exclamation-triangle me-1"></i> Fix <?= (int)$neg_count ?> negative stock
+      <i class="mdi mdi-alert-outline me-1"></i> Fix <?= (int)$neg_count ?> negative stock
     </a>
     <?php endif; ?>
-    <a href="<?= site_url('shopkart/products') ?>" class="btn btn-sm btn-outline-secondary">
-      <i class="bi bi-box-seam me-1"></i> Manage products
+    <a href="<?= site_url('admin/products') ?>" class="btn btn-sm btn-light border">
+      <i class="mdi mdi-package-variant-closed me-1"></i> Manage products
     </a>
   </div>
 </div>
-
-<?php if ($this->session->flashdata('success')): ?>
-<div class="alert alert-success"><?= $this->session->flashdata('success') ?></div>
-<?php endif; ?>
 
 <?php if (!empty($neg_count)): ?>
 <div class="alert alert-danger">
@@ -73,7 +72,7 @@ $pages = max(1, (int)ceil($total / $limit));
       </div>
     </div>
     <div class="col-md-2">
-      <button type="submit" class="btn btn-sm btn-warning w-100">Filter</button>
+      <button type="submit" class="btn btn-sm btn-primary w-100">Filter</button>
     </div>
   </div>
 </form>

@@ -2,16 +2,23 @@
 $g = is_array($gateway ?? null) ? $gateway : [];
 $connected = !empty($g['is_connected']);
 $vendorId = (int)($vendor_id ?? 0);
+$page_title = 'Store Razorpay';
+$breadcrumb = [
+    ['label' => 'My Store', 'url' => site_url('admin/stores/edit/'.$vendorId)],
+    'Razorpay',
+];
+$this->load->view('admin/partials/page_title', compact('page_title', 'breadcrumb'));
 ?>
-<div class="sk-page-header d-flex justify-content-between align-items-center flex-wrap gap-2">
-  <div>
-    <h5 class="sk-page-title mb-0"><i class="bi bi-credit-card me-2 text-primary"></i>Razorpay</h5>
-    <small class="text-muted">This shop’s checkout uses its own Key ID, Key Secret, and Account ID.</small>
-  </div>
-  <a class="btn btn-outline-secondary btn-sm" href="<?= site_url('admin/stores/edit/'.$vendorId) ?>">Store settings</a>
+<div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+  <small class="text-muted">This shop’s checkout uses its own Key ID, Key Secret, and Account ID.</small>
+  <a class="btn btn-light border btn-sm" href="<?= site_url('admin/stores/edit/'.$vendorId) ?>">Store settings</a>
 </div>
 
-<div class="card shadow-sm">
+<div class="card sk-table-card">
+  <div class="card-header">
+    <h5 class="card-title mb-0">Razorpay Keys</h5>
+    <span class="badge <?= $connected ? 'badge-label-success' : 'badge-label-warning' ?>"><?= $connected ? 'Connected' : 'Not Connected' ?></span>
+  </div>
   <div class="card-body">
     <form method="post" action="<?= site_url('admin/stores/razorpay/'.$vendorId) ?>">
       <input type="hidden" name="<?= $this->security->get_csrf_token_name() ?>" value="<?= $this->security->get_csrf_hash() ?>">
@@ -63,7 +70,7 @@ $vendorId = (int)($vendor_id ?? 0);
           </div>
         </div>
       </div>
-      <button class="btn btn-warning mt-3" type="submit">Save Razorpay keys</button>
+      <button class="btn btn-primary mt-3" type="submit"><i class="mdi mdi-content-save-outline me-1"></i>Save Razorpay keys</button>
     </form>
   </div>
 </div>

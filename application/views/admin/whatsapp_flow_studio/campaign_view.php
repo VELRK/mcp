@@ -3,18 +3,22 @@ $c = $campaign;
 $flow = $flow ?? null;
 $st = strtolower((string)$c['status']);
 $autoSend = (string)$this->input->get('send') === '1' && !empty($ready);
+$page_title = $c['name'] ?? 'Flow Campaign';
+$breadcrumb = [
+    ['label' => 'WhatsApp', 'url' => site_url('admin/whatsapp')],
+    ['label' => 'Flow Campaigns', 'url' => site_url('admin/whatsapp/flow-campaigns')],
+    'Track',
+];
+$this->load->view('admin/partials/page_title', compact('page_title', 'breadcrumb'));
 ?>
 <link rel="stylesheet" href="<?= base_url('assets/admin/css/whatsapp-cloud.css') ?>">
-<div class="sk-page-header d-flex flex-wrap align-items-center justify-content-between gap-2">
-  <div>
-    <h5 class="sk-page-title mb-0"><?= htmlspecialchars($c['name']) ?></h5>
-    <div class="small text-muted">Flow: <?= htmlspecialchars($c['flow_name'] ?? ($flow['name'] ?? '')) ?> · <?= htmlspecialchars($c['created_at'] ?? '') ?></div>
-  </div>
+<div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
+  <div class="small text-muted">Flow: <strong><?= htmlspecialchars($c['flow_name'] ?? ($flow['name'] ?? '')) ?></strong> · Created <?= htmlspecialchars($c['created_at'] ?? '') ?></div>
   <div class="d-flex gap-2">
-    <a class="btn btn-sm btn-outline-secondary" href="<?= site_url('admin/whatsapp/flow-campaigns') ?>">All Flow campaigns</a>
+    <a class="btn btn-sm btn-light border" href="<?= site_url('admin/whatsapp/flow-campaigns') ?>">All Flow campaigns</a>
     <?php if ((int)$c['queued'] > 0): ?>
-      <button type="button" class="btn btn-sm btn-success" id="fcSendBtn" <?= empty($ready) ? 'disabled' : '' ?>>
-        Send remaining (<?= (int)$c['queued'] ?>)
+      <button type="button" class="btn btn-sm btn-primary" id="fcSendBtn" <?= empty($ready) ? 'disabled' : '' ?>>
+        <i class="mdi mdi-send me-1"></i>Send remaining (<?= (int)$c['queued'] ?>)
       </button>
     <?php endif; ?>
   </div>
@@ -29,19 +33,20 @@ $autoSend = (string)$this->input->get('send') === '1' && !empty($ready);
 
 <p id="fcSendMsg" class="small text-muted" <?= $autoSend ? '' : 'style="display:none"' ?>>Sending in batches… keep this page open.</p>
 
-<div class="card sk-table-card shadow-sm">
-  <div class="card-header bg-white d-flex flex-wrap gap-2 align-items-center">
-    <strong>Tracking</strong>
-    <div class="ms-auto d-flex gap-1">
+<div class="card sk-table-card">
+  <div class="card-header d-flex flex-wrap gap-2 align-items-center">
+    <h5 class="card-title mb-0">Recipient Tracking</h5>
+    <div class="ms-auto d-flex flex-wrap gap-1">
       <?php foreach (['' => 'All', 'queued' => 'Queued', 'sent' => 'Sent', 'failed' => 'Failed'] as $k => $lab): ?>
-        <a class="btn btn-sm <?= ($filter_status ?? '') === $k ? 'btn-success' : 'btn-outline-secondary' ?>"
+        <a class="btn btn-sm <?= ($filter_status ?? '') === $k ? 'btn-primary' : 'btn-light border' ?>"
            href="<?= site_url('admin/whatsapp/flow-campaigns/view/'.$c['id']) ?><?= $k !== '' ? ('?status='.$k) : '' ?>"><?= $lab ?></a>
       <?php endforeach; ?>
     </div>
   </div>
   <div class="card-body p-0">
-    <table class="table table-hover mb-0">
-      <thead>
+    <div class="table-responsive">
+      <table class="table table-hover align-middle mb-0">
+        <thead class="table-light">
         <tr>
           <th>Customer</th>
           <th>Phone</th>
@@ -82,6 +87,7 @@ $autoSend = (string)$this->input->get('send') === '1' && !empty($ready);
         <?php endif; ?>
       </tbody>
     </table>
+    </div>
   </div>
 </div>
 <script>

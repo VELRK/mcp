@@ -3,23 +3,28 @@ $timings = $store['store_timings'] ?? [];
 $holidays = $store['holiday_settings']['dates'] ?? [];
 $social = $store['social_links'] ?? [];
 $delivery = $store['delivery_settings'] ?? [];
+$page_title = $title ?? 'Store Settings';
+$breadcrumb = [
+    ['label' => 'My Store', 'url' => site_url('admin/dashboard')],
+    'Store Settings',
+];
+$this->load->view('admin/partials/page_title', compact('page_title', 'breadcrumb'));
 ?>
 
-<div class="sk-page-header d-flex justify-content-between align-items-center flex-wrap gap-2">
-  <h5 class="sk-page-title mb-0"><i class="bi bi-shop me-2 text-primary"></i><?= htmlspecialchars($title) ?></h5>
-  <?php if (empty($impersonating) && ($admin['role'] ?? '') === 'superadmin'): ?>
-  <a href="<?= site_url('admin/vendors/view/'.$vendor['id']) ?>" class="btn btn-sm btn-outline-secondary">Back to Vendor</a>
-  <?php endif; ?>
+<?php if (empty($impersonating) && ($admin['role'] ?? '') === 'superadmin'): ?>
+<div class="d-flex justify-content-end mb-2">
+  <a href="<?= site_url('admin/vendors/view/'.$vendor['id']) ?>" class="btn btn-sm btn-light border"><i class="mdi mdi-arrow-left me-1"></i>Back to Vendor</a>
 </div>
+<?php endif; ?>
 
 <div class="alert alert-light border mb-3 d-flex flex-wrap align-items-center justify-content-between gap-2">
   <div class="small mb-0">
-    <i class="bi bi-whatsapp text-success me-1"></i>
+    <i class="mdi mdi-whatsapp text-success me-1"></i>
     Customer order status WhatsApp alerts are sent with this shop's Meta templates.
   </div>
   <div class="d-flex flex-wrap gap-2">
-    <a href="<?= site_url('admin/stores/razorpay/'.(int)($vendor['id'] ?? 0)) ?>" class="btn btn-sm btn-outline-primary">Razorpay keys</a>
-    <a href="<?= site_url('admin/whatsapp/order-templates') ?>" class="btn btn-sm btn-outline-success">Order templates</a>
+    <a href="<?= site_url('admin/stores/razorpay/'.(int)($vendor['id'] ?? 0)) ?>" class="btn btn-sm btn-label-primary">Razorpay keys</a>
+    <a href="<?= site_url('admin/whatsapp/order-templates') ?>" class="btn btn-sm btn-label-success">Order templates</a>
   </div>
 </div>
 

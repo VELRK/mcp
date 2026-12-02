@@ -1,16 +1,23 @@
 <?php
 $g = is_array($gateway ?? null) ? $gateway : [];
 $connected = !empty($g['is_connected']);
+$page_title = 'WhatsApp Payment Connect';
+$breadcrumb = [
+    ['label' => 'WhatsApp', 'url' => site_url('admin/whatsapp')],
+    'Payment Connect',
+];
+$this->load->view('admin/partials/page_title', compact('page_title', 'breadcrumb'));
 ?>
-<div class="sk-page-header d-flex justify-content-between align-items-center flex-wrap gap-2">
-  <div>
-    <h5 class="sk-page-title mb-0">Payment connect</h5>
-    <small class="text-muted">Each shop uses its own Razorpay account. Enter this client’s Key ID + Secret here. Secrets are never shown after save — leave blank to keep the current value.</small>
-  </div>
-  <a class="btn btn-outline-secondary btn-sm" href="<?= site_url('admin/whatsapp/ai-sales-steps' . (!empty($is_super) && (int)($vendor_id ?? 0) > 0 ? '?vendor_id='.(int)$vendor_id : '')) ?>">AI sales steps</a>
+<div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+  <small class="text-muted">Each shop uses its own Razorpay account for WhatsApp checkout and instant payment links. Secrets are encrypted and never shown after save.</small>
+  <a class="btn btn-light border btn-sm" href="<?= site_url('admin/whatsapp/ai-sales-steps' . (!empty($is_super) && (int)($vendor_id ?? 0) > 0 ? '?vendor_id='.(int)$vendor_id : '')) ?>"><i class="mdi mdi-robot-outline me-1"></i>AI sales steps</a>
 </div>
 
-<div class="card shadow-sm">
+<div class="card sk-table-card">
+  <div class="card-header">
+    <h5 class="card-title mb-0">Razorpay Gateway Credentials</h5>
+    <span class="badge <?= $connected ? 'badge-label-success' : 'badge-label-warning' ?>"><?= $connected ? 'Connected' : 'Not Connected' ?></span>
+  </div>
   <div class="card-body">
     <form method="post" action="<?= site_url('admin/whatsapp/payment-connect') ?>">
       <input type="hidden" name="<?= $this->security->get_csrf_token_name() ?>" value="<?= $this->security->get_csrf_hash() ?>">
@@ -66,7 +73,7 @@ $connected = !empty($g['is_connected']);
           </div>
         </div>
       </div>
-      <button class="btn btn-warning mt-3" <?= (int)($vendor_id ?? 0) < 1 ? 'disabled' : '' ?>>Save payment connect</button>
+      <button class="btn btn-primary mt-3" <?= (int)($vendor_id ?? 0) < 1 ? 'disabled' : '' ?>><i class="mdi mdi-content-save-outline me-1"></i>Save payment connect</button>
     </form>
   </div>
 </div>

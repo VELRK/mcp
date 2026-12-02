@@ -9,6 +9,7 @@
   <link href="<?= base_url('assets/aquiry/css/bootstrap.min.css') ?>" id="bootstrap-style" rel="stylesheet" type="text/css">
   <link href="<?= base_url('assets/aquiry/css/icons.min.css') ?>" rel="stylesheet" type="text/css">
   <link href="<?= base_url('assets/aquiry/css/app.min.css') ?>" id="app-style" rel="stylesheet" type="text/css">
+  <link rel="stylesheet" href="<?= base_url('assets/admin/css/admin-theme.css') ?>">
 </head>
 <body>
 <?php $img = base_url('assets/aquiry/images/'); ?>
@@ -20,8 +21,8 @@
           <a href="<?= site_url() ?>" class="text-nowrap d-block w-100 text-decoration-none mb-3">
             <img src="<?= base_url('assets/images/logo/logo.svg') ?>" alt="Talk AI Pilot" style="height: 44px; width: auto; max-width: 100%;">
           </a>
-          <h3 class="mb-3 mt-8">Sign In</h3>
-          <p class="text-muted mb-8">Access your admin dashboard to manage the store.</p>
+          <h3 class="mb-2 mt-4">Admin Sign In</h3>
+          <p class="text-muted mb-4">Manage WhatsApp automation, AI sales flows, and store operations.</p>
           <?php if ($this->session->flashdata('error')): ?>
             <div class="alert alert-danger"><?= $this->session->flashdata('error') ?></div>
           <?php endif; ?>
@@ -54,11 +55,12 @@
           </div>
         </div>
         <div class="text-center z-index-2 position-relative">
-          <p class="display-5 text-body fw-normal mb-6">
-            Store admin<br>
-            <span class="text-primary display-6 fw-normal">Talk AI Pilot Dashboard</span>
+          <span class="badge badge-label-success mb-3 px-3 py-2 fs-12"><i class="mdi mdi-whatsapp me-1"></i>WhatsApp Automation Platform</span>
+          <p class="display-5 text-body fw-normal mb-4">
+            Automate sales<br>
+            <span class="text-primary display-6 fw-normal">Talk AI Pilot Control Center</span>
           </p>
-          <p class="mb-8 px-4 fs-14 max-w-75 mx-auto">Manage products, orders, and customers from one place.</p>
+          <p class="mb-6 px-4 fs-14 max-w-75 mx-auto text-muted">Orchestrate Meta Business Agent replies, interactive WhatsApp Flows, campaigns, catalogs, and orders in one workspace.</p>
         </div>
       </div>
     </div>

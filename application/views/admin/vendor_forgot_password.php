@@ -1,46 +1,53 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta charset="utf-8">
   <title>Vendor Forgot Password - Talk AI Pilot</title>
-  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css">
-  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
-  <link rel="stylesheet" href="<?= base_url('assets/admin/css/admin.css') ?>">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+  <link rel="icon" type="image/svg+xml" href="<?= base_url('assets/images/logo/favicon.svg') ?>">
+  <link rel="shortcut icon" href="<?= base_url('assets/images/logo/favicon.svg') ?>">
+  <link href="<?= base_url('assets/aquiry/css/bootstrap.min.css') ?>" id="bootstrap-style" rel="stylesheet" type="text/css">
+  <link href="<?= base_url('assets/aquiry/css/icons.min.css') ?>" rel="stylesheet" type="text/css">
+  <link href="<?= base_url('assets/aquiry/css/app.min.css') ?>" id="app-style" rel="stylesheet" type="text/css">
+  <link rel="stylesheet" href="<?= base_url('assets/admin/css/admin-theme.css') ?>">
 </head>
 <body>
+<div class="min-vh-100 d-flex align-items-center justify-content-center bg-body-secondary p-4">
+  <div class="card shadow-sm border-0" style="width:100%;max-width:440px;">
+    <div class="card-body p-4 p-md-5">
+      <div class="text-center mb-4">
+        <a href="<?= site_url() ?>" class="d-inline-block mb-3">
+          <img src="<?= base_url('assets/images/logo/logo.svg') ?>" alt="Talk AI Pilot" style="height:38px;width:auto;">
+        </a>
+        <div class="avatar avatar-md avatar-label-primary avatar-circle mx-auto mb-3 d-flex align-items-center justify-content-center">
+          <i class="mdi mdi-email-lock-outline fs-24"></i>
+        </div>
+        <h4 class="fw-semibold mb-1">Forgot Password</h4>
+        <p class="text-muted small mb-0">We will email a 6-digit verification code to your vendor account.</p>
+      </div>
 
-<div class="sk-login-wrapper">
-  <div class="sk-login-card card p-4 p-md-5">
-    <div class="text-center mb-4">
-      <div class="mb-2"><i class="bi bi-envelope-lock text-primary" style="font-size:2.5rem;"></i></div>
-      <h4 class="fw-bold mb-0">Forgot Password</h4>
-      <p class="text-muted small">We will email a 6-digit verification code</p>
-    </div>
+      <?php if ($this->session->flashdata('error')): ?>
+        <div class="alert alert-danger py-2"><?= $this->session->flashdata('error') ?></div>
+      <?php endif; ?>
+      <?php if ($this->session->flashdata('success')): ?>
+        <div class="alert alert-success py-2"><?= $this->session->flashdata('success') ?></div>
+      <?php endif; ?>
 
-    <?php if ($this->session->flashdata('error')): ?>
-      <div class="alert alert-danger py-2"><?= $this->session->flashdata('error') ?></div>
-    <?php endif; ?>
-    <?php if ($this->session->flashdata('success')): ?>
-      <div class="alert alert-success py-2"><?= $this->session->flashdata('success') ?></div>
-    <?php endif; ?>
-
-    <form action="<?= site_url('admin/vendor/forgot-password/submit') ?>" method="POST">
-      <?= sk_csrf_field() ?>
-      <div class="mb-4">
-        <label class="form-label">Vendor Email</label>
-        <div class="input-group">
-          <span class="input-group-text"><i class="bi bi-envelope"></i></span>
+      <form action="<?= site_url('admin/vendor/forgot-password/submit') ?>" method="POST">
+        <?= sk_csrf_field() ?>
+        <div class="mb-4">
+          <label class="form-label">Vendor Email</label>
           <input type="email" name="email" class="form-control" placeholder="vendor@2deal.com" required autofocus>
         </div>
-      </div>
-      <button type="submit" class="btn btn-primary w-100 fw-bold py-2">Send Code</button>
-    </form>
+        <button type="submit" class="btn btn-primary w-100 py-2">Send Verification Code</button>
+      </form>
 
-    <p class="text-center small mt-4 mb-0">
-      <a href="<?= site_url('admin/vendor/login') ?>">Back to vendor login</a>
-    </p>
+      <p class="text-center small mt-4 mb-0">
+        <a href="<?= site_url('admin/vendor/login') ?>" class="text-primary fw-medium">Back to vendor sign in</a>
+      </p>
+    </div>
   </div>
 </div>
+<script src="<?= base_url('assets/aquiry/libs/bootstrap/js/bootstrap.bundle.min.js') ?>"></script>
 </body>
 </html>

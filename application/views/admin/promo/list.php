@@ -1,16 +1,30 @@
-<div class="sk-page-header">
-  <h5 class="sk-page-title"><i class="bi bi-ticket-perforated me-2 text-warning"></i>Promo Codes</h5>
-  <button class="btn btn-warning btn-sm fw-semibold" data-bs-toggle="modal" data-bs-target="#promoModal">
-    <i class="bi bi-plus-lg me-1"></i> Add Promo Code
+<?php
+$page_title = 'Promo Codes';
+$breadcrumb = [
+    ['label' => 'Store', 'url' => site_url('admin/dashboard')],
+    'Promo Codes',
+];
+$this->load->view('admin/partials/page_title', compact('page_title', 'breadcrumb'));
+?>
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <span class="text-muted small">Create discount coupons for web checkout and WhatsApp automated sales.</span>
+  <button class="btn btn-primary btn-sm fw-semibold" data-bs-toggle="modal" data-bs-target="#promoModal">
+    <i class="mdi mdi-plus me-1"></i> Add Promo Code
   </button>
 </div>
 
-<div class="card sk-table-card shadow-sm">
-  <div class="card-body p-0">
-    <table class="table table-hover align-middle mb-0 sk-datatable">
-      <thead>
-        <tr><th>Code</th><th>Type</th><th>Value</th><th>Min Order</th><th>Usage</th><th>Expires</th><th>Status</th><th></th></tr>
-      </thead>
+<div class="card sk-table-card">
+  <div class="card-header">
+    <h5 class="card-title mb-0">Active &amp; Scheduled Coupons</h5>
+    <span class="badge badge-label-secondary"><?= count($promos ?? []) ?> coupons</span>
+  </div>
+  <div class="card-body">
+    <div class="table-responsive">
+      <table class="table table-hover align-middle mb-0 sk-datatable">
+        <thead class="table-light">
+          <tr><th>Code</th><th>Type</th><th>Value</th><th>Min Order</th><th>Usage</th><th>Expires</th><th>Status</th><th class="text-end">Actions</th></tr>
+        </thead>
       <tbody>
         <?php foreach ($promos as $p): ?>
         <tr>
@@ -33,23 +47,26 @@
           </td>
           <td><?= $p['expires_at'] ? date('d M Y', strtotime($p['expires_at'])) : '<span class="text-muted">Never</span>' ?></td>
           <td>
-            <span class="badge <?= $p['status'] ? 'bg-success' : 'bg-secondary' ?>">
+            <span class="badge <?= $p['status'] ? 'badge-label-success' : 'badge-label-secondary' ?>">
               <?= $p['status'] ? 'Active' : 'Inactive' ?>
             </span>
           </td>
-          <td class="d-flex gap-1">
-            <button class="btn btn-sm btn-outline-primary" onclick='editPromo(<?= json_encode($p) ?>)'>
-              <i class="bi bi-pencil"></i>
-            </button>
-            <button class="btn btn-sm btn-outline-danger"
-                    onclick="skConfirmDelete('<?= site_url('admin/promo/delete/'.$p['id']) ?>','<?= htmlspecialchars($p['code']) ?>')">
-              <i class="bi bi-trash"></i>
-            </button>
+          <td class="text-end">
+            <div class="sk-actions">
+              <button class="btn btn-sm btn-label-primary btn-icon" onclick='editPromo(<?= json_encode($p) ?>)' aria-label="Edit">
+                <i class="mdi mdi-pencil-outline"></i>
+              </button>
+              <button class="btn btn-sm btn-label-danger btn-icon" aria-label="Delete"
+                      onclick="skConfirmDelete('<?= site_url('admin/promo/delete/'.$p['id']) ?>','<?= htmlspecialchars($p['code']) ?>')">
+                <i class="mdi mdi-trash-can-outline"></i>
+              </button>
+            </div>
           </td>
         </tr>
         <?php endforeach; ?>
       </tbody>
     </table>
+    </div>
   </div>
 </div>
 
@@ -116,8 +133,8 @@
         </div>
       </div>
       <div class="modal-footer">
-        <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
-        <button type="submit" class="btn btn-warning fw-semibold">Save</button>
+        <button type="button" class="btn btn-light border" data-bs-dismiss="modal">Cancel</button>
+        <button type="submit" class="btn btn-primary fw-semibold">Save</button>
       </div>
     </form>
   </div>

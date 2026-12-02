@@ -16,21 +16,24 @@ $meta = is_array($meta_report ?? null) ? $meta_report : [];
 $metaTotals = is_array($meta['usage_totals'] ?? null) ? $meta['usage_totals'] : [];
 $metaConv = is_array($meta['conversations'] ?? null) ? $meta['conversations'] : [];
 $usageRows = is_array($meta['usage'] ?? null) ? $meta['usage'] : [];
+$page_title = 'WhatsApp Billing & Usage';
+$breadcrumb = [
+    ['label' => 'WhatsApp', 'url' => site_url('admin/whatsapp')],
+    'Billing & Usage',
+];
+$this->load->view('admin/partials/page_title', compact('page_title', 'breadcrumb'));
 ?>
 
-<div class="sk-page-header d-flex justify-content-between align-items-center flex-wrap gap-2">
-  <div>
-    <h5 class="sk-page-title mb-0">WhatsApp billing and usage</h5>
-    <small class="text-muted">Meta Business Agent usage insights (messages, tokens, charges) plus the shop’s own message estimate.</small>
-  </div>
-  <a class="btn btn-sm btn-outline-secondary" href="<?= site_url('admin/whatsapp/billing/export') . ($qs !== '' ? '?' . $qs : '') ?>">Download CSV</a>
+<div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+  <small class="text-muted">Meta Business Agent usage insights (messages, tokens, charges) plus the shop’s own message estimate.</small>
+  <a class="btn btn-sm btn-light border" href="<?= site_url('admin/whatsapp/billing/export') . ($qs !== '' ? '?' . $qs : '') ?>"><i class="mdi mdi-download me-1"></i>Download CSV</a>
 </div>
 
-<div class="card shadow-sm mb-3">
+<div class="card sk-table-card mb-3">
   <div class="card-header d-flex justify-content-between align-items-center flex-wrap gap-2">
-    <span>Meta Business Agent usage</span>
+    <h5 class="card-title mb-0">Meta Business Agent Usage</h5>
     <?php if (!empty($meta['ba_account_id'])): ?>
-      <small class="text-muted">Billable account <?= htmlspecialchars((string)$meta['ba_account_id']) ?></small>
+      <small class="text-muted">Billable account <code><?= htmlspecialchars((string)$meta['ba_account_id']) ?></code></small>
     <?php endif; ?>
   </div>
   <div class="card-body">
@@ -78,7 +81,7 @@ $usageRows = is_array($meta['usage'] ?? null) ? $meta['usage'] : [];
       </div>
       <?php endif; ?>
       <div class="col-md-2">
-        <button class="btn btn-sm btn-warning w-100">Apply filters</button>
+        <button class="btn btn-sm btn-primary w-100">Apply filters</button>
       </div>
     </form>
 
@@ -100,7 +103,7 @@ $usageRows = is_array($meta['usage'] ?? null) ? $meta['usage'] : [];
                placeholder="Billing Hub → Accounts → Meta Business Agent (asset_id)">
       </div>
       <div class="col-md-2">
-        <button class="btn btn-sm btn-warning w-100" name="auto_detect" value="0">Save</button>
+        <button class="btn btn-sm btn-primary w-100" name="auto_detect" value="0">Save</button>
       </div>
       <div class="col-md-3">
         <button class="btn btn-sm btn-outline-primary w-100" name="auto_detect" value="1"
@@ -230,7 +233,7 @@ $usageRows = is_array($meta['usage'] ?? null) ? $meta['usage'] : [];
       </div>
       <?php endif; ?>
       <div class="col-md-2">
-        <button class="btn btn-sm btn-warning w-100">Apply</button>
+        <button class="btn btn-sm btn-primary w-100">Apply</button>
       </div>
     </form>
   </div>
@@ -246,15 +249,15 @@ $usageRows = is_array($meta['usage'] ?? null) ? $meta['usage'] : [];
       'Failed' => (int)$summary['failed'],
   ];
   foreach ($cards as $label => $value): ?>
-  <div class="col-md-2">
-    <div class="card shadow-sm border-0"><div class="card-body py-3">
+  <div class="col-6 col-md-2">
+    <div class="card sk-stat-card h-100 mb-0"><div class="card-body py-3">
       <div class="text-muted small"><?= htmlspecialchars($label) ?></div>
       <div class="fs-4 fw-bold"><?= (int)$value ?></div>
     </div></div>
   </div>
   <?php endforeach; ?>
-  <div class="col-md-2">
-    <div class="card shadow-sm border-0"><div class="card-body py-3">
+  <div class="col-6 col-md-2">
+    <div class="card sk-stat-card h-100 mb-0"><div class="card-body py-3">
       <div class="text-muted small">Estimated service cost</div>
       <div class="fs-5 fw-bold"><?= $money($summary['estimated']) ?></div>
     </div></div>
@@ -359,9 +362,9 @@ $usageRows = is_array($meta['usage'] ?? null) ? $meta['usage'] : [];
     </table>
   </div>
   <?php if ($pages > 1): ?>
-  <div class="card-footer d-flex gap-2">
+  <div class="card-footer d-flex gap-1 flex-wrap">
     <?php for ($i = 1; $i <= $pages && $i <= 20; $i++): ?>
-      <a class="btn btn-sm <?= $i === (int)$page ? 'btn-warning' : 'btn-outline-secondary' ?>" href="<?= site_url('admin/whatsapp/billing') . '?' . $qs . '&page=' . $i ?>"><?= $i ?></a>
+      <a class="btn btn-sm <?= $i === (int)$page ? 'btn-primary' : 'btn-light border' ?>" href="<?= site_url('admin/whatsapp/billing') . '?' . $qs . '&page=' . $i ?>"><?= $i ?></a>
     <?php endfor; ?>
   </div>
   <?php endif; ?>

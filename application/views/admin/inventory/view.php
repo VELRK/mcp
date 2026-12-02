@@ -4,28 +4,29 @@ $currency = sk_currency_symbol($settings);
 $alert = (int)($product['low_stock_alert'] ?? 5);
 $variants = $product['variants'] ?? [];
 $orderPages = max(1, (int)ceil($order_total / $limit));
+$page_title = $product['name'] ?? 'Inventory Detail';
+$breadcrumb = [
+    ['label' => 'Inventory', 'url' => site_url('admin/inventory')],
+    $page_title,
+];
+$this->load->view('admin/partials/page_title', compact('page_title', 'breadcrumb'));
 ?>
-<div class="sk-page-header d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
-  <div>
-    <h5 class="sk-page-title mb-0">
-      <i class="bi bi-boxes text-warning me-2"></i><?= htmlspecialchars($product['name'] ?? '') ?>
-    </h5>
-    <div class="small text-muted mt-1">Stock detail and orders that used this inventory</div>
-  </div>
+<div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+  <div class="small text-muted">Stock detail and orders that used this inventory</div>
   <div class="d-flex gap-2">
-    <a href="<?= site_url('shopkart/inventory') ?>" class="btn btn-sm btn-outline-secondary">
-      <i class="bi bi-arrow-left me-1"></i> All inventory
+    <a href="<?= site_url('admin/inventory') ?>" class="btn btn-sm btn-light border">
+      <i class="mdi mdi-arrow-left me-1"></i> All inventory
     </a>
-    <a href="<?= site_url('shopkart/products/edit/'.$product['id']) ?>" class="btn btn-sm btn-outline-primary">
-      <i class="bi bi-pencil me-1"></i> Edit product
+    <a href="<?= site_url('admin/products/edit/'.$product['id']) ?>" class="btn btn-sm btn-primary">
+      <i class="mdi mdi-pencil-outline me-1"></i> Edit product
     </a>
   </div>
 </div>
 
 <div class="row g-3">
   <div class="col-lg-4">
-    <div class="card shadow-sm mb-3">
-      <div class="card-header bg-white fw-semibold">Stock summary</div>
+    <div class="card sk-table-card mb-3">
+      <div class="card-header"><h5 class="card-title mb-0">Stock Summary</h5></div>
       <div class="card-body small">
         <div class="mb-2"><span class="text-muted">SKU:</span> <?= htmlspecialchars($product['sku'] ?? '—') ?></div>
         <div class="mb-2"><span class="text-muted">Category:</span> <?= htmlspecialchars($product['category_name'] ?? '—') ?></div>
@@ -88,7 +89,7 @@ $orderPages = max(1, (int)ceil($order_total / $limit));
             data-product-id="<?= (int)$product['id'] ?>"
             data-variant-id="0"
             value="<?= (int)$product['stock'] ?>">
-          <button type="button" class="btn btn-sm btn-warning inv-stock-save">Save stock</button>
+          <button type="button" class="btn btn-sm btn-primary inv-stock-save">Save stock</button>
         </div>
         <div class="small text-success inv-stock-msg d-none mt-2"></div>
       </div>

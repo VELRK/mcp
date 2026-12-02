@@ -18,20 +18,26 @@ if (!$steps && $canonical) {
         ];
     }
 }
+$page_title = 'AI Sales Steps';
+$breadcrumb = [
+    ['label' => 'WhatsApp', 'url' => site_url('admin/whatsapp')],
+    'AI Sales Steps',
+];
+$this->load->view('admin/partials/page_title', compact('page_title', 'breadcrumb'));
 ?>
-<div class="sk-page-header d-flex justify-content-between align-items-center flex-wrap gap-2">
-  <div>
-    <h5 class="sk-page-title mb-0">AI sales steps</h5>
-    <small class="text-muted">Database-driven workflow per shop. Works for sarees, jewellery, grocery, electronics — configure the label and steps, do not hardcode industry logic.</small>
-  </div>
-  <a class="btn btn-outline-secondary btn-sm" href="<?= site_url('admin/whatsapp/payment-connect' . (!empty($is_super) && (int)($vendor_id ?? 0) > 0 ? '?vendor_id='.(int)$vendor_id : '')) ?>">Payment connect</a>
+<div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+  <small class="text-muted">Database-driven WhatsApp sales workflow per shop. Configure the product label and step prompts without hardcoding industry logic.</small>
+  <a class="btn btn-light border btn-sm" href="<?= site_url('admin/whatsapp/payment-connect' . (!empty($is_super) && (int)($vendor_id ?? 0) > 0 ? '?vendor_id='.(int)$vendor_id : '')) ?>"><i class="mdi mdi-credit-card-outline me-1"></i>Payment connect</a>
 </div>
 
 <?php if (empty($wf['ok']) && (int)($vendor_id ?? 0) > 0): ?>
 <div class="alert alert-warning">Workflow invalid or missing: <?= htmlspecialchars((string)($wf['error'] ?? 'unknown')) ?>. Fix steps below (confirm_order must come before payment).</div>
 <?php endif; ?>
 
-<div class="card shadow-sm">
+<div class="card sk-table-card">
+  <div class="card-header">
+    <h5 class="card-title mb-0">Sales Conversation Pipeline</h5>
+  </div>
   <div class="card-body">
     <form method="post" action="<?= site_url('admin/whatsapp/ai-sales-steps') ?>">
       <input type="hidden" name="<?= $this->security->get_csrf_token_name() ?>" value="<?= $this->security->get_csrf_hash() ?>">
@@ -109,7 +115,7 @@ if (!$steps && $canonical) {
       </div>
       <?php endforeach; ?>
 
-      <button class="btn btn-warning" <?= (int)($vendor_id ?? 0) < 1 ? 'disabled' : '' ?>>Save AI sales workflow</button>
+      <button class="btn btn-primary mt-2" <?= (int)($vendor_id ?? 0) < 1 ? 'disabled' : '' ?>><i class="mdi mdi-content-save-outline me-1"></i>Save AI sales workflow</button>
     </form>
   </div>
 </div>

@@ -8,17 +8,13 @@ $version = htmlspecialchars((string)($cfg['api_version'] ?? 'v21.0'), ENT_QUOTES
 $oauth = htmlspecialchars((string)($oauth_url ?? '#'), ENT_QUOTES, 'UTF-8');
 $cfgAppId = (string)($cfg['app_id'] ?? '1775381900284261');
 $cfgConfigId = (string)($cfg['config_id'] ?? '1661379532355089');
+$page_title = 'Meta Connect';
+$breadcrumb = [
+    ['label' => 'WhatsApp', 'url' => site_url('admin/whatsapp')],
+    'Meta Connect',
+];
+$this->load->view('admin/partials/page_title', compact('page_title', 'breadcrumb'));
 ?>
-<div class="sk-page-header">
-  <h5 class="sk-page-title"><i class="bi bi-facebook me-2 text-primary"></i>Facebook / WhatsApp login</h5>
-</div>
-
-<?php if ($this->session->flashdata('success')): ?>
-  <div class="alert alert-success"><?= htmlspecialchars($this->session->flashdata('success')) ?></div>
-<?php endif; ?>
-<?php if ($this->session->flashdata('error')): ?>
-  <div class="alert alert-danger"><?= htmlspecialchars($this->session->flashdata('error')) ?></div>
-<?php endif; ?>
 
 <div class="row g-3">
   <div class="col-lg-7">
@@ -102,7 +98,7 @@ $cfgConfigId = (string)($cfg['config_id'] ?? '1661379532355089');
               <i class="bi bi-box-arrow-up-right me-1"></i> Continue with Facebook (redirect)
             </a>
           </div>
-          <pre class="small bg-light border rounded p-2 mb-2" id="metaSessionLog" style="min-height:4.5rem;white-space:pre-wrap">Session logging response will appear here (WABA ID / Phone Number IDs)…</pre>
+          <pre class="small bg-body-tertiary border rounded p-2 mb-2" id="metaSessionLog" style="min-height:4.5rem;white-space:pre-wrap">Session logging response will appear here (WABA ID / Phone Number IDs)…</pre>
           <div id="metaLoginStatus" class="small text-muted"></div>
         <?php endif; ?>
       </div>
@@ -125,7 +121,7 @@ $cfgConfigId = (string)($cfg['config_id'] ?? '1661379532355089');
           <dt class="col-5">Token expiry</dt>
           <dd class="col-7"><?= htmlspecialchars((string)($cfg['token_expires'] ?? '')) ?: '—' ?></dd>
           <dt class="col-5">Status</dt>
-          <dd class="col-7"><?= !empty($connected) ? '<span class="badge bg-success">Connected</span>' : '<span class="badge bg-secondary">Not connected</span>' ?></dd>
+          <dd class="col-7"><?= !empty($connected) ? '<span class="badge badge-label-success">Connected</span>' : '<span class="badge badge-label-secondary">Not connected</span>' ?></dd>
         </dl>
       </div>
     </div>

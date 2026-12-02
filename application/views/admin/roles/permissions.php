@@ -1,9 +1,17 @@
-<div class="sk-page-header d-flex justify-content-between align-items-center">
-  <h5 class="sk-page-title mb-0"><i class="bi bi-shield-check me-2"></i>Permissions — <?= htmlspecialchars($role['name']) ?></h5>
-  <a href="<?= site_url('admin/roles') ?>" class="btn btn-sm btn-outline-secondary">Back</a>
+<?php
+$page_title = 'Permissions — ' . ($role['name'] ?? '');
+$breadcrumb = [
+    ['label' => 'Roles', 'url' => site_url('admin/roles')],
+    $role['name'] ?? 'Permissions',
+];
+$this->load->view('admin/partials/page_title', compact('page_title', 'breadcrumb'));
+?>
+<div class="d-flex justify-content-end mb-3">
+  <a href="<?= site_url('admin/roles') ?>" class="btn btn-sm btn-light border"><i class="mdi mdi-arrow-left me-1"></i>Back to Roles</a>
 </div>
 
-<form method="post" class="card shadow-sm mt-3">
+<form method="post" class="card sk-table-card">
+  <div class="card-header"><h5 class="card-title mb-0">Module Capabilities</h5></div>
   <div class="card-body">
     <?php foreach ($permissions as $module => $perms): ?>
     <div class="mb-4">
@@ -22,5 +30,5 @@
     </div>
     <?php endforeach; ?>
   </div>
-  <div class="card-footer"><button type="submit" class="btn btn-primary">Save Permissions</button></div>
+  <div class="card-footer"><button type="submit" class="btn btn-primary"><i class="mdi mdi-content-save-outline me-1"></i>Save Permissions</button></div>
 </form>
