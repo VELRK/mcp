@@ -51,6 +51,8 @@ defined('BASEPATH') OR exit('No direct script access allowed');
 */
 $route['default_controller'] = 'Home';
 $route['shop/product/(:num)'] = 'Shopfront/product/$1';
+$route['pay/(:num)/(:any)'] = 'Shopfront/pay/$1/$2';
+$route['shopkart-api/shop/pay-product']['POST'] = 'Shopfront/pay_product';
 $route['404_override'] = '';
 $route['translate_uri_dashes'] = FALSE;
 

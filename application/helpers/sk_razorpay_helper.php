@@ -114,6 +114,100 @@ function sk_razorpay_create_payment_link(
     return $fail($err !== '' ? ('Razorpay: ' . $err) : ('Payment link failed (HTTP ' . $httpCode . ').'));
 }
 
+/**
+ * Create a Razorpay order. Orders accept amounts above the payment-link cap.
+ *
+ * @return array{success:bool,id:string,message:string,key_id:string,amount_paise:int,currency:string}
+ */
+function sk_razorpay_create_gateway_order(float $amount, string $receipt, array $notes = [], ?array $settings = null): array {
+    $fail = static function (string $message): array {
+        return ['success' => false, 'id' => '', 'message' => $message, 'key_id' => '', 'amount_paise' => 0, 'currency' => ''];
+    };
+    if ($amount <= 0) {
+        return $fail('Payment amount must be greater than 0.');
+    }
+    $CI =& get_instance();
+    if ($settings === null) {
+        if (!isset($CI->Sk_Admin_model)) {
+            $CI->load->model('Sk_Admin_model');
+        }
+        $settings = $CI->Sk_Admin_model->get_settings();
+    }
+    $CI->load->helper('sk_currency');
+    $keyId = trim((string)($settings['razorpay_key_id'] ?? ''));
+    $keySecret = sk_razorpay_key_secret($settings);
+    if ($keyId === '' || $keySecret === '') {
+        return $fail('Razorpay Key ID and Key Secret are missing.');
+    }
+    $currency = sk_currency_code($settings);
+    $amountInPaise = (int)round($amount * 100);
+    if ($amountInPaise < 100) {
+        return $fail('Amount is below the payment gateway minimum.');
+    }
+    $receipt = substr(preg_replace('/[^A-Za-z0-9_\-]/', '', $receipt) ?: ('ord_' . time()), 0, 40);
+    $noteOut = [];
+    foreach ($notes as $k => $v) {
+        $noteOut[substr((string)$k, 0, 40)] = substr((string)$v, 0, 250);
+    }
+    $payload = [
+        'amount'          => $amountInPaise,
+        'currency'        => $currency,
+        'receipt'         => $receipt,
+        'payment_capture' => 1,
+    ];
+    if ($noteOut) {
+        $payload['notes'] = $noteOut;
+    }
+    $ch = curl_init('https://api.razorpay.com/v1/orders');
+    curl_setopt_array($ch, [
+        CURLOPT_RETURNTRANSFER => true,
+        CURLOPT_USERPWD        => $keyId . ':' . $keySecret,
+        CURLOPT_HTTPHEADER     => ['Content-Type: application/json'],
+        CURLOPT_POST           => true,
+        CURLOPT_POSTFIELDS     => json_encode($payload),
+        CURLOPT_SSL_VERIFYPEER => true,
+        CURLOPT_CONNECTTIMEOUT => 10,
+        CURLOPT_TIMEOUT        => 25,
+    ]);
+    $response = curl_exec($ch);
+    $httpCode = (int)curl_getinfo($ch, CURLINFO_HTTP_CODE);
+    $curlError = curl_error($ch);
+    curl_close($ch);
+    if ($curlError) {
+        return $fail('Could not reach Razorpay: ' . $curlError);
+    }
+    $res = json_decode((string)$response, true);
+    $id = is_array($res) ? trim((string)($res['id'] ?? '')) : '';
+    if ($httpCode >= 200 && $httpCode < 300 && $id !== '') {
+        return [
+            'success'      => true,
+            'id'           => $id,
+            'message'      => 'Payment order created.',
+            'key_id'       => $keyId,
+            'amount_paise' => $amountInPaise,
+            'currency'     => $currency,
+        ];
+    }
+    $err = is_array($res) ? (string)($res['error']['description'] ?? $res['message'] ?? '') : '';
+    return $fail($err !== '' ? ('Razorpay: ' . $err) : ('Payment order failed (HTTP ' . $httpCode . ').'));
+}
+
+function sk_shop_pay_token(int $orderId): string {
+    $key = (string)(config_item('encryption_key') ?: 'shop-pay');
+    return substr(hash_hmac('sha256', 'pay|' . $orderId, $key), 0, 24);
+}
+
+function sk_shop_pay_url(int $orderId): string {
+    $url = function_exists('site_url') ? site_url('pay/' . $orderId . '/' . sk_shop_pay_token($orderId)) : '';
+    if ($url !== '' && stripos($url, 'http://') === 0) {
+        $host = strtolower((string)parse_url($url, PHP_URL_HOST));
+        if ($host !== '' && $host !== 'localhost' && $host !== '127.0.0.1') {
+            $url = 'https://' . substr($url, strlen('http://'));
+        }
+    }
+    return $url;
+}
+
 function sk_razorpay_key_secret(array $settings = null): string {
     if ($settings === null) {
         $CI =& get_instance();

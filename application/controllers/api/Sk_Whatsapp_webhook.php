@@ -2407,14 +2407,14 @@ class Sk_Whatsapp_webhook extends Sk_Base_Api {
                         'type'  => 'reply',
                         'reply' => [
                             'id'    => "pay_online_{$addrIdParam}",
-                            'title' => '💳 Pay Online',
+                            'title' => 'Pay Online',
                         ],
                     ],
                     [
                         'type'  => 'reply',
                         'reply' => [
                             'id'    => "pay_cod_{$addrIdParam}",
-                            'title' => '💵 Pay COD',
+                            'title' => 'Pay COD',
                         ],
                     ],
                 ],
@@ -2644,9 +2644,15 @@ class Sk_Whatsapp_webhook extends Sk_Base_Api {
             return;
         }
 
-        // Generate Razorpay Payment Link with this shop's keys
+        $payable = round((float)($order['total'] ?? 0), 2);
+        if ($payable <= 0) {
+            $payable = round($totalVal, 2);
+        }
+        $payableLabel = function_exists('sk_mcp_tool_inr') ? sk_mcp_tool_inr($payable) : ('₹' . $payable);
+
+        // A payment link works for smaller amounts. Larger carts use a Razorpay order page.
         $rzpRes = sk_razorpay_create_payment_link(
-            $totalVal,
+            $payable,
             "{$shopName} Order #{$orderNumber}",
             "ORD_{$orderId}_" . time(),
             [
@@ -2657,96 +2663,90 @@ class Sk_Whatsapp_webhook extends Sk_Base_Api {
             $payCfg
         );
 
+        $payUrl = '';
+        $note = '';
+        $failMsg = '';
         if (!empty($rzpRes['success']) && !empty($rzpRes['payment_link'])) {
-            $paymentLink = $rzpRes['payment_link'];
-            $this->db->where('id', $orderId)->update('orders', [
-                'notes' => 'Razorpay Link: ' . $paymentLink . ' (ID: ' . ($rzpRes['id'] ?? '') . ')',
-            ]);
-
-            $interactive = [
-                'type'   => 'button',
-                'header' => [
-                    'type' => 'text',
-                    'text' => function_exists('mb_substr') ? mb_substr("Payment Link #{$orderNumber}", 0, 60) : "Payment Link",
-                ],
-                'body'   => [
-                    'text' => "🛍️ *Order Reserved: #{$orderNumber}*\n\n"
-                            . "Please tap the secure link below to pay with UPI, GPay, PhonePe, Paytm, or Card:\n\n"
-                            . "👉 *{$paymentLink}*\n\n"
-                            . "• *Amount Payable:* *{$cartTot}*\n"
-                            . "• *Items in Order:* {$totalItems} piece(s)\n"
-                            . "• *Link Valid For:* 30 minutes ⏳\n\n"
-                            . "💡 *After completing your payment, tap '✅ I Have Paid' below to receive your Tax Invoice and receipt immediately!*",
-                ],
-                'footer' => [
-                    'text' => '100% Secure Razorpay Payment',
-                ],
-                'action' => [
-                    'buttons' => [
-                        [
-                            'type'  => 'reply',
-                            'reply' => [
-                                'id'    => "paid_{$orderId}",
-                                'title' => '✅ I Have Paid',
-                            ],
-                        ],
-                        [
-                            'type'  => 'reply',
-                            'reply' => [
-                                'id'    => "switch_cod_{$orderId}",
-                                'title' => '💵 Switch to COD',
-                            ],
-                        ],
-                        [
-                            'type'  => 'reply',
-                            'reply' => [
-                                'id'    => 'cart_view',
-                                'title' => 'View cart',
-                            ],
-                        ],
-                    ],
-                ],
-            ];
-
-            $waCloud->send_interactive($peer, $interactive);
+            $payUrl = (string)$rzpRes['payment_link'];
+            $note = 'Razorpay Link: ' . $payUrl . ' (ID: ' . ($rzpRes['id'] ?? '') . ')';
         } else {
-            // Fallback to web checkout or COD
-            $checkoutUrl = "https://talkaipilot.com/checkout?session=" . urlencode($sessionId);
-            $interactive = [
-                'type'   => 'button',
-                'header' => [
-                    'type' => 'text',
-                    'text' => 'Complete Your Order',
+            $failMsg = (string)($rzpRes['message'] ?? 'Payment link failed.');
+            $created = sk_razorpay_create_gateway_order(
+                $payable,
+                'ord' . $orderId,
+                [
+                    'order_id'  => (string)$orderId,
+                    'peer'      => $peer,
+                    'vendor_id' => (string)$vendorId,
                 ],
-                'body'   => [
-                    'text' => "🛍️ *Order #{$orderNumber}*\n\n"
-                            . "Pay online via web checkout below, or switch to Cash on Delivery:\n\n"
-                            . "👉 {$checkoutUrl}\n\n"
-                            . "• *Total Amount:* *{$cartTot}*",
-                ],
-                'footer' => [
-                    'text' => 'Free delivery included',
-                ],
-                'action' => [
-                    'buttons' => [
-                        [
-                            'type'  => 'reply',
-                            'reply' => [
-                                'id'    => "switch_cod_{$orderId}",
-                                'title' => '💵 Switch to COD',
-                            ],
+                $payCfg
+            );
+            if (!empty($created['success'])) {
+                $this->Sk_Order_model->save_payment([
+                    'order_id'          => $orderId,
+                    'razorpay_order_id' => $created['id'],
+                    'amount'            => $payable,
+                    'currency'          => $created['currency'],
+                    'status'            => 'created',
+                ]);
+                $payUrl = sk_shop_pay_url($orderId);
+                $note = 'Razorpay Order: ' . $created['id'];
+                $failMsg = '';
+            } else {
+                $failMsg = (string)($created['message'] ?? $failMsg);
+            }
+        }
+
+        if ($payUrl === '') {
+            $waCloud->send_text(
+                $peer,
+                "Online payment could not start for order #{$orderNumber}.\n"
+                . $failMsg . "\n\n"
+                . "Tap Pay COD to place this order as cash on delivery."
+            );
+            return;
+        }
+
+        $this->db->where('id', $orderId)->update('orders', ['notes' => $note]);
+        $waCloud->send_text(
+            $peer,
+            "Order #{$orderNumber} is reserved.\n"
+            . "Amount: {$payableLabel}\n"
+            . "Pay here:\n{$payUrl}\n\n"
+            . "After you pay, tap I have paid."
+        );
+
+        $waCloud->send_interactive($peer, [
+            'type'   => 'button',
+            'body'   => [
+                'text' => "Order #{$orderNumber}\nAmount {$payableLabel}\n{$payUrl}",
+            ],
+            'action' => [
+                'buttons' => [
+                    [
+                        'type'  => 'reply',
+                        'reply' => [
+                            'id'    => "paid_{$orderId}",
+                            'title' => 'I have paid',
                         ],
-                        [
-                            'type'  => 'reply',
-                            'reply' => [
-                                'id'    => 'main_menu',
-                                'title' => '🏠 Main Menu',
-                            ],
+                    ],
+                    [
+                        'type'  => 'reply',
+                        'reply' => [
+                            'id'    => "switch_cod_{$orderId}",
+                            'title' => 'Switch to COD',
+                        ],
+                    ],
+                    [
+                        'type'  => 'reply',
+                        'reply' => [
+                            'id'    => 'cart_view',
+                            'title' => 'View cart',
                         ],
                     ],
                 ],
-            ];
-        }
+            ],
+        ]);
     }
 
     /**

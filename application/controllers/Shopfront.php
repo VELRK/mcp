@@ -49,8 +49,8 @@ class Shopfront extends CI_Controller {
             }
         }
 
-        // Pricing
-        $price = (float)($product['effective_price'] ?? $product['sale_price'] ?? $product['price'] ?? 0);
+        // Pricing: a product with no unit uses the main price. A unit uses its own price when that price is set.
+        $price = $this->_main_sell_price($product);
         $mrp = (float)($product['mrp'] ?? $product['price'] ?? 0);
         if ($mrp < $price) {
             $mrp = $price;
@@ -60,42 +60,7 @@ class Shopfront extends CI_Controller {
         $stock = (int)($product['stock'] ?? 0);
         $inStock = $stock > 0;
 
-        // Variants (Size / Color / Packs)
-        $variants = is_array($product['variants'] ?? null) ? $product['variants'] : [];
-        $cleanVariants = [];
-        foreach ($variants as $v) {
-            $vPrice = (float)($v['effective_price'] ?? $v['sale_price'] ?? $v['price'] ?? $price);
-            $vMrp = (float)($v['mrp'] ?? $mrp);
-            $cleanVariants[] = [
-                'id'         => (int)($v['id'] ?? 0),
-                'label'      => (string)($v['label'] ?? $v['unit_name'] ?? $v['name'] ?? ''),
-                'unit_name'  => (string)($v['unit_name'] ?? $v['label'] ?? ''),
-                'unit_type'  => (string)($v['unit_type'] ?? 'size'),
-                'price'      => $vPrice,
-                'mrp'        => $vMrp,
-                'stock'      => (int)($v['stock'] ?? $stock),
-                'sku'        => (string)($v['sku'] ?? $product['sku'] ?? ''),
-                'is_default' => !empty($v['is_default']),
-            ];
-        }
-
-        // Fallback default sizes if product has no variants in DB
-        if (empty($cleanVariants)) {
-            $defaultSizes = ['S', 'M', 'L', 'XL'];
-            foreach ($defaultSizes as $idx => $s) {
-                $cleanVariants[] = [
-                    'id'         => 0,
-                    'label'      => $s,
-                    'unit_name'  => $s,
-                    'unit_type'  => 'size',
-                    'price'      => $price,
-                    'mrp'        => $mrp,
-                    'stock'      => $stock,
-                    'sku'        => ($product['sku'] ?? 'PROD') . '-' . $s,
-                    'is_default' => $idx === 1 ? 1 : 0, // M is default
-                ];
-            }
-        }
+        $cleanVariants = $this->_sellable_units($product, $price, $mrp, $stock);
 
         // Vendor & WhatsApp click-to-chat
         $vendorId = (int)($product['vendor_id'] ?? 0);
@@ -134,6 +99,244 @@ class Shopfront extends CI_Controller {
             'variants'    => $cleanVariants,
             'shop_name'   => $shopName,
             'wa_phone'    => $waPhone,
+            'vendor_id'   => $vendorId,
         ]);
+    }
+
+    /**
+     * Pay for this product page only: one product, or the selected unit.
+     */
+    public function pay_product() {
+        $raw = json_decode((string)file_get_contents('php://input'), true);
+        $data = is_array($raw) ? $raw : [];
+        $productId = (int)($data['product_id'] ?? 0);
+        $variantId = (int)($data['variant_id'] ?? 0);
+        $qty = max(1, (int)($data['quantity'] ?? 1));
+        $product = $productId > 0 ? $this->Sk_Product_model->get_by_id($productId) : null;
+        if (!$product || strtolower(trim((string)($product['status'] ?? ''))) !== 'active') {
+            $this->_json(404, ['ok' => false, 'message' => 'Product not found.']);
+            return;
+        }
+        $main = $this->_main_sell_price($product);
+        $mrp = (float)($product['mrp'] ?? $product['price'] ?? $main);
+        $units = $this->_sellable_units($product, $main, $mrp, (int)($product['stock'] ?? 0));
+        $unit = null;
+        if ($variantId > 0) {
+            foreach ($units as $row) {
+                if ((int)$row['id'] === $variantId) {
+                    $unit = $row;
+                    break;
+                }
+            }
+            if (!$unit) {
+                $this->_json(422, ['ok' => false, 'message' => 'Choose a unit from this product.']);
+                return;
+            }
+        } elseif ($units) {
+            foreach ($units as $row) {
+                if (!empty($row['is_default'])) {
+                    $unit = $row;
+                    break;
+                }
+            }
+            $unit = $unit ?: $units[0];
+        }
+        $price = $unit ? (float)$unit['price'] : $main;
+        if ($price <= 0) {
+            $this->_json(422, ['ok' => false, 'message' => 'This product has no price yet.']);
+            return;
+        }
+        $vendorId = (int)($product['vendor_id'] ?? 0);
+        $line = round($price * $qty, 2);
+        $this->load->model('Sk_Order_model');
+        $userId = $this->_guest_user_id($vendorId);
+        if ($userId < 1) {
+            $this->_json(500, ['ok' => false, 'message' => 'Could not start the payment.']);
+            return;
+        }
+        $now = date('Y-m-d H:i:s');
+        $orderId = (int)$this->Sk_Order_model->create([
+            'user_id'          => $userId,
+            'vendor_id'        => $vendorId,
+            'subtotal'         => $line,
+            'shipping'         => 0,
+            'tax'              => 0,
+            'discount'         => 0,
+            'wallet_discount'  => 0,
+            'wallet_amount'    => 0,
+            'total'            => $line,
+            'payment_method'   => 'razorpay',
+            'payment_status'   => 'pending',
+            'status'           => 'payment_attempt',
+            'status_updated_at'=> $now,
+            'order_source'     => 'product_page',
+            'notes'            => 'Pay online from the product page',
+            'shipping_name'    => 'Customer',
+            'shipping_phone'   => '',
+            'shipping_line1'   => 'Address collected after payment',
+            'shipping_city'    => '',
+            'shipping_state'   => '',
+            'shipping_pincode' => '',
+            'shipping_country' => 'India',
+        ], [[
+            'vendor_id'     => $vendorId,
+            'product_id'    => $productId,
+            'variant_id'    => $unit ? (int)$unit['id'] : null,
+            'product_name'  => (string)($product['name'] ?? 'Product'),
+            'product_sku'   => (string)($unit['sku'] ?? $product['sku'] ?? ''),
+            'variant_label' => (string)($unit['label'] ?? ''),
+            'thumbnail'     => (string)($product['thumbnail'] ?? $product['image'] ?? ''),
+            'price'         => $price,
+            'quantity'      => $qty,
+            'subtotal'      => $line,
+        ]], true);
+        if ($orderId < 1) {
+            $this->_json(500, ['ok' => false, 'message' => 'Could not start the payment.']);
+            return;
+        }
+        $this->load->helper('sk_razorpay');
+        $this->_json(200, [
+            'ok'      => true,
+            'pay_url' => sk_shop_pay_url($orderId),
+            'amount'  => $line,
+        ]);
+    }
+
+    public function pay($orderId = 0, $token = '') {
+        $this->load->helper(['sk_razorpay', 'sk_currency']);
+        $this->load->model(['Sk_Order_model', 'Sk_Admin_model']);
+        $orderId = (int)$orderId;
+        $token = (string)$token;
+        $expected = sk_shop_pay_token($orderId);
+        if ($orderId < 1 || strlen($token) !== strlen($expected) || !hash_equals($expected, $token)) {
+            show_error('This payment link is not valid.', 403);
+            return;
+        }
+        $order = $this->Sk_Order_model->get_by_id($orderId);
+        if (!$order) {
+            show_404();
+            return;
+        }
+        if (strtolower((string)($order['payment_status'] ?? '')) === 'paid') {
+            $this->load->view('shop/pay', ['paid' => true, 'order' => $order]);
+            return;
+        }
+        $settings = $this->Sk_Admin_model->get_settings();
+        $vendorId = (int)($order['vendor_id'] ?? 0);
+        $payCfg = sk_razorpay_settings_for_vendor($vendorId, $settings);
+        $amount = round((float)($order['total'] ?? 0), 2);
+        $created = sk_razorpay_create_gateway_order(
+            $amount,
+            'ord' . $orderId,
+            ['order_id' => (string)$orderId, 'vendor_id' => (string)$vendorId],
+            $payCfg
+        );
+        if (empty($created['success'])) {
+            $this->load->view('shop/pay', [
+                'paid'    => false,
+                'order'   => $order,
+                'error'   => (string)($created['message'] ?? 'Payment could not be started.'),
+            ]);
+            return;
+        }
+        $this->Sk_Order_model->save_payment([
+            'order_id'          => $orderId,
+            'razorpay_order_id' => $created['id'],
+            'amount'            => $amount,
+            'currency'          => $created['currency'],
+            'status'            => 'created',
+        ]);
+        $this->load->view('shop/pay', [
+            'paid'         => false,
+            'order'        => $order,
+            'key_id'       => $created['key_id'],
+            'amount_paise' => (int)$created['amount_paise'],
+            'currency'     => $created['currency'],
+            'rzp_order_id' => $created['id'],
+            'callback'     => sk_razorpay_callback_url() . '?shop_order_id=' . $orderId,
+        ]);
+    }
+
+    private function _guest_user_id(int $vendorId): int {
+        $email = 'product-page-' . max(0, $vendorId) . '@shop.local';
+        $row = $this->db->where('email', $email)->get('users')->row_array();
+        if ($row) {
+            return (int)$row['id'];
+        }
+        $now = date('Y-m-d H:i:s');
+        $data = [
+            'name'       => 'Product page',
+            'email'      => $email,
+            'password'   => password_hash(bin2hex(random_bytes(8)), PASSWORD_DEFAULT),
+            'phone'      => '',
+            'status'     => 1,
+            'created_at' => $now,
+            'updated_at' => $now,
+        ];
+        if ($this->db->field_exists('vendor_id', 'users')) {
+            $data['vendor_id'] = $vendorId;
+        }
+        $this->db->insert('users', $data);
+        return (int)$this->db->insert_id();
+    }
+
+    private function _main_sell_price(array $product): float {
+        $sale = (float)($product['sale_price'] ?? 0);
+        $price = (float)($product['price'] ?? 0);
+        if ($sale > 0) {
+            return $sale;
+        }
+        return $price;
+    }
+
+    /**
+     * Real units only. A blank unit price keeps the main product price.
+     *
+     * @return array<int,array<string,mixed>>
+     */
+    private function _sellable_units(array $product, float $mainPrice, float $mrp, int $stock): array {
+        $rows = [];
+        foreach ((array)($product['variants'] ?? []) as $v) {
+            if (!is_array($v)) {
+                continue;
+            }
+            $label = trim((string)($v['label'] ?? $v['unit_name'] ?? $v['name'] ?? ''));
+            $unitId = (int)($v['unit_id'] ?? 0);
+            $rawPrice = (float)($v['price'] ?? 0);
+            $rawSale = (float)($v['sale_price'] ?? 0);
+            if ($label === '' && $unitId < 1 && $rawPrice <= 0 && $rawSale <= 0) {
+                continue;
+            }
+            if ($rawPrice > 0) {
+                $unitPrice = $rawSale > 0 ? $rawSale : $rawPrice;
+            } else {
+                $unitPrice = $mainPrice;
+            }
+            $unitMrp = (float)($v['mrp'] ?? 0);
+            if ($unitMrp < $unitPrice) {
+                $unitMrp = $mrp > $unitPrice ? $mrp : $unitPrice;
+            }
+            $rows[] = [
+                'id'         => (int)($v['id'] ?? 0),
+                'label'      => $label !== '' ? $label : 'Unit',
+                'unit_name'  => trim((string)($v['unit_name'] ?? $label)),
+                'price'      => $unitPrice,
+                'mrp'        => $unitMrp,
+                'stock'      => (int)($v['stock'] ?? $stock),
+                'sku'        => (string)($v['sku'] ?? $product['sku'] ?? ''),
+                'is_default' => !empty($v['is_default']),
+            ];
+        }
+        return $rows;
+    }
+
+    private function _json(int $status, array $body): void {
+        while (ob_get_level() > 0) {
+            @ob_end_clean();
+        }
+        http_response_code($status);
+        header('Content-Type: application/json; charset=utf-8');
+        echo json_encode($body);
+        exit;
     }
 }

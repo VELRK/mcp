@@ -26,6 +26,9 @@ class Sk_Order_model extends CI_Model {
         $data['order_number'] = 'TMP' . strtoupper(substr(md5(uniqid((string)mt_rand(), true)), 0, 12));
         $this->db->insert('orders', $data);
         $order_id = (int)$this->db->insert_id();
+        if ($order_id < 1) {
+            return 0;
+        }
 
         $order_number = $this->format_order_number($order_id);
         $this->db->where('id', $order_id)->update('orders', ['order_number' => $order_number]);

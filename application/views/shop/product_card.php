@@ -820,12 +820,20 @@
             <?php endif; ?>
           </div>
 
-          <!-- Variant Size Pills -->
           <?php if (!empty($variants)): ?>
+            <?php
+              $activeUnit = $variants[0];
+              foreach ($variants as $unitRow) {
+                  if (!empty($unitRow['is_default'])) {
+                      $activeUnit = $unitRow;
+                      break;
+                  }
+              }
+            ?>
             <div class="variant-group">
               <div class="section-label">
-                <span>Select Size:</span>
-                <span class="section-label-val" id="selected-size-label">M</span>
+                <span>Select unit:</span>
+                <span class="section-label-val" id="selected-size-label"><?= htmlspecialchars((string)$activeUnit['label']) ?></span>
               </div>
               <div class="pill-list" id="size-pill-list">
                 <?php 
@@ -870,6 +878,11 @@
               <span id="btn-cart-icon">🛒</span>
               <span id="btn-cart-text">Add to Cart</span>
               <span id="btn-cart-total" style="opacity: 0.85; font-size: 14px;">• ₹<?= number_format($price, 0) ?></span>
+            </button>
+
+            <button type="button" class="btn-checkout" id="btn-pay-online" onclick="payOnline()">
+              <span>Pay online</span>
+              <span id="btn-pay-total">₹<?= number_format($price, 0) ?></span>
             </button>
 
             <?php if ($wa_phone !== ''): ?>
@@ -965,12 +978,13 @@
       waPhone: <?= json_encode($wa_phone) ?>,
       shopName: <?= json_encode($shop_name) ?>,
       apiUrl: <?= json_encode(site_url('shopkart-api/cart/add')) ?>,
+      payUrl: <?= json_encode(site_url('shopkart-api/shop/pay-product')) ?>,
       getCartUrl: <?= json_encode(site_url('shopkart-api/cart')) ?>
     };
 
     let selectedVariant = {
       id: 0,
-      label: 'M',
+      label: '',
       sku: productData.baseSku,
       price: productData.basePrice,
       mrp: productData.baseMrp,
@@ -1077,6 +1091,33 @@
 
       const totalVal = Math.round(selectedVariant.price * currentQty);
       if (btnTotal) btnTotal.textContent = '• ₹' + totalVal.toLocaleString('en-IN');
+      const payTotal = document.getElementById('btn-pay-total');
+      if (payTotal) payTotal.textContent = '₹' + totalVal.toLocaleString('en-IN');
+    }
+
+    async function payOnline() {
+      const btn = document.getElementById('btn-pay-online');
+      if (btn) btn.disabled = true;
+      try {
+        const res = await fetch(productData.payUrl, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            product_id: productData.id,
+            variant_id: selectedVariant.id > 0 ? selectedVariant.id : null,
+            quantity: currentQty
+          })
+        });
+        const data = await res.json();
+        if (data && data.pay_url) {
+          window.location.href = data.pay_url;
+          return;
+        }
+        showToast((data && data.message) ? data.message : 'Payment could not start.');
+      } catch (err) {
+        showToast('Payment could not start.');
+      }
+      if (btn) btn.disabled = false;
     }
 
     // Add to Cart Action
@@ -1143,10 +1184,10 @@
       if (!productData.waPhone) return;
 
       const total = Math.round(selectedVariant.price * currentQty);
+      const unitLine = selectedVariant.label ? `• Unit: ${selectedVariant.label}\n` : '';
       const text = `Hi! I would like to order:
 • Product: ${productData.name}
-• Size: ${selectedVariant.label}
-• Quantity: ${currentQty}
+${unitLine}• Quantity: ${currentQty}
 • Total: ₹${total.toLocaleString('en-IN')}
 
 Please share payment and delivery details.`;
@@ -1197,7 +1238,7 @@ Please share payment and delivery details.`;
           <img src="${item.image || ''}" class="drawer-item-img" alt="">
           <div class="drawer-item-info">
             <div class="drawer-item-title">${escapeHtml(item.name)}</div>
-            <div class="drawer-item-meta">Size: ${escapeHtml(item.size)} • Qty: ${item.qty}</div>
+            <div class="drawer-item-meta">${item.size ? ('Unit: ' + escapeHtml(item.size) + ' • ') : ''}Qty: ${item.qty}</div>
             <div class="drawer-item-price">₹${Math.round(item.price * item.qty).toLocaleString('en-IN')}</div>
           </div>
         `;
@@ -1228,7 +1269,7 @@ Please share payment and delivery details.`;
 
     function proceedToCheckout() {
       if (productData.waPhone) {
-        let lines = localCart.map(i => `• ${i.name} (Size: ${i.size}) × ${i.qty} = ₹${Math.round(i.price * i.qty).toLocaleString('en-IN')}`);
+        let lines = localCart.map(i => `• ${i.name}${i.size ? ' (' + i.size + ')' : ''} × ${i.qty} = ₹${Math.round(i.price * i.qty).toLocaleString('en-IN')}`);
         let total = localCart.reduce((acc, i) => acc + (i.price * i.qty), 0);
         let msg = `Hi! I would like to checkout my cart:\n${lines.join('\n')}\n\n*Total: ₹${Math.round(total).toLocaleString('en-IN')}*\nPlease confirm my order.`;
         window.open(`https://wa.me/${productData.waPhone.replace(/\D/g, '')}?text=${encodeURIComponent(msg)}`, '_blank');
