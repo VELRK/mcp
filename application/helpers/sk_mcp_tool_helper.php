@@ -1743,7 +1743,7 @@ function sk_ai_create_payment_link_tool(array $params, int $tenantId): array {
             (float)($order['total'] ?? 0),
             'Order ' . (string)($order['order_number'] ?? $orderId),
             'ord_' . $orderId,
-            ['order_id' => (string)$orderId, 'vendor_id' => (string)$tenantId],
+            sk_razorpay_checkout_notes($orderId, $tenantId, (string)($order['shipping_phone'] ?? '')),
             $paySettings,
             $returnUrl
         );

@@ -814,10 +814,9 @@ class Sk_Whatsapp_webhook extends Sk_Base_Api {
             return;
         }
 
-        // 15e. CONFIRM ONLINE PAYMENT COMPLETED ("I Have Paid")
-        if (strpos($interactiveId, 'paid_') === 0 || preg_match('/^(i have paid|paid|payment done|paid online)$/iu', $trimBody)) {
-            $orderId = (int)str_replace('paid_', '', $interactiveId);
-            $this->_confirm_online_payment($orderId, $peer, $vendorId, $waCloud, $shopName, $conv, $settings);
+        // Older chats may still show "I have paid". Payment is confirmed by the Razorpay webhook.
+        if (strpos($interactiveId, 'paid_') === 0) {
+            $waCloud->send_text($peer, "Payment is confirmed automatically after Razorpay receives it. The invoice will arrive in this chat.");
             return;
         }
 
@@ -2651,16 +2650,18 @@ class Sk_Whatsapp_webhook extends Sk_Base_Api {
         $payableLabel = function_exists('sk_mcp_tool_inr') ? sk_mcp_tool_inr($payable) : ('₹' . $payable);
 
         // A payment link works for smaller amounts. Larger carts use a Razorpay order page.
+        $payPhone = sk_razorpay_phone_digits((string)($order['shipping_phone'] ?? ''));
+        if (strlen($payPhone) < 10) {
+            $payPhone = sk_razorpay_phone_digits($peer);
+        }
+        $payNotes = sk_razorpay_checkout_notes($orderId, $vendorId, $payPhone);
         $rzpRes = sk_razorpay_create_payment_link(
             $payable,
             "{$shopName} Order #{$orderNumber}",
             "ORD_{$orderId}_" . time(),
-            [
-                'order_id'  => (string)$orderId,
-                'peer'      => $peer,
-                'vendor_id' => (string)$vendorId,
-            ],
-            $payCfg
+            $payNotes,
+            $payCfg,
+            sk_razorpay_callback_url() . '?shop_order_id=' . $orderId
         );
 
         $payUrl = '';
@@ -2674,11 +2675,7 @@ class Sk_Whatsapp_webhook extends Sk_Base_Api {
             $created = sk_razorpay_create_gateway_order(
                 $payable,
                 'ord' . $orderId,
-                [
-                    'order_id'  => (string)$orderId,
-                    'peer'      => $peer,
-                    'vendor_id' => (string)$vendorId,
-                ],
+                $payNotes,
                 $payCfg
             );
             if (!empty($created['success'])) {
@@ -2713,23 +2710,16 @@ class Sk_Whatsapp_webhook extends Sk_Base_Api {
             "Order #{$orderNumber} is reserved.\n"
             . "Amount: {$payableLabel}\n"
             . "Pay here:\n{$payUrl}\n\n"
-            . "After you pay, tap I have paid."
+            . "The order is confirmed automatically after payment. The invoice will arrive in this chat."
         );
 
         $waCloud->send_interactive($peer, [
             'type'   => 'button',
             'body'   => [
-                'text' => "Order #{$orderNumber}\nAmount {$payableLabel}\n{$payUrl}",
+                'text' => "Order #{$orderNumber}\nAmount {$payableLabel}",
             ],
             'action' => [
                 'buttons' => [
-                    [
-                        'type'  => 'reply',
-                        'reply' => [
-                            'id'    => "paid_{$orderId}",
-                            'title' => 'I have paid',
-                        ],
-                    ],
                     [
                         'type'  => 'reply',
                         'reply' => [
@@ -2747,54 +2737,6 @@ class Sk_Whatsapp_webhook extends Sk_Base_Api {
                 ],
             ],
         ]);
-    }
-
-    /**
-     * Confirm online payment received and send detailed Tax Invoice & Receipt.
-     */
-    private function _confirm_online_payment(int $orderId, string $peer, int $vendorId, Whatsapp_cloud $waCloud, string $shopName, array $conv, array $settings): void {
-        $order = $this->Sk_Order_model->get_by_id($orderId);
-        if (!$order) {
-            // Find latest order for this phone
-            $order = $this->db->where('shipping_phone', $peer)
-                              ->order_by('id', 'DESC')
-                              ->limit(1)
-                              ->get('orders')
-                              ->row_array();
-            if ($order) {
-                $orderId = (int)$order['id'];
-                $order = $this->Sk_Order_model->get_by_id($orderId);
-            }
-        }
-
-        if (!$order) {
-            $waCloud->send_text($peer, "We couldn't locate your recent order record. Please reply with your Order ID or contact support.");
-            return;
-        }
-
-        $now = date('Y-m-d H:i:s');
-        $this->Sk_Order_model->update_status($orderId, 'confirmed');
-        $this->Sk_Order_model->update_payment_status($orderId, 'paid');
-        $this->db->where('id', $orderId)->update('orders', [
-            'confirmed_at' => $now,
-            'updated_at'   => $now,
-        ]);
-
-        // Insert into payments table
-        $totalVal = (float)$order['total'];
-        $currency = function_exists('sk_currency_code') ? sk_currency_code($settings) : 'INR';
-        $this->Sk_Order_model->save_payment([
-            'order_id'          => $orderId,
-            'razorpay_order_id' => 'plink_wa_' . $orderId,
-            'amount'            => $totalVal,
-            'currency'          => $currency,
-            'status'            => 'captured',
-        ]);
-
-        $this->db->where('session_id', 'wa_' . $peer)->where('vendor_id', $vendorId)->delete('cart');
-
-        $items = $this->Sk_Order_model->get_items($orderId);
-        $this->_send_invoice_message($order, $items, 'razorpay', $peer, $waCloud, $shopName, true);
     }
 
     /**

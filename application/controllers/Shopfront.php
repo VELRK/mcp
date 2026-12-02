@@ -225,10 +225,16 @@ class Shopfront extends CI_Controller {
         $vendorId = (int)($order['vendor_id'] ?? 0);
         $payCfg = sk_razorpay_settings_for_vendor($vendorId, $settings);
         $amount = round((float)($order['total'] ?? 0), 2);
+        $payPhone = (string)($order['shipping_phone'] ?? '');
+        $userId = (int)($order['user_id'] ?? 0);
+        if (strlen(sk_razorpay_phone_digits($payPhone)) < 10 && $userId > 0) {
+            $user = $this->db->select('phone')->where('id', $userId)->get('users')->row_array();
+            $payPhone = (string)($user['phone'] ?? $payPhone);
+        }
         $created = sk_razorpay_create_gateway_order(
             $amount,
             'ord' . $orderId,
-            ['order_id' => (string)$orderId, 'vendor_id' => (string)$vendorId],
+            sk_razorpay_checkout_notes($orderId, $vendorId, $payPhone),
             $payCfg
         );
         if (empty($created['success'])) {

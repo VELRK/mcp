@@ -75,6 +75,10 @@ function sk_razorpay_create_payment_link(
     if ($noteOut) {
         $payload['notes'] = $noteOut;
     }
+    $contact = sk_razorpay_phone_digits((string)($noteOut['phone'] ?? ''));
+    if (strlen($contact) >= 10) {
+        $payload['customer'] = ['contact' => $contact];
+    }
     $callbackUrl = trim($callbackUrl);
     if ($callbackUrl !== '' && preg_match('#^https://#i', $callbackUrl)) {
         $payload['callback_url'] = $callbackUrl;
@@ -318,10 +322,12 @@ function sk_razorpay_vendor_id_from_webhook_event(array $event): int {
 }
 
 /**
- * Validate webhook HMAC using the shop secret when known, else try platform + connected shops.
+ * Match the webhook to a shop. A saved webhook secret must match.
+ * When the shop has no webhook secret, the event is accepted and the payment
+ * is confirmed afterwards with that shop's Razorpay Key ID and Key Secret.
  *
  * @param array<string,mixed>|null $platformSettings
- * @return array{ok:bool,settings:array<string,mixed>}
+ * @return array{ok:bool,settings:array<string,mixed>,vendor_id:int,unsigned?:bool}
  */
 function sk_razorpay_webhook_resolve_settings(string $rawBody, string $signature, ?array $platformSettings = null): array {
     $CI =& get_instance();
@@ -335,10 +341,11 @@ function sk_razorpay_webhook_resolve_settings(string $rawBody, string $signature
     $vendorId = is_array($event) ? sk_razorpay_vendor_id_from_webhook_event($event) : 0;
     $candidates = [];
     if ($vendorId > 0) {
-        $candidates[] = sk_razorpay_settings_for_vendor($vendorId, $platformSettings);
+        $cfg = sk_razorpay_settings_for_vendor($vendorId, $platformSettings);
+        $cfg['vendor_id'] = $vendorId;
+        $candidates[] = $cfg;
     }
-    $candidates[] = $platformSettings;
-    // Last resort: any connected shop webhook secret (multi-tenant single webhook URL).
+    // A platform secret is not a shop. Paid status is set only when a shop secret matches.
     if (function_exists('sk_ai_workflow_ensure_schema')) {
         sk_ai_workflow_ensure_schema();
         if ($CI->db->table_exists('vendor_payment_gateway_accounts')) {
@@ -349,7 +356,12 @@ function sk_razorpay_webhook_resolve_settings(string $rawBody, string $signature
                 ->get('vendor_payment_gateway_accounts')
                 ->result_array();
             foreach ($rows as $row) {
+                $rowVendor = (int)($row['vendor_id'] ?? 0);
+                if ($rowVendor < 1) {
+                    continue;
+                }
                 $candidates[] = [
+                    'vendor_id' => $rowVendor,
                     'razorpay_key_id' => (string)($row['key_id'] ?? ''),
                     'razorpay_key_secret' => (string)($row['key_secret'] ?? ''),
                     'razorpay_webhook_secret' => (string)($row['webhook_secret'] ?? ''),
@@ -366,15 +378,27 @@ function sk_razorpay_webhook_resolve_settings(string $rawBody, string $signature
             continue;
         }
         $secret = sk_razorpay_webhook_secret($cfg);
-        if ($secret === '' || isset($seen[$secret])) {
+        $cfgVendor = (int)($cfg['vendor_id'] ?? 0);
+        if ($secret === '' || $cfgVendor < 1 || isset($seen[$cfgVendor . '|' . $secret])) {
             continue;
         }
-        $seen[$secret] = true;
+        $seen[$cfgVendor . '|' . $secret] = true;
         if (sk_razorpay_webhook_signature_valid($rawBody, $signature, $cfg)) {
-            return ['ok' => true, 'settings' => $cfg];
+            return ['ok' => true, 'settings' => $cfg, 'vendor_id' => $cfgVendor];
         }
     }
-    return ['ok' => false, 'settings' => $platformSettings];
+    if (!is_array($event) || $vendorId < 1) {
+        return ['ok' => false, 'settings' => $platformSettings, 'vendor_id' => 0];
+    }
+    $open = sk_razorpay_settings_for_vendor($vendorId, $platformSettings);
+    $open['vendor_id'] = $vendorId;
+    if (sk_razorpay_webhook_secret($open) !== '') {
+        return ['ok' => false, 'settings' => $platformSettings, 'vendor_id' => 0];
+    }
+    if (trim((string)($open['razorpay_key_id'] ?? '')) === '' || sk_razorpay_key_secret($open) === '') {
+        return ['ok' => false, 'settings' => $platformSettings, 'vendor_id' => 0];
+    }
+    return ['ok' => true, 'settings' => $open, 'vendor_id' => $vendorId, 'unsigned' => true];
 }
 
 function sk_razorpay_payment_signature_valid(
@@ -389,6 +413,28 @@ function sk_razorpay_payment_signature_valid(
     }
     $expected = hash_hmac('sha256', $rzpOrderId . '|' . $rzpPaymentId, $secret);
     return hash_equals($expected, $signature);
+}
+
+function sk_razorpay_phone_digits(string $phone): string {
+    return preg_replace('/\D+/', '', $phone) ?? '';
+}
+
+/**
+ * Values sent to Razorpay at payment start. The webhook must return the same shop and phone.
+ *
+ * @return array{shop_order_id:string,order_id:string,vendor_id:string,phone?:string}
+ */
+function sk_razorpay_checkout_notes(int $orderId, int $vendorId, string $phone): array {
+    $notes = [
+        'shop_order_id' => (string)$orderId,
+        'order_id'      => (string)$orderId,
+        'vendor_id'     => (string)$vendorId,
+    ];
+    $digits = sk_razorpay_phone_digits($phone);
+    if ($digits !== '') {
+        $notes['phone'] = substr($digits, 0, 20);
+    }
+    return $notes;
 }
 
 function sk_razorpay_webhook_signature_valid(string $rawBody, string $signature, array $settings = null): bool {
@@ -443,6 +489,42 @@ function sk_razorpay_fetch_payment(string $paymentId, array $settings = null): ?
 
     $pay = json_decode($response, true);
     return is_array($pay) ? $pay : null;
+}
+
+function sk_razorpay_fetch_gateway_order(string $orderId, array $settings = null): ?array {
+    $orderId = trim($orderId);
+    if ($orderId === '' || strpos($orderId, 'order_') !== 0) {
+        return null;
+    }
+    if ($settings === null) {
+        $CI =& get_instance();
+        if (!isset($CI->Sk_Admin_model)) {
+            $CI->load->model('Sk_Admin_model');
+        }
+        $settings = $CI->Sk_Admin_model->get_settings();
+    }
+    $keyId = trim((string)($settings['razorpay_key_id'] ?? config_item('razorpay_key_id') ?? ''));
+    $keySecret = sk_razorpay_key_secret($settings);
+    if ($keyId === '' || $keySecret === '') {
+        return null;
+    }
+    $ch = curl_init('https://api.razorpay.com/v1/orders/' . rawurlencode($orderId));
+    curl_setopt_array($ch, [
+        CURLOPT_RETURNTRANSFER => true,
+        CURLOPT_USERPWD        => $keyId . ':' . $keySecret,
+        CURLOPT_HTTPHEADER     => ['Content-Type: application/json'],
+        CURLOPT_SSL_VERIFYPEER => true,
+        CURLOPT_CONNECTTIMEOUT => 10,
+        CURLOPT_TIMEOUT        => 20,
+    ]);
+    $response = curl_exec($ch);
+    $httpCode = (int)curl_getinfo($ch, CURLINFO_HTTP_CODE);
+    curl_close($ch);
+    if ($httpCode !== 200 || !is_string($response) || $response === '') {
+        return null;
+    }
+    $order = json_decode($response, true);
+    return is_array($order) ? $order : null;
 }
 
 /**
@@ -716,6 +798,31 @@ function sk_razorpay_build_prefill(string $name, string $phone, string $email = 
  *
  * @return array{success:bool,message:string,order?:array}
  */
+function sk_razorpay_clear_whatsapp_cart(array $order): void {
+    if (strtolower((string)($order['order_source'] ?? '')) !== 'whatsapp') {
+        return;
+    }
+    $CI =& get_instance();
+    $vendorId = (int)($order['vendor_id'] ?? 0);
+    if ($vendorId < 1) {
+        $CI->load->helper('sk_whatsapp');
+        $vendorId = (int)sk_whatsapp_order_vendor_id($order);
+    }
+    $phone = '';
+    $userId = (int)($order['user_id'] ?? 0);
+    if ($userId > 0 && $CI->db->table_exists('users')) {
+        $user = $CI->db->select('phone')->where('id', $userId)->get('users')->row_array();
+        $phone = preg_replace('/\D+/', '', (string)($user['phone'] ?? ''));
+    }
+    if ($phone === '') {
+        $phone = preg_replace('/\D+/', '', (string)($order['shipping_phone'] ?? ''));
+    }
+    if ($phone === '' || $vendorId < 1 || !$CI->db->table_exists('cart')) {
+        return;
+    }
+    $CI->db->where('session_id', 'wa_' . $phone)->where('vendor_id', $vendorId)->delete('cart');
+}
+
 function sk_razorpay_finalize_order_payment(
     int $orderId,
     string $rzpOrderId,
@@ -818,6 +925,7 @@ function sk_razorpay_finalize_order_payment(
 
     $CI->Sk_Order_model->update_payment_status($orderId, 'paid');
     $CI->Sk_Order_model->update_status($orderId, 'confirmed');
+    sk_razorpay_clear_whatsapp_cart($order);
 
     $order = $CI->Sk_Order_model->get_by_id($orderId, $userId);
 
@@ -849,118 +957,89 @@ function sk_razorpay_finalize_order_payment(
 /**
  * Process Razorpay webhook payload (payment.captured / order.paid).
  */
-function sk_razorpay_handle_webhook_event(array $event, array $settings = null): array {
+function sk_razorpay_handle_webhook_event(array $event, array $settings = null, int $verifiedVendorId = 0): array {
+    if ($verifiedVendorId < 1) {
+        return ['handled' => false, 'message' => 'Webhook secret is not tied to a shop.'];
+    }
+    $settings = sk_razorpay_settings_for_vendor($verifiedVendorId, $settings);
     $eventName = (string)($event['event'] ?? '');
-    $vendorFromEvent = sk_razorpay_vendor_id_from_webhook_event($event);
-    if ($vendorFromEvent > 0) {
-        $settings = sk_razorpay_settings_for_vendor($vendorFromEvent, $settings);
-    }
-    if ($eventName === 'payment_link.paid') {
-        $link = $event['payload']['payment_link']['entity'] ?? null;
-        $paid = $event['payload']['payment']['entity'] ?? null;
-        $notes = is_array($link) && is_array($link['notes'] ?? null) ? $link['notes'] : [];
-        $shopOrderId = (int)($notes['order_id'] ?? 0);
-        $noteVendor = (int)($notes['vendor_id'] ?? 0);
-        $paymentId = is_array($paid) ? (string)($paid['id'] ?? '') : '';
-        $rzpOrderId = is_array($paid) ? (string)($paid['order_id'] ?? '') : '';
-        if ($shopOrderId > 0 && $paymentId !== '' && sk_razorpay_order_vendor_ok($shopOrderId, $noteVendor)) {
-            $result = sk_razorpay_finalize_order_payment(
-                $shopOrderId,
-                $rzpOrderId !== '' ? $rzpOrderId : ('plink_' . $shopOrderId),
-                $paymentId,
-                '',
-                null,
-                $settings,
-                true
-            );
-            return ['handled' => true, 'type' => 'payment_link', 'result' => $result];
-        }
-        return ['handled' => false, 'message' => 'payment_link.paid missing order or vendor mismatch'];
-    }
+    $payload = is_array($event['payload'] ?? null) ? $event['payload'] : [];
+
     if ($eventName === 'payment.failed') {
-        $failed = $event['payload']['payment']['entity'] ?? null;
-        $failedOrder = is_array($failed) ? (string)($failed['order_id'] ?? '') : '';
-        if ($failedOrder !== '') {
+        $failed = is_array($payload['payment']['entity'] ?? null) ? $payload['payment']['entity'] : [];
+        $failedOrder = (string)($failed['order_id'] ?? '');
+        $notes = is_array($failed['notes'] ?? null) ? $failed['notes'] : [];
+        $shopOrderId = sk_razorpay_webhook_shop_order_id($failedOrder, $notes);
+        if ($shopOrderId > 0 && sk_razorpay_webhook_tenant_ok($shopOrderId, $verifiedVendorId, (int)($notes['vendor_id'] ?? 0))) {
             $CI =& get_instance();
             $CI->load->model('Sk_Order_model');
             $CI->load->helper('sk_whatsapp');
-            $paymentRow = $CI->Sk_Order_model->get_payment_by_rzp_order_id($failedOrder);
-            $shopOrderId = (int)($paymentRow['order_id'] ?? 0);
-            $shopOrder = $shopOrderId > 0 ? $CI->Sk_Order_model->get_by_id($shopOrderId) : null;
-            if ($shopOrder) {
+            $shopOrder = $CI->Sk_Order_model->get_by_id($shopOrderId);
+            if ($shopOrder && strtolower((string)($shopOrder['payment_status'] ?? '')) !== 'paid') {
                 sk_whatsapp_notify_payment_result($shopOrder, false, $settings);
             }
         }
         return ['handled' => true, 'type' => 'payment_failed'];
     }
-    $entity = null;
-    $paymentId = '';
-    $orderId = '';
 
-    if ($eventName === 'payment.captured' || $eventName === 'payment.authorized') {
-        $entity = $event['payload']['payment']['entity'] ?? null;
-        $paymentId = (string)($entity['id'] ?? '');
-        $orderId = (string)($entity['order_id'] ?? '');
-    } elseif ($eventName === 'order.paid') {
-        $entity = $event['payload']['order']['entity'] ?? null;
-        $orderId = (string)($entity['id'] ?? '');
-        $payments = $entity['payments'] ?? [];
-        if (is_array($payments) && !empty($payments)) {
-            $paymentId = (string)($payments[0] ?? '');
+    if (!in_array($eventName, ['payment.captured', 'order.paid', 'payment_link.paid'], true)) {
+        return ['handled' => false, 'message' => 'Ignored event: ' . $eventName];
+    }
+
+    $link = is_array($payload['payment_link']['entity'] ?? null) ? $payload['payment_link']['entity'] : [];
+    $payment = is_array($payload['payment']['entity'] ?? null) ? $payload['payment']['entity'] : [];
+    $orderEntity = is_array($payload['order']['entity'] ?? null) ? $payload['order']['entity'] : [];
+    $notes = [];
+    foreach ([$link, $payment, $orderEntity] as $entity) {
+        if (is_array($entity['notes'] ?? null)) {
+            $notes = array_merge($notes, $entity['notes']);
         }
     }
-
-    if ($orderId === '' || $paymentId === '') {
-        return ['handled' => false, 'message' => 'Ignored event (missing ids): ' . $eventName];
+    $paymentId = trim((string)($payment['id'] ?? ''));
+    $rzpOrderId = trim((string)($payment['order_id'] ?? ''));
+    if ($rzpOrderId === '' && strpos((string)($orderEntity['id'] ?? ''), 'order_') === 0) {
+        $rzpOrderId = (string)$orderEntity['id'];
     }
-
-    $CI =& get_instance();
-    $CI->load->model('Sk_Order_model');
-    $paymentRow = $CI->Sk_Order_model->get_payment_by_rzp_order_id($orderId);
-
-    if ($paymentRow) {
-        $shopOrderId = (int)($paymentRow['order_id'] ?? 0);
-        $noteVendor = (int)($paymentRow['vendor_id'] ?? 0);
-        if (!sk_razorpay_order_vendor_ok($shopOrderId, $noteVendor)) {
-            return ['handled' => false, 'message' => 'Payment vendor does not match this order.'];
-        }
-        $result = sk_razorpay_finalize_order_payment(
-            $shopOrderId,
-            $orderId,
-            $paymentId,
-            '',
-            null,
-            $settings,
-            true
-        );
-        return ['handled' => true, 'type' => 'order', 'result' => $result];
+    if ($paymentId === '' && is_array($orderEntity['payments'] ?? null) && !empty($orderEntity['payments'])) {
+        $first = $orderEntity['payments'][0];
+        $paymentId = is_array($first) ? trim((string)($first['id'] ?? '')) : trim((string)$first);
     }
-
-    $notes = is_array($entity) && is_array($entity['notes'] ?? null) ? $entity['notes'] : [];
-    $shopOrderId = (int)($notes['order_id'] ?? 0);
-    $noteVendor = (int)($notes['vendor_id'] ?? 0);
-    if ($shopOrderId > 0 && sk_razorpay_order_vendor_ok($shopOrderId, $noteVendor)) {
-        $result = sk_razorpay_finalize_order_payment(
-            $shopOrderId,
-            $orderId,
-            $paymentId,
-            '',
-            null,
-            $settings,
-            true
-        );
-        return ['handled' => true, 'type' => 'order_notes', 'result' => $result];
+    $shopOrderId = sk_razorpay_webhook_shop_order_id($rzpOrderId, $notes);
+    if ($shopOrderId < 1 || $paymentId === '') {
+        return ['handled' => false, 'message' => 'Webhook is missing the shop order or payment.'];
     }
-
-    return ['handled' => false, 'message' => 'No matching shop order for ' . $orderId];
+    $result = sk_razorpay_webhook_confirm(
+        $shopOrderId,
+        $rzpOrderId,
+        $paymentId,
+        $verifiedVendorId,
+        (int)($notes['vendor_id'] ?? 0),
+        $settings
+    );
+    return ['handled' => !empty($result['success']), 'type' => $eventName, 'result' => $result];
 }
 
-function sk_razorpay_order_vendor_ok(int $shopOrderId, int $noteVendorId): bool {
-    if ($shopOrderId < 1) {
+function sk_razorpay_webhook_shop_order_id(string $rzpOrderId, array $notes): int {
+    $fromNotes = (int)($notes['shop_order_id'] ?? $notes['order_id'] ?? 0);
+    if ($fromNotes > 0) {
+        return $fromNotes;
+    }
+    $rzpOrderId = trim($rzpOrderId);
+    if ($rzpOrderId === '') {
+        return 0;
+    }
+    $CI =& get_instance();
+    $CI->load->model('Sk_Order_model');
+    $paymentRow = $CI->Sk_Order_model->get_payment_by_rzp_order_id($rzpOrderId);
+    return (int)($paymentRow['order_id'] ?? 0);
+}
+
+function sk_razorpay_webhook_tenant_ok(int $shopOrderId, int $verifiedVendorId, int $noteVendorId = 0): bool {
+    if ($shopOrderId < 1 || $verifiedVendorId < 1) {
         return false;
     }
-    if ($noteVendorId < 1) {
-        return true;
+    if ($noteVendorId > 0 && $noteVendorId !== $verifiedVendorId) {
+        return false;
     }
     $CI =& get_instance();
     $CI->load->model('Sk_Order_model');
@@ -969,7 +1048,113 @@ function sk_razorpay_order_vendor_ok(int $shopOrderId, int $noteVendorId): bool 
     if (!$order) {
         return false;
     }
-    return sk_whatsapp_order_vendor_id($order) === $noteVendorId;
+    return sk_whatsapp_order_vendor_id($order) === $verifiedVendorId;
+}
+
+/**
+ * Webhook-only paid confirmation. The signature already matched this shop.
+ * The payment must be captured on that shop's Razorpay account for the order total.
+ */
+function sk_razorpay_webhook_confirm(
+    int $shopOrderId,
+    string $rzpOrderId,
+    string $paymentId,
+    int $verifiedVendorId,
+    int $noteVendorId,
+    array $settings
+): array {
+    if (!sk_razorpay_webhook_tenant_ok($shopOrderId, $verifiedVendorId, $noteVendorId)) {
+        return ['success' => false, 'message' => 'Payment tenant does not match this order.'];
+    }
+    $CI =& get_instance();
+    $CI->load->model('Sk_Order_model');
+    $order = $CI->Sk_Order_model->get_by_id($shopOrderId);
+    if (!$order) {
+        return ['success' => false, 'message' => 'Order not found.'];
+    }
+    $pay = sk_razorpay_fetch_payment($paymentId, $settings);
+    if (!$pay || strtolower((string)($pay['status'] ?? '')) !== 'captured') {
+        return ['success' => false, 'message' => 'Payment is not captured for this shop.'];
+    }
+    $expected = (int)round((float)($order['total'] ?? 0) * 100);
+    $paidSen = (int)($pay['amount'] ?? 0);
+    if ($expected < 100 || $paidSen !== $expected) {
+        return ['success' => false, 'message' => 'Payment amount does not match the order.'];
+    }
+    $payNotes = is_array($pay['notes'] ?? null) ? $pay['notes'] : [];
+    $rzpFromPay = trim((string)($pay['order_id'] ?? ''));
+    if ($rzpOrderId === '' && $rzpFromPay !== '') {
+        $rzpOrderId = $rzpFromPay;
+    }
+    if ($rzpOrderId !== '') {
+        $gatewayOrder = sk_razorpay_fetch_gateway_order($rzpOrderId, $settings);
+        if (is_array($gatewayOrder) && is_array($gatewayOrder['notes'] ?? null)) {
+            foreach ($gatewayOrder['notes'] as $noteKey => $noteValue) {
+                if (!isset($payNotes[$noteKey]) || $payNotes[$noteKey] === '' || $payNotes[$noteKey] === null) {
+                    $payNotes[$noteKey] = $noteValue;
+                }
+            }
+        }
+    }
+    $payVendor = (int)($payNotes['vendor_id'] ?? 0);
+    $payOrder = (int)($payNotes['shop_order_id'] ?? $payNotes['order_id'] ?? 0);
+    $payPhone = sk_razorpay_phone_digits((string)($payNotes['phone'] ?? $pay['contact'] ?? ''));
+    if ($payVendor < 1 || $payPhone === '') {
+        return ['success' => false, 'message' => 'Webhook did not return the shop and phone from payment start.'];
+    }
+    if ($payVendor !== $verifiedVendorId) {
+        return ['success' => false, 'message' => 'Payment notes tenant does not match.'];
+    }
+    if ($payOrder > 0 && $payOrder !== $shopOrderId) {
+        return ['success' => false, 'message' => 'Payment notes order does not match.'];
+    }
+    if (!sk_razorpay_phone_matches_order($payPhone, $order)) {
+        return ['success' => false, 'message' => 'Payment phone does not match this order.'];
+    }
+    return sk_razorpay_finalize_order_payment(
+        $shopOrderId,
+        $rzpOrderId !== '' ? $rzpOrderId : ('pay_' . $paymentId),
+        $paymentId,
+        '',
+        null,
+        $settings,
+        true
+    );
+}
+
+function sk_razorpay_phone_matches_order(string $returnedPhone, array $order): bool {
+    $got = sk_razorpay_phone_digits($returnedPhone);
+    if ($got === '') {
+        return false;
+    }
+    $got10 = strlen($got) > 10 ? substr($got, -10) : $got;
+    $candidates = [
+        (string)($order['shipping_phone'] ?? ''),
+        (string)($order['billing_phone'] ?? ''),
+    ];
+    $userId = (int)($order['user_id'] ?? 0);
+    if ($userId > 0) {
+        $CI =& get_instance();
+        if ($CI->db->table_exists('users')) {
+            $user = $CI->db->select('phone')->where('id', $userId)->get('users')->row_array();
+            $candidates[] = (string)($user['phone'] ?? '');
+        }
+    }
+    foreach ($candidates as $candidate) {
+        $digits = sk_razorpay_phone_digits($candidate);
+        if ($digits === '') {
+            continue;
+        }
+        $last10 = strlen($digits) > 10 ? substr($digits, -10) : $digits;
+        if ($digits === $got || $last10 === $got10) {
+            return true;
+        }
+    }
+    return false;
+}
+
+function sk_razorpay_order_vendor_ok(int $shopOrderId, int $noteVendorId): bool {
+    return sk_razorpay_webhook_tenant_ok($shopOrderId, $noteVendorId, $noteVendorId);
 }
 
 /**

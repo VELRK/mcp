@@ -67,12 +67,8 @@ class Sk_Payment extends Sk_Base_Api {
 
         $currency = sk_currency_code($settings);
 
-        $notes = [
-            'shop_order_id'     => (string)$order_id,
-            'order_id'          => (string)$order_id,
-            'vendor_id'         => (string)$vendorId,
-            'shop_order_number' => (string)$order['order_number'],
-        ];
+        $notes = sk_razorpay_checkout_notes($order_id, $vendorId, $contact);
+        $notes['shop_order_number'] = (string)$order['order_number'];
         $accountId = trim((string)($payCfg['razorpay_account_id'] ?? ''));
         if ($accountId !== '') {
             $notes['account_id'] = $accountId;
@@ -530,6 +526,15 @@ class Sk_Payment extends Sk_Base_Api {
         $resolved = sk_razorpay_webhook_resolve_settings((string)$raw, $signature, $platform);
 
         if (empty($resolved['ok'])) {
+            $ping = json_decode((string)$raw, true);
+            $pingEvent = is_array($ping) ? (string)($ping['event'] ?? '') : '';
+            if ($pingEvent !== '') {
+                log_message('info', 'Razorpay webhook acknowledged without a shop payment: ' . $pingEvent);
+                return $this->output
+                    ->set_status_header(200)
+                    ->set_content_type('application/json')
+                    ->set_output(json_encode(['success' => true, 'handled' => false]));
+            }
             log_message('error', 'Razorpay webhook signature invalid');
             return $this->output
                 ->set_status_header(400)
@@ -546,7 +551,7 @@ class Sk_Payment extends Sk_Base_Api {
                 ->set_output(json_encode(['success' => false, 'message' => 'Invalid payload']));
         }
 
-        $outcome = sk_razorpay_handle_webhook_event($event, $settings);
+        $outcome = sk_razorpay_handle_webhook_event($event, $settings, (int)($resolved['vendor_id'] ?? 0));
         log_message('info', 'Razorpay webhook ' . ($event['event'] ?? '') . ': ' . json_encode($outcome));
 
         return $this->output
