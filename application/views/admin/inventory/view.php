@@ -46,8 +46,8 @@ $this->load->view('admin/partials/page_title', compact('page_title', 'breadcrumb
     </div>
 
     <?php if (!empty($variants)): ?>
-    <div class="card shadow-sm">
-      <div class="card-header bg-white fw-semibold">Variant stock (edit inline)</div>
+    <div class="card sk-table-card">
+      <div class="card-header"><h5 class="card-title mb-0">Variant Stock (Edit Inline)</h5></div>
       <div class="table-responsive">
         <table class="table table-sm mb-0 align-middle">
           <thead>
@@ -77,11 +77,11 @@ $this->load->view('admin/partials/page_title', compact('page_title', 'breadcrumb
           </tbody>
         </table>
       </div>
-      <div class="card-footer bg-white small text-muted">Total updates automatically as sum of pack stocks.</div>
+      <div class="card-footer small text-muted">Total updates automatically as sum of pack stocks.</div>
     </div>
     <?php else: ?>
-    <div class="card shadow-sm">
-      <div class="card-header bg-white fw-semibold">Set stock</div>
+    <div class="card sk-table-card">
+      <div class="card-header"><h5 class="card-title mb-0">Set Stock</h5></div>
       <div class="card-body">
         <div class="d-flex align-items-center gap-2">
           <input type="number" min="0" class="form-control form-control-sm inv-stock-input"
@@ -98,10 +98,10 @@ $this->load->view('admin/partials/page_title', compact('page_title', 'breadcrumb
   </div>
 
   <div class="col-lg-8">
-    <div class="card shadow-sm">
-      <div class="card-header bg-white fw-semibold d-flex justify-content-between align-items-center">
-        <span>Orders using this product</span>
-        <span class="badge bg-secondary"><?= number_format($order_total) ?></span>
+    <div class="card sk-table-card">
+      <div class="card-header d-flex justify-content-between align-items-center">
+        <h5 class="card-title mb-0">Orders Using This Product</h5>
+        <span class="badge badge-label-secondary"><?= number_format($order_total) ?></span>
       </div>
       <div class="table-responsive">
         <table class="table table-hover mb-0 align-middle">
@@ -139,7 +139,7 @@ $this->load->view('admin/partials/page_title', compact('page_title', 'breadcrumb
         </table>
       </div>
       <?php if ($orderPages > 1): ?>
-      <div class="card-footer bg-white d-flex justify-content-end py-2">
+      <div class="card-footer d-flex justify-content-end py-2">
         <nav>
           <ul class="pagination pagination-sm mb-0">
             <?php if ($page > 1): ?>

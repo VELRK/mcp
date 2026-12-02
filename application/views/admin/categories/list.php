@@ -35,19 +35,19 @@ $this->load->view('admin/partials/page_title', compact('page_title', 'breadcrumb
             <?php foreach ($categories as $i => $c): ?>
             <tr id="cat-row-<?= $c['id'] ?>">
               <td class="text-muted small"><?= $i+1 ?></td>
-              <td class="text-center"><span class="badge bg-light text-dark border"><?= (int)($c['sort_order'] ?? 0) ?></span></td>
+              <td class="text-center"><span class="badge badge-label-secondary"><?= (int)($c['sort_order'] ?? 0) ?></span></td>
               <td>
                 <?php if ($c['image']): ?>
                   <img src="<?= base_url($c['image']) ?>" width="40" height="40" class="rounded" style="object-fit:cover;">
                 <?php else: ?>
-                  <div class="bg-light rounded d-flex align-items-center justify-content-center" style="width:40px;height:40px;"><i class="bi bi-folder text-muted"></i></div>
+                  <div class="bg-body-tertiary rounded d-flex align-items-center justify-content-center" style="width:40px;height:40px;"><i class="mdi mdi-folder-outline text-muted"></i></div>
                 <?php endif; ?>
               </td>
               <td>
                 <?php if (!empty($c['nav_image'])): ?>
                   <img src="<?= base_url($c['nav_image']) ?>" width="40" height="40" class="rounded border" style="object-fit:cover;" title="Navbar image">
                 <?php else: ?>
-                  <div class="bg-light rounded d-flex align-items-center justify-content-center" style="width:40px;height:40px;" title="No navbar image"><i class="bi bi-image text-muted" style="font-size:.8rem;"></i></div>
+                  <div class="bg-body-tertiary rounded d-flex align-items-center justify-content-center" style="width:40px;height:40px;" title="No navbar image"><i class="mdi mdi-image-outline text-muted" style="font-size:.9rem;"></i></div>
                 <?php endif; ?>
               </td>
               <td class="fw-semibold"><?= htmlspecialchars($c['name']) ?></td>
@@ -93,16 +93,16 @@ $this->load->view('admin/partials/page_title', compact('page_title', 'breadcrumb
             ?>
             <tr id="sub-row-<?= $s['id'] ?>">
               <td class="text-muted small"><?= $i+1 ?></td>
-              <td class="text-center"><span class="badge bg-light text-dark border"><?= (int)($s['sort_order'] ?? 0) ?></span></td>
+              <td class="text-center"><span class="badge badge-label-secondary"><?= (int)($s['sort_order'] ?? 0) ?></span></td>
               <td>
                 <?php if ($s['image']): ?>
                   <img src="<?= base_url($s['image']) ?>" width="40" height="40" class="rounded" style="object-fit:cover;">
                 <?php else: ?>
-                  <div class="bg-light rounded d-flex align-items-center justify-content-center" style="width:40px;height:40px;"><i class="bi bi-folder2 text-muted"></i></div>
+                  <div class="bg-body-tertiary rounded d-flex align-items-center justify-content-center" style="width:40px;height:40px;"><i class="mdi mdi-folder-open-outline text-muted"></i></div>
                 <?php endif; ?>
               </td>
               <td class="fw-semibold"><?= htmlspecialchars($s['name']) ?></td>
-              <td><span class="badge bg-warning text-dark"><?= htmlspecialchars($catMap[$s['category_id']] ?? '—') ?></span></td>
+              <td><span class="badge badge-label-primary"><?= htmlspecialchars($catMap[$s['category_id']] ?? '—') ?></span></td>
               <td><span class="badge bg-info-subtle text-info-emphasis border border-info-subtle"><?= htmlspecialchars($titleMap[$s['mega_menu_title_id']] ?? '—') ?></span></td>
               <td><code class="small"><?= $s['slug'] ?></code></td>
               <td><span class="badge <?= $s['status']?'bg-success':'bg-secondary' ?>"><?= $s['status']?'Active':'Inactive' ?></span></td>
@@ -205,7 +205,7 @@ $this->load->view('admin/partials/page_title', compact('page_title', 'breadcrumb
 
             <!-- Scrollable checklist -->
             <div id="navProdList"
-                 style="max-height:220px;overflow-y:auto;border:1px solid #dee2e6;border-radius:6px;padding:8px;">
+                 style="max-height:220px;overflow-y:auto;border:1px solid var(--bs-border-color);border-radius:6px;padding:8px;">
               <?php foreach ($all_products as $p): ?>
               <div class="form-check nav-prod-item mb-1"
                    data-name="<?= strtolower(htmlspecialchars($p['name'])) ?>">
@@ -224,8 +224,8 @@ $this->load->view('admin/partials/page_title', compact('page_title', 'breadcrumb
         </form>
       </div>
       <div class="modal-footer border-0">
-        <button class="btn btn-light" data-bs-dismiss="modal">Cancel</button>
-        <button class="btn btn-warning" onclick="saveCat()">
+        <button class="btn btn-light border" data-bs-dismiss="modal">Cancel</button>
+        <button class="btn btn-primary" onclick="saveCat()">
           <span id="catSpin" class="spinner-border spinner-border-sm d-none me-1"></span>Save
         </button>
       </div>
@@ -269,7 +269,7 @@ $this->load->view('admin/partials/page_title', compact('page_title', 'breadcrumb
           <div class="mb-3"><label class="form-label fw-medium">Image</label><input type="file" class="form-control" name="image" accept="image/*" onchange="prevImg(this,'subPrev')"><div id="subPrev" class="mt-2"></div></div>
         </form>
       </div>
-      <div class="modal-footer border-0"><button class="btn btn-light" data-bs-dismiss="modal">Cancel</button><button class="btn btn-warning" onclick="saveSub()"><span id="subSpin" class="spinner-border spinner-border-sm d-none me-1"></span>Save</button></div>
+      <div class="modal-footer border-0"><button class="btn btn-light border" data-bs-dismiss="modal">Cancel</button><button class="btn btn-primary" onclick="saveSub()"><span id="subSpin" class="spinner-border spinner-border-sm d-none me-1"></span>Save</button></div>
     </div>
   </div>
 </div>
@@ -286,7 +286,7 @@ $this->load->view('admin/partials/page_title', compact('page_title', 'breadcrumb
           <div class="mb-3"><label class="form-label fw-medium">Sort Order</label><input type="number" class="form-control" name="sort_order" id="titleOrder" value="0"></div>
         </form>
       </div>
-      <div class="modal-footer border-0"><button class="btn btn-light" data-bs-dismiss="modal">Cancel</button><button class="btn btn-warning" onclick="saveTitle()"><span id="titleSpin" class="spinner-border spinner-border-sm d-none me-1"></span>Save</button></div>
+      <div class="modal-footer border-0"><button class="btn btn-light border" data-bs-dismiss="modal">Cancel</button><button class="btn btn-primary" onclick="saveTitle()"><span id="titleSpin" class="spinner-border spinner-border-sm d-none me-1"></span>Save</button></div>
     </div>
   </div>
 </div>

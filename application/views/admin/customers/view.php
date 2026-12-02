@@ -87,9 +87,9 @@ $this->load->view('admin/partials/page_title', compact('page_title', 'breadcrumb
                   </div>
                 </div>
                 <div class="text-end">
-                  <span class="badge bg-light text-dark"><?= htmlspecialchars(ucfirst($a['address_type'] ?? 'shipping')) ?></span>
+                  <span class="badge badge-label-secondary"><?= htmlspecialchars(ucfirst($a['address_type'] ?? 'shipping')) ?></span>
                   <?php if (!empty($a['is_default'])): ?>
-                    <span class="badge bg-warning text-dark">Default</span>
+                    <span class="badge badge-label-primary">Default</span>
                   <?php endif; ?>
                 </div>
               </div>

@@ -131,8 +131,8 @@ $this->load->view('admin/partials/page_title', compact('page_title', 'breadcrumb
         </form>
       </div>
       <div class="modal-footer border-0 pt-0">
-        <button type="button" class="btn btn-light" data-bs-dismiss="modal">Cancel</button>
-        <button type="button" class="btn btn-warning" id="saveBtn" onclick="saveTesti()">
+        <button type="button" class="btn btn-light border" data-bs-dismiss="modal">Cancel</button>
+        <button type="button" class="btn btn-primary" id="saveBtn" onclick="saveTesti()">
           <span id="saveSpinner" class="spinner-border spinner-border-sm d-none me-1"></span>
           Save
         </button>

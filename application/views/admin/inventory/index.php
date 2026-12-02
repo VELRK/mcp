@@ -107,8 +107,8 @@ $this->load->view('admin/partials/page_title', compact('page_title', 'breadcrumb
             <?php if (!empty($p['thumbnail'])): ?>
               <img src="<?= base_url($p['thumbnail']) ?>" class="rounded" width="48" height="48" style="object-fit:cover;">
             <?php else: ?>
-              <div class="bg-light rounded d-flex align-items-center justify-content-center" style="width:48px;height:48px;">
-                <i class="bi bi-image text-muted"></i>
+              <div class="bg-body-tertiary rounded d-flex align-items-center justify-content-center" style="width:48px;height:48px;">
+                <i class="mdi mdi-image-outline text-muted"></i>
               </div>
             <?php endif; ?>
           </td>
@@ -162,20 +162,20 @@ $this->load->view('admin/partials/page_title', compact('page_title', 'breadcrumb
           <td class="small text-muted"><?= $alert ?></td>
           <td><span class="badge bg-<?= $p['status'] === 'active' ? 'success' : 'secondary' ?>"><?= ucfirst($p['status']) ?></span></td>
           <td>
-            <a href="<?= site_url('shopkart/inventory/view/'.$p['id']) ?>" class="btn btn-sm btn-warning">
-              <i class="bi bi-eye me-1"></i> View
+            <a href="<?= site_url('admin/inventory/view/'.$p['id']) ?>" class="btn btn-sm btn-label-primary">
+              <i class="mdi mdi-eye-outline me-1"></i> View
             </a>
           </td>
         </tr>
         <?php endforeach; ?>
         <?php if (empty($rows)): ?>
-        <tr><td colspan="8" class="text-center py-5 text-muted">No products found.</td></tr>
+        <tr><td colspan="8" class="sk-empty-state"><i class="mdi mdi-package-variant"></i>No products found.</td></tr>
         <?php endif; ?>
       </tbody>
     </table>
   </div>
   <?php if ($pages > 1): ?>
-  <div class="card-footer bg-white d-flex justify-content-between align-items-center py-2">
+  <div class="card-footer d-flex justify-content-between align-items-center py-2">
     <small class="text-muted"><?= number_format($total) ?> product(s)</small>
     <nav>
       <ul class="pagination pagination-sm mb-0">

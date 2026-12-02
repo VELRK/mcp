@@ -201,7 +201,7 @@ $this->load->view('admin/partials/page_title', compact('page_title', 'breadcrumb
         var src = fromCustomerFields.indexOf(field) >= 0
           ? ' <span class="text-success">(from customer)</span>'
           : (campaignWideFields.indexOf(field) >= 0 ? ' <span class="text-muted">(campaign-wide)</span>' : '');
-        return '<span class="badge text-bg-light me-1 mb-1">{{' + n + '}} → ' + label + src + '</span>';
+        return '<span class="badge badge-label-secondary me-1 mb-1">{{' + n + '}} → ' + label + src + '</span>';
       }).join(' ');
     }
 

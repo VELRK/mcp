@@ -8,9 +8,9 @@ if (!empty($product_variants[0])) {
 }
 $rows = !empty($product_variants) ? $product_variants : [];
 ?>
-<div class="card sk-table-card shadow-sm mb-3" style="border-left:4px solid #10b981;">
-  <div class="card-header bg-white border-0 py-3 fw-semibold">
-    <i class="bi bi-box-seam me-1 text-success"></i> Unit &amp; Variants
+<div class="card sk-table-card mb-3" style="border-left:4px solid var(--bs-primary);">
+  <div class="card-header">
+    <h5 class="card-title mb-0"><i class="mdi mdi-package-variant-closed me-1 text-primary"></i> Unit &amp; Variants</h5>
   </div>
   <div class="card-body">
     <p class="small text-muted mb-3">
@@ -45,7 +45,7 @@ $rows = !empty($product_variants) ? $product_variants : [];
 
     <div id="variant-rows-list">
       <?php foreach ($rows as $vi => $vr): ?>
-      <div class="variant-row border rounded p-3 mb-2 bg-light" data-variant-id="<?= (int)($vr['id'] ?? 0) ?>">
+      <div class="variant-row border rounded p-3 mb-2 bg-body-tertiary" data-variant-id="<?= (int)($vr['id'] ?? 0) ?>">
         <div class="row g-2 align-items-end">
           <div class="col-md-2">
             <label class="form-label small">Image</label>
@@ -169,7 +169,7 @@ $rows = !empty($product_variants) ? $product_variants : [];
     const defaultUnit = document.getElementById('default_unit_id')?.value || '';
     const defaultQty = document.getElementById('default_unit_value')?.value || '1';
     const wrap = document.createElement('div');
-    wrap.className = 'variant-row border rounded p-3 mb-2 bg-light';
+    wrap.className = 'variant-row border rounded p-3 mb-2 bg-body-tertiary';
     wrap.innerHTML = `
       <div class="row g-2 align-items-end">
         <div class="col-md-2"><label class="form-label small">Image</label><input type="hidden" name="product_variants[${idx}][existing_image]" class="variant-existing-image" value=""><input type="hidden" name="product_variants[${idx}][remove_image]" class="variant-remove-image" value="0"><img src="" alt="" class="rounded border variant-img-preview mb-1 d-none" style="width:72px;height:72px;object-fit:cover;display:none;"><button type="button" class="btn btn-link btn-sm text-danger p-0 mb-1 variant-image-remove d-none">Remove image</button><input type="file" name="variant_images[${idx}]" class="form-control form-control-sm variant-image-input" accept=".jpg,.jpeg,.png,image/jpeg,image/png"></div>

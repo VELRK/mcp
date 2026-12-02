@@ -43,9 +43,9 @@ $this->load->view('admin/partials/page_title', compact('page_title', 'breadcrumb
                  id="img-<?= $b['id'] ?>"
                  onerror="this.style.display='none';document.getElementById('ph-<?= $b['id'] ?>').style.display='flex';"
                  alt="">
-            <div id="ph-<?= $b['id'] ?>" class="bg-light rounded align-items-center justify-content-center"
+            <div id="ph-<?= $b['id'] ?>" class="bg-body-tertiary rounded align-items-center justify-content-center"
                  style="width:60px;height:45px;<?= $b['image'] ? 'display:none;' : 'display:flex;' ?>">
-              <i class="bi bi-image text-muted"></i>
+              <i class="mdi mdi-image-outline text-muted"></i>
             </div>
           </td>
           <td>

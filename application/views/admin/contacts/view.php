@@ -22,8 +22,8 @@ $this->load->view('admin/partials/page_title', compact('page_title', 'breadcrumb
       </div>
       <div class="col-md-6">
         <div class="text-muted small">Status</div>
-        <span class="badge bg-secondary"><?= ucfirst($c['status'] ?? 'new') ?></span>
-        <span class="badge bg-light text-dark border ms-1"><?= htmlspecialchars(strtoupper($c['source'] ?? 'app')) ?></span>
+        <span class="badge badge-label-secondary"><?= ucfirst($c['status'] ?? 'new') ?></span>
+        <span class="badge badge-label-info ms-1"><?= htmlspecialchars(strtoupper($c['source'] ?? 'app')) ?></span>
       </div>
       <div class="col-md-6">
         <div class="text-muted small">Email</div>

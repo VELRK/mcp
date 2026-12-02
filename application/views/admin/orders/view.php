@@ -106,21 +106,19 @@ $this->load->view('admin/partials/page_title', compact('page_title', 'breadcrumb
     $is_terminal = in_array($order['status'], ['cancelled', 'returned']);
     $is_payment_attempt = ($order['status'] === 'payment_attempt');
     ?>
-    <div class="card sk-table-card shadow-sm mb-3">
-      <div class="card-header bg-white border-0 py-3 fw-semibold">
-        <i class="bi bi-list-check me-2 text-warning"></i>Order Progress
+    <div class="card sk-table-card mb-3">
+      <div class="card-header">
+        <h5 class="card-title mb-0"><i class="mdi mdi-timeline-check-outline me-1 text-primary"></i>Order Progress</h5>
       </div>
       <div class="card-body py-3">
         <?php if ($is_terminal): ?>
-          <div class="d-flex align-items-center gap-2 p-2 rounded"
-            style="background:<?= $order['status']==='cancelled'?'#fee2e2':'#ffedd5' ?>;color:<?= $order['status']==='cancelled'?'#991b1b':'#9a3412' ?>;">
-            <i class="bi <?= $order['status']==='cancelled'?'bi-x-circle':'bi-arrow-counterclockwise' ?> fs-5"></i>
+          <div class="alert <?= $order['status']==='cancelled' ? 'alert-danger' : 'alert-warning' ?> d-flex align-items-center gap-2 mb-0 py-2">
+            <i class="mdi <?= $order['status']==='cancelled'?'mdi-close-circle-outline':'mdi-backup-restore' ?> fs-5"></i>
             <span class="fw-semibold"><?= $order['status']==='cancelled' ? 'Order Cancelled' : 'Return Requested' ?></span>
           </div>
         <?php elseif ($is_payment_attempt): ?>
-          <div class="d-flex align-items-center gap-2 p-2 rounded mb-2"
-            style="background:#fff7ed;color:#9a3412;">
-            <i class="bi bi-cart-x fs-5"></i>
+          <div class="alert alert-warning d-flex align-items-center gap-2 mb-2 py-2">
+            <i class="mdi mdi-cart-off fs-5"></i>
             <span class="fw-semibold">Abandoned — customer started checkout but did not complete payment</span>
           </div>
         <?php else: ?>
@@ -133,22 +131,22 @@ $this->load->view('admin/partials/page_title', compact('page_title', 'breadcrumb
                 <div class="text-center" style="min-width:54px;">
                   <div class="rounded-circle d-flex align-items-center justify-content-center mx-auto mb-1"
                     style="width:38px;height:38px;
-                      background:<?= ($done||$active) ? '#0f172a' : '#f1f5f9' ?>;
-                      color:<?= ($done||$active) ? '#fff' : '#94a3b8' ?>;
-                      border:<?= $active ? '3px solid #0f172a' : ('2px solid '.($done ? '#0f172a' : '#e2e8f0')) ?>;
-                      <?= $active ? 'box-shadow:0 0 0 4px rgba(15,23,42,0.15);' : '' ?>
+                      background:<?= ($done||$active) ? 'var(--bs-primary)' : 'var(--bs-tertiary-bg)' ?>;
+                      color:<?= ($done||$active) ? '#fff' : 'var(--bs-secondary-color)' ?>;
+                      border:<?= $active ? '3px solid var(--bs-primary)' : ('2px solid '.($done ? 'var(--bs-primary)' : 'var(--bs-border-color)')) ?>;
+                      <?= $active ? 'box-shadow:0 0 0 4px rgba(var(--bs-primary-rgb),0.18);' : '' ?>
                       font-size:<?= $active ? '16px' : '13px' ?>;">
                     <i class="bi <?= $done ? 'bi-check-lg' : $step['icon'] ?>"></i>
                   </div>
-                  <small style="display:block;font-size:10px;white-space:nowrap;color:<?= ($done||$active) ? '#0f172a' : '#94a3b8' ?>;font-weight:<?= ($done||$active) ? 600 : 400 ?>;">
+                  <small style="display:block;font-size:10px;white-space:nowrap;color:<?= ($done||$active) ? 'var(--bs-body-color)' : 'var(--bs-secondary-color)' ?>;font-weight:<?= ($done||$active) ? 600 : 400 ?>;">
                     <?= $step['label'] ?>
                   </small>
                   <?php if (!empty($step['time']) && ($done || $active)): ?>
-                  <small style="display:block;font-size:9px;color:#64748b;margin-top:2px;"><?= htmlspecialchars(date('d M Y H:i', strtotime($step['time']))) ?></small>
+                  <small style="display:block;font-size:9px;color:var(--bs-secondary-color);margin-top:2px;"><?= htmlspecialchars(date('d M Y H:i', strtotime($step['time']))) ?></small>
                   <?php endif; ?>
                 </div>
                 <?php if ($i < count($status_steps) - 1): ?>
-                  <div class="flex-grow-1" style="height:2px;margin-bottom:20px;background:<?= $done ? '#0f172a' : '#e2e8f0' ?>;"></div>
+                  <div class="flex-grow-1" style="height:2px;margin-bottom:20px;background:<?= $done ? 'var(--bs-primary)' : 'var(--bs-border-color)' ?>;"></div>
                 <?php endif; ?>
               </div>
             <?php endforeach; ?>
@@ -158,8 +156,8 @@ $this->load->view('admin/partials/page_title', compact('page_title', 'breadcrumb
     </div>
 
     <!-- Update Status -->
-    <div class="card sk-table-card shadow-sm mb-3">
-      <div class="card-header bg-white border-0 py-3 fw-semibold">Update Status</div>
+    <div class="card sk-table-card mb-3">
+      <div class="card-header"><h5 class="card-title mb-0">Update Status</h5></div>
       <div class="card-body">
         <div class="mb-3">
           <label class="form-label">Order Status</label>
@@ -184,7 +182,7 @@ $this->load->view('admin/partials/page_title', compact('page_title', 'breadcrumb
           <label class="form-label">Tracking Number</label>
           <input type="text" id="trackingNum" class="form-control" value="<?= htmlspecialchars($order['tracking_number'] ?? '') ?>">
         </div>
-        <button onclick="updateStatus(<?= $order['id'] ?>)" class="btn btn-warning w-100 fw-semibold">
+        <button onclick="updateStatus(<?= $order['id'] ?>)" class="btn btn-primary w-100 fw-semibold">
           Update Status
         </button>
       </div>
@@ -198,24 +196,24 @@ $this->load->view('admin/partials/page_title', compact('page_title', 'breadcrumb
           && $payState === 'paid'
           && !in_array($refundState, ['initiated', 'completed'], true);
     ?>
-    <div class="card sk-table-card shadow-sm mb-3">
-      <div class="card-header bg-white border-0 py-3 fw-semibold">Invoice and refund</div>
+    <div class="card sk-table-card mb-3">
+      <div class="card-header"><h5 class="card-title mb-0">Invoice &amp; Refund</h5></div>
       <div class="card-body">
         <p class="mb-2 small">
           Invoice:
-          <span class="badge <?= $invoiceVoid ? 'text-bg-danger' : 'text-bg-success' ?>"><?= $invoiceVoid ? 'Void / inactive' : 'Active' ?></span>
+          <span class="badge <?= $invoiceVoid ? 'badge-label-danger' : 'badge-label-success' ?>"><?= $invoiceVoid ? 'Void / inactive' : 'Active' ?></span>
         </p>
         <?php if ($invoiceVoid && !empty($order['invoice_voided_at'])): ?>
         <p class="mb-2 small text-muted">Voided <?= htmlspecialchars(date('d M Y, h:i A', strtotime($order['invoice_voided_at']))) ?></p>
         <?php endif; ?>
         <p class="mb-2 small">
           Payment:
-          <span class="badge text-bg-secondary"><?= htmlspecialchars(ucfirst($payState)) ?></span>
+          <span class="badge badge-label-secondary"><?= htmlspecialchars(ucfirst($payState)) ?></span>
         </p>
         <?php if ($refundState !== ''): ?>
         <p class="mb-2 small">
           Razorpay refund:
-          <span class="badge text-bg-info"><?= htmlspecialchars(ucfirst($refundState)) ?></span>
+          <span class="badge badge-label-info"><?= htmlspecialchars(ucfirst($refundState)) ?></span>
           <?php if (!empty($order['refund_amount'])): ?>
             <?= $currency . number_format((float)$order['refund_amount'], 2) ?>
           <?php endif; ?>
@@ -228,7 +226,7 @@ $this->load->view('admin/partials/page_title', compact('page_title', 'breadcrumb
         <button type="button" class="btn btn-outline-danger w-100 mb-2" onclick="voidInvoice(<?= (int)$order['id'] ?>)">Void invoice</button>
         <?php endif; ?>
         <?php if ($canRefund): ?>
-        <button type="button" class="btn btn-outline-dark w-100 mb-2" onclick="initiateRefund(<?= (int)$order['id'] ?>)">Initiate Razorpay refund</button>
+        <button type="button" class="btn btn-light border w-100 mb-2" onclick="initiateRefund(<?= (int)$order['id'] ?>)">Initiate Razorpay refund</button>
         <?php endif; ?>
         <?php if (($order['status'] ?? '') !== 'cancelled'): ?>
         <button type="button" class="btn btn-danger w-100" onclick="cancelOrder(<?= (int)$order['id'] ?>)">Cancel order</button>
@@ -238,8 +236,8 @@ $this->load->view('admin/partials/page_title', compact('page_title', 'breadcrumb
     </div>
 
     <!-- Customer Info -->
-    <div class="card sk-table-card shadow-sm mb-3">
-      <div class="card-header bg-white border-0 py-3 fw-semibold">Customer</div>
+    <div class="card sk-table-card mb-3">
+      <div class="card-header"><h5 class="card-title mb-0">Customer</h5></div>
       <div class="card-body">
         <p class="mb-1 fw-semibold"><?= htmlspecialchars($order['customer_name'] ?? '-') ?></p>
         <p class="mb-1 text-muted small"><?= htmlspecialchars($order['customer_email'] ?? '-') ?></p>
@@ -249,17 +247,17 @@ $this->load->view('admin/partials/page_title', compact('page_title', 'breadcrumb
         ?>
         <p class="mb-1 small">
           <span class="text-muted">Source:</span>
-          <span class="badge text-bg-<?= $srcBadge ?>"><?= htmlspecialchars(Sk_Order_model::source_label($src)) ?></span>
+          <span class="badge badge-label-<?= $srcBadge ?>"><?= htmlspecialchars(Sk_Order_model::source_label($src)) ?></span>
         </p>
         <?php if (!empty($order['invoice_emailed_at'])): ?>
-        <p class="mb-0 small text-success"><i class="bi bi-check-circle me-1"></i>Invoice emailed: <?= date('d M Y, h:i A', strtotime($order['invoice_emailed_at'])) ?></p>
+        <p class="mb-0 small text-success"><i class="mdi mdi-check-circle-outline me-1"></i>Invoice emailed: <?= date('d M Y, h:i A', strtotime($order['invoice_emailed_at'])) ?></p>
         <?php endif; ?>
       </div>
     </div>
 
     <!-- Shipping Address -->
-    <div class="card sk-table-card shadow-sm">
-      <div class="card-header bg-white border-0 py-3 fw-semibold">Shipping Address</div>
+    <div class="card sk-table-card">
+      <div class="card-header"><h5 class="card-title mb-0">Shipping Address</h5></div>
       <div class="card-body small">
         <strong><?= htmlspecialchars($order['shipping_name'] ?? '') ?></strong><br>
         <?= htmlspecialchars($order['shipping_phone'] ?? '') ?><br>

@@ -139,7 +139,7 @@ $this->load->view('admin/partials/page_title', compact('page_title', 'breadcrumb
             <?php foreach ($products as $pr): ?>
             <tr>
               <td><?= htmlspecialchars(mb_strimwidth($pr['name'], 0, 40, '…')) ?></td>
-              <td><?= empty($pr['meta_title']) ? '<span class="badge bg-warning text-dark">Missing</span>' : '<span class="badge bg-success">OK</span>' ?></td>
+              <td><?= empty($pr['meta_title']) ? '<span class="badge badge-label-warning">Missing</span>' : '<span class="badge badge-label-success">OK</span>' ?></td>
               <td class="text-end"><a href="<?= site_url('admin/products/edit/'.$pr['id']) ?>#seo" class="btn btn-xs btn-link btn-sm">Edit</a></td>
             </tr>
             <?php endforeach; ?>
@@ -162,7 +162,7 @@ $this->load->view('admin/partials/page_title', compact('page_title', 'breadcrumb
             <?php else: foreach ($blogs as $b): ?>
             <tr>
               <td><?= htmlspecialchars(mb_strimwidth($b['title'], 0, 40, '…')) ?></td>
-              <td><?= empty($b['meta_title']) ? '<span class="badge bg-warning text-dark">Missing</span>' : '<span class="badge bg-success">OK</span>' ?></td>
+              <td><?= empty($b['meta_title']) ? '<span class="badge badge-label-warning">Missing</span>' : '<span class="badge badge-label-success">OK</span>' ?></td>
               <td class="text-end"><a href="<?= site_url('admin/blogs') ?>" class="btn btn-xs btn-link btn-sm" onclick="sessionStorage.setItem('editBlogId','<?= $b['id'] ?>')">Edit</a></td>
             </tr>
             <?php endforeach; endif; ?>

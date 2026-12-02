@@ -15,16 +15,16 @@ $saleEndLocal = !empty($p['sale_end_at']) ? date('Y-m-d\TH:i', strtotime($p['sal
 ?>
 
 <?php
-$page_title = 'Product Overview';
+$page_title = 'Edit Product';
 $breadcrumb = [
-    ['label' => 'Product List', 'url' => site_url('shopkart/products')],
+    ['label' => 'Product List', 'url' => site_url('admin/products')],
     $p['name'],
 ];
 $this->load->view('admin/partials/page_title', compact('page_title', 'breadcrumb'));
 ?>
 <div class="d-flex justify-content-between align-items-center mb-3">
   <h5 class="mb-0"><?= htmlspecialchars($p['name']) ?></h5>
-  <a href="<?= site_url('shopkart/products') ?>" class="btn btn-sm btn-light"><i class="mdi mdi-arrow-left me-1"></i> Back</a>
+  <a href="<?= site_url('admin/products') ?>" class="btn btn-sm btn-light border"><i class="mdi mdi-arrow-left me-1"></i> Back</a>
 </div>
 
 <form action="<?= site_url('admin/products/update/'.$p['id']) ?>" method="POST" enctype="multipart/form-data">
@@ -39,9 +39,9 @@ $this->load->view('admin/partials/page_title', compact('page_title', 'breadcrumb
     <div class="col-lg-8">
 
       <!-- Basic Info -->
-      <div class="card sk-table-card shadow-sm mb-3">
-        <div class="card-header bg-white border-0 py-3 fw-semibold">
-          <i class="bi bi-info-circle me-1 text-warning"></i> Basic Information
+      <div class="card sk-table-card mb-3">
+        <div class="card-header">
+          <h5 class="card-title mb-0"><i class="mdi mdi-information-outline me-1 text-primary"></i> Basic Information</h5>
         </div>
         <div class="card-body">
           <div class="mb-3">
@@ -110,9 +110,9 @@ $this->load->view('admin/partials/page_title', compact('page_title', 'breadcrumb
       </div>
 
       <!-- Extra product attributes (legacy apparel fields kept for DB compatibility) -->
-      <div class="card sk-table-card shadow-sm mb-3 d-none" id="saree-attributes-card" style="border-left:4px solid #f59e0b;">
-        <div class="card-header bg-white border-0 py-3 fw-semibold">
-          <i class="bi bi-stars me-1 text-warning"></i> Extra attributes
+      <div class="card sk-table-card mb-3 d-none" id="saree-attributes-card" style="border-left:4px solid var(--bs-primary);">
+        <div class="card-header">
+          <h5 class="card-title mb-0"><i class="mdi mdi-star-outline me-1 text-primary"></i> Extra attributes</h5>
         </div>
         <div class="card-body">
           <div class="row g-3">
@@ -329,8 +329,8 @@ $this->load->view('admin/partials/page_title', compact('page_title', 'breadcrumb
 
       <?php $seo = $p; $this->load->view('admin/partials/seo_fields', compact('seo')); ?>
 
-      <div class="card sk-table-card shadow-sm mb-3">
-        <div class="card-header bg-white border-0 py-3 fw-semibold">Price &amp; stock</div>
+      <div class="card sk-table-card mb-3">
+        <div class="card-header"><h5 class="card-title mb-0">Price &amp; Stock</h5></div>
         <div class="card-body">
           <p class="small text-muted mb-3">This is the product price. With no variants, the catalog uses this amount. A variant price is used only when that variant has its own amount.</p>
           <div class="row g-3">
@@ -359,8 +359,8 @@ $this->load->view('admin/partials/page_title', compact('page_title', 'breadcrumb
     <!-- ── RIGHT COLUMN ────────────────────────────────────── -->
     <div class="col-lg-4">
 
-      <div class="card sk-table-card shadow-sm mb-3">
-        <div class="card-header bg-white border-0 py-3 fw-semibold">Publish</div>
+      <div class="card sk-table-card mb-3">
+        <div class="card-header"><h5 class="card-title mb-0">Publish</h5></div>
         <div class="card-body">
           <div class="mb-3">
             <label class="form-label">Status</label>
@@ -389,8 +389,8 @@ $this->load->view('admin/partials/page_title', compact('page_title', 'breadcrumb
         </div>
       </div>
 
-      <div class="card sk-table-card shadow-sm mb-3">
-        <div class="card-header bg-white border-0 py-3 fw-semibold">Main Image</div>
+      <div class="card sk-table-card mb-3">
+        <div class="card-header"><h5 class="card-title mb-0">Main Image</h5></div>
         <div class="card-body text-center">
           <?php if ($p['thumbnail']): ?>
             <img src="<?= base_url($p['thumbnail']) ?>?v=<?= (int)@filemtime(FCPATH . $p['thumbnail']) ?>" class="img-fluid rounded mb-2 border"
@@ -406,8 +406,8 @@ $this->load->view('admin/partials/page_title', compact('page_title', 'breadcrumb
         </div>
       </div>
 
-      <div class="card sk-table-card shadow-sm mb-3">
-        <div class="card-header bg-white border-0 py-3 fw-semibold">Gallery</div>
+      <div class="card sk-table-card mb-3">
+        <div class="card-header"><h5 class="card-title mb-0">Gallery</h5></div>
         <div class="card-body">
           <?php if (!empty($p['images'])): ?>
             <div class="d-flex flex-wrap gap-2 mb-3" id="galleryGrid">
@@ -462,10 +462,10 @@ $this->load->view('admin/partials/page_title', compact('page_title', 'breadcrumb
   </div>
 
   <div class="mt-3 d-flex gap-2 pb-4">
-    <button type="submit" class="btn btn-warning fw-semibold px-5 py-2">
-      <i class="bi bi-check-lg me-1"></i> Update Product
+    <button type="submit" class="btn btn-primary fw-semibold px-5 py-2">
+      <i class="mdi mdi-check me-1"></i> Update Product
     </button>
-    <a href="<?= site_url('admin/products') ?>" class="btn btn-outline-secondary">Cancel</a>
+    <a href="<?= site_url('admin/products') ?>" class="btn btn-light border py-2">Cancel</a>
   </div>
 
 </form>

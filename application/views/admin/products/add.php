@@ -15,13 +15,13 @@ function opt($list, $val) {
 <?php
 $page_title = 'Create Product';
 $breadcrumb = [
-    ['label' => 'Product List', 'url' => site_url('shopkart/products')],
+    ['label' => 'Product List', 'url' => site_url('admin/products')],
     'Create Product',
 ];
 $this->load->view('admin/partials/page_title', compact('page_title', 'breadcrumb'));
 ?>
 <div class="d-flex justify-content-end mb-3">
-  <a href="<?= site_url('shopkart/products') ?>" class="btn btn-sm btn-light"><i class="mdi mdi-arrow-left me-1"></i> Back</a>
+  <a href="<?= site_url('admin/products') ?>" class="btn btn-sm btn-light border"><i class="mdi mdi-arrow-left me-1"></i> Back</a>
 </div>
 
 <form action="<?= site_url('admin/products/store') ?>" method="POST" enctype="multipart/form-data">
@@ -32,9 +32,9 @@ $this->load->view('admin/partials/page_title', compact('page_title', 'breadcrumb
     <div class="col-lg-8">
 
       <!-- Basic Info -->
-      <div class="card sk-table-card shadow-sm mb-3">
-        <div class="card-header bg-white border-0 py-3 fw-semibold">
-          <i class="bi bi-info-circle me-1 text-warning"></i> Basic Information
+      <div class="card sk-table-card mb-3">
+        <div class="card-header">
+          <h5 class="card-title mb-0"><i class="mdi mdi-information-outline me-1 text-primary"></i> Basic Information</h5>
         </div>
         <div class="card-body">
           <?php if (!empty($vendors) && empty($vendor_id)): ?>
@@ -109,9 +109,9 @@ $this->load->view('admin/partials/page_title', compact('page_title', 'breadcrumb
       </div>
 
       <!-- Extra product attributes (legacy apparel fields kept for DB compatibility) -->
-      <div class="card sk-table-card shadow-sm mb-3 d-none" id="saree-attributes-card" style="border-left:4px solid #f59e0b;">
-        <div class="card-header bg-white border-0 py-3 fw-semibold">
-          <i class="bi bi-stars me-1 text-warning"></i> Extra attributes
+      <div class="card sk-table-card mb-3 d-none" id="saree-attributes-card" style="border-left:4px solid var(--bs-primary);">
+        <div class="card-header">
+          <h5 class="card-title mb-0"><i class="mdi mdi-star-outline me-1 text-primary"></i> Extra attributes</h5>
         </div>
         <div class="card-body">
           <div class="row g-3">
@@ -303,8 +303,8 @@ $this->load->view('admin/partials/page_title', compact('page_title', 'breadcrumb
         </div>
       </div>
 
-      <div class="card sk-table-card shadow-sm mb-3">
-        <div class="card-header bg-white border-0 py-3 fw-semibold">Price &amp; stock</div>
+      <div class="card sk-table-card mb-3">
+        <div class="card-header"><h5 class="card-title mb-0">Price &amp; Stock</h5></div>
         <div class="card-body">
           <p class="small text-muted mb-3">This is the product price. Leave variants empty to sell this as one product. A variant uses its own price only when that price is filled in.</p>
           <div class="row g-3">
@@ -337,8 +337,8 @@ $this->load->view('admin/partials/page_title', compact('page_title', 'breadcrumb
     <div class="col-lg-4">
 
       <!-- Publish -->
-      <div class="card sk-table-card shadow-sm mb-3">
-        <div class="card-header bg-white border-0 py-3 fw-semibold">Publish</div>
+      <div class="card sk-table-card mb-3">
+        <div class="card-header"><h5 class="card-title mb-0">Publish</h5></div>
         <div class="card-body">
           <div class="mb-3">
             <label class="form-label">Status</label>
@@ -365,13 +365,13 @@ $this->load->view('admin/partials/page_title', compact('page_title', 'breadcrumb
       </div>
 
       <!-- Thumbnail -->
-      <div class="card sk-table-card shadow-sm mb-3">
-        <div class="card-header bg-white border-0 py-3 fw-semibold">Main Image</div>
+      <div class="card sk-table-card mb-3">
+        <div class="card-header"><h5 class="card-title mb-0">Main Image</h5></div>
         <div class="card-body text-center">
           <img id="thumbPreview" src="#" alt="Preview"
                class="img-fluid rounded mb-2 border" style="display:none;max-height:200px;object-fit:contain;">
-          <div class="border-2 border-dashed rounded p-3 bg-light">
-            <i class="bi bi-cloud-upload fs-2 text-muted d-block mb-1"></i>
+          <div class="border border-dashed rounded p-3 bg-body-tertiary">
+            <i class="mdi mdi-cloud-upload-outline fs-2 text-muted d-block mb-1"></i>
             <small class="text-muted">JPEG or PNG only, max 8MB</small>
             <input type="file" name="thumbnail" class="form-control form-control-sm mt-2 sk-img-preview-input"
                    data-target="#thumbPreview" accept=".jpg,.jpeg,.png,image/jpeg,image/png">
@@ -380,8 +380,8 @@ $this->load->view('admin/partials/page_title', compact('page_title', 'breadcrumb
       </div>
 
       <!-- Gallery -->
-      <div class="card sk-table-card shadow-sm mb-3">
-        <div class="card-header bg-white border-0 py-3 fw-semibold">Gallery Images</div>
+      <div class="card sk-table-card mb-3">
+        <div class="card-header"><h5 class="card-title mb-0">Gallery Images</h5></div>
         <div class="card-body">
           <small class="text-muted d-block mb-2">Add multiple product photos</small>
           <input type="file" name="images[]" class="form-control form-control-sm" multiple accept=".jpg,.jpeg,.png,image/jpeg,image/png">
@@ -390,9 +390,9 @@ $this->load->view('admin/partials/page_title', compact('page_title', 'breadcrumb
       </div>
 
       <!-- Quick Tips -->
-      <div class="card border-0 bg-warning bg-opacity-10">
+      <div class="card border-0 bg-primary-subtle">
         <div class="card-body py-3">
-          <p class="fw-semibold text-warning mb-2 small"><i class="bi bi-lightbulb me-1"></i>Product Tips</p>
+          <p class="fw-semibold text-primary mb-2 small"><i class="mdi mdi-lightbulb-outline me-1"></i>Product Tips</p>
           <ul class="small text-muted mb-0 ps-3">
             <li>Set the main price and stock. Add a variant only when this product has pack sizes.</li>
             <li>Use clear product photos</li>
@@ -405,10 +405,10 @@ $this->load->view('admin/partials/page_title', compact('page_title', 'breadcrumb
   </div>
 
   <div class="mt-3 d-flex gap-2 pb-4">
-    <button type="submit" class="btn btn-warning fw-semibold px-5 py-2">
-      <i class="bi bi-check-lg me-1"></i> Save Product
+    <button type="submit" class="btn btn-primary fw-semibold px-5 py-2">
+      <i class="mdi mdi-check me-1"></i> Save Product
     </button>
-    <a href="<?= site_url('admin/products') ?>" class="btn btn-outline-secondary py-2">Cancel</a>
+    <a href="<?= site_url('admin/products') ?>" class="btn btn-light border py-2">Cancel</a>
   </div>
 
 </form>

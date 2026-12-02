@@ -52,7 +52,7 @@ $this->load->view('admin/partials/page_title', compact('page_title', 'breadcrumb
             <tr id="row-<?= $b['id'] ?>">
               <td class="text-muted small"><?= $i + 1 ?></td>
               <td>
-                <img src="<?= base_url($b['image']) ?>" height="50" style="width:110px;object-fit:cover;border-radius:5px;border:1px solid #eee;" onerror="this.src='/assets/images/product/product-placeholder.jpg'">
+                <img src="<?= base_url($b['image']) ?>" height="50" style="width:110px;object-fit:cover;border-radius:5px;border:1px solid var(--bs-border-color);" onerror="this.src='/assets/images/product/product-placeholder.jpg'">
               </td>
               <td class="fw-semibold"><?= htmlspecialchars($b['title']) ?></td>
               <td class="text-muted small"><?= htmlspecialchars($b['subtitle']) ?></td>
@@ -101,7 +101,7 @@ $this->load->view('admin/partials/page_title', compact('page_title', 'breadcrumb
             <tr id="row-<?= $b['id'] ?>">
               <td class="text-muted small"><?= $i + 1 ?></td>
               <td>
-                <img src="<?= base_url($b['image']) ?>" height="60" style="width:130px;object-fit:cover;border-radius:5px;border:1px solid #eee;" onerror="this.src='/assets/images/product/product-placeholder.jpg'">
+                <img src="<?= base_url($b['image']) ?>" height="60" style="width:130px;object-fit:cover;border-radius:5px;border:1px solid var(--bs-border-color);" onerror="this.src='/assets/images/product/product-placeholder.jpg'">
               </td>
               <td class="fw-semibold"><?= htmlspecialchars($b['title']) ?></td>
               <td class="text-muted small"><?= htmlspecialchars($b['subtitle']) ?></td>
@@ -169,7 +169,7 @@ $this->load->view('admin/partials/page_title', compact('page_title', 'breadcrumb
             <div class="form-text" id="imgHint">Recommended: 1920×730 px. Allowed: JPG, PNG, GIF, WebP. Max 2MB.</div>
             <div class="invalid-feedback" id="imageError">Please select a valid image.</div>
             <div id="imgPreviewWrap" class="mt-2 d-none">
-              <img id="imgPreview" src="" style="max-height:140px;border-radius:6px;border:1px solid #ddd;">
+              <img id="imgPreview" src="" style="max-height:140px;border-radius:6px;border:1px solid var(--bs-border-color);">
             </div>
           </div>
         </form>

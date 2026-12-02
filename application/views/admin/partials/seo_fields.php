@@ -2,9 +2,9 @@
 /** Reusable SEO fields partial. Expects optional $seo array with keys. */
 $seo = $seo ?? [];
 ?>
-<div class="card sk-table-card shadow-sm mb-3" id="seo">
-  <div class="card-header bg-white border-0 py-3 fw-semibold">
-    <i class="bi bi-search me-1 text-warning"></i> SEO
+<div class="card sk-table-card mb-3" id="seo">
+  <div class="card-header">
+    <h5 class="card-title mb-0"><i class="mdi mdi-magnify me-1 text-primary"></i> SEO Metadata</h5>
   </div>
   <div class="card-body">
     <div class="mb-3">

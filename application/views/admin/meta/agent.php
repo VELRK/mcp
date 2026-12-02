@@ -155,7 +155,7 @@ $this->load->view('admin/partials/page_title', compact('page_title', 'breadcrumb
                   <button type="button" class="btn btn-sm btn-outline-warning mba-op" data-op="release">Release AI</button>
                   <button type="button" class="btn btn-sm btn-outline-secondary mba-op" data-op="test">Test</button>
                   <button type="button" class="btn btn-sm btn-success mba-op" data-op="enable_allowlist">Enable allowlist</button>
-                  <button type="button" class="btn btn-sm btn-warning mba-op" data-op="enable_live">Enable live</button>
+                  <button type="button" class="btn btn-sm btn-primary mba-op" data-op="enable_live">Enable live</button>
                   <button type="button" class="btn btn-sm btn-outline-danger mba-op" data-op="disable">Disable</button>
                 </div>
               </td>
@@ -223,7 +223,7 @@ $this->load->view('admin/partials/page_title', compact('page_title', 'breadcrumb
         <textarea name="instruction" class="form-control form-control-sm" rows="3" required placeholder="If a customer asks for the shop link, send a button with body text &quot;Browse the catalog&quot;, button label &quot;Open shop&quot;, and URL https://example.com"></textarea>
       </div>
       <div class="col-12">
-        <button type="submit" class="btn btn-sm btn-warning">Create UI skill</button>
+        <button type="submit" class="btn btn-sm btn-primary">Create UI skill</button>
       </div>
     </form>
     <div id="uiSkillList" class="mt-3"></div>

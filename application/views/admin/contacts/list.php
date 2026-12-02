@@ -93,7 +93,7 @@ $this->load->view('admin/partials/page_title', compact('page_title', 'breadcrumb
                 <?= htmlspecialchars(mb_substr((string)($c['message'] ?? ''), 0, 100)) ?><?= mb_strlen((string)($c['message'] ?? '')) > 100 ? '…' : '' ?>
               </span>
             </td>
-            <td><span class="badge bg-light text-dark border"><?= htmlspecialchars(strtoupper($c['source'] ?? 'app')) ?></span></td>
+            <td><span class="badge badge-label-secondary"><?= htmlspecialchars(strtoupper($c['source'] ?? 'app')) ?></span></td>
             <td>
               <span class="badge <?= $status_badges[$c['status'] ?? 'new'] ?? 'bg-secondary' ?>" id="status-<?= (int)$c['id'] ?>">
                 <?= ucfirst($c['status'] ?? 'new') ?>

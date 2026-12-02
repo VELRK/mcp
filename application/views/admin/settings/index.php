@@ -166,7 +166,7 @@ $this->load->view('admin/partials/page_title', compact('page_title', 'breadcrumb
 
             <div class="col-12">
               <label class="form-label fw-medium">Top Announcement Bar</label>
-              <div class="card bg-light border-0 shadow-none">
+              <div class="card bg-body-tertiary border shadow-none">
                 <div class="card-body">
                   <div class="form-check form-switch mb-2">
                     <input class="form-check-input" type="checkbox" name="top_bar_enabled" id="topBarToggle" value="1"
@@ -182,7 +182,7 @@ $this->load->view('admin/partials/page_title', compact('page_title', 'breadcrumb
 
             <div class="col-12">
               <label class="form-label fw-medium">WhatsApp Support</label>
-              <div class="card bg-light border-0 shadow-none">
+              <div class="card bg-body-tertiary border shadow-none">
                 <div class="card-body">
                   <div class="form-check form-switch mb-2">
                     <input class="form-check-input" type="checkbox" name="whatsapp_enabled" id="waToggle" value="1"
@@ -326,8 +326,8 @@ $this->load->view('admin/partials/page_title', compact('page_title', 'breadcrumb
             </div>
           </div>
           <div class="mt-3">
-            <a href="<?= site_url('admin/saas-billing') ?>" class="btn btn-sm btn-warning">Open SaaS Billing</a>
-            <a href="<?= site_url('admin/saas-billing/amounts') ?>" class="btn btn-sm btn-outline-secondary">Client Amounts</a>
+            <a href="<?= site_url('admin/saas-billing') ?>" class="btn btn-sm btn-primary">Open SaaS Billing</a>
+            <a href="<?= site_url('admin/saas-billing/amounts') ?>" class="btn btn-sm btn-light border">Client Amounts</a>
           </div>
         </div>
       </div>
@@ -569,8 +569,8 @@ $this->load->view('admin/partials/page_title', compact('page_title', 'breadcrumb
               <div class="form-text">Always uses test OTP above — no SMS sent for this number.</div>
             </div>
             <div class="col-12">
-              <button type="submit" formaction="<?= site_url('admin/settings/save_isms') ?>" formmethod="post" class="btn btn-warning btn-sm">
-                <i class="bi bi-shield-lock me-1"></i>Save iSMS credentials
+              <button type="submit" formaction="<?= site_url('admin/settings/save_isms') ?>" formmethod="post" class="btn btn-primary btn-sm">
+                <i class="mdi mdi-shield-lock-outline me-1"></i>Save iSMS credentials
               </button>
               <button type="submit" formaction="<?= site_url('admin/settings/test_isms') ?>" formmethod="post" class="btn btn-outline-primary btn-sm ms-2">
                 <i class="bi bi-plug me-1"></i>Test iSMS connection

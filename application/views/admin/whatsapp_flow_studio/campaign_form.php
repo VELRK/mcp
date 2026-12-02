@@ -218,7 +218,7 @@ $this->load->view('admin/partials/page_title', compact('page_title', 'breadcrumb
         var badge = src === 'from_customer'
           ? ' <span class="text-success">(from customer)</span>'
           : (src === 'pdf' ? ' <span class="text-warning">(campaign PDF)</span>' : ' <span class="text-muted">(campaign-wide)</span>');
-        return '<span class="badge text-bg-light me-1 mb-1">' + esc(k) + badge + '</span>';
+        return '<span class="badge badge-label-secondary me-1 mb-1">' + esc(k) + badge + '</span>';
       }).join(' ');
     }
     varsEl.innerHTML = '';

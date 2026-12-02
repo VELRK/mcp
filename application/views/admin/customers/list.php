@@ -169,7 +169,7 @@ $this->load->view('admin/partials/page_title', compact('page_title', 'breadcrumb
     $from = $total ? (($page - 1) * $limit) + 1 : 0;
     $to = min($page * $limit, $total);
   ?>
-  <div class="card-footer bg-white d-flex flex-wrap justify-content-between align-items-center gap-2">
+  <div class="card-footer d-flex flex-wrap justify-content-between align-items-center gap-2">
     <small class="text-muted">
       Showing <?= (int)$from ?>–<?= (int)$to ?> of <?= (int)$total ?> · 100 per page
     </small>

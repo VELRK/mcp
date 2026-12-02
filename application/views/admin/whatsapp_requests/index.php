@@ -81,7 +81,7 @@ $this->load->view('admin/partials/page_title', compact('page_title', 'breadcrumb
               <td>
                 <?php
                   $st = (string)($r['status'] ?? '');
-                  $cls = $st === 'approved' ? 'bg-success' : ($st === 'rejected' ? 'bg-danger' : 'bg-warning text-dark');
+                  $cls = $st === 'approved' ? 'badge-label-success' : ($st === 'rejected' ? 'badge-label-danger' : 'badge-label-warning');
                 ?>
                 <span class="badge <?= $cls ?>"><?= htmlspecialchars($st ?: 'pending') ?></span>
               </td>
