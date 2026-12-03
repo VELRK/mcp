@@ -52,6 +52,43 @@ class Sk_Vendor_whatsapp_account_model extends CI_Model {
         if (!$this->db->field_exists('catalog_access_token', $this->table)) {
             $this->db->query("ALTER TABLE `{$this->table}` ADD COLUMN `catalog_access_token` MEDIUMTEXT NULL");
         }
+        $coexCols = [
+            'onboarding_mode' => 'VARCHAR(32) NULL',
+            'is_on_biz_app' => 'TINYINT(1) NULL',
+            'platform_type' => 'VARCHAR(32) NULL',
+            'coexistence_status' => 'VARCHAR(32) NULL',
+            'coexistence_contacts_request_id' => 'VARCHAR(128) NULL',
+            'coexistence_history_request_id' => 'VARCHAR(128) NULL',
+            'coexistence_history_progress' => 'TINYINT UNSIGNED NULL',
+            'coexistence_synced_at' => 'DATETIME NULL',
+            'coexistence_offboarded_at' => 'DATETIME NULL',
+            'coexistence_note' => 'VARCHAR(500) NULL',
+        ];
+        foreach ($coexCols as $col => $ddl) {
+            if (!$this->db->field_exists($col, $this->table)) {
+                $this->db->query("ALTER TABLE `{$this->table}` ADD COLUMN `{$col}` {$ddl}");
+            }
+        }
+        if (!$this->db->table_exists('wa_coexistence_contacts')) {
+            $this->db->query("CREATE TABLE `wa_coexistence_contacts` (
+                `id` INT UNSIGNED NOT NULL AUTO_INCREMENT,
+                `vendor_id` INT UNSIGNED NOT NULL,
+                `phone_number_id` VARCHAR(128) NOT NULL,
+                `waba_id` VARCHAR(128) NULL,
+                `phone` VARCHAR(64) NOT NULL,
+                `user_id` VARCHAR(128) NULL,
+                `full_name` VARCHAR(190) NULL,
+                `first_name` VARCHAR(190) NULL,
+                `username` VARCHAR(190) NULL,
+                `action` VARCHAR(16) NOT NULL DEFAULT 'add',
+                `removed` TINYINT(1) NOT NULL DEFAULT 0,
+                `changed_at` DATETIME NULL,
+                `updated_at` DATETIME NOT NULL,
+                PRIMARY KEY (`id`),
+                UNIQUE KEY `uniq_coex_contact` (`vendor_id`, `phone_number_id`, `phone`),
+                KEY `idx_coex_phone` (`phone_number_id`)
+            ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
+        }
         foreach (['access_token', 'refresh_token'] as $col) {
             if (!$this->db->field_exists($col, $this->table)) {
                 $this->db->query("ALTER TABLE `{$this->table}` ADD COLUMN `{$col}` MEDIUMTEXT NULL");
@@ -295,5 +332,140 @@ class Sk_Vendor_whatsapp_account_model extends CI_Model {
             'updated_at'    => date('Y-m-d H:i:s'),
         ]);
         return true;
+    }
+
+    /**
+     * Coexistence columns written only by the coexistence onboarding path.
+     *
+     * @param array<string,mixed> $data
+     */
+    public function save_coexistence_state(int $accountId, array $data): bool
+    {
+        $this->ensure_schema();
+        $accountId = (int)$accountId;
+        if ($accountId < 1) {
+            return false;
+        }
+        $allowed = [
+            'onboarding_mode',
+            'is_on_biz_app',
+            'platform_type',
+            'coexistence_status',
+            'coexistence_contacts_request_id',
+            'coexistence_history_request_id',
+            'coexistence_history_progress',
+            'coexistence_synced_at',
+            'coexistence_offboarded_at',
+            'coexistence_note',
+            'status',
+        ];
+        $row = ['updated_at' => date('Y-m-d H:i:s')];
+        foreach ($allowed as $key) {
+            if (!array_key_exists($key, $data)) {
+                continue;
+            }
+            $value = $data[$key];
+            if ($key === 'is_on_biz_app') {
+                $row[$key] = $value === null ? null : (!empty($value) ? 1 : 0);
+                continue;
+            }
+            if ($key === 'coexistence_history_progress') {
+                $row[$key] = $value === null ? null : max(0, min(100, (int)$value));
+                continue;
+            }
+            if (in_array($key, ['coexistence_synced_at', 'coexistence_offboarded_at'], true)) {
+                $row[$key] = ($value === null || $value === '') ? null : (string)$value;
+                continue;
+            }
+            if ($key === 'coexistence_note') {
+                $note = trim((string)$value);
+                $row[$key] = $note === '' ? null : mb_substr($note, 0, 500);
+                continue;
+            }
+            $text = trim((string)$value);
+            $row[$key] = $text === '' ? null : $text;
+        }
+        if (count($row) === 1) {
+            return false;
+        }
+        $this->db->where('id', $accountId)->update($this->table, $row);
+        return $this->db->affected_rows() >= 0;
+    }
+
+    /**
+     * @param array<string,mixed> $data
+     */
+    public function apply_coexistence_to_waba(string $wabaId, array $data): int
+    {
+        $this->ensure_schema();
+        $wabaId = trim($wabaId);
+        if ($wabaId === '') {
+            return 0;
+        }
+        $rows = $this->db->where('waba_id', $wabaId)->get($this->table)->result_array();
+        $n = 0;
+        foreach ($rows as $row) {
+            if ($this->save_coexistence_state((int)$row['id'], $data)) {
+                $n++;
+            }
+        }
+        return $n;
+    }
+
+    /**
+     * @param array<string,string> $contact
+     */
+    public function upsert_coexistence_contact(int $vendorId, string $phoneNumberId, string $wabaId, array $contact): void
+    {
+        $this->ensure_schema();
+        $vendorId = (int)$vendorId;
+        $phoneNumberId = trim($phoneNumberId);
+        if ($vendorId < 1 || $phoneNumberId === '') {
+            return;
+        }
+        $phone = function_exists('sk_wa_cloud_normalize_phone')
+            ? sk_wa_cloud_normalize_phone((string)($contact['phone'] ?? ''))
+            : preg_replace('/\D+/', '', (string)($contact['phone'] ?? ''));
+        $userId = trim((string)($contact['user_id'] ?? ''));
+        if ($phone === '' && $userId !== '') {
+            $phone = 'uid:' . $userId;
+        }
+        if ($phone === '') {
+            return;
+        }
+        $action = (string)($contact['action'] ?? 'add') === 'remove' ? 'remove' : 'add';
+        $changed = null;
+        $ts = (int)($contact['timestamp'] ?? 0);
+        if ($ts > 1000000000000) {
+            $ts = (int)floor($ts / 1000);
+        }
+        if ($ts >= 1000000000) {
+            $changed = date('Y-m-d H:i:s', $ts);
+        }
+        $now = date('Y-m-d H:i:s');
+        $existing = $this->db->where('vendor_id', $vendorId)
+            ->where('phone_number_id', $phoneNumberId)
+            ->where('phone', $phone)
+            ->get('wa_coexistence_contacts')
+            ->row_array();
+        $row = [
+            'vendor_id'       => $vendorId,
+            'phone_number_id' => $phoneNumberId,
+            'waba_id'         => trim($wabaId) !== '' ? trim($wabaId) : null,
+            'phone'           => $phone,
+            'user_id'         => $userId !== '' ? $userId : null,
+            'full_name'       => trim((string)($contact['full_name'] ?? '')) !== '' ? mb_substr(trim((string)$contact['full_name']), 0, 190) : ($existing['full_name'] ?? null),
+            'first_name'      => trim((string)($contact['first_name'] ?? '')) !== '' ? mb_substr(trim((string)$contact['first_name']), 0, 190) : ($existing['first_name'] ?? null),
+            'username'        => trim((string)($contact['username'] ?? '')) !== '' ? mb_substr(trim((string)$contact['username']), 0, 190) : ($existing['username'] ?? null),
+            'action'          => $action,
+            'removed'         => $action === 'remove' ? 1 : 0,
+            'changed_at'      => $changed,
+            'updated_at'      => $now,
+        ];
+        if ($existing) {
+            $this->db->where('id', (int)$existing['id'])->update('wa_coexistence_contacts', $row);
+            return;
+        }
+        $this->db->insert('wa_coexistence_contacts', $row);
     }
 }

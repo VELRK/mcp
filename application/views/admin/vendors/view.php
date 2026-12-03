@@ -108,7 +108,14 @@ $this->load->view('admin/partials/page_title', compact('page_title', 'breadcrumb
                 </div>
               </div>
               <div class="small text-muted mb-1">Phone ID: <span class="font-monospace text-body"><?= htmlspecialchars($acc['phone_number_id']) ?></span></div>
-              <div class="small text-muted mb-2">WABA: <span class="font-monospace text-body"><?= htmlspecialchars($acc['waba_id'] ?: '—') ?></span></div>
+              <div class="small text-muted mb-2">WABA: <span class="font-monospace text-body"><?= htmlspecialchars($acc['waba_id'] ?: '—') ?></span>
+                <?php if (($acc['onboarding_mode'] ?? '') === 'coexistence'): ?>
+                  <span class="badge bg-success ms-1">Coexistence</span>
+                  <span><?= htmlspecialchars((string)($acc['coexistence_status'] ?? '')) ?></span>
+                <?php elseif (($acc['onboarding_mode'] ?? '') === 'cloud'): ?>
+                  <span class="ms-1">Cloud API</span>
+                <?php endif; ?>
+              </div>
               <div class="d-flex flex-wrap gap-1">
                 <?php if (!$isInactive): ?>
                   <button type="button" class="btn btn-primary btn-sm wa-vendor-embed-btn"
@@ -116,6 +123,13 @@ $this->load->view('admin/partials/page_title', compact('page_title', 'breadcrumb
                           data-vendor-id="<?= (int)$vendor['id'] ?>"
                           <?= ($appId === '' || !$hasSecret) ? 'disabled' : '' ?>>
                     <i class="bi bi-facebook me-1"></i>Reconnect
+                  </button>
+                  <button type="button" class="btn btn-outline-success btn-sm wa-vendor-coex-btn"
+                          title="Coexistence for this existing number"
+                          data-account-id="<?= (int)$acc['id'] ?>"
+                          data-vendor-id="<?= (int)$vendor['id'] ?>"
+                          <?= ($appId === '' || !$hasSecret) ? 'disabled' : '' ?>>
+                    <i class="bi bi-whatsapp me-1"></i>Coexistence
                   </button>
                   <button type="button" class="btn btn-outline-primary btn-sm wa-vendor-catalog-btn"
                           data-account-id="<?= (int)$acc['id'] ?>"
@@ -143,6 +157,13 @@ $this->load->view('admin/partials/page_title', compact('page_title', 'breadcrumb
                           <?= ($appId === '' || !$hasSecret) ? 'disabled' : '' ?>>
                     <i class="bi bi-facebook me-1"></i>Reconnect
                   </button>
+                  <button type="button" class="btn btn-outline-success btn-sm wa-vendor-coex-btn"
+                          title="Coexistence for this existing number"
+                          data-account-id="<?= (int)$acc['id'] ?>"
+                          data-vendor-id="<?= (int)$vendor['id'] ?>"
+                          <?= ($appId === '' || !$hasSecret) ? 'disabled' : '' ?>>
+                    <i class="bi bi-whatsapp me-1"></i>Coexistence
+                  </button>
                   <form method="post" action="<?= site_url('admin/whatsapp_requests/set_account_status/'.(int)$acc['id']) ?>" class="d-inline">
                     <input type="hidden" name="status" value="active">
                     <button type="submit" class="btn btn-outline-success btn-sm">Mark active</button>
@@ -161,6 +182,13 @@ $this->load->view('admin/partials/page_title', compact('page_title', 'breadcrumb
                   data-vendor-id="<?= (int)$vendor['id'] ?>"
                   <?= ($appId === '' || !$hasSecret) ? 'disabled' : '' ?>>
             <i class="bi bi-facebook me-1"></i> Embed Login (connect number)
+          </button>
+          <button type="button" class="btn btn-outline-success btn-sm wa-vendor-coex-btn"
+                  title="Coexistence for a new number or an existing WhatsApp Business app number"
+                  data-account-id="0"
+                  data-vendor-id="<?= (int)$vendor['id'] ?>"
+                  <?= ($appId === '' || !$hasSecret) ? 'disabled' : '' ?>>
+            <i class="bi bi-whatsapp me-1"></i> Coexistence (new or existing number)
           </button>
           <a href="<?= site_url('admin/whatsapp_requests/pending') ?>" class="btn btn-outline-secondary btn-sm">All WA requests</a>
         </div>
@@ -221,6 +249,13 @@ window.addEventListener('message', function (event) {
     var payload = typeof event.data === 'string' ? JSON.parse(event.data) : event.data;
     if (payload && payload.type === 'WA_EMBEDDED_SIGNUP') {
       window.skVendorWaSignup = payload.data || {};
+      window.skVendorWaSignupEvent = payload.event || '';
+      if (window.skVendorWaCoexActive && payload.event === 'CANCEL') {
+        skVendorWaStatus('Coexistence signup was cancelled.');
+      }
+      if (window.skVendorWaCoexActive && payload.event === 'ERROR') {
+        skVendorWaStatus('Coexistence signup hit an error in the Facebook window.');
+      }
     }
   } catch (e) {}
 });
@@ -342,10 +377,84 @@ window.fbAsyncInit = function () {
   document.querySelectorAll('.wa-vendor-embed-btn').forEach(function (btn) {
     btn.addEventListener('click', function () { skVendorWaLaunch(btn); });
   });
+  document.querySelectorAll('.wa-vendor-coex-btn').forEach(function (btn) {
+    btn.addEventListener('click', function () { skVendorWaLaunchCoexistence(btn); });
+  });
   document.querySelectorAll('.wa-vendor-catalog-btn').forEach(function (btn) {
     btn.addEventListener('click', function () { skVendorWaLaunchCatalog(btn); });
   });
 };
+
+function skVendorWaPostCoexistenceCode(code) {
+  var started = Date.now();
+  function send() {
+    if (!skVendorWaSignupReady(window.skVendorWaSignup) && Date.now() - started < 8000) {
+      skVendorWaStatus('Waiting for the WhatsApp Business account from Facebook…');
+      setTimeout(send, 250);
+      return;
+    }
+    skVendorWaStatus('Saving the number and starting coexistence sync…');
+    var body = new URLSearchParams();
+    body.set('code', code);
+    body.set('event', window.skVendorWaSignupEvent || '');
+    body.set('request_id', '0');
+    body.set('account_id', String(window.skVendorWaCtx.accountId || 0));
+    body.set('vendor_id', String(window.skVendorWaCtx.vendorId || 0));
+    body.set('signup', JSON.stringify(Object.assign({}, window.skVendorWaSignup || {}, {
+      vendor_id: window.skVendorWaCtx.vendorId,
+      event: window.skVendorWaSignupEvent || ''
+    })));
+    fetch(<?= json_encode(site_url('admin/whatsapp_requests/coexistence_exchange')) ?>, {
+      method: 'POST',
+      headers: { 'Accept': 'application/json' },
+      body: body,
+      credentials: 'same-origin'
+    }).then(function (r) { return r.json(); }).then(function (res) {
+      window.skVendorWaCoexActive = false;
+      if (res && res.ok) {
+        skVendorWaStatus(res.message || 'Coexistence connected.');
+        setTimeout(function () { window.location.reload(); }, 1600);
+        return;
+      }
+      skVendorWaStatus((res && res.error) ? res.error : 'Coexistence login failed.');
+    }).catch(function () {
+      window.skVendorWaCoexActive = false;
+      skVendorWaStatus('Network error during coexistence exchange.');
+    });
+  }
+  send();
+}
+function skVendorWaOnCoexistenceLogin(response) {
+  var auth = response && response.authResponse ? response.authResponse : {};
+  if (auth.code) {
+    skVendorWaPostCoexistenceCode(auth.code);
+    return;
+  }
+  window.skVendorWaCoexActive = false;
+  skVendorWaStatus('No authorization code returned.');
+}
+function skVendorWaLaunchCoexistence(btn) {
+  window.skVendorWaCoexActive = true;
+  window.skVendorWaSignup = {};
+  window.skVendorWaSignupEvent = '';
+  window.skVendorWaCtx.accountId = parseInt(btn.getAttribute('data-account-id') || '0', 10) || 0;
+  window.skVendorWaCtx.vendorId = parseInt(btn.getAttribute('data-vendor-id') || '0', 10) || <?= (int)$vendor['id'] ?>;
+  if (!window.FB) {
+    skVendorWaStatus('Facebook SDK loading… try again.');
+    return;
+  }
+  skVendorWaStatus('Opening Coexistence. Choose a new number or the existing WhatsApp Business app number, and keep that app open.');
+  FB.login(skVendorWaOnCoexistenceLogin, {
+    config_id: <?= json_encode($configId) ?>,
+    response_type: 'code',
+    override_default_response_type: true,
+    extras: {
+      setup: {},
+      featureType: 'whatsapp_business_app_onboarding',
+      sessionInfoVersion: '3'
+    }
+  });
+}
 </script>
 <script async defer crossorigin="anonymous" src="https://connect.facebook.net/en_US/sdk.js"></script>
 <?php endif; ?>

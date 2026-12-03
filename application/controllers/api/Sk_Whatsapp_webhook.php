@@ -15,7 +15,7 @@ class Sk_Whatsapp_webhook extends Sk_Base_Api {
 
     public function __construct() {
         parent::__construct();
-        $this->load->helper(['sk_whatsapp_cloud', 'sk_whatsapp', 'sk_whatsapp_mcp', 'sk_meta_business_agent', 'sk_mcp_tool', 'sk_razorpay', 'sk_invoice', 'sk_currency', 'sk_ai_workflow']);
+        $this->load->helper(['sk_whatsapp_cloud', 'sk_whatsapp', 'sk_whatsapp_mcp', 'sk_meta_business_agent', 'sk_mcp_tool', 'sk_razorpay', 'sk_invoice', 'sk_currency', 'sk_ai_workflow', 'sk_wa_coexistence']);
         $this->load->model(['Sk_Whatsapp_cloud_model', 'Sk_Admin_model', 'Sk_Vendor_meta_agent_model', 'Sk_Order_model', 'Sk_Product_model', 'Sk_User_model']);
         $this->load->library('Whatsapp_cloud');
         sk_wa_cloud_ensure_schema();
@@ -122,6 +122,43 @@ class Sk_Whatsapp_webhook extends Sk_Base_Api {
                     if ($field === 'messaging_handovers') {
                         $this->_store_handovers($value, $vendorId, $phoneNumberId);
                         continue;
+                    }
+
+                    if ($field === 'account_update') {
+                        try {
+                            sk_wa_coexistence_handle_account_update($value, (string)($entry['id'] ?? ''));
+                        } catch (Throwable $e) {
+                            log_message('error', 'WhatsApp coexistence account_update: ' . $e->getMessage());
+                        }
+                        continue;
+                    }
+                    if ($field === 'history') {
+                        try {
+                            sk_wa_coexistence_handle_history($value, $vendorId, $phoneNumberId, $settings);
+                        } catch (Throwable $e) {
+                            log_message('error', 'WhatsApp coexistence history: ' . $e->getMessage());
+                        }
+                        continue;
+                    }
+                    if ($field === 'smb_app_state_sync') {
+                        try {
+                            sk_wa_coexistence_handle_state_sync($value, $vendorId, $phoneNumberId);
+                        } catch (Throwable $e) {
+                            log_message('error', 'WhatsApp coexistence contacts: ' . $e->getMessage());
+                        }
+                        continue;
+                    }
+
+                    $editSplit = sk_wa_coexistence_split_message_edits((array)($value['messages'] ?? []));
+                    $echoSplit = sk_wa_coexistence_split_message_edits((array)($value['message_echoes'] ?? []));
+                    if ($editSplit['edits'] || $echoSplit['edits']) {
+                        try {
+                            sk_wa_coexistence_apply_edits(array_merge($editSplit['edits'], $echoSplit['edits']));
+                        } catch (Throwable $e) {
+                            log_message('error', 'WhatsApp coexistence edit: ' . $e->getMessage());
+                        }
+                        $value['messages'] = $editSplit['messages'];
+                        $value['message_echoes'] = $echoSplit['messages'];
                     }
 
                     $this->_store_statuses((array)($value['statuses'] ?? []));

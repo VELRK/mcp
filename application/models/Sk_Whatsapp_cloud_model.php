@@ -253,14 +253,86 @@ class Sk_Whatsapp_cloud_model extends CI_Model {
     }
 
     public function list_messages(int $conversationId, int $afterId = 0): array {
+        $this->db->where('conversation_id', $conversationId);
         if ($afterId > 0) {
-            $this->db->where('id >', $afterId);
+            $this->db->where('id >', $afterId)->order_by('id', 'ASC');
+        } else {
+            $this->db->order_by('created_at', 'ASC')->order_by('id', 'ASC');
         }
-        return $this->db->where('conversation_id', $conversationId)
-            ->order_by('id', 'ASC')
-            ->limit(200)
-            ->get('wa_cloud_messages')
-            ->result_array();
+        return $this->db->limit(200)->get('wa_cloud_messages')->result_array();
+    }
+
+    /**
+     * History / coexistence sync. Does not mark the thread unread or jump it ahead of newer live chats.
+     */
+    public function add_synced_message(int $conversationId, array $data): int
+    {
+        $wamid = trim((string)($data['wamid'] ?? ''));
+        if ($wamid !== '') {
+            $existing = $this->find_by_wamid($wamid);
+            if ($existing) {
+                $upd = [];
+                $existingBody = trim((string)($existing['body'] ?? ''));
+                $newBody = trim((string)($data['body'] ?? ''));
+                if ($newBody !== '' && ($existingBody === '' || $existingBody === '[Media]')) {
+                    $upd['body'] = $newBody;
+                }
+                if (!empty($data['media_id']) && empty($existing['media_id'])) {
+                    $upd['media_id'] = (string)$data['media_id'];
+                }
+                $newType = (string)($data['type'] ?? '');
+                if ($newType !== '' && $newType !== 'text' && (string)($existing['type'] ?? '') === 'text') {
+                    $upd['type'] = $newType;
+                }
+                if ($upd) {
+                    $this->db->where('id', (int)$existing['id'])->update('wa_cloud_messages', $upd);
+                }
+                return (int)$existing['id'];
+            }
+        }
+
+        $now = date('Y-m-d H:i:s');
+        $created = trim((string)($data['created_at'] ?? ''));
+        if ($created === '') {
+            $created = $now;
+        }
+        $data['conversation_id'] = $conversationId;
+        $data['created_at'] = $created;
+        $this->db->insert('wa_cloud_messages', $data);
+        $id = (int)$this->db->insert_id();
+
+        $conv = $this->db->where('id', $conversationId)->get('wa_cloud_conversations')->row_array();
+        $lastAt = trim((string)($conv['last_at'] ?? ''));
+        if ($lastAt === '' || $created >= $lastAt) {
+            $preview = trim((string)($data['body'] ?? ''));
+            if ($preview === '') {
+                $preview = ucfirst((string)($data['type'] ?? 'message'));
+            }
+            $this->db->where('id', $conversationId)->update('wa_cloud_conversations', [
+                'last_message'   => mb_substr($preview, 0, 180),
+                'last_direction' => (string)($data['direction'] ?? 'in'),
+                'last_at'        => $created,
+                'updated_at'     => $now,
+            ]);
+        }
+        return $id;
+    }
+
+    public function update_synced_body(string $wamid, string $body, string $type = ''): void
+    {
+        $wamid = trim($wamid);
+        if ($wamid === '') {
+            return;
+        }
+        $row = $this->find_by_wamid($wamid);
+        if (!$row) {
+            return;
+        }
+        $upd = ['body' => $body];
+        if ($type !== '' && strlen($type) <= 16) {
+            $upd['type'] = $type;
+        }
+        $this->db->where('id', (int)$row['id'])->update('wa_cloud_messages', $upd);
     }
 
     public function mark_read(int $conversationId): void {

@@ -254,6 +254,71 @@ class Whatsapp_requests extends Sk_Base {
     }
 
     /**
+     * Coexistence Embedded Signup. Separate from exchange(): a new Cloud API number is registered,
+     * and an existing WhatsApp Business app number skips registration and syncs contacts plus history.
+     * POST: code, signup JSON (include event), request_id and/or account_id and/or vendor_id
+     */
+    public function coexistence_exchange() {
+        if (!$this->is_super_admin()) {
+            return $this->json(['ok' => false, 'error' => 'Admin only'], 403);
+        }
+
+        $requestId = (int)$this->input->post('request_id');
+        $accountId = (int)$this->input->post('account_id');
+        $vendorIdPost = (int)$this->input->post('vendor_id');
+
+        $req = null;
+        $vendorId = 0;
+        if ($requestId > 0) {
+            $req = $this->Sk_Wa_Provision_request_model->get_by_id($requestId);
+            if (!$req || ($req['status'] ?? '') === 'rejected') {
+                return $this->json(['ok' => false, 'error' => 'Pending request not found. Click Coexistence on a pending row.'], 400);
+            }
+            $vendorId = (int)$req['vendor_id'];
+        } elseif ($accountId > 0) {
+            $acc = $this->Sk_Vendor_whatsapp_account_model->get_by_id($accountId);
+            if (!$acc) {
+                return $this->json(['ok' => false, 'error' => 'WhatsApp account not found.'], 400);
+            }
+            $vendorId = (int)$acc['vendor_id'];
+            $req = [
+                'id'         => 0,
+                'vendor_id'  => $vendorId,
+                'account_id' => $accountId,
+            ];
+        } elseif ($vendorIdPost > 0) {
+            $vendor = $this->Sk_Vendor_model->get_by_id($vendorIdPost, false);
+            if (!$vendor) {
+                return $this->json(['ok' => false, 'error' => 'Vendor not found.'], 400);
+            }
+            $vendorId = $vendorIdPost;
+            $req = [
+                'id'        => 0,
+                'vendor_id' => $vendorId,
+            ];
+        } else {
+            return $this->json(['ok' => false, 'error' => 'Select a pending request, existing number, or vendor first.'], 400);
+        }
+
+        $code = trim((string)$this->input->post('code', FALSE));
+        $signup = $this->_signup_from_request();
+        $signup['vendor_id'] = $vendorId;
+        $event = trim((string)$this->input->post('event', FALSE));
+        if ($event !== '' && empty($signup['event'])) {
+            $signup['event'] = $event;
+        }
+
+        $result = $this->_finish_coexistence_login($code, $signup, $req);
+        if (!empty($result['ok'])) {
+            $this->session->unset_userdata('wa_provision_request_id');
+            if ($vendorId > 0) {
+                $this->session->set_userdata('wa_ops_vendor_id', $vendorId);
+            }
+        }
+        return $this->json($result, !empty($result['ok']) ? 200 : 400);
+    }
+
+    /**
      * Facebook catalog login for one WhatsApp account.
      * Writes products into that account's Commerce Manager catalog only.
      */
@@ -537,6 +602,234 @@ class Whatsapp_requests extends Sk_Base {
                 'waba_id'         => $waba,
                 'display_phone'   => $saved['wa_cloud_display_phone'] ?? '',
                 'vendor_id'       => (int)$req['vendor_id'],
+                'request_id'      => (int)($req['id'] ?? 0),
+                'templates_url'   => site_url('admin/whatsapp/order-templates?vendor_id=' . (int)$req['vendor_id']),
+            ],
+        ];
+    }
+
+    /**
+     * New number: register for Cloud API. Old WhatsApp Business app number: skip register and sync.
+     */
+    protected function _finish_coexistence_login(string $code, array $signup, array $req): array {
+        $this->load->helper('sk_wa_coexistence');
+        $settings = $this->Sk_Admin_model->get_settings();
+        if ($code === '') {
+            return ['ok' => false, 'error' => 'Facebook did not return an auth code.'];
+        }
+
+        $exchanged = sk_wa_meta_exchange_code($code, '', $settings);
+        if (!$exchanged['ok']) {
+            return ['ok' => false, 'error' => 'Token exchange failed: ' . $exchanged['error']];
+        }
+
+        $short = (string)($exchanged['data']['access_token'] ?? '');
+        $long = sk_wa_meta_long_lived($short, $settings);
+        $tokenData = $long['ok'] ? $long['data'] : $exchanged['data'];
+        if (empty($tokenData['access_token'])) {
+            $tokenData['access_token'] = $short;
+        }
+        $token = (string)$tokenData['access_token'];
+
+        $assets = sk_wa_meta_discover_assets($token, $settings);
+        $waba = trim((string)(
+            $signup['waba_id']
+            ?? $signup['whatsapp_business_account_id']
+            ?? $assets['waba_id']
+            ?? ''
+        ));
+        if ($waba === '' && !empty($signup['waba_ids'][0])) {
+            $waba = trim((string)$signup['waba_ids'][0]);
+        }
+
+        $preferred = [];
+        if (!empty($req['account_id'])) {
+            $existingAcc = $this->Sk_Vendor_whatsapp_account_model->get_by_id((int)$req['account_id']);
+            if ($existingAcc && (int)$existingAcc['vendor_id'] === (int)$req['vendor_id']) {
+                $preferred = $existingAcc;
+            }
+        }
+
+        $phones = $waba !== '' ? sk_wa_coexistence_fetch_phones($waba, $token, $settings) : [];
+        if (!$phones && !empty($assets['phone_number_id'])) {
+            $phones[] = [
+                'id'                    => $assets['phone_number_id'],
+                'display_phone_number'  => $assets['display_phone'] ?? '',
+                'verified_name'         => $assets['verified_name'] ?? '',
+            ];
+        }
+        $picked = sk_wa_coexistence_pick_phone($phones, $signup, $preferred);
+        $phone = trim((string)($picked['phone_number_id'] ?? ''));
+        if ($phone === '') {
+            return ['ok' => false, 'error' => 'Login succeeded but no WhatsApp phone number ID was returned. Finish the Facebook window, then try Coexistence again.'];
+        }
+
+        if (!array_key_exists('is_on_biz_app', $picked) || $picked['is_on_biz_app'] === null || ($picked['platform_type'] ?? '') === '') {
+            $detail = sk_wa_coexistence_phone_detail($phone, $token, $settings);
+            if ($detail) {
+                if (array_key_exists('is_on_biz_app', $detail)) {
+                    $picked['is_on_biz_app'] = sk_wa_coexistence_truthy($detail['is_on_biz_app']);
+                }
+                if (!empty($detail['platform_type'])) {
+                    $picked['platform_type'] = (string)$detail['platform_type'];
+                }
+                if ($picked['display_phone'] === '' && !empty($detail['display_phone_number'])) {
+                    $picked['display_phone'] = (string)$detail['display_phone_number'];
+                }
+            }
+        }
+
+        $display = trim((string)($picked['display_phone'] ?? ''));
+        if ($display === '') {
+            $display = trim((string)($assets['display_phone'] ?? $signup['display_phone_number'] ?? ''));
+        }
+        $businessId = (string)($assets['business_id'] ?? $signup['business_id'] ?? '');
+        $mode = sk_wa_coexistence_onboarding_mode((string)($signup['event'] ?? ''), $picked['is_on_biz_app'] ?? null);
+
+        $expiresIn = (int)($tokenData['expires_in'] ?? 0);
+        $expiresAt = $expiresIn > 0 ? date('Y-m-d H:i:s', time() + $expiresIn) : '';
+        $refresh = trim((string)($tokenData['refresh_token'] ?? ''));
+        if ($refresh === '') {
+            $refresh = $token;
+        }
+
+        $stored = $this->Sk_Vendor_whatsapp_account_model->save_for_vendor((int)$req['vendor_id'], [
+            'phone_number_id' => $phone,
+            'waba_id'         => $waba,
+            'display_phone'   => $display,
+            'business_id'     => $businessId,
+            'access_token'    => $token,
+            'refresh_token'   => $refresh,
+            'token_expires'   => $expiresAt,
+            'status'          => 'active',
+            'is_default'      => 1,
+        ]);
+        if (empty($stored['ok']) || (int)($stored['id'] ?? 0) < 1) {
+            return [
+                'ok'    => false,
+                'error' => 'Token exchange succeeded but the number was not stored for vendor #' . (int)$req['vendor_id'] . '. '
+                    . ($stored['message'] ?? 'Save failed.'),
+            ];
+        }
+        $accountId = (int)$stored['id'];
+
+        $subscribed = ['ok' => true];
+        if ($waba !== '') {
+            $subscribed = sk_wa_meta_subscribe_waba($waba, $token, $settings);
+        }
+        if ($waba !== '' && empty($subscribed['ok'])) {
+            $this->Sk_Vendor_whatsapp_account_model->save_coexistence_state($accountId, [
+                'onboarding_mode'    => $mode,
+                'is_on_biz_app'      => $picked['is_on_biz_app'] ?? null,
+                'platform_type'      => $picked['platform_type'] ?? '',
+                'coexistence_status' => 'subscribe_failed',
+                'coexistence_note'   => (string)($subscribed['error'] ?? 'WABA subscribe failed'),
+            ]);
+            return [
+                'ok'    => false,
+                'error' => 'Number saved, but the WABA webhook subscription failed. '
+                    . ($subscribed['error'] ?? 'Subscribe the app in WhatsApp Manager, then run Coexistence again.'),
+            ];
+        }
+
+        $syncNote = '';
+        $coexStatus = 'active';
+        $contactsRequest = '';
+        $historyRequest = '';
+        if ($mode === 'coexistence') {
+            $contacts = sk_wa_coexistence_request_sync($phone, $token, 'smb_app_state_sync', $settings);
+            $history = sk_wa_coexistence_request_sync($phone, $token, 'history', $settings);
+            $contactsRequest = (string)($contacts['request_id'] ?? '');
+            $historyRequest = (string)($history['request_id'] ?? '');
+            $coexStatus = (!empty($contacts['ok']) && !empty($history['ok'])) ? 'syncing' : 'sync_error';
+            $parts = [];
+            $parts[] = !empty($contacts['ok'])
+                ? 'Contact sync started' . ($contactsRequest !== '' ? ' (' . $contactsRequest . ')' : '')
+                : 'Contact sync failed: ' . ($contacts['error'] ?: 'Meta rejected smb_app_state_sync');
+            $parts[] = !empty($history['ok'])
+                ? 'Chat history sync started' . ($historyRequest !== '' ? ' (' . $historyRequest . ')' : '')
+                : 'History sync failed: ' . ($history['error'] ?: 'Meta rejected history sync');
+            $syncNote = ' ' . implode('. ', $parts) . '. Keep the WhatsApp Business app open. Sync must finish within 24 hours.';
+            $this->Sk_Admin_model->save_settings(['wa_cloud_enabled' => '1']);
+        } else {
+            $registered = sk_wa_meta_register_phone($phone, $token, $settings);
+            if (empty($registered['ok'])) {
+                $this->Sk_Vendor_whatsapp_account_model->save_coexistence_state($accountId, [
+                    'onboarding_mode'    => 'cloud',
+                    'is_on_biz_app'      => 0,
+                    'platform_type'      => (string)($picked['platform_type'] ?? ''),
+                    'coexistence_status' => 'register_failed',
+                    'coexistence_note'   => (string)($registered['error'] ?? 'Register failed'),
+                ]);
+                return [
+                    'ok'    => false,
+                    'error' => 'New number saved, but Meta has not registered it for sending yet. '
+                        . ($registered['error'] ?? 'Register the phone in WhatsApp Manager, then try again.'),
+                ];
+            }
+            $syncNote = ' Registered for Cloud API sending. This number is not shared with the WhatsApp Business app.';
+            $this->Sk_Admin_model->save_settings(['wa_cloud_enabled' => '1']);
+        }
+
+        $fresh = $this->Sk_Vendor_whatsapp_account_model->get_by_id($accountId);
+        $alreadyAdvanced = in_array((string)($fresh['coexistence_status'] ?? ''), ['synced', 'history_declined', 'offboarded'], true);
+        $this->Sk_Vendor_whatsapp_account_model->save_coexistence_state($accountId, [
+            'onboarding_mode'                   => $mode,
+            'is_on_biz_app'                     => $mode === 'coexistence' ? 1 : ($picked['is_on_biz_app'] ?? 0),
+            'platform_type'                     => (string)($picked['platform_type'] ?? ''),
+            'coexistence_status'                => $alreadyAdvanced ? (string)$fresh['coexistence_status'] : $coexStatus,
+            'coexistence_contacts_request_id'   => $contactsRequest,
+            'coexistence_history_request_id'    => $historyRequest,
+            'coexistence_note'                  => trim($syncNote),
+        ]);
+
+        $label = $mode === 'coexistence' ? 'WhatsApp coexistence' : 'New WhatsApp number';
+        if (!empty($req['id'])) {
+            $this->Sk_Wa_Provision_request_model->update_status(
+                (int)$req['id'],
+                'approved',
+                (int)($this->admin['id'] ?? 0),
+                $label . ' connected. Phone ID: ' . $phone . ' WABA: ' . $waba
+            );
+            $this->load->helper('sk_whatsapp');
+            sk_whatsapp_notify_enrollment((int)$req['vendor_id'], 'approved', $display !== '' ? $display : $phone, $settings);
+            $this->activity_log->log_admin('wa_requests', 'approve_coexistence', (int)$req['id'], $req, [
+                'phone_number_id' => $phone,
+                'waba_id'         => $waba,
+                'onboarding_mode' => $mode,
+            ]);
+        } else {
+            $this->activity_log->log_admin('wa_accounts', 'coexistence_onboard', $accountId, $req, [
+                'phone_number_id' => $phone,
+                'waba_id'         => $waba,
+                'vendor_id'       => (int)$req['vendor_id'],
+                'onboarding_mode' => $mode,
+            ]);
+        }
+
+        $seed = sk_wa_ecomm_seed_vendor((int)$req['vendor_id'], true);
+        $seedNote = '';
+        if (!empty($seed['created']) || !empty($seed['pushed'])) {
+            $seedNote = ' Order templates are ready under Order templates.';
+        }
+
+        $shown = $display !== '' ? $display : $phone;
+        $message = $mode === 'coexistence'
+            ? 'Coexistence connected for ' . $shown . '. Phone ID: ' . $phone . ' · WABA: ' . ($waba ?: '—') . '.' . $syncNote . $seedNote
+            : 'New number connected for ' . $shown . '. Phone ID: ' . $phone . ' · WABA: ' . ($waba ?: '—') . '.' . $syncNote . $seedNote;
+        $message .= ' In the Meta app, subscribe webhooks to account_update, history, smb_app_state_sync, and smb_message_echoes.';
+
+        return [
+            'ok'      => true,
+            'error'   => '',
+            'message' => $message,
+            'saved'   => [
+                'phone_number_id' => $phone,
+                'waba_id'         => $waba,
+                'display_phone'   => $display,
+                'vendor_id'       => (int)$req['vendor_id'],
+                'account_id'      => $accountId,
+                'onboarding_mode' => $mode,
                 'request_id'      => (int)($req['id'] ?? 0),
                 'templates_url'   => site_url('admin/whatsapp/order-templates?vendor_id=' . (int)$req['vendor_id']),
             ],
