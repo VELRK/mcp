@@ -148,6 +148,7 @@ final class WhatsappCoexistenceTest extends TestCase
 
         $this->assertStringContainsString("featureType: ''", $pending);
         $this->assertStringContainsString("featureType: 'whatsapp_business_app_onboarding'", $pending);
+        $this->assertStringContainsString("version: 'v4'", $pending);
         $this->assertStringContainsString('wa-embed-btn', $pending);
         $this->assertStringContainsString('wa-coex-btn', $pending);
         $this->assertStringContainsString('admin/whatsapp_requests/exchange', $pending);
@@ -155,6 +156,7 @@ final class WhatsappCoexistenceTest extends TestCase
 
         $this->assertStringContainsString("featureType: ''", $vendor);
         $this->assertStringContainsString("featureType: 'whatsapp_business_app_onboarding'", $vendor);
+        $this->assertStringContainsString("version: 'v4'", $vendor);
         $this->assertStringContainsString('wa-vendor-embed-btn', $vendor);
         $this->assertStringContainsString('wa-vendor-coex-btn', $vendor);
     }

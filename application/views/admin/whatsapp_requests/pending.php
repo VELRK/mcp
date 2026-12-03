@@ -517,15 +517,19 @@ function skWaLaunchCoexistence(btn) {
     skWaStatus('Facebook SDK still loading… try again.');
     return;
   }
+  var coexExtras = {
+    setup: {},
+    featureType: 'whatsapp_business_app_onboarding',
+    sessionInfoVersion: '3',
+    version: 'v4'
+  };
+  var log = document.getElementById('waSessionLog');
+  if (log) log.textContent = 'Coexistence launch extras: ' + JSON.stringify(coexExtras);
   FB.login(skWaOnCoexistenceLogin, {
     config_id: <?= json_encode($configId) ?>,
     response_type: 'code',
     override_default_response_type: true,
-    extras: {
-      setup: {},
-      featureType: 'whatsapp_business_app_onboarding',
-      sessionInfoVersion: '3'
-    }
+    extras: coexExtras
   });
 }
 </script>
