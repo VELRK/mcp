@@ -49,6 +49,15 @@ class Sk_Vendor_whatsapp_account_model extends CI_Model {
         if (!$this->db->field_exists('ba_account_id', $this->table)) {
             $this->db->query("ALTER TABLE `{$this->table}` ADD COLUMN `ba_account_id` VARCHAR(64) NULL");
         }
+        if (!$this->db->field_exists('payment_account_id', $this->table)) {
+            $this->db->query("ALTER TABLE `{$this->table}` ADD COLUMN `payment_account_id` VARCHAR(64) NULL");
+        }
+        if (!$this->db->field_exists('payment_cache_json', $this->table)) {
+            $this->db->query("ALTER TABLE `{$this->table}` ADD COLUMN `payment_cache_json` TEXT NULL");
+        }
+        if (!$this->db->field_exists('payment_cached_at', $this->table)) {
+            $this->db->query("ALTER TABLE `{$this->table}` ADD COLUMN `payment_cached_at` DATETIME NULL");
+        }
         if (!$this->db->field_exists('catalog_access_token', $this->table)) {
             $this->db->query("ALTER TABLE `{$this->table}` ADD COLUMN `catalog_access_token` MEDIUMTEXT NULL");
         }
@@ -332,6 +341,59 @@ class Sk_Vendor_whatsapp_account_model extends CI_Model {
             'updated_at'    => date('Y-m-d H:i:s'),
         ]);
         return true;
+    }
+
+    public function save_payment_cache(int $accountId, string $paymentAccountId, string $json): void {
+        $this->ensure_schema();
+        $accountId = (int)$accountId;
+        if ($accountId < 1) {
+            return;
+        }
+        $decoded = json_decode($json, true);
+        $checkedAt = is_array($decoded) ? trim((string)($decoded['checked_at'] ?? '')) : '';
+        $patch = [
+            'payment_cache_json' => $json,
+            'payment_cached_at'  => $checkedAt !== '' ? $checkedAt : date('Y-m-d H:i:s'),
+            'updated_at'         => date('Y-m-d H:i:s'),
+        ];
+        $paymentAccountId = preg_replace('/\D+/', '', $paymentAccountId) ?? '';
+        if ($paymentAccountId !== '') {
+            $patch['payment_account_id'] = $paymentAccountId;
+        }
+        $this->db->where('id', $accountId)->update($this->table, $patch);
+    }
+
+    /**
+     * One active WhatsApp account per vendor, with the shop name.
+     *
+     * @return list<array<string,mixed>>
+     */
+    public function list_payment_accounts(?int $vendorId = null): array {
+        $this->ensure_schema();
+        if (!$this->db->table_exists('vendors')) {
+            return [];
+        }
+        $this->db->select('a.*, v.business_name');
+        $this->db->from($this->table . ' a');
+        $this->db->join('vendors v', 'v.id = a.vendor_id', 'left');
+        $this->db->where('a.status', 'active');
+        if ($vendorId !== null && $vendorId > 0) {
+            $this->db->where('a.vendor_id', $vendorId);
+        }
+        $this->db->order_by('a.is_default', 'DESC');
+        $this->db->order_by('a.id', 'ASC');
+        $rows = $this->db->get()->result_array();
+        $seen = [];
+        $out = [];
+        foreach ($rows as $row) {
+            $vid = (int)($row['vendor_id'] ?? 0);
+            if ($vid < 1 || isset($seen[$vid])) {
+                continue;
+            }
+            $seen[$vid] = true;
+            $out[] = $row;
+        }
+        return $out;
     }
 
     /**

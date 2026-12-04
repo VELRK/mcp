@@ -64,6 +64,17 @@ $breadcrumb = [
 $this->load->view('admin/partials/page_title', compact('page_title', 'breadcrumb'));
 $wa = $sidebar_wa ?? ['sent_today' => 0, 'sent_total' => 0, 'unread' => 0, 'mcp_enabled' => false, 'mcp_open' => false, 'mcp_label' => 'Closed'];
 $waOpen = !empty($wa['mcp_open']);
+$metaPay = is_array($meta_payments ?? null) ? $meta_payments : ['mode' => 'list', 'rows' => []];
+$metaPayRows = is_array($metaPay['rows'] ?? null) ? $metaPay['rows'] : [];
+$metaPayOne = ($metaPay['mode'] ?? '') === 'one';
+$metaMoney = static function (array $row, string $amountKey): string {
+    $amount = trim((string)($row[$amountKey] ?? ''));
+    if ($amount === '') {
+        return '';
+    }
+    $currency = trim((string)($row['currency'] ?? ''));
+    return trim($currency . ' ' . $amount);
+};
 ?>
 <style>
 .dash-list .rich-list-content { min-width: 0; }
@@ -179,6 +190,75 @@ $waOpen = !empty($wa['mcp_open']);
           <a href="<?= site_url('admin/whatsapp-report') ?>" class="btn btn-sm btn-light border flex-fill">Delivery Report</a>
           <a href="<?= site_url('admin/whatsapp/ai-sales-steps') ?>" class="btn btn-sm btn-light border flex-fill">AI Steps</a>
         </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="row g-3 mb-3">
+  <div class="col-12">
+    <div class="card mb-0">
+      <div class="card-header">
+        <div>
+          <h5 class="card-title mb-0">Meta payment</h5>
+          <small class="text-muted"><?= $metaPayOne ? 'This shop’s Billing Hub payment account' : 'Billing Hub payment account for each shop' ?></small>
+        </div>
+        <a href="<?= site_url('admin/whatsapp/billing') ?>" class="btn btn-sm btn-label-primary">Usage</a>
+      </div>
+      <div class="card-body p-0">
+        <?php if (!$metaPayRows): ?>
+        <div class="p-4 text-muted">Connect WhatsApp to show the Meta payment account here.</div>
+        <?php else: ?>
+        <div class="table-responsive">
+          <table class="table table-hover align-middle mb-0">
+            <thead>
+              <tr>
+                <?php if (!$metaPayOne): ?><th>Shop</th><?php endif; ?>
+                <th>Business</th>
+                <th>Payment account</th>
+                <th>Payment method</th>
+                <th>Credit</th>
+                <th>Latest invoice</th>
+                <th></th>
+              </tr>
+            </thead>
+            <tbody>
+            <?php foreach ($metaPayRows as $pay):
+              $method = (string)($pay['method_label'] ?? 'Missing');
+              $methodClass = $method === 'Added' ? 'badge-label-success' : ($method === 'Account linked' ? 'badge-label-primary' : 'badge-label-warning');
+              $credit = $metaMoney($pay, 'credit_available');
+              if ($credit === '') {
+                  $credit = $metaMoney($pay, 'credit_balance');
+              }
+              $invoice = $metaMoney($pay, 'invoice_total');
+            ?>
+              <tr>
+                <?php if (!$metaPayOne): ?>
+                <td class="fw-semibold"><?= htmlspecialchars((string)($pay['shop'] ?? '')) ?></td>
+                <?php endif; ?>
+                <td>
+                  <div><?= htmlspecialchars((string)(($pay['business_name'] ?? '') !== '' ? $pay['business_name'] : '—')) ?></div>
+                  <?php if (!empty($pay['business_id'])): ?><code class="small"><?= htmlspecialchars((string)$pay['business_id']) ?></code><?php endif; ?>
+                </td>
+                <td><?php if (!empty($pay['payment_account_id'])): ?><code><?= htmlspecialchars((string)$pay['payment_account_id']) ?></code><?php else: ?><span class="text-muted">Not linked</span><?php endif; ?></td>
+                <td><span class="badge <?= $methodClass ?>"><?= htmlspecialchars($method) ?></span></td>
+                <td><?= $credit !== '' ? htmlspecialchars($credit) : '—' ?></td>
+                <td>
+                  <?= $invoice !== '' ? htmlspecialchars($invoice) : '—' ?>
+                  <?php if (!empty($pay['invoice_period'])): ?><div class="text-muted small"><?= htmlspecialchars((string)$pay['invoice_period']) ?></div><?php endif; ?>
+                </td>
+                <td class="text-end">
+                  <a class="btn btn-sm btn-light border" href="<?= htmlspecialchars((string)($pay['billing_url'] ?? '')) ?>" target="_blank" rel="noopener">Billing Hub</a>
+                </td>
+              </tr>
+              <?php if (!empty($pay['error'])): ?>
+              <tr><td colspan="<?= $metaPayOne ? 6 : 7 ?>" class="text-warning small pt-0 border-0"><?= htmlspecialchars((string)$pay['error']) ?></td></tr>
+              <?php endif; ?>
+            <?php endforeach; ?>
+            </tbody>
+          </table>
+        </div>
+        <?php endif; ?>
       </div>
     </div>
   </div>

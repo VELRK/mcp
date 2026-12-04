@@ -68,6 +68,13 @@ class Dashboard extends Sk_Base {
         }
 
         $data['chart_pack'] = $this->Sk_Dashboard_model->chart_pack($vid ?: null);
+        $data['meta_payments'] = ['mode' => $vid ? 'one' : 'list', 'rows' => []];
+        try {
+            $this->load->helper('sk_meta_payment');
+            $data['meta_payments'] = sk_meta_payment_dashboard($vid ? (int)$vid : 0);
+        } catch (Throwable $e) {
+            log_message('error', 'Dashboard Meta payment: ' . $e->getMessage());
+        }
 
         if ($vid) {
             $data['new_customers']  = 0;
