@@ -52,7 +52,40 @@ $this->load->view('admin/partials/page_title', compact('page_title', 'breadcrumb
   box-shadow: 0 1px 0.5px rgba(11, 20, 26, .13);
   margin-bottom: 2px;
 }
+#waApp .chat-item { width: 100%; justify-content: flex-start; }
+#waApp .chat-item.chat-item-end { justify-content: flex-end; text-align: left; }
+#waApp .chat-item .chat-content { max-width: min(78%, 420px); width: auto; align-items: stretch; }
+#waApp .chat-item-start .chat-bubble {
+  background: #fff !important;
+  color: #111b21 !important;
+  border-radius: 0 8px 8px 8px !important;
+}
+#waApp .chat-item-end .chat-bubble {
+  background: #d9fdd3 !important;
+  color: #111b21 !important;
+  border-radius: 8px 0 8px 8px !important;
+}
 #waApp .chat-item-end .wa-card { background: #d9fdd3; }
+#waApp .wa-quote {
+  margin: 4px 6px 0;
+  padding: 4px 8px;
+  border-left: 3px solid #06cf9c;
+  border-radius: 6px;
+  background: rgba(11, 20, 26, .06);
+  color: #3b4a54;
+  font-size: 12px;
+}
+#waApp .wa-react {
+  font-size: 28px;
+  line-height: 1.1;
+  background: #fff;
+  border-radius: 16px;
+  padding: 4px 8px;
+  box-shadow: 0 1px 1px rgba(11, 20, 26, .15);
+}
+#waApp .wa-tick { letter-spacing: -2px; color: #667781; }
+#waApp .wa-tick-read { color: #53bdeb; }
+#waApp .wa-tick-fail { color: #e5484d; letter-spacing: 0; }
 #waApp .wa-card-media { width: 100%; max-height: 240px; object-fit: cover; display: block; background: #ece5dd; }
 #waApp .wa-card-header { font-weight: 600; padding: 6px 8px 0; }
 #waApp .wa-card-body { padding: 6px 8px 4px; white-space: pre-wrap; word-break: break-word; }
@@ -263,7 +296,25 @@ $this->load->view('admin/partials/page_title', compact('page_title', 'breadcrumb
     });
   }
   function waFmt(s) {
-    return esc(s).replace(/\n/g, '<br>').replace(/\*([^*\n]+)\*/g, '<strong>$1</strong>');
+    var t = esc(s);
+    t = t.replace(/```([^`\n]+)```/g, '<code>$1</code>');
+    t = t.replace(/(^|[\s>])\*(\S(?:[^\n]*?\S)?)\*(?=$|[\s<])/g, '$1<strong>$2</strong>');
+    t = t.replace(/(^|[\s>])_(\S(?:[^\n]*?\S)?)_(?=$|[\s<])/g, '$1<em>$2</em>');
+    t = t.replace(/(^|[\s>])~(\S(?:[^\n]*?\S)?)~(?=$|[\s<])/g, '$1<s>$2</s>');
+    return t.replace(/\n/g, '<br>');
+  }
+  function waTick(m) {
+    if (String(m.direction || '') !== 'out') return '';
+    var status = String(m.status || '');
+    if (status === 'read') return ' <span class="wa-tick wa-tick-read">✓✓</span>';
+    if (status === 'delivered') return ' <span class="wa-tick">✓✓</span>';
+    if (status === 'failed') return ' <span class="wa-tick wa-tick-fail">!</span>';
+    if (status === 'received') return '';
+    return ' <span class="wa-tick">✓</span>';
+  }
+  function waQuote(view) {
+    if (!view || !view.quote) return '';
+    return '<div class="wa-quote">' + waFmt(view.quote) + '</div>';
   }
   function waMediaHtml(kind, url, filename) {
     if (!url || url.indexOf('http') !== 0) return '';
@@ -282,10 +333,13 @@ $this->load->view('admin/partials/page_title', compact('page_title', 'breadcrumb
     return '<img src="' + esc(url) + '" alt="" class="wa-card-media">';
   }
   function bubbleHtml(m) {
-    var end = m.direction === 'out';
+    var end = String(m.direction || '') === 'out';
     var view = m.view || null;
     var inner = '';
-    if (view && view.kind && view.kind !== 'text' && view.kind !== 'reply' && view.kind !== 'template') {
+    if (view && view.kind === 'reaction') {
+      var emoji = String(view.emoji || view.text || '');
+      inner = '<div class="wa-react">' + (emoji ? esc(emoji) : '👍') + '</div>' + waQuote(view);
+    } else if (view && view.kind && view.kind !== 'text' && view.kind !== 'reply' && view.kind !== 'template') {
       var kind = String(view.kind);
       var mediaKind = (kind === 'image' || kind === 'video' || kind === 'audio' || kind === 'document' || kind === 'sticker') ? kind : 'image';
       var media = waMediaHtml(mediaKind, view.media_url || m.media_url || '', view.filename || '');
@@ -311,6 +365,7 @@ $this->load->view('admin/partials/page_title', compact('page_title', 'breadcrumb
         return '<div class="wa-card-btn">' + esc(b.title || '') + '</div>';
       }).join('');
       inner = '<div class="wa-card">'
+        + waQuote(view)
         + media
         + (view.header ? '<div class="wa-card-header">' + waFmt(view.header) + '</div>' : '')
         + (view.text ? '<div class="wa-card-body">' + waFmt(view.text) + '</div>' : '')
@@ -335,11 +390,11 @@ $this->load->view('admin/partials/page_title', compact('page_title', 'breadcrumb
       }
       var label = String((view && view.text) || m.body || '');
       var skipText = media && (label === '' || label.toLowerCase() === type || type === 'document');
-      inner = media + (skipText ? '' : (label ? '<p class="chat-bubble">' + waFmt(label) + '</p>' : ''));
+      inner = waQuote(view) + media + (skipText ? '' : (label ? '<p class="chat-bubble">' + waFmt(label) + '</p>' : ''));
     }
     return '<div class="chat-item ' + (end ? 'chat-item-end' : 'chat-item-start') + '" data-mid="' + m.id + '">'
       + '<div class="chat-content">' + inner
-      + '<span class="chat-time text-muted fs-12">' + esc(clock(m.created_at)) + (m.status ? ' · ' + esc(m.status) : '') + '</span>'
+      + '<span class="chat-time text-muted fs-12">' + esc(clock(m.created_at)) + waTick(m) + '</span>'
       + '</div></div>';
   }
   function renderThread(payload, append) {

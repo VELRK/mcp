@@ -128,11 +128,12 @@ function sk_wa_coexistence_history_message_target(array $message, string $thread
     $to = trim((string)($message['to'] ?? ''));
     $fromBiz = $businessDisplay !== '' && $from !== '' && sk_wa_coexistence_same_phone($from, $businessDisplay);
     $fromThread = $threadId !== '' && $from !== '' && sk_wa_coexistence_same_phone($from, $threadId);
+    $toThread = $threadId !== '' && $to !== '' && sk_wa_coexistence_same_phone($to, $threadId);
 
-    if ($fromBiz || ($to !== '' && !$fromThread)) {
+    if ($fromBiz || $toThread || ($threadId !== '' && $from !== '' && !$fromThread)) {
         $peer = $threadId;
         if ($peer === '' || ($businessDisplay !== '' && sk_wa_coexistence_same_phone($peer, $businessDisplay))) {
-            $peer = $to;
+            $peer = $to !== '' ? $to : $from;
         }
         return array('direction' => 'out', 'peer' => $peer);
     }
@@ -140,7 +141,7 @@ function sk_wa_coexistence_history_message_target(array $message, string $thread
     if ($fromThread || $threadId !== '') {
         return array('direction' => 'in', 'peer' => $threadId !== '' ? $threadId : $from);
     }
-    return array('direction' => 'in', 'peer' => $from);
+    return array('direction' => 'in', 'peer' => $from !== '' ? $from : $to);
 }
 
 /**
@@ -558,6 +559,18 @@ function sk_wa_coexistence_store_history_message(array $message, string $threadI
         return;
     }
     $parsed = sk_wa_coexistence_message_body($message);
+    $CI->load->helper('sk_wa_inbox');
+    $view = sk_wa_inbox_view(array(
+        'type'     => $parsed['type'],
+        'body'     => $parsed['body'],
+        'raw_json' => $message,
+    ));
+    if (trim((string)($view['text'] ?? '')) !== '') {
+        $parsed['body'] = (string)$view['text'];
+    }
+    if (!empty($view['kind']) && strlen((string)$view['kind']) <= 16) {
+        $parsed['type'] = (string)$view['kind'];
+    }
     $type = $parsed['type'];
     if (strlen($type) > 16) {
         $type = 'text';

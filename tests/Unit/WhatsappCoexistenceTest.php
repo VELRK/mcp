@@ -78,6 +78,14 @@ final class WhatsappCoexistenceTest extends TestCase
         $this->assertSame('in', $in['direction']);
         $this->assertSame('16505551234', $in['peer']);
 
+        $reply = sk_wa_coexistence_history_message_target([
+            'from' => '15559990000',
+            'type' => 'text',
+            'text' => ['body' => 'Shop reply 😀'],
+        ], '16505551234', '');
+        $this->assertSame('out', $reply['direction']);
+        $this->assertSame('16505551234', $reply['peer']);
+
         $body = sk_wa_coexistence_message_body([
             'type' => 'media_placeholder',
             'history_context' => ['status' => 'played'],

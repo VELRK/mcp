@@ -51,7 +51,14 @@ class Whatsapp extends Sk_Base {
         }
         $msgs = $this->Sk_Whatsapp_cloud_model->list_messages($id, $after);
         $msgs = $this->_hydrate_message_media($msgs, $conv);
-        $msgs = $this->_present_inbox_messages($msgs, (int)($conv['vendor_id'] ?? 0));
+        $businessPhone = '';
+        $phoneId = trim((string)($conv['phone_number_id'] ?? ''));
+        if ($phoneId !== '') {
+            $this->load->model('Sk_Vendor_whatsapp_account_model');
+            $account = $this->Sk_Vendor_whatsapp_account_model->get_by_phone($phoneId, true);
+            $businessPhone = trim((string)($account['display_phone'] ?? ''));
+        }
+        $msgs = $this->_present_inbox_messages($msgs, (int)($conv['vendor_id'] ?? 0), (string)($conv['phone'] ?? ''), $businessPhone);
         foreach ($msgs as &$msg) {
             if (!empty($msg['created_at'])) {
                 $msg['created_at'] = sk_shift_datetime($msg['created_at'], 'Asia/Kolkata');
@@ -1216,12 +1223,24 @@ class Whatsapp extends Sk_Base {
      * @param array<int,array<string,mixed>> $msgs
      * @return array<int,array<string,mixed>>
      */
-    private function _present_inbox_messages(array $msgs, int $vendorId): array
+    private function _present_inbox_messages(array $msgs, int $vendorId, string $customerPhone = '', string $businessPhone = ''): array
     {
         $catalogIds = [];
+        $snippets = [];
         foreach ($msgs as $i => $msg) {
+            $msgs[$i]['direction'] = sk_wa_inbox_direction($msg, $customerPhone, $businessPhone);
+            $raw = sk_wa_inbox_decode_raw($msg['raw_json'] ?? []);
             $view = sk_wa_inbox_view($msg);
+            $view['quote_id'] = sk_wa_inbox_quote_id($raw);
+            if (($view['kind'] ?? '') === 'reaction') {
+                $view['emoji'] = trim((string)($raw['reaction']['emoji'] ?? $view['text'] ?? ''));
+                $view['text'] = $view['emoji'];
+            }
             $msgs[$i]['view'] = $view;
+            $wamid = trim((string)($msg['wamid'] ?? ''));
+            if ($wamid !== '') {
+                $snippets[$wamid] = trim((string)($view['text'] ?? $msg['body'] ?? ''));
+            }
             unset($msgs[$i]['raw_json']);
             foreach ((array)($view['products'] ?? []) as $product) {
                 if (preg_match('/^product_(\d+)(?:_v_\d+)?$/', (string)($product['id'] ?? ''), $match)) {
@@ -1229,9 +1248,7 @@ class Whatsapp extends Sk_Base {
                 }
             }
         }
-        if ($catalogIds === [] || !$this->db->table_exists('products')) {
-            return $msgs;
-        }
+        if ($catalogIds !== [] && $this->db->table_exists('products')) {
         $this->db->where_in('id', array_values(array_unique($catalogIds)));
         if ($vendorId > 0 && $this->db->field_exists('vendor_id', 'products')) {
             $this->db->where('vendor_id', $vendorId);
@@ -1274,6 +1291,13 @@ class Whatsapp extends Sk_Base {
                 }
             }
             $msgs[$i]['view']['products'] = $products;
+        }
+        }
+        foreach ($msgs as $i => $msg) {
+            $quoteId = trim((string)($msg['view']['quote_id'] ?? ''));
+            if ($quoteId !== '' && isset($snippets[$quoteId]) && $snippets[$quoteId] !== '') {
+                $msgs[$i]['view']['quote'] = $snippets[$quoteId];
+            }
         }
         return $msgs;
     }

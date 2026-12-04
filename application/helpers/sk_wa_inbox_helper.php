@@ -118,6 +118,52 @@ function sk_wa_inbox_view(array $row): array
         $text = $fallback !== '' ? $fallback : ($name !== '' ? $name : 'Template');
         return sk_wa_inbox_card('template', $text, '', [], [], [], '');
     }
+    if ($type === 'reaction') {
+        $emoji = trim((string)($raw['reaction']['emoji'] ?? ''));
+        return sk_wa_inbox_card('reaction', $emoji !== '' ? $emoji : '', '', [], [], [], '');
+    }
+    if ($type === 'location') {
+        $loc = is_array($raw['location'] ?? null) ? $raw['location'] : [];
+        $name = trim((string)($loc['name'] ?? ''));
+        $addr = trim((string)($loc['address'] ?? ''));
+        $lat = trim((string)($loc['latitude'] ?? ''));
+        $lng = trim((string)($loc['longitude'] ?? ''));
+        $text = $name;
+        if ($addr !== '') {
+            $text .= ($text !== '' ? "\n" : '') . $addr;
+        }
+        if ($lat !== '' && $lng !== '') {
+            $text .= ($text !== '' ? "\n" : '') . $lat . ', ' . $lng;
+        }
+        return sk_wa_inbox_card('text', $text !== '' ? $text : $fallback, '', [], [], [], '');
+    }
+    if ($type === 'contacts') {
+        $lines = [];
+        foreach ((array)($raw['contacts'] ?? []) as $contact) {
+            if (!is_array($contact)) {
+                continue;
+            }
+            $name = trim((string)($contact['name']['formatted_name'] ?? ''));
+            $phones = [];
+            foreach ((array)($contact['phones'] ?? []) as $phone) {
+                if (!is_array($phone)) {
+                    continue;
+                }
+                $number = trim((string)($phone['phone'] ?? $phone['wa_id'] ?? ''));
+                if ($number !== '') {
+                    $phones[] = $number;
+                }
+            }
+            $line = $name;
+            if ($phones) {
+                $line .= ($line !== '' ? "\n" : '') . implode(', ', $phones);
+            }
+            if ($line !== '') {
+                $lines[] = $line;
+            }
+        }
+        return sk_wa_inbox_card('text', $lines ? implode("\n", $lines) : $fallback, '', [], [], [], '');
+    }
 
     $text = trim((string)($raw['text']['body'] ?? ''));
     if ($text === '') {
@@ -227,7 +273,7 @@ function sk_wa_inbox_interactive(array $inter, string $fallback, string $mediaUr
         if ($text === '') {
             $text = $fallback !== '' ? $fallback : 'Flow submitted';
         }
-        return sk_wa_inbox_card('flow', $text, '', [], [], [], 'Flow response');
+        return sk_wa_inbox_card('reply', $text, '', [], [], [], '');
     }
 
     return sk_wa_inbox_card('text', $body !== '' ? $body : $fallback, $mediaUrl, [], [], [], $header, '', $footer);
@@ -412,5 +458,64 @@ function sk_wa_inbox_card(string $kind, string $text, string $mediaUrl, array $b
         'buttons'   => $buttons,
         'rows'      => $rows,
         'products'  => $products,
+        'quote_id'  => '',
+        'quote'     => '',
+        'emoji'     => '',
     ];
+}
+
+function sk_wa_inbox_same_phone(string $a, string $b): bool
+{
+    $da = preg_replace('/\D+/', '', $a);
+    $db = preg_replace('/\D+/', '', $b);
+    $da = $da === null ? '' : $da;
+    $db = $db === null ? '' : $db;
+    if ($da === '' || $db === '') {
+        return false;
+    }
+    if ($da === $db) {
+        return true;
+    }
+    return strlen($da) >= 10 && strlen($db) >= 10 && substr($da, -10) === substr($db, -10);
+}
+
+function sk_wa_inbox_quote_id(array $raw): string
+{
+    $raw = sk_wa_inbox_unwrap($raw);
+    $id = trim((string)($raw['context']['id'] ?? ''));
+    if ($id === '' && strtolower(trim((string)($raw['type'] ?? ''))) === 'reaction') {
+        $id = trim((string)($raw['reaction']['message_id'] ?? ''));
+    }
+    return $id;
+}
+
+/**
+ * Customer messages stay on the left. Shop replies stay on the right, including history
+ * rows that were stored before the sender was known.
+ */
+function sk_wa_inbox_direction(array $row, string $customerPhone, string $businessPhone = ''): string
+{
+    $stored = strtolower(trim((string)($row['direction'] ?? 'in')));
+    if (!in_array($stored, ['in', 'out'], true)) {
+        $stored = 'in';
+    }
+    $raw = sk_wa_inbox_decode_raw($row['raw_json'] ?? []);
+    $from = trim((string)($raw['from'] ?? ''));
+    $to = trim((string)($raw['to'] ?? ''));
+    if ($from === '' && $to === '') {
+        return $stored;
+    }
+    if ($customerPhone !== '' && $from !== '' && sk_wa_inbox_same_phone($from, $customerPhone)) {
+        return 'in';
+    }
+    if ($businessPhone !== '' && $from !== '' && sk_wa_inbox_same_phone($from, $businessPhone)) {
+        return 'out';
+    }
+    if ($customerPhone !== '' && $from !== '' && !sk_wa_inbox_same_phone($from, $customerPhone)) {
+        return 'out';
+    }
+    if ($customerPhone !== '' && $to !== '' && sk_wa_inbox_same_phone($to, $customerPhone)) {
+        return 'out';
+    }
+    return $stored;
 }

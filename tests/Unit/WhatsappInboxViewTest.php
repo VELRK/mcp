@@ -113,7 +113,7 @@ final class WhatsappInboxViewTest extends TestCase
                 'nfm_reply' => ['response_json' => '{"line1":"12 Main Road","pincode":"600001"}'],
             ],
         ]]);
-        $this->assertSame('flow', $answers['kind']);
+        $this->assertSame('reply', $answers['kind']);
         $this->assertStringContainsString('Line1: 12 Main Road', $answers['text']);
         $this->assertStringContainsString('Pincode: 600001', $answers['text']);
 
@@ -156,5 +156,49 @@ final class WhatsappInboxViewTest extends TestCase
         $this->assertSame('image', $image['kind']);
         $this->assertSame('https://shop.example/photo.jpg', $image['media_url']);
         $this->assertSame('Red silk', $image['text']);
+    }
+
+    public function testCustomerStaysLeftAndShopReplyGoesRightWithEmojiIntact(): void
+    {
+        $customer = [
+            'direction' => 'in',
+            'raw_json' => [
+                'from' => '919876543210',
+                'type' => 'text',
+                'text' => ['body' => 'Hello 😀 *silk* _saree_'],
+                'context' => ['id' => 'wamid.quoted'],
+            ],
+        ];
+        $shop = [
+            'direction' => 'in',
+            'raw_json' => [
+                'from' => '919800011122',
+                'to' => '919876543210',
+                'type' => 'text',
+                'text' => ['body' => 'Buy 1 Pc 🛒'],
+            ],
+        ];
+        $this->assertSame('in', sk_wa_inbox_direction($customer, '919876543210', '919800011122'));
+        $this->assertSame('out', sk_wa_inbox_direction($shop, '919876543210', '919800011122'));
+        $this->assertSame('out', sk_wa_inbox_direction([
+            'direction' => 'out',
+            'raw_json' => ['type' => 'text', 'text' => ['body' => 'Sent from the inbox']],
+        ], '919876543210', '919800011122'));
+
+        $text = sk_wa_inbox_view($customer);
+        $this->assertSame('Hello 😀 *silk* _saree_', $text['text']);
+        $this->assertSame('wamid.quoted', sk_wa_inbox_quote_id($customer['raw_json']));
+
+        $reaction = sk_wa_inbox_view(['raw_json' => [
+            'from' => '919876543210',
+            'type' => 'reaction',
+            'reaction' => ['message_id' => 'wamid.shop', 'emoji' => '❤️'],
+        ]]);
+        $this->assertSame('reaction', $reaction['kind']);
+        $this->assertSame('❤️', $reaction['text']);
+        $this->assertSame('wamid.shop', sk_wa_inbox_quote_id([
+            'type' => 'reaction',
+            'reaction' => ['message_id' => 'wamid.shop', 'emoji' => '❤️'],
+        ]));
     }
 }

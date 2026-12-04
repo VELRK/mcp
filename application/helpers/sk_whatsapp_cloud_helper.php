@@ -186,6 +186,9 @@ function sk_wa_cloud_ensure_schema_inner($CI): void {
     if ($CI->db->table_exists('wa_cloud_messages') && !$CI->db->field_exists('phone_number_id', 'wa_cloud_messages')) {
         $CI->db->query("ALTER TABLE `wa_cloud_messages` ADD COLUMN `phone_number_id` VARCHAR(128) NULL AFTER `vendor_id`");
     }
+    if (isset($CI->db) && method_exists($CI->db, 'db_set_charset')) {
+        $CI->db->db_set_charset('utf8mb4');
+    }
 
     $defaults = [
         'wa_cloud_enabled'         => '0',

@@ -164,6 +164,7 @@ class Sk_Whatsapp_webhook extends Sk_Base_Api {
                     $this->_store_statuses((array)($value['statuses'] ?? []));
 
                     $forceOwner = ($field === 'standby') ? 'meta_agent' : null;
+                    $businessPhone = trim((string)($value['metadata']['display_phone_number'] ?? ''));
                     $this->_store_messages(
                         (array)($value['messages'] ?? []),
                         (array)($value['contacts'] ?? []),
@@ -171,7 +172,8 @@ class Sk_Whatsapp_webhook extends Sk_Base_Api {
                         $phoneNumberId,
                         $settings,
                         'in',
-                        $forceOwner
+                        $forceOwner,
+                        $businessPhone
                     );
                     // AI / business app outbound echoes (standby.message_echoes, smb_message_echoes).
                     $this->_store_messages(
@@ -329,7 +331,8 @@ class Sk_Whatsapp_webhook extends Sk_Base_Api {
         string $phoneNumberId,
         array $settings,
         string $direction = 'in',
-        ?string $forceOwner = null
+        ?string $forceOwner = null,
+        string $businessPhone = ''
     ): void {
         $names = [];
         foreach ($contacts as $c) {
@@ -343,7 +346,15 @@ class Sk_Whatsapp_webhook extends Sk_Base_Api {
             if (!is_array($raw)) {
                 continue;
             }
-            $m = $this->_normalize_message_item($raw, $direction);
+            $dir = $direction === 'out' ? 'out' : 'in';
+            $fromGuess = trim((string)($raw['from'] ?? ''));
+            if ($fromGuess === '' && !empty($raw['message']) && is_array($raw['message'])) {
+                $fromGuess = trim((string)($raw['message']['from'] ?? ''));
+            }
+            if ($dir === 'in' && $businessPhone !== '' && $fromGuess !== '' && sk_wa_coexistence_same_phone($fromGuess, $businessPhone)) {
+                $dir = 'out';
+            }
+            $m = $this->_normalize_message_item($raw, $dir);
             if ($m === null) {
                 continue;
             }
@@ -402,20 +413,20 @@ class Sk_Whatsapp_webhook extends Sk_Base_Api {
                 'vendor_id'       => $vendorId > 0 ? $vendorId : null,
                 'phone_number_id' => $phoneNumberId !== '' ? $phoneNumberId : null,
                 'wamid'           => $wamid,
-                'direction'       => $direction === 'out' ? 'out' : 'in',
+                'direction'       => $dir,
                 'type'            => $storeType,
                 'body'            => $storedBody,
                 'media_url'       => $mediaUrl !== '' ? $mediaUrl : ($mediaId !== '' ? $mediaId : null),
                 'media_id'        => $mediaId !== '' ? $mediaId : null,
-                'status'          => $direction === 'out' ? 'sent' : 'received',
+                'status'          => $dir === 'out' ? 'sent' : 'received',
                 'raw_json'        => json_encode($raw, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES),
             ]);
             if ($forceOwner !== null) {
                 $this->Sk_Vendor_meta_agent_model->set_conversation_owner((int)$conv['id'], $forceOwner, 'standby');
-            } elseif ($direction === 'out' && $this->_is_bizai_echo($raw, $m)) {
+            } elseif ($dir === 'out' && $this->_is_bizai_echo($raw, $m)) {
                 $this->Sk_Vendor_meta_agent_model->set_conversation_owner((int)$conv['id'], 'meta_agent', 'message_echo');
             }
-            if ($direction === 'in' && $vendorId > 0) {
+            if ($dir === 'in' && $vendorId > 0) {
                 $this->_handle_inbound_customer_message($raw, $m, $conv, $peer, $body, $vendorId, $phoneNumberId, $settings);
             }
         }
