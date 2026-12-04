@@ -43,6 +43,36 @@ $this->load->view('admin/partials/page_title', compact('page_title', 'breadcrumb
 #waApp #waComposer { flex: 0 0 auto; }
 #waApp #waSendBtn { position: relative; z-index: 2; flex: 0 0 auto; }
 #waApp #waBody { resize: none; max-height: 120px; }
+#waApp .wa-card {
+  width: 280px;
+  max-width: 100%;
+  background: #fff;
+  border-radius: 8px;
+  overflow: hidden;
+  box-shadow: 0 1px 0.5px rgba(11, 20, 26, .13);
+  margin-bottom: 2px;
+}
+#waApp .chat-item-end .wa-card { background: #d9fdd3; }
+#waApp .wa-card-media { width: 100%; max-height: 240px; object-fit: cover; display: block; background: #ece5dd; }
+#waApp .wa-card-header { font-weight: 600; padding: 6px 8px 0; }
+#waApp .wa-card-body { padding: 6px 8px 4px; white-space: pre-wrap; word-break: break-word; }
+#waApp .wa-card-footer { color: #667781; font-size: 12px; padding: 0 8px 6px; }
+#waApp .wa-card-btn {
+  display: block;
+  text-align: center;
+  color: #027eb5;
+  background: transparent;
+  padding: 8px 10px;
+  border: 0;
+  border-top: 1px solid rgba(11, 20, 26, .08);
+  font-weight: 500;
+  text-decoration: none;
+  width: 100%;
+}
+#waApp .wa-card-row { padding: 7px 8px; border-top: 1px solid rgba(11, 20, 26, .06); }
+#waApp .wa-card-row small { display: block; color: #667781; }
+#waApp .wa-card-product { display: flex; gap: 8px; align-items: center; padding: 7px 8px; border-top: 1px solid rgba(11, 20, 26, .06); }
+#waApp .wa-card-product img { width: 44px; height: 44px; object-fit: cover; border-radius: 4px; flex: 0 0 auto; }
 </style>
 <div class="d-flex flex-wrap flex-xl-nowrap gap-xl-4 main-chat-content" id="waApp"
      data-conv-url="<?= site_url('admin/whatsapp/conversations') ?>"
@@ -232,26 +262,83 @@ $this->load->view('admin/partials/page_title', compact('page_title', 'breadcrumb
       el.addEventListener('click', function (e) { e.preventDefault(); openThread(Number(el.dataset.id)); });
     });
   }
+  function waFmt(s) {
+    return esc(s).replace(/\n/g, '<br>').replace(/\*([^*\n]+)\*/g, '<strong>$1</strong>');
+  }
+  function waMediaHtml(kind, url, filename) {
+    if (!url || url.indexOf('http') !== 0) return '';
+    if (kind === 'image' || kind === 'sticker') {
+      return '<img src="' + esc(url) + '" alt="" class="wa-card-media">';
+    }
+    if (kind === 'video') {
+      return '<video src="' + esc(url) + '" controls playsinline class="wa-card-media"></video>';
+    }
+    if (kind === 'audio') {
+      return '<audio src="' + esc(url) + '" controls class="w-100 px-2 py-2"></audio>';
+    }
+    if (kind === 'document') {
+      return '<a class="wa-card-btn" href="' + esc(url) + '" target="_blank" rel="noopener">' + esc(filename || 'Open file') + '</a>';
+    }
+    return '<img src="' + esc(url) + '" alt="" class="wa-card-media">';
+  }
   function bubbleHtml(m) {
     var end = m.direction === 'out';
-    var url = String(m.media_url || '');
-    var http = url.indexOf('http') === 0;
-    var media = '';
-    var type = String(m.type || '');
-    if (http && (type === 'image' || type === 'sticker')) {
-      media = '<img src="' + esc(url) + '" alt="" class="rounded mb-2" style="max-width:220px;">';
-    } else if (http && type === 'video') {
-      media = '<video src="' + esc(url) + '" controls playsinline class="rounded mb-2" style="max-width:220px;"></video>';
-    } else if (http && type === 'audio') {
-      media = '<audio src="' + esc(url) + '" controls class="mb-2"></audio>';
-    } else if (http && type === 'document') {
-      media = '<a class="d-block mb-2" href="' + esc(url) + '" target="_blank" rel="noopener">' + esc(m.body || 'Open file') + '</a>';
+    var view = m.view || null;
+    var inner = '';
+    if (view && view.kind && view.kind !== 'text' && view.kind !== 'reply' && view.kind !== 'template') {
+      var kind = String(view.kind);
+      var mediaKind = (kind === 'image' || kind === 'video' || kind === 'audio' || kind === 'document' || kind === 'sticker') ? kind : 'image';
+      var media = waMediaHtml(mediaKind, view.media_url || m.media_url || '', view.filename || '');
+      if (kind !== 'image' && kind !== 'video' && kind !== 'audio' && kind !== 'document' && kind !== 'sticker' && !(view.media_url || m.media_url)) {
+        media = '';
+      }
+      var products = (view.products || []).map(function (p) {
+        return '<div class="wa-card-product">'
+          + (p.image ? '<img src="' + esc(p.image) + '" alt="">' : '')
+          + '<div><div>' + waFmt(p.title || p.id || 'Product') + '</div>'
+          + (p.id ? '<small class="text-muted">' + esc(p.id) + '</small>' : '')
+          + '</div></div>';
+      }).join('');
+      var rows = (view.rows || []).map(function (r) {
+        return '<div class="wa-card-row"><div>' + esc(r.title || '') + '</div>'
+          + (r.description ? '<small>' + esc(r.description) + '</small>' : '')
+          + '</div>';
+      }).join('');
+      var buttons = (view.buttons || []).map(function (b) {
+        if (b.url) {
+          return '<a class="wa-card-btn" href="' + esc(b.url) + '" target="_blank" rel="noopener">' + esc(b.title || 'Open') + '</a>';
+        }
+        return '<div class="wa-card-btn">' + esc(b.title || '') + '</div>';
+      }).join('');
+      inner = '<div class="wa-card">'
+        + media
+        + (view.header ? '<div class="wa-card-header">' + waFmt(view.header) + '</div>' : '')
+        + (view.text ? '<div class="wa-card-body">' + waFmt(view.text) + '</div>' : '')
+        + (view.footer ? '<div class="wa-card-footer">' + waFmt(view.footer) + '</div>' : '')
+        + products
+        + rows
+        + buttons
+        + '</div>';
+    } else {
+      var url = String((view && view.media_url) || m.media_url || '');
+      var http = url.indexOf('http') === 0;
+      var type = String((view && view.kind) || m.type || '');
+      var media = '';
+      if (http && (type === 'image' || type === 'sticker')) {
+        media = '<img src="' + esc(url) + '" alt="" class="rounded mb-2" style="max-width:220px;">';
+      } else if (http && type === 'video') {
+        media = '<video src="' + esc(url) + '" controls playsinline class="rounded mb-2" style="max-width:220px;"></video>';
+      } else if (http && type === 'audio') {
+        media = '<audio src="' + esc(url) + '" controls class="mb-2"></audio>';
+      } else if (http && type === 'document') {
+        media = '<a class="d-block mb-2" href="' + esc(url) + '" target="_blank" rel="noopener">' + esc((view && view.filename) || m.body || 'Open file') + '</a>';
+      }
+      var label = String((view && view.text) || m.body || '');
+      var skipText = media && (label === '' || label.toLowerCase() === type || type === 'document');
+      inner = media + (skipText ? '' : (label ? '<p class="chat-bubble">' + waFmt(label) + '</p>' : ''));
     }
-    var label = String(m.body || '');
-    var skipText = media && (label === '' || label.toLowerCase() === type || type === 'document');
     return '<div class="chat-item ' + (end ? 'chat-item-end' : 'chat-item-start') + '" data-mid="' + m.id + '">'
-      + '<div class="chat-content">' + media
-      + (skipText ? '' : (label ? '<p class="chat-bubble">' + esc(label).replace(/\n/g, '<br>') + '</p>' : ''))
+      + '<div class="chat-content">' + inner
       + '<span class="chat-time text-muted fs-12">' + esc(clock(m.created_at)) + (m.status ? ' · ' + esc(m.status) : '') + '</span>'
       + '</div></div>';
   }

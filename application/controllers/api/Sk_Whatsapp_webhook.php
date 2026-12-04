@@ -15,7 +15,7 @@ class Sk_Whatsapp_webhook extends Sk_Base_Api {
 
     public function __construct() {
         parent::__construct();
-        $this->load->helper(['sk_whatsapp_cloud', 'sk_whatsapp', 'sk_whatsapp_mcp', 'sk_meta_business_agent', 'sk_mcp_tool', 'sk_razorpay', 'sk_invoice', 'sk_currency', 'sk_ai_workflow', 'sk_wa_coexistence']);
+        $this->load->helper(['sk_whatsapp_cloud', 'sk_whatsapp', 'sk_whatsapp_mcp', 'sk_meta_business_agent', 'sk_mcp_tool', 'sk_razorpay', 'sk_invoice', 'sk_currency', 'sk_ai_workflow', 'sk_wa_coexistence', 'sk_wa_inbox']);
         $this->load->model(['Sk_Whatsapp_cloud_model', 'Sk_Admin_model', 'Sk_Vendor_meta_agent_model', 'Sk_Order_model', 'Sk_Product_model', 'Sk_User_model']);
         $this->load->library('Whatsapp_cloud');
         sk_wa_cloud_ensure_schema();
@@ -356,15 +356,14 @@ class Sk_Whatsapp_webhook extends Sk_Base_Api {
 
             $parsed = sk_wa_mcp_parse_inbound($m);
             $type = (string)($m['type'] ?? 'text');
-            $mediaTypes = ['image', 'video', 'audio', 'document', 'sticker'];
-            $mediaId = '';
+            $mediaRef = sk_wa_inbox_media_ref(['raw_json' => $raw]);
+            $mediaId = $mediaRef['media_id'];
             $filename = '';
-            if (in_array($type, $mediaTypes, true) && is_array($m[$type] ?? null)) {
-                $mediaId = (string)($m[$type]['id'] ?? '');
-                $filename = trim((string)($m[$type]['filename'] ?? ''));
+            if ($mediaRef['kind'] !== '' && is_array($m[$mediaRef['kind']] ?? null)) {
+                $filename = trim((string)($m[$mediaRef['kind']]['filename'] ?? ''));
             }
             $body = $parsed['text'] !== '' ? $parsed['text'] : ($filename !== '' ? $filename : ucfirst($type));
-            $mediaUrl = '';
+            $mediaUrl = preg_match('#^https?://#i', $mediaRef['link']) ? $mediaRef['link'] : '';
             if ($mediaId !== '') {
                 $resolved = $settings;
                 if ($vendorId > 0) {
@@ -374,9 +373,25 @@ class Sk_Whatsapp_webhook extends Sk_Base_Api {
                     $resolved['_wa_phone_number_id'] = $phoneNumberId;
                 }
                 $cfg = sk_wa_cloud_config($resolved, $vendorId > 0 ? $vendorId : null);
-                $mediaUrl = sk_wa_cloud_cache_media($mediaId, (string)($cfg['access_token'] ?? ''), (string)($cfg['graph_base'] ?? ''));
+                $cached = sk_wa_cloud_cache_media($mediaId, (string)($cfg['access_token'] ?? ''), (string)($cfg['graph_base'] ?? ''));
+                if ($cached !== '') {
+                    $mediaUrl = $cached;
+                }
             }
-            $storeType = in_array($type, array_merge(['text'], $mediaTypes), true) ? $type : 'text';
+            $preview = sk_wa_inbox_view([
+                'type'      => $type,
+                'body'      => $body,
+                'media_url' => $mediaUrl,
+                'raw_json'  => $raw,
+            ]);
+            $storedBody = $body;
+            if (trim((string)($preview['text'] ?? '')) !== '') {
+                $storedBody = (string)$preview['text'];
+            }
+            $storeType = (string)($preview['kind'] ?? 'text');
+            if ($storeType === '' || strlen($storeType) > 16) {
+                $storeType = 'text';
+            }
             $conv = $this->Sk_Whatsapp_cloud_model->find_or_create_conversation(
                 $peer,
                 $names[$peer] ?? '',
@@ -389,7 +404,7 @@ class Sk_Whatsapp_webhook extends Sk_Base_Api {
                 'wamid'           => $wamid,
                 'direction'       => $direction === 'out' ? 'out' : 'in',
                 'type'            => $storeType,
-                'body'            => $body,
+                'body'            => $storedBody,
                 'media_url'       => $mediaUrl !== '' ? $mediaUrl : ($mediaId !== '' ? $mediaId : null),
                 'media_id'        => $mediaId !== '' ? $mediaId : null,
                 'status'          => $direction === 'out' ? 'sent' : 'received',

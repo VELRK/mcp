@@ -1,0 +1,160 @@
+<?php
+declare(strict_types=1);
+
+namespace Tests\Unit;
+
+use PHPUnit\Framework\TestCase;
+
+require_once APPPATH . 'helpers/sk_wa_inbox_helper.php';
+
+final class WhatsappInboxViewTest extends TestCase
+{
+    public function testWrappedImageIdIsFoundWithoutChangingAButtonCardIntoAnImage(): void
+    {
+        $wrapped = [
+            'id' => 'wamid.1',
+            'message' => [
+                'type' => 'image',
+                'image' => ['id' => '998877', 'caption' => 'Saree photo'],
+            ],
+        ];
+        $ref = sk_wa_inbox_media_ref(['raw_json' => json_encode($wrapped)]);
+        $this->assertSame('image', $ref['kind']);
+        $this->assertSame('998877', $ref['media_id']);
+
+        $card = [
+            'type' => 'interactive',
+            'interactive' => [
+                'type' => 'button',
+                'header' => ['type' => 'image', 'image' => ['id' => '12345', 'link' => 'https://cdn.example/saree.jpg']],
+                'body' => ['text' => 'Buy this saree'],
+                'footer' => ['text' => 'In stock'],
+                'action' => ['buttons' => [
+                    ['type' => 'reply', 'reply' => ['id' => 'qty_1', 'title' => 'Buy 1 Pc']],
+                    ['type' => 'reply', 'reply' => ['id' => 'qty_2', 'title' => 'Buy 2 Pcs']],
+                ]],
+            ],
+        ];
+        $header = sk_wa_inbox_media_ref(['type' => 'text', 'raw_json' => $card]);
+        $this->assertSame('image', $header['kind']);
+        $this->assertSame('12345', $header['media_id']);
+        $view = sk_wa_inbox_view(['type' => 'text', 'body' => 'Interactive', 'raw_json' => json_encode($card)]);
+        $this->assertSame('buttons', $view['kind']);
+        $this->assertSame('Buy this saree', $view['text']);
+        $this->assertSame('https://cdn.example/saree.jpg', $view['media_url']);
+        $this->assertSame(['Buy 1 Pc', 'Buy 2 Pcs'], array_column($view['buttons'], 'title'));
+        $this->assertLessThanOrEqual(16, strlen($view['kind']));
+    }
+
+    public function testCatalogListFlowReplyAndOrderMatchThePhone(): void
+    {
+        $catalog = sk_wa_inbox_view(['raw_json' => [
+            'type' => 'interactive',
+            'interactive' => [
+                'type' => 'catalog_message',
+                'body' => ['text' => 'All products are in the catalog.'],
+                'action' => ['name' => 'catalog_message'],
+            ],
+        ]]);
+        $this->assertSame('catalog', $catalog['kind']);
+        $this->assertSame('View catalog', $catalog['buttons'][0]['title']);
+
+        $list = sk_wa_inbox_view(['type' => 'text', 'raw_json' => json_encode([
+            'type' => 'interactive',
+            'interactive' => [
+                'type' => 'product_list',
+                'header' => ['type' => 'text', 'text' => 'Silk sarees'],
+                'body' => ['text' => 'Pick a product.'],
+                'action' => [
+                    'catalog_id' => '999',
+                    'sections' => [[
+                        'title' => 'Products',
+                        'product_items' => [
+                            ['product_retailer_id' => 'product_15'],
+                            ['product_retailer_id' => 'product_16_v_2'],
+                        ],
+                    ]],
+                ],
+            ],
+        ])]);
+        $this->assertSame('catalog', $list['kind']);
+        $this->assertSame('Silk sarees', $list['header']);
+        $this->assertSame(['product_15', 'product_16_v_2'], array_column($list['products'], 'id'));
+        $this->assertSame('View items', $list['buttons'][0]['title']);
+
+        $flow = sk_wa_inbox_view(['raw_json' => [
+            'type' => 'interactive',
+            'interactive' => [
+                'type' => 'flow',
+                'header' => ['type' => 'text', 'text' => 'Delivery address'],
+                'body' => ['text' => 'Enter the delivery address.'],
+                'footer' => ['text' => 'Talk AI Pilot'],
+                'action' => ['name' => 'flow', 'parameters' => ['flow_cta' => 'Enter address']],
+            ],
+        ]]);
+        $this->assertSame('flow', $flow['kind']);
+        $this->assertSame('Delivery address', $flow['header']);
+        $this->assertSame('Enter address', $flow['buttons'][0]['title']);
+
+        $tap = sk_wa_inbox_view(['type' => 'text', 'body' => 'Buy 1 Pc', 'raw_json' => [
+            'type' => 'interactive',
+            'interactive' => [
+                'type' => 'button_reply',
+                'button_reply' => ['id' => 'qty_1', 'title' => 'Buy 1 Pc'],
+            ],
+        ]]);
+        $this->assertSame('reply', $tap['kind']);
+        $this->assertSame('Buy 1 Pc', $tap['text']);
+
+        $answers = sk_wa_inbox_view(['raw_json' => [
+            'type' => 'interactive',
+            'interactive' => [
+                'type' => 'nfm_reply',
+                'nfm_reply' => ['response_json' => '{"line1":"12 Main Road","pincode":"600001"}'],
+            ],
+        ]]);
+        $this->assertSame('flow', $answers['kind']);
+        $this->assertStringContainsString('Line1: 12 Main Road', $answers['text']);
+        $this->assertStringContainsString('Pincode: 600001', $answers['text']);
+
+        $order = sk_wa_inbox_view(['raw_json' => [
+            'type' => 'order',
+            'order' => ['product_items' => [
+                ['product_retailer_id' => 'product_15', 'quantity' => 2],
+            ]],
+        ]]);
+        $this->assertSame('order', $order['kind']);
+        $this->assertSame('Product 15 × 2', $order['products'][0]['title']);
+    }
+
+    public function testOlderMcpSpecStillRendersButtonsAndImageLink(): void
+    {
+        $buttons = sk_wa_inbox_view([
+            'type' => 'text',
+            'body' => 'Choose',
+            'raw_json' => [
+                'mcp' => [
+                    'type' => 'buttons',
+                    'header' => 'Menu',
+                    'body' => 'Choose',
+                    'buttons' => [
+                        ['id' => 'a', 'title' => 'Offers'],
+                        ['id' => 'b', 'title' => 'Track order'],
+                    ],
+                ],
+            ],
+        ]);
+        $this->assertSame('buttons', $buttons['kind']);
+        $this->assertSame(['Offers', 'Track order'], array_column($buttons['buttons'], 'title'));
+
+        $image = sk_wa_inbox_view([
+            'type' => 'image',
+            'media_url' => 'https://shop.example/photo.jpg',
+            'body' => 'Red silk',
+            'raw_json' => ['type' => 'image', 'image' => ['link' => 'https://shop.example/photo.jpg', 'caption' => 'Red silk']],
+        ]);
+        $this->assertSame('image', $image['kind']);
+        $this->assertSame('https://shop.example/photo.jpg', $image['media_url']);
+        $this->assertSame('Red silk', $image['text']);
+    }
+}

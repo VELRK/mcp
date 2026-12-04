@@ -7,7 +7,7 @@ class Whatsapp extends Sk_Base {
 
     public function __construct() {
         parent::__construct();
-        $this->load->helper(['sk_whatsapp_cloud', 'sk_meta_business_agent', 'sk_ai_workflow']);
+        $this->load->helper(['sk_whatsapp_cloud', 'sk_meta_business_agent', 'sk_ai_workflow', 'sk_wa_inbox']);
         $this->load->model('Sk_Vendor_meta_agent_model');
         $this->Sk_Vendor_meta_agent_model->ensure_schema();
         $this->load->model('Sk_Whatsapp_cloud_model');
@@ -51,6 +51,7 @@ class Whatsapp extends Sk_Base {
         }
         $msgs = $this->Sk_Whatsapp_cloud_model->list_messages($id, $after);
         $msgs = $this->_hydrate_message_media($msgs, $conv);
+        $msgs = $this->_present_inbox_messages($msgs, (int)($conv['vendor_id'] ?? 0));
         foreach ($msgs as &$msg) {
             if (!empty($msg['created_at'])) {
                 $msg['created_at'] = sk_shift_datetime($msg['created_at'], 'Asia/Kolkata');
@@ -1173,45 +1174,106 @@ class Whatsapp extends Sk_Base {
         $token = (string)($cfg['access_token'] ?? '');
         $base = (string)($cfg['graph_base'] ?? '');
         $done = 0;
-        foreach ($msgs as $i => $m) {
-            if ($done >= 8 || $token === '') {
-                break;
-            }
-            $type = (string)($m['type'] ?? '');
-            $mediaId = trim((string)($m['media_id'] ?? ''));
+        $mediaKinds = ['image', 'video', 'audio', 'document', 'sticker'];
+        for ($i = count($msgs) - 1; $i >= 0; $i--) {
+            $m = $msgs[$i];
             $url = trim((string)($m['media_url'] ?? ''));
-            if ($mediaId === '' && ctype_digit($url)) {
-                $mediaId = $url;
-            }
-            $rawType = '';
-            if ($mediaId === '' && !empty($m['raw_json'])) {
-                $raw = json_decode((string)$m['raw_json'], true);
-                if (is_array($raw)) {
-                    $rawType = (string)($raw['type'] ?? '');
-                    $node = $raw[$rawType] ?? null;
-                    if (is_array($node) && !empty($node['id'])) {
-                        $mediaId = (string)$node['id'];
-                        if (!in_array($type, ['image', 'video', 'audio', 'document', 'sticker'], true)) {
-                            $type = $rawType;
-                        }
-                    }
-                }
-            }
-            if (!in_array($type, ['image', 'video', 'audio', 'document', 'sticker'], true) || $mediaId === '') {
+            if ($url !== '' && preg_match('#^https?://#i', $url)) {
                 continue;
             }
-            if ($url !== '' && preg_match('#^https?://#i', $url)) {
+            $ref = sk_wa_inbox_media_ref($m);
+            $mediaId = $ref['media_id'];
+            if ($mediaId === '' || !ctype_digit($mediaId)) {
+                if ($ref['link'] !== '' && preg_match('#^https?://#i', $ref['link'])) {
+                    $msgs[$i]['media_url'] = $ref['link'];
+                }
+                continue;
+            }
+            if ($token === '' || $done >= 24) {
                 continue;
             }
             $saved = sk_wa_cloud_cache_media($mediaId, $token, $base);
             if ($saved === '') {
                 continue;
             }
-            $this->Sk_Whatsapp_cloud_model->update_message_media((int)$m['id'], $saved, $mediaId, $type);
+            $raw = sk_wa_inbox_decode_raw($m['raw_json'] ?? []);
+            $rawType = strtolower(trim((string)($raw['type'] ?? '')));
+            $persistType = in_array($rawType, $mediaKinds, true) ? ($ref['kind'] !== '' ? $ref['kind'] : $rawType) : '';
+            $this->Sk_Whatsapp_cloud_model->update_message_media((int)$m['id'], $saved, $mediaId, $persistType);
             $msgs[$i]['media_url'] = $saved;
             $msgs[$i]['media_id'] = $mediaId;
-            $msgs[$i]['type'] = $type;
+            if ($persistType !== '') {
+                $msgs[$i]['type'] = $persistType;
+            }
             $done++;
+        }
+        return $msgs;
+    }
+
+    /**
+     * Attach the phone-style bubble (image, buttons, catalog, flow) and drop the raw payload.
+     *
+     * @param array<int,array<string,mixed>> $msgs
+     * @return array<int,array<string,mixed>>
+     */
+    private function _present_inbox_messages(array $msgs, int $vendorId): array
+    {
+        $catalogIds = [];
+        foreach ($msgs as $i => $msg) {
+            $view = sk_wa_inbox_view($msg);
+            $msgs[$i]['view'] = $view;
+            unset($msgs[$i]['raw_json']);
+            foreach ((array)($view['products'] ?? []) as $product) {
+                if (preg_match('/^product_(\d+)(?:_v_\d+)?$/', (string)($product['id'] ?? ''), $match)) {
+                    $catalogIds[] = (int)$match[1];
+                }
+            }
+        }
+        if ($catalogIds === [] || !$this->db->table_exists('products')) {
+            return $msgs;
+        }
+        $this->db->where_in('id', array_values(array_unique($catalogIds)));
+        if ($vendorId > 0 && $this->db->field_exists('vendor_id', 'products')) {
+            $this->db->where('vendor_id', $vendorId);
+        }
+        $rows = $this->db->get('products')->result_array();
+        $byId = [];
+        foreach ($rows as $row) {
+            $byId[(int)$row['id']] = $row;
+        }
+        $images = [];
+        if ($byId !== [] && $this->db->table_exists('product_images')) {
+            $imageRows = $this->db->where_in('product_id', array_keys($byId))
+                ->order_by('sort_order', 'ASC')
+                ->get('product_images')
+                ->result_array();
+            foreach ($imageRows as $image) {
+                $pid = (int)($image['product_id'] ?? 0);
+                if ($pid > 0 && !isset($images[$pid]) && trim((string)($image['image'] ?? '')) !== '') {
+                    $images[$pid] = (string)$image['image'];
+                }
+            }
+        }
+        foreach ($msgs as $i => $msg) {
+            $products = (array)($msg['view']['products'] ?? []);
+            foreach ($products as $p => $product) {
+                if (!preg_match('/^product_(\d+)(?:_v_\d+)?$/', (string)($product['id'] ?? ''), $match)) {
+                    continue;
+                }
+                $found = $byId[(int)$match[1]] ?? null;
+                if (!$found) {
+                    continue;
+                }
+                $name = trim((string)($found['name'] ?? ''));
+                if ($name !== '') {
+                    $products[$p]['title'] = $name;
+                }
+                $path = $images[(int)$match[1]] ?? trim((string)($found['thumbnail'] ?? ''));
+                if ($path !== '') {
+                    $products[$p]['image'] = preg_match('#^https?://#i', $path) ? $path : base_url(ltrim($path, '/'));
+                }
+            }
+            $msgs[$i]['view']['products'] = $products;
         }
         return $msgs;
     }

@@ -448,15 +448,24 @@ function sk_wa_mcp_send_specs(string $to, array $specs, array $conversation, ?ar
             $wamid = (string)$result['data']['messages'][0]['id'];
         }
         $ok = !empty($result['success']);
+        $CI->load->helper('sk_wa_inbox');
+        $previewBody = sk_wa_mcp_preview($spec);
+        $stored = is_array($payload) ? $payload : ['mcp' => $spec];
+        $stored['graph'] = $result['data'] ?? $result;
+        $view = sk_wa_inbox_view([
+            'body'      => $previewBody,
+            'media_url' => $spec['url'] ?? '',
+            'raw_json'  => $stored,
+        ]);
         $CI->Sk_Whatsapp_cloud_model->add_message((int)$conversation['id'], [
             'wamid'     => $wamid ?: null,
             'direction' => 'out',
-            'type'      => ($spec['type'] ?? '') === 'image' ? 'image' : 'text',
-            'body'      => sk_wa_mcp_preview($spec),
-            'media_url' => $spec['url'] ?? null,
+            'type'      => (string)($view['kind'] ?? 'text'),
+            'body'      => trim((string)($view['text'] ?? '')) !== '' ? (string)$view['text'] : $previewBody,
+            'media_url' => $view['media_url'] !== '' ? $view['media_url'] : ($spec['url'] ?? null),
             'status'    => $ok ? 'sent' : 'failed',
             'error_text'=> $ok ? null : ($result['message'] ?? 'Send failed'),
-            'raw_json'  => json_encode(['mcp' => $spec, 'graph' => $result['data'] ?? $result], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES),
+            'raw_json'  => json_encode($stored, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES),
         ]);
         if ($ok) {
             $sent++;
