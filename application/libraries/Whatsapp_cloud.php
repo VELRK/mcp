@@ -181,13 +181,28 @@ class Whatsapp_cloud {
     }
 
     public function send_interactive(string $to, array $interactive): array {
-        return $this->send_message([
+        $payload = [
             'messaging_product' => 'whatsapp',
             'recipient_type'    => 'individual',
             'to'                => $to,
             'type'              => 'interactive',
             'interactive'       => $interactive,
-        ]);
+        ];
+        $result = $this->send_message($payload);
+        try {
+            $CI =& get_instance();
+            $CI->load->helper('sk_wa_inbox');
+            sk_wa_inbox_store_outbound(
+                $to,
+                $payload,
+                is_array($result) ? $result : [],
+                (int)($this->cfg['vendor_id'] ?? 0),
+                (string)($this->cfg['phone_number_id'] ?? '')
+            );
+        } catch (Throwable $e) {
+            log_message('error', 'WhatsApp inbox store outbound: ' . $e->getMessage());
+        }
+        return $result;
     }
 
     public function send_media_id(string $to, string $type, string $mediaId, string $caption = ''): array {

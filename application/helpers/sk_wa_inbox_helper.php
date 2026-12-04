@@ -169,7 +169,165 @@ function sk_wa_inbox_view(array $row): array
     if ($text === '') {
         $text = $fallback;
     }
+    $flowCta = sk_wa_inbox_find_flow_cta($raw);
+    if ($flowCta === '') {
+        $flowCta = sk_wa_inbox_known_flow_cta($text, '');
+    }
+    if ($flowCta !== '') {
+        return sk_wa_inbox_card('flow', $text, $http, [['title' => $flowCta, 'flow' => true]], [], [], '');
+    }
     return sk_wa_inbox_card('text', $text, '', [], [], [], '');
+}
+
+function sk_wa_inbox_flow_cta(array $action, string $body, string $header): string
+{
+    $params = is_array($action['parameters'] ?? null) ? $action['parameters'] : [];
+    foreach ([$params['flow_cta'] ?? '', $action['flow_cta'] ?? ''] as $cta) {
+        $cta = trim((string)$cta);
+        if ($cta !== '') {
+            return $cta;
+        }
+    }
+    $known = sk_wa_inbox_known_flow_cta($body, $header);
+    if ($known !== '') {
+        return $known;
+    }
+    if (!empty($params['flow_id']) || strtolower((string)($action['name'] ?? '')) === 'flow') {
+        return 'Open';
+    }
+    return '';
+}
+
+function sk_wa_inbox_known_flow_cta(string $body, string $header): string
+{
+    $header = strtolower(trim($header));
+    $body = strtolower(trim($body));
+    if ($header === 'edit address' || strpos($body, 'update the delivery address') === 0) {
+        return 'Edit address';
+    }
+    if ($header === 'delivery address' || strpos($body, 'enter the delivery address') === 0) {
+        return 'Enter address';
+    }
+    if ($header === 'search product' || strpos($body, 'enter the product name') === 0) {
+        return 'Search';
+    }
+    if ($header === 'track order' || strpos($body, 'enter the order number') === 0) {
+        return 'Track';
+    }
+    if ($header === 'talk to team' || strpos($body, 'write your message') === 0) {
+        return 'Write message';
+    }
+    return '';
+}
+
+function sk_wa_inbox_find_flow_cta(array $node): string
+{
+    if (isset($node['flow_cta']) && is_scalar($node['flow_cta'])) {
+        $cta = trim((string)$node['flow_cta']);
+        if ($cta !== '') {
+            return $cta;
+        }
+    }
+    foreach ($node as $value) {
+        if (!is_array($value)) {
+            continue;
+        }
+        $found = sk_wa_inbox_find_flow_cta($value);
+        if ($found !== '') {
+            return $found;
+        }
+    }
+    return '';
+}
+
+/**
+ * Keep the sent card when a later echo only has the text and dropped the button.
+ *
+ * @param array<string,mixed> $existing
+ * @param array<string,mixed> $payload
+ * @param array<string,mixed> $view
+ */
+function sk_wa_inbox_upgrade_message(array $existing, array $payload, array $view): void
+{
+    $old = sk_wa_inbox_view($existing);
+    $score = static function (array $card): int {
+        return count((array)($card['buttons'] ?? []))
+            + count((array)($card['rows'] ?? []))
+            + count((array)($card['products'] ?? []))
+            + (trim((string)($card['header'] ?? '')) !== '' ? 1 : 0)
+            + (trim((string)($card['media_url'] ?? '')) !== '' ? 1 : 0);
+    };
+    if ($score($view) <= $score($old)) {
+        return;
+    }
+    $CI =& get_instance();
+    if (!$CI || !isset($CI->db)) {
+        return;
+    }
+    $kind = (string)($view['kind'] ?? 'text');
+    if ($kind === '' || strlen($kind) > 16) {
+        $kind = 'text';
+    }
+    $CI->db->where('id', (int)$existing['id'])->update('wa_cloud_messages', [
+        'type'     => $kind,
+        'body'     => trim((string)($view['text'] ?? '')) !== '' ? (string)$view['text'] : (string)($existing['body'] ?? ''),
+        'raw_json' => json_encode($payload, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES),
+    ]);
+}
+
+/**
+ * Write the exact interactive card (flow button, reply buttons, catalog) into the inbox.
+ *
+ * @param array<string,mixed> $payload
+ * @param array<string,mixed> $result
+ */
+function sk_wa_inbox_store_outbound(string $to, array $payload, array $result, int $vendorId = 0, string $phoneNumberId = ''): void
+{
+    $CI =& get_instance();
+    if (!$CI || !isset($CI->load)) {
+        return;
+    }
+    $CI->load->helper('sk_whatsapp_cloud');
+    $CI->load->model('Sk_Whatsapp_cloud_model');
+    $phone = function_exists('sk_wa_cloud_normalize_phone') ? sk_wa_cloud_normalize_phone($to) : preg_replace('/\D+/', '', $to);
+    $phone = $phone === null ? '' : $phone;
+    if ($phone === '') {
+        return;
+    }
+    $wamid = trim((string)($result['data']['messages'][0]['id'] ?? ''));
+    $view = sk_wa_inbox_view(['raw_json' => $payload]);
+    if ($wamid !== '') {
+        $existing = $CI->Sk_Whatsapp_cloud_model->find_by_wamid($wamid);
+        if ($existing) {
+            sk_wa_inbox_upgrade_message($existing, $payload, $view);
+            return;
+        }
+    }
+    $kind = (string)($view['kind'] ?? 'text');
+    if ($kind === '' || strlen($kind) > 16) {
+        $kind = 'text';
+    }
+    $body = trim((string)($view['text'] ?? ''));
+    if ($body === '' && !empty($view['buttons'][0]['title'])) {
+        $body = (string)$view['buttons'][0]['title'];
+    }
+    $conv = $CI->Sk_Whatsapp_cloud_model->find_or_create_conversation(
+        $phone,
+        '',
+        $vendorId > 0 ? $vendorId : null,
+        $phoneNumberId !== '' ? $phoneNumberId : null
+    );
+    $CI->Sk_Whatsapp_cloud_model->add_message((int)$conv['id'], [
+        'vendor_id'       => $vendorId > 0 ? $vendorId : null,
+        'phone_number_id' => $phoneNumberId !== '' ? $phoneNumberId : null,
+        'wamid'           => $wamid !== '' ? $wamid : null,
+        'direction'       => 'out',
+        'type'            => $kind,
+        'body'            => $body,
+        'status'          => !empty($result['success']) ? 'sent' : 'failed',
+        'error_text'      => !empty($result['success']) ? null : (string)($result['message'] ?? 'Send failed'),
+        'raw_json'        => json_encode($payload, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES),
+    ]);
 }
 
 /**
@@ -193,6 +351,10 @@ function sk_wa_inbox_interactive(array $inter, string $fallback, string $mediaUr
         }
     }
     $action = is_array($inter['action'] ?? null) ? $inter['action'] : [];
+    if ($itype === '') {
+        $itype = strtolower(trim((string)($action['name'] ?? '')));
+    }
+    $flowCta = sk_wa_inbox_flow_cta($action, $body !== '' ? $body : $fallback, $header);
 
     if ($itype === 'button') {
         $buttons = [];
@@ -232,10 +394,13 @@ function sk_wa_inbox_interactive(array $inter, string $fallback, string $mediaUr
         return sk_wa_inbox_card('list', $body !== '' ? $body : $fallback, $mediaUrl, [['title' => $cta !== '' ? $cta : 'Menu']], $rows, [], $header, '', $footer);
     }
 
-    if ($itype === 'flow') {
-        $params = is_array($action['parameters'] ?? null) ? $action['parameters'] : [];
-        $cta = trim((string)($params['flow_cta'] ?? 'Open'));
-        return sk_wa_inbox_card('flow', $body !== '' ? $body : $fallback, $mediaUrl, [['title' => $cta !== '' ? $cta : 'Open']], [], [], $header, '', $footer);
+    $isCustomerReply = in_array($itype, ['button_reply', 'list_reply', 'nfm_reply'], true);
+    $isOtherCard = in_array($itype, ['catalog_message', 'product', 'product_list', 'cta_url'], true);
+    if (!$isCustomerReply && !$isOtherCard && ($itype === 'flow' || $itype === 'nfm' || $flowCta !== '')) {
+        return sk_wa_inbox_card('flow', $body !== '' ? $body : $fallback, $mediaUrl, [[
+            'title' => $flowCta !== '' ? $flowCta : 'Open',
+            'flow'  => true,
+        ]], [], [], $header, '', $footer);
     }
 
     if ($itype === 'cta_url') {

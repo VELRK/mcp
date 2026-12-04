@@ -196,6 +196,27 @@ final class WhatsappInboxViewTest extends TestCase
         ]]);
         $this->assertSame('reaction', $reaction['kind']);
         $this->assertSame('❤️', $reaction['text']);
+
+        $savedAsText = sk_wa_inbox_view([
+            'type' => 'text',
+            'body' => 'Enter the delivery address for Shop. We will check that the email and phone are not already used.',
+            'raw_json' => ['type' => 'text', 'text' => ['body' => 'Enter the delivery address for Shop. We will check that the email and phone are not already used.']],
+        ]);
+        $this->assertSame('flow', $savedAsText['kind']);
+        $this->assertSame('Enter address', $savedAsText['buttons'][0]['title']);
+
+        $named = sk_wa_inbox_view(['raw_json' => [
+            'type' => 'interactive',
+            'interactive' => [
+                'action' => [
+                    'name' => 'flow',
+                    'parameters' => ['flow_cta' => 'Continue', 'flow_id' => '123'],
+                ],
+                'body' => ['text' => 'Open the form'],
+            ],
+        ]]);
+        $this->assertSame('flow', $named['kind']);
+        $this->assertSame('Continue', $named['buttons'][0]['title']);
         $this->assertSame('wamid.shop', sk_wa_inbox_quote_id([
             'type' => 'reaction',
             'reaction' => ['message_id' => 'wamid.shop', 'emoji' => '❤️'],

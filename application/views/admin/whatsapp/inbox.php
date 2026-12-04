@@ -91,17 +91,21 @@ $this->load->view('admin/partials/page_title', compact('page_title', 'breadcrumb
 #waApp .wa-card-body { padding: 6px 8px 4px; white-space: pre-wrap; word-break: break-word; }
 #waApp .wa-card-footer { color: #667781; font-size: 12px; padding: 0 8px 6px; }
 #waApp .wa-card-btn {
-  display: block;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
   text-align: center;
   color: #027eb5;
-  background: transparent;
-  padding: 8px 10px;
+  background: rgba(255, 255, 255, .45);
+  padding: 10px 10px;
   border: 0;
-  border-top: 1px solid rgba(11, 20, 26, .08);
-  font-weight: 500;
+  border-top: 1px solid rgba(11, 20, 26, .12);
+  font-weight: 600;
   text-decoration: none;
   width: 100%;
 }
+#waApp .wa-flow-ico { font-size: 16px; line-height: 1; }
 #waApp .wa-card-row { padding: 7px 8px; border-top: 1px solid rgba(11, 20, 26, .06); }
 #waApp .wa-card-row small { display: block; color: #667781; }
 #waApp .wa-card-product { display: flex; gap: 8px; align-items: center; padding: 7px 8px; border-top: 1px solid rgba(11, 20, 26, .06); }
@@ -359,10 +363,11 @@ $this->load->view('admin/partials/page_title', compact('page_title', 'breadcrumb
           + '</div>';
       }).join('');
       var buttons = (view.buttons || []).map(function (b) {
+        var icon = (kind === 'flow' || b.flow) ? '<span class="wa-flow-ico">▣</span>' : '';
         if (b.url) {
-          return '<a class="wa-card-btn" href="' + esc(b.url) + '" target="_blank" rel="noopener">' + esc(b.title || 'Open') + '</a>';
+          return '<a class="wa-card-btn" href="' + esc(b.url) + '" target="_blank" rel="noopener">' + icon + esc(b.title || 'Open') + '</a>';
         }
-        return '<div class="wa-card-btn">' + esc(b.title || '') + '</div>';
+        return '<div class="wa-card-btn">' + icon + esc(b.title || '') + '</div>';
       }).join('');
       inner = '<div class="wa-card">'
         + waQuote(view)

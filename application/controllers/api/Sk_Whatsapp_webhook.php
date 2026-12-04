@@ -361,7 +361,15 @@ class Sk_Whatsapp_webhook extends Sk_Base_Api {
 
             $peer = sk_wa_cloud_normalize_phone((string)($m['_peer'] ?? ''));
             $wamid = (string)($m['id'] ?? '');
-            if ($peer === '' || $wamid === '' || $this->Sk_Whatsapp_cloud_model->find_by_wamid($wamid)) {
+            if ($peer === '' || $wamid === '') {
+                continue;
+            }
+            $existing = $this->Sk_Whatsapp_cloud_model->find_by_wamid($wamid);
+            if ($existing) {
+                sk_wa_inbox_upgrade_message($existing, $raw, sk_wa_inbox_view([
+                    'body'     => (string)($existing['body'] ?? ''),
+                    'raw_json' => $raw,
+                ]));
                 continue;
             }
 
