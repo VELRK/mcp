@@ -222,4 +222,84 @@ final class WhatsappInboxViewTest extends TestCase
             'reaction' => ['message_id' => 'wamid.shop', 'emoji' => '❤️'],
         ]));
     }
+
+    public function testPdfDocumentsStayVisibleForSendAndReceive(): void
+    {
+        $inbound = sk_wa_inbox_view([
+            'type' => 'document',
+            'body' => 'invoice.pdf',
+            'media_url' => '12345',
+            'raw_json' => [
+                'type' => 'document',
+                'document' => [
+                    'id' => '12345',
+                    'filename' => 'invoice.pdf',
+                    'mime_type' => 'application/pdf',
+                ],
+            ],
+        ]);
+        $this->assertSame('document', $inbound['kind']);
+        $this->assertSame('invoice.pdf', $inbound['filename']);
+        $this->assertSame('', $inbound['media_url']);
+
+        $idOnly = sk_wa_inbox_view([
+            'body' => 'Document',
+            'raw_json' => [
+                'type' => 'document',
+                'document' => ['id' => '999'],
+            ],
+        ]);
+        $this->assertSame('document', $idOnly['kind']);
+        $this->assertSame('Document.pdf', $idOnly['filename']);
+
+        $sent = sk_wa_inbox_view(['raw_json' => [
+            'type' => 'document',
+            'document' => [
+                'id' => '555',
+                'filename' => 'invoice-100.pdf',
+                'caption' => "Order 100 is confirmed.\nInvoice attached.",
+            ],
+        ]]);
+        $this->assertSame('document', $sent['kind']);
+        $this->assertSame('invoice-100.pdf', $sent['filename']);
+        $this->assertStringContainsString('Order 100', $sent['text']);
+        $ref = sk_wa_inbox_media_ref(['raw_json' => [
+            'type' => 'document',
+            'document' => ['id' => '555', 'filename' => 'invoice-100.pdf'],
+        ]]);
+        $this->assertSame('document', $ref['kind']);
+        $this->assertSame('555', $ref['media_id']);
+
+        $templateRaw = [
+            'type' => 'template',
+            'template' => [
+                'name' => 'invoice_created',
+                'components' => [[
+                    'type' => 'header',
+                    'parameters' => [[
+                        'type' => 'document',
+                        'document' => ['id' => '777', 'filename' => 'report.pdf'],
+                    ]],
+                ]],
+            ],
+        ];
+        $template = sk_wa_inbox_view([
+            'type' => 'template',
+            'body' => 'Campaign: March',
+            'raw_json' => $templateRaw,
+        ]);
+        $this->assertSame('document', $template['kind']);
+        $this->assertSame('report.pdf', $template['filename']);
+        $this->assertSame('invoice_created', $template['text']);
+        $tplRef = sk_wa_inbox_media_ref(['type' => 'template', 'raw_json' => $templateRaw]);
+        $this->assertSame('document', $tplRef['kind']);
+        $this->assertSame('777', $tplRef['media_id']);
+
+        $chat = sk_wa_inbox_view([
+            'type' => 'text',
+            'body' => 'Please track order 12 when you can',
+            'raw_json' => ['type' => 'text', 'text' => ['body' => 'Please track order 12 when you can']],
+        ]);
+        $this->assertSame('text', $chat['kind']);
+    }
 }

@@ -110,6 +110,30 @@ $this->load->view('admin/partials/page_title', compact('page_title', 'breadcrumb
 #waApp .wa-card-row small { display: block; color: #667781; }
 #waApp .wa-card-product { display: flex; gap: 8px; align-items: center; padding: 7px 8px; border-top: 1px solid rgba(11, 20, 26, .06); }
 #waApp .wa-card-product img { width: 44px; height: 44px; object-fit: cover; border-radius: 4px; flex: 0 0 auto; }
+#waApp .wa-doc, #waApp .wa-doc-link {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 4px;
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: rgba(255, 255, 255, .72);
+  color: inherit;
+  text-decoration: none;
+}
+#waApp .wa-doc-ext {
+  flex: 0 0 auto;
+  min-width: 36px;
+  background: #e53935;
+  color: #fff;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: .02em;
+  border-radius: 4px;
+  padding: 8px 6px;
+  text-align: center;
+}
+#waApp .wa-doc-name { font-weight: 600; word-break: break-word; }
 </style>
 <div class="d-flex flex-wrap flex-xl-nowrap gap-xl-4 main-chat-content" id="waApp"
      data-conv-url="<?= site_url('admin/whatsapp/conversations') ?>"
@@ -320,7 +344,17 @@ $this->load->view('admin/partials/page_title', compact('page_title', 'breadcrumb
     if (!view || !view.quote) return '';
     return '<div class="wa-quote">' + waFmt(view.quote) + '</div>';
   }
+  function waDocChip(url, filename) {
+    var name = filename || 'Document.pdf';
+    var ext = String(name.split('.').pop() || 'PDF').replace(/[^a-z0-9]/gi, '').slice(0, 4).toUpperCase() || 'PDF';
+    var inner = '<span class="wa-doc-ext">' + esc(ext) + '</span><span class="wa-doc-name">' + esc(name) + '</span>';
+    if (url && url.indexOf('http') === 0) {
+      return '<a class="wa-doc-link" href="' + esc(url) + '" target="_blank" rel="noopener">' + inner + '</a>';
+    }
+    return '<div class="wa-doc">' + inner + '</div>';
+  }
   function waMediaHtml(kind, url, filename) {
+    if (kind === 'document') return waDocChip(url, filename);
     if (!url || url.indexOf('http') !== 0) return '';
     if (kind === 'image' || kind === 'sticker') {
       return '<img src="' + esc(url) + '" alt="" class="wa-card-media">';
@@ -330,9 +364,6 @@ $this->load->view('admin/partials/page_title', compact('page_title', 'breadcrumb
     }
     if (kind === 'audio') {
       return '<audio src="' + esc(url) + '" controls class="w-100 px-2 py-2"></audio>';
-    }
-    if (kind === 'document') {
-      return '<a class="wa-card-btn" href="' + esc(url) + '" target="_blank" rel="noopener">' + esc(filename || 'Open file') + '</a>';
     }
     return '<img src="' + esc(url) + '" alt="" class="wa-card-media">';
   }
@@ -390,8 +421,8 @@ $this->load->view('admin/partials/page_title', compact('page_title', 'breadcrumb
         media = '<video src="' + esc(url) + '" controls playsinline class="rounded mb-2" style="max-width:220px;"></video>';
       } else if (http && type === 'audio') {
         media = '<audio src="' + esc(url) + '" controls class="mb-2"></audio>';
-      } else if (http && type === 'document') {
-        media = '<a class="d-block mb-2" href="' + esc(url) + '" target="_blank" rel="noopener">' + esc((view && view.filename) || m.body || 'Open file') + '</a>';
+      } else if (type === 'document') {
+        media = waDocChip(http ? url : '', (view && view.filename) || '');
       }
       var label = String((view && view.text) || m.body || '');
       var skipText = media && (label === '' || label.toLowerCase() === type || type === 'document');

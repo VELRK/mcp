@@ -64,11 +64,60 @@ function sk_wa_inbox_media_ref(array $row): array
     if ($storedId === '' && ctype_digit($storedUrl)) {
         $storedId = $storedUrl;
     }
+    $doc = sk_wa_inbox_document($raw);
+    if ($doc['id'] !== '' || $doc['link'] !== '') {
+        return ['kind' => 'document', 'media_id' => $doc['id'], 'link' => $doc['link']];
+    }
     $storedType = strtolower(trim((string)($row['type'] ?? '')));
     if ($storedId !== '' && in_array($storedType, $mediaKinds, true)) {
         return ['kind' => $storedType, 'media_id' => $storedId, 'link' => ''];
     }
     return $empty;
+}
+
+/**
+ * @return array{id:string,link:string,filename:string,caption:string}
+ */
+function sk_wa_inbox_document(array $raw): array
+{
+    $raw = sk_wa_inbox_unwrap($raw);
+    $empty = ['id' => '', 'link' => '', 'filename' => '', 'caption' => ''];
+    $type = strtolower(trim((string)($raw['type'] ?? '')));
+    if ($type === 'document' && is_array($raw['document'] ?? null)) {
+        return sk_wa_inbox_document_node($raw['document']);
+    }
+    $template = is_array($raw['template'] ?? null) ? $raw['template'] : [];
+    foreach ((array)($template['components'] ?? []) as $component) {
+        if (!is_array($component) || strtolower((string)($component['type'] ?? '')) !== 'header') {
+            continue;
+        }
+        foreach ((array)($component['parameters'] ?? []) as $param) {
+            if (!is_array($param) || strtolower((string)($param['type'] ?? '')) !== 'document') {
+                continue;
+            }
+            $node = is_array($param['document'] ?? null) ? $param['document'] : [];
+            return sk_wa_inbox_document_node($node);
+        }
+    }
+    return $empty;
+}
+
+/**
+ * @param array<string,mixed> $node
+ * @return array{id:string,link:string,filename:string,caption:string}
+ */
+function sk_wa_inbox_document_node(array $node): array
+{
+    $filename = trim((string)($node['filename'] ?? ''));
+    if ($filename === '') {
+        $filename = 'Document.pdf';
+    }
+    return [
+        'id'       => trim((string)($node['id'] ?? '')),
+        'link'     => trim((string)($node['link'] ?? '')),
+        'filename' => $filename,
+        'caption'  => trim((string)($node['caption'] ?? '')),
+    ];
 }
 
 /**
@@ -94,6 +143,18 @@ function sk_wa_inbox_view(array $row): array
         }
         $caption = trim((string)($node['caption'] ?? ''));
         $filename = trim((string)($node['filename'] ?? ''));
+        if ($type === 'document') {
+            if ($filename === '' || strcasecmp($filename, 'Document.pdf') === 0) {
+                if (preg_match('/\.(pdf|docx?|xlsx?|pptx?|txt|csv)$/i', $fallback)) {
+                    $filename = $fallback;
+                } elseif ($filename === '') {
+                    $filename = 'Document.pdf';
+                }
+            }
+            if ($caption === '' && $fallback !== '' && strcasecmp($fallback, $filename) !== 0 && strcasecmp($fallback, 'document') !== 0) {
+                $caption = $fallback;
+            }
+        }
         if ($caption === '' && $type !== 'document') {
             $caption = $fallback;
             if (in_array(strtolower($caption), [$type, 'image', 'video', 'audio', 'document', 'sticker'], true)) {
@@ -114,7 +175,19 @@ function sk_wa_inbox_view(array $row): array
         return sk_wa_inbox_order(is_array($raw['order'] ?? null) ? $raw['order'] : [], $fallback);
     }
     if ($type === 'template') {
+        $doc = sk_wa_inbox_document($raw);
         $name = trim((string)($raw['template']['name'] ?? ''));
+        if ($doc['id'] !== '' || $doc['link'] !== '' || $doc['filename'] !== '') {
+            $link = $doc['link'];
+            if ($http === '' && preg_match('#^https?://#i', $link)) {
+                $http = $link;
+            }
+            $text = $fallback;
+            if ($text === '' || preg_match('/^(template|campaign)\s*:/i', $text)) {
+                $text = $name !== '' ? $name : $doc['caption'];
+            }
+            return sk_wa_inbox_card('document', $text, $http, [], [], [], '', $doc['filename'] !== '' ? $doc['filename'] : 'Document.pdf');
+        }
         $text = $fallback !== '' ? $fallback : ($name !== '' ? $name : 'Template');
         return sk_wa_inbox_card('template', $text, '', [], [], [], '');
     }
@@ -255,7 +328,8 @@ function sk_wa_inbox_upgrade_message(array $existing, array $payload, array $vie
             + count((array)($card['rows'] ?? []))
             + count((array)($card['products'] ?? []))
             + (trim((string)($card['header'] ?? '')) !== '' ? 1 : 0)
-            + (trim((string)($card['media_url'] ?? '')) !== '' ? 1 : 0);
+            + (trim((string)($card['media_url'] ?? '')) !== '' ? 1 : 0)
+            + (trim((string)($card['filename'] ?? '')) !== '' ? 2 : 0);
     };
     if ($score($view) <= $score($old)) {
         return;
@@ -311,6 +385,11 @@ function sk_wa_inbox_store_outbound(string $to, array $payload, array $result, i
     if ($body === '' && !empty($view['buttons'][0]['title'])) {
         $body = (string)$view['buttons'][0]['title'];
     }
+    $doc = $kind === 'document' ? sk_wa_inbox_document($payload) : ['id' => '', 'link' => '', 'filename' => ''];
+    if ($body === '' && $doc['filename'] !== '') {
+        $body = $doc['filename'];
+    }
+    $mediaUrl = preg_match('#^https?://#i', (string)$doc['link']) ? $doc['link'] : null;
     $conv = $CI->Sk_Whatsapp_cloud_model->find_or_create_conversation(
         $phone,
         '',
@@ -324,6 +403,8 @@ function sk_wa_inbox_store_outbound(string $to, array $payload, array $result, i
         'direction'       => 'out',
         'type'            => $kind,
         'body'            => $body,
+        'media_id'        => $doc['id'] !== '' ? $doc['id'] : null,
+        'media_url'       => $mediaUrl,
         'status'          => !empty($result['success']) ? 'sent' : 'failed',
         'error_text'      => !empty($result['success']) ? null : (string)($result['message'] ?? 'Send failed'),
         'raw_json'        => json_encode($payload, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES),

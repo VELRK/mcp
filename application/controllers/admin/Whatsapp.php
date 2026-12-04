@@ -144,6 +144,7 @@ class Whatsapp extends Sk_Base {
         $mediaUrl = '';
         $mediaId = '';
         $tplName = '';
+        $downloadName = '';
 
         if ($type === 'text') {
             if ($caption === '') {
@@ -180,12 +181,13 @@ class Whatsapp extends Sk_Base {
             $mediaUrl = $file['url'];
             $abs = $file['path'];
             $mime = $file['mime'];
+            $downloadName = (string)($file['filename'] ?? '');
             $up = $this->whatsapp_cloud->upload_media($abs, $mime);
             if (!empty($up['success']) && !empty($up['id'])) {
                 $mediaId = $up['id'];
-                $result = $this->whatsapp_cloud->send_media_id($conv['phone'], $type, $mediaId, $caption);
+                $result = $this->whatsapp_cloud->send_media_id($conv['phone'], $type, $mediaId, $caption, $downloadName);
             } else {
-                $result = $this->whatsapp_cloud->send_media($conv['phone'], $type, $mediaUrl, $caption);
+                $result = $this->whatsapp_cloud->send_media($conv['phone'], $type, $mediaUrl, $caption, $downloadName);
             }
         }
 
@@ -195,6 +197,37 @@ class Whatsapp extends Sk_Base {
         }
         $ok = !empty($result['success']);
         $createdAt = date('Y-m-d H:i:s');
+        $existingSent = ($wamid !== '') ? $this->Sk_Whatsapp_cloud_model->find_by_wamid($wamid) : null;
+        if ($existingSent) {
+            $patch = [];
+            if ($mediaUrl !== '') {
+                $patch['media_url'] = $mediaUrl;
+            }
+            if ($caption !== '' && trim((string)($existingSent['body'] ?? '')) === '') {
+                $patch['body'] = $caption;
+            }
+            if ($type === 'document' && ($mediaUrl !== '' || $downloadName !== '')) {
+                $raw = sk_wa_inbox_decode_raw($existingSent['raw_json'] ?? '');
+                if (!isset($raw['document']) || !is_array($raw['document'])) {
+                    $raw['type'] = 'document';
+                    $raw['document'] = [];
+                }
+                if ($mediaUrl !== '') {
+                    $raw['document']['link'] = $mediaUrl;
+                }
+                if ($downloadName !== '') {
+                    $raw['document']['filename'] = $downloadName;
+                }
+                if ($caption !== '') {
+                    $raw['document']['caption'] = $caption;
+                }
+                $patch['raw_json'] = json_encode($raw, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+            }
+            if ($patch) {
+                $this->db->where('id', (int)$existingSent['id'])->update('wa_cloud_messages', $patch);
+            }
+            $msgId = (int)$existingSent['id'];
+        } else {
         $msgId = $this->Sk_Whatsapp_cloud_model->add_message($convId, [
             'vendor_id'       => $vid > 0 ? $vid : null,
             'phone_number_id' => $phoneId !== '' ? $phoneId : null,
@@ -210,11 +243,25 @@ class Whatsapp extends Sk_Base {
             'raw_json'        => json_encode($result['data'] ?? $result, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES),
             'created_at'      => $createdAt,
         ]);
+        }
 
         if ($ok) {
             $this->Sk_Vendor_meta_agent_model->set_conversation_owner($convId, 'meta_agent', 'admin_send_released');
         }
 
+        $chatView = sk_wa_inbox_view([
+            'type'      => $type,
+            'body'      => $caption,
+            'media_url' => $mediaUrl,
+            'raw_json'  => $type === 'document' ? [
+                'type'     => 'document',
+                'document' => [
+                    'link'     => $mediaUrl,
+                    'filename' => $downloadName,
+                    'caption'  => $caption,
+                ],
+            ] : [],
+        ]);
         return $this->json([
             'success' => $ok,
             'message' => $ok ? 'Sent.' : ($result['message'] ?? 'Send failed.'),
@@ -227,6 +274,7 @@ class Whatsapp extends Sk_Base {
                 'media_url'  => $mediaUrl,
                 'status'     => $ok ? 'sent' : 'failed',
                 'created_at' => sk_shift_datetime($createdAt, 'Asia/Kolkata'),
+                'view'       => $chatView,
             ],
         ]);
     }
@@ -882,6 +930,7 @@ class Whatsapp extends Sk_Base {
                 'sent_at'        => date('Y-m-d H:i:s'),
             ]);
             $conv = $this->Sk_Whatsapp_cloud_model->find_or_create_conversation((string)$row['phone'], (string)($row['name'] ?? ''));
+            if ($wamid === '' || !$this->Sk_Whatsapp_cloud_model->find_by_wamid($wamid)) {
             $this->Sk_Whatsapp_cloud_model->add_message((int)$conv['id'], [
                 'wamid'         => $wamid ?: null,
                 'direction'     => 'out',
@@ -892,6 +941,7 @@ class Whatsapp extends Sk_Base {
                 'error_text'    => $ok ? null : ($result['message'] ?? 'Send failed'),
                 'raw_json'      => json_encode($result['data'] ?? $result, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES),
             ]);
+            }
             $processed++;
             if ($ok) {
                 $okN++;
@@ -1154,10 +1204,13 @@ class Whatsapp extends Sk_Base {
             'document' => 'application/pdf',
         ];
         $mime = (string)(@mime_content_type($dest) ?: ($fallbackMime[$kind] ?? 'image/jpeg'));
+        $orig = trim((string)($_FILES['media']['name'] ?? ''));
+        $orig = str_replace(['\\', '/'], '', $orig);
         return [
-            'path' => $dest,
-            'url'  => sk_wa_cloud_public_url($safe),
-            'mime' => $mime,
+            'path'     => $dest,
+            'url'      => sk_wa_cloud_public_url($safe),
+            'mime'     => $mime,
+            'filename' => $orig !== '' ? $orig : $safe,
         ];
     }
 

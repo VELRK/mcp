@@ -105,11 +105,15 @@ class Whatsapp_cloud {
         ]);
     }
 
-    public function send_media(string $to, string $type, string $link, string $caption = ''): array {
+    public function send_media(string $to, string $type, string $link, string $caption = '', string $filename = ''): array {
         $type = in_array($type, ['image', 'video', 'document', 'audio'], true) ? $type : 'image';
         $media = ['link' => $link];
         if ($caption !== '' && in_array($type, ['image', 'video', 'document'], true)) {
             $media['caption'] = $caption;
+        }
+        $filename = trim($filename);
+        if ($type === 'document' && $filename !== '') {
+            $media['filename'] = $filename;
         }
         return $this->send_message([
             'messaging_product' => 'whatsapp',
@@ -205,11 +209,15 @@ class Whatsapp_cloud {
         return $result;
     }
 
-    public function send_media_id(string $to, string $type, string $mediaId, string $caption = ''): array {
+    public function send_media_id(string $to, string $type, string $mediaId, string $caption = '', string $filename = ''): array {
         $type = in_array($type, ['image', 'video', 'document', 'audio'], true) ? $type : 'image';
         $media = ['id' => $mediaId];
         if ($caption !== '' && in_array($type, ['image', 'video', 'document'], true)) {
             $media['caption'] = $caption;
+        }
+        $filename = trim($filename);
+        if ($type === 'document' && $filename !== '') {
+            $media['filename'] = $filename;
         }
         return $this->send_message([
             'messaging_product' => 'whatsapp',
@@ -224,7 +232,40 @@ class Whatsapp_cloud {
         if ($phoneId === '') {
             return ['success' => false, 'message' => 'Phone Number ID is missing.'];
         }
-        return $this->request('POST', $phoneId . '/messages', $payload);
+        $result = $this->request('POST', $phoneId . '/messages', $payload);
+        if (is_array($result) && !empty($result['success'])) {
+            $this->remember_document($payload, $result);
+        }
+        return $result;
+    }
+
+    /**
+     * @param array<string,mixed> $payload
+     * @param array<string,mixed> $result
+     */
+    private function remember_document(array $payload, array $result): void {
+        $type = strtolower(trim((string)($payload['type'] ?? '')));
+        if ($type !== 'document' && $type !== 'template') {
+            return;
+        }
+        try {
+            $CI =& get_instance();
+            $CI->load->helper('sk_wa_inbox');
+            $doc = sk_wa_inbox_document($payload);
+            $isPdf = $type === 'document' || ($type === 'template' && ($doc['id'] !== '' || $doc['link'] !== ''));
+            if (!$isPdf) {
+                return;
+            }
+            sk_wa_inbox_store_outbound(
+                (string)($payload['to'] ?? ''),
+                $payload,
+                $result,
+                (int)($this->cfg['vendor_id'] ?? 0),
+                (string)($this->cfg['phone_number_id'] ?? '')
+            );
+        } catch (Throwable $e) {
+            log_message('error', 'WhatsApp inbox store document: ' . $e->getMessage());
+        }
     }
 
     /**
