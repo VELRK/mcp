@@ -153,10 +153,7 @@ function site_seo_head_html($key)
 	}
 	$html .= '  <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1">'."\n"
 		.'  <link rel="canonical" href="'.$e($url).'">'."\n"
-		.'  <!-- Google Search Console verification (google-site-verification).'."\n"
-		.'       Paste the token from Search Console when you have it. Leave this empty until then. Do not invent a token.'."\n"
-		.'       <meta name="google-site-verification" content="">'."\n"
-		.'  -->'."\n"
+		.'  <meta name="google-site-verification" content="26a0x4s1Qa9MquYoGAonDAd6pAERh4-qzMNc0ILCzWE" />'."\n"
 		.'  <meta property="og:type" content="website">'."\n"
 		.'  <meta property="og:locale" content="en_IN">'."\n"
 		.'  <meta property="og:site_name" content="Talk AI Pilot">'."\n"
