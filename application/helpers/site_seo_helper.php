@@ -123,6 +123,15 @@ function site_seo_pages()
 			'title' => 'Cancellation and Refund Policy | Talk AI Pilot',
 			'description' => 'Cancellation and refund policy for Talk AI Pilot plans. First-time Starter and Growth subscribers can request a refund within 7 days of the first payment.',
 		),
+		'blog' => array(
+			'path' => 'blog',
+			'priority' => '0.8',
+			'software' => false,
+			'faq' => false,
+			'title' => 'WhatsApp Chatbot Guides for India | Talk AI Pilot',
+			'description' => 'Practical WhatsApp chatbot guides for small businesses in India: orders, UPI payment links, Tamil and Tanglish replies, invoices, and human handoff.',
+			'keywords' => 'WhatsApp chatbot for small business, WhatsApp AI chatbot India, WhatsApp order bot, Tamil WhatsApp chatbot',
+		),
 	);
 }
 
@@ -135,13 +144,21 @@ function site_seo_page($key)
 	return $pages['home'];
 }
 
-function site_seo_head_html($key)
+function site_seo_head_html($key, $overrides = array())
 {
 	$page = site_seo_page($key);
+	if (is_array($overrides) && $overrides) {
+		$page = array_merge($page, $overrides);
+	}
 	$url = site_seo_url($page['path']);
 	$title = $page['title'];
 	$description = $page['description'];
-	$image = site_seo_og_image();
+	$image = !empty($page['image']) ? $page['image'] : site_seo_og_image();
+	if (strpos($image, 'http://') !== 0 && strpos($image, 'https://') !== 0) {
+		$image = site_seo_url($image);
+	}
+	$imageAlt = !empty($page['image_alt']) ? $page['image_alt'] : 'Talk AI Pilot — WhatsApp AI sales chatbot for India';
+	$ogType = !empty($page['og_type']) ? $page['og_type'] : 'website';
 	$e = function ($value) {
 		return htmlspecialchars((string) $value, ENT_QUOTES, 'UTF-8');
 	};
@@ -154,7 +171,7 @@ function site_seo_head_html($key)
 	$html .= '  <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1">'."\n"
 		.'  <link rel="canonical" href="'.$e($url).'">'."\n"
 		.'  <meta name="google-site-verification" content="26a0x4s1Qa9MquYoGAonDAd6pAERh4-qzMNc0ILCzWE" />'."\n"
-		.'  <meta property="og:type" content="website">'."\n"
+		.'  <meta property="og:type" content="'.$e($ogType).'">'."\n"
 		.'  <meta property="og:locale" content="en_IN">'."\n"
 		.'  <meta property="og:site_name" content="Talk AI Pilot">'."\n"
 		.'  <meta property="og:title" content="'.$e($title).'">'."\n"
@@ -165,15 +182,18 @@ function site_seo_head_html($key)
 		.'  <meta property="og:image:type" content="image/png">'."\n"
 		.'  <meta property="og:image:width" content="1200">'."\n"
 		.'  <meta property="og:image:height" content="630">'."\n"
-		.'  <meta property="og:image:alt" content="Talk AI Pilot — WhatsApp AI sales chatbot for India">'."\n"
-		.'  <meta name="twitter:card" content="summary_large_image">'."\n"
+		.'  <meta property="og:image:alt" content="'.$e($imageAlt).'">'."\n";
+	if (!empty($page['published'])) {
+		$html .= '  <meta property="article:published_time" content="'.$e($page['published']).'">'."\n";
+	}
+	$html .= '  <meta name="twitter:card" content="summary_large_image">'."\n"
 		.'  <meta name="twitter:title" content="'.$e($title).'">'."\n"
 		.'  <meta name="twitter:description" content="'.$e($description).'">'."\n"
 		.'  <meta name="twitter:url" content="'.$e($url).'">'."\n"
 		.'  <meta name="twitter:image" content="'.$e($image).'">'."\n"
-		.'  <meta name="twitter:image:alt" content="Talk AI Pilot — WhatsApp AI sales chatbot for India">'."\n"
+		.'  <meta name="twitter:image:alt" content="'.$e($imageAlt).'">'."\n"
 		.'  <script type="application/ld+json">'."\n"
-		.site_seo_json_ld($key)."\n"
+		.(!empty($page['json_ld']) ? $page['json_ld'] : site_seo_json_ld($key))."\n"
 		.'  </script>';
 
 	return $html;
@@ -404,7 +424,20 @@ function site_seo_sitemap_xml()
 {
 	$xml = '<?xml version="1.0" encoding="UTF-8"?>'."\n";
 	$xml .= '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'."\n";
-	foreach (site_seo_pages() as $page) {
+	$entries = site_seo_pages();
+	$blogHelper = APPPATH.'helpers/site_blog_helper.php';
+	if (is_file($blogHelper)) {
+		require_once $blogHelper;
+		if (function_exists('site_blog_posts')) {
+			foreach (site_blog_posts() as $post) {
+				$entries['blog-'.$post['slug']] = array(
+					'path' => 'blog/'.$post['slug'],
+					'priority' => '0.7',
+				);
+			}
+		}
+	}
+	foreach ($entries as $page) {
 		$loc = htmlspecialchars(site_seo_url($page['path']), ENT_XML1 | ENT_QUOTES, 'UTF-8');
 		$priority = htmlspecialchars($page['priority'], ENT_XML1 | ENT_QUOTES, 'UTF-8');
 		$xml .= "  <url>\n";

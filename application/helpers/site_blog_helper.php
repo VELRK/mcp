@@ -1,0 +1,256 @@
+<?php
+defined('BASEPATH') OR exit('No direct script access allowed');
+
+/**
+ * Public marketing posts. Stored in the repo, not in the database.
+ * FAQ answers are the same strings rendered on the article page.
+ */
+
+function site_blog_posts()
+{
+	$date = '2026-12-06';
+	$dateLabel = '6 December 2026';
+
+	return array(
+		array(
+			'slug' => 'whatsapp-chatbot-for-small-business-india',
+			'title' => 'WhatsApp Chatbot for Small Business in India: A Practical Guide',
+			'meta_title' => 'WhatsApp Chatbot for Small Business in India | Guide',
+			'meta_description' => 'WhatsApp chatbot guide for small businesses in India: Cloud API replies, price and stock, UPI payment links, invoices, and when a person should take over.',
+			'excerpt' => 'What to automate on your business WhatsApp number, what to leave to a person, and how to set up the first week without a new website.',
+			'date' => $date,
+			'date_label' => $dateLabel,
+			'image' => 'assets/images/website/blog-small-business.png',
+			'image_alt' => 'Cover image reading WhatsApp Chatbot for Small Business in India, on a dark green Talk AI Pilot background',
+			'keywords' => 'whatsapp chatbot for small business, whatsapp ai chatbot india',
+			'body_view' => 'website/blog/articles/small_business',
+			'faqs' => array(
+				array(
+					'q' => 'Does a small shop need a website before using a WhatsApp chatbot?',
+					'a' => 'No. The customer stays in WhatsApp. You do need a product list with prices and stock, short answers for delivery and shop hours, and a person who can take over when the question is not routine.',
+				),
+				array(
+					'q' => 'Is this connected to official WhatsApp?',
+					'a' => 'Talk AI Pilot connects through the official WhatsApp Cloud API. Customers message your business number. It is not a tool that controls a personal WhatsApp account by scanning a screen.',
+				),
+				array(
+					'q' => 'Which languages can the bot reply in?',
+					'a' => 'English, Tamil, Tanglish, and Hindi. The same WhatsApp chat can follow the language the customer uses.',
+				),
+				array(
+					'q' => 'What do the plans cost?',
+					'a' => 'Monthly plans are ₹999, ₹2,999, and ₹5,999. Compare them on the pricing page. WhatsApp conversation charges from Meta are separate from the software plan.',
+				),
+			),
+		),
+		array(
+			'slug' => 'whatsapp-orders-and-upi-payments',
+			'title' => 'How to Take Orders and UPI Payments on WhatsApp Automatically',
+			'meta_title' => 'Take Orders and UPI Payments on WhatsApp | Guide',
+			'meta_description' => 'How a WhatsApp order bot shows price and stock, builds a cart, and sends a Razorpay UPI link for GPay, PhonePe or Paytm, plus a PDF invoice and delivery update.',
+			'excerpt' => 'Show the product, confirm the cart, send one UPI payment link, and follow with an invoice and a delivery update without retyping the bill.',
+			'date' => $date,
+			'date_label' => $dateLabel,
+			'image' => 'assets/images/website/blog-upi-payments.png',
+			'image_alt' => 'Cover image reading Orders and UPI Payments on WhatsApp, on a dark green Talk AI Pilot background',
+			'keywords' => 'whatsapp order bot, whatsapp payment link, upi payment on whatsapp',
+			'body_view' => 'website/blog/articles/upi_payments',
+			'faqs' => array(
+				array(
+					'q' => 'Can a customer pay with GPay, PhonePe, or Paytm from the chat?',
+					'a' => 'The bot sends a Razorpay payment link in the WhatsApp chat. The customer opens it and pays by UPI in GPay, PhonePe, or Paytm, or by another method the link offers. The payment page is Razorpay. The result comes back to the order.',
+				),
+				array(
+					'q' => 'Does the bot show whether an item is in stock?',
+					'a' => 'Yes. It can show the product with its price and stock, and the customer can add it to a cart in the same WhatsApp chat.',
+				),
+				array(
+					'q' => 'When should a person take over an order chat?',
+					'a' => 'Hand the chat to a person for a custom request, a complaint, a payment that does not match the order, or any time the customer asks to talk to someone. The person sees the messages already sent.',
+				),
+				array(
+					'q' => 'Can the customer get an invoice on WhatsApp?',
+					'a' => 'After payment, the bot can send a PDF invoice in the chat. It can also send a delivery update when the order moves.',
+				),
+			),
+		),
+		array(
+			'slug' => 'tamil-whatsapp-chatbot',
+			'title' => 'Tamil WhatsApp Chatbot: Sell to Customers in Tamil and Tanglish',
+			'meta_title' => 'Tamil WhatsApp Chatbot for Tamil Nadu Shops | Guide',
+			'meta_description' => 'Tamil WhatsApp chatbot for shops in Tamil Nadu. Reply in Tamil and Tanglish, keep product names clear, and take carts, UPI links, and invoices on WhatsApp.',
+			'excerpt' => 'Reply in Tamil script or Tanglish on one business number, keep the product name as printed, and take the UPI payment in the same chat.',
+			'date' => $date,
+			'date_label' => $dateLabel,
+			'image' => 'assets/images/website/blog-tamil.png',
+			'image_alt' => 'Cover image reading Tamil WhatsApp Chatbot for Tamil and Tanglish, on a dark green Talk AI Pilot background',
+			'keywords' => 'tamil whatsapp chatbot, whatsapp chatbot tamil nadu',
+			'body_view' => 'website/blog/articles/tamil',
+			'faqs' => array(
+				array(
+					'q' => 'What is Tanglish in a WhatsApp chat?',
+					'a' => 'Tanglish is Tamil written in English letters. A customer might type "indha colour iruka" or "size M available ah" instead of Tamil script. A Tamil WhatsApp chatbot should understand both.',
+				),
+				array(
+					'q' => 'Do I need a separate WhatsApp number for Tamil?',
+					'a' => 'No. One business number on the WhatsApp Cloud API can reply in Tamil, Tanglish, English, and Hindi in the same thread.',
+				),
+				array(
+					'q' => 'Should product names be translated into Tamil?',
+					'a' => 'Keep the product name, size, and code as you print them on the label. Explain the price, the stock, and how to order in Tamil or Tanglish around that name.',
+				),
+				array(
+					'q' => 'Can a Tamil chat still collect a UPI payment?',
+					'a' => 'Yes. The cart, Razorpay payment link, PDF invoice, and delivery update work in a Tamil or Tanglish conversation the same way they do in English.',
+				),
+			),
+		),
+	);
+}
+
+function site_blog_find($slug)
+{
+	$slug = strtolower(trim((string) $slug));
+	foreach (site_blog_posts() as $post) {
+		if ($post['slug'] === $slug) {
+			return $post;
+		}
+	}
+	return null;
+}
+
+function site_blog_others($slug)
+{
+	$others = array();
+	foreach (site_blog_posts() as $post) {
+		if ($post['slug'] !== $slug) {
+			$others[] = $post;
+		}
+	}
+	return $others;
+}
+
+function site_blog_seo_extra(array $post)
+{
+	return array(
+		'path' => 'blog/'.$post['slug'],
+		'title' => $post['meta_title'],
+		'description' => $post['meta_description'],
+		'keywords' => $post['keywords'],
+		'image' => $post['image'],
+		'image_alt' => $post['image_alt'],
+		'og_type' => 'article',
+		'published' => $post['date'],
+		'json_ld' => site_blog_json_ld($post),
+	);
+}
+
+function site_blog_json_ld(array $post)
+{
+	$orgId = site_seo_origin().'/#organization';
+	$siteId = site_seo_origin().'/#website';
+	$url = site_seo_url('blog/'.$post['slug']);
+	$image = site_seo_url($post['image']);
+
+	$faqEntities = array();
+	foreach ($post['faqs'] as $faq) {
+		$faqEntities[] = array(
+			'@type' => 'Question',
+			'name' => $faq['q'],
+			'acceptedAnswer' => array(
+				'@type' => 'Answer',
+				'text' => $faq['a'],
+			),
+		);
+	}
+
+	$graph = array(
+		site_seo_organization($orgId),
+		array(
+			'@type' => 'WebSite',
+			'@id' => $siteId,
+			'name' => 'Talk AI Pilot',
+			'url' => site_seo_origin().'/',
+			'inLanguage' => 'en-IN',
+			'publisher' => array('@id' => $orgId),
+		),
+		array(
+			'@type' => 'WebPage',
+			'@id' => $url.'#webpage',
+			'url' => $url,
+			'name' => $post['meta_title'],
+			'description' => $post['meta_description'],
+			'inLanguage' => 'en-IN',
+			'isPartOf' => array('@id' => $siteId),
+			'primaryImageOfPage' => array(
+				'@type' => 'ImageObject',
+				'url' => $image,
+				'width' => 1200,
+				'height' => 630,
+			),
+		),
+		array(
+			'@type' => 'BlogPosting',
+			'@id' => $url.'#article',
+			'mainEntityOfPage' => array('@id' => $url.'#webpage'),
+			'headline' => $post['title'],
+			'description' => $post['meta_description'],
+			'datePublished' => $post['date'],
+			'dateModified' => $post['date'],
+			'inLanguage' => 'en-IN',
+			'image' => array(
+				'@type' => 'ImageObject',
+				'url' => $image,
+				'width' => 1200,
+				'height' => 630,
+			),
+			'author' => array(
+				'@type' => 'Organization',
+				'@id' => $orgId,
+				'name' => 'Talk AI Pilot',
+			),
+			'publisher' => array(
+				'@type' => 'Organization',
+				'@id' => $orgId,
+				'name' => 'Talk AI Pilot',
+			),
+		),
+		array(
+			'@type' => 'BreadcrumbList',
+			'@id' => $url.'#breadcrumbs',
+			'itemListElement' => array(
+				array(
+					'@type' => 'ListItem',
+					'position' => 1,
+					'name' => 'Home',
+					'item' => site_seo_origin().'/',
+				),
+				array(
+					'@type' => 'ListItem',
+					'position' => 2,
+					'name' => 'Blog',
+					'item' => site_seo_url('blog'),
+				),
+				array(
+					'@type' => 'ListItem',
+					'position' => 3,
+					'name' => $post['title'],
+					'item' => $url,
+				),
+			),
+		),
+		array(
+			'@type' => 'FAQPage',
+			'@id' => $url.'#faq',
+			'url' => $url,
+			'inLanguage' => 'en-IN',
+			'mainEntity' => $faqEntities,
+		),
+	);
+
+	$json = json_encode(
+		array('@context' => 'https://schema.org', '@graph' => $graph),
+		JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_AMP | JSON_PRETTY_PRINT
+	);
+	return $json === false ? '{}' : $json;
+}

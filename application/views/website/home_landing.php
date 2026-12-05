@@ -40,6 +40,7 @@
         <a class="" href="<?= site_url('pricing') ?>">Pricing</a>
         <a class="" href="<?= site_url('about') ?>">About</a>
         <a class="" href="<?= site_url('services') ?>">Services</a>
+        <a class="" href="<?= site_url('blog') ?>">Blog</a>
         <a class="" href="<?= site_url('contact') ?>">Contact</a>
       </nav>
 
@@ -991,6 +992,7 @@
           <div class="footer-title">Company</div>
           <div class="footer-links">
             <a href="<?= site_url('about') ?>">About Us</a>
+            <a href="<?= site_url('blog') ?>">Blog</a>
             <a href="<?= site_url('services') ?>">Implementation Services</a>
             <a href="<?= site_url('pricing') ?>">Pricing Plans</a>
             <a href="<?= site_url('contact') ?>">Contact Team</a>
