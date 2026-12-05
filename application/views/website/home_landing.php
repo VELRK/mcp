@@ -1050,8 +1050,6 @@
     </div>
   </footer>
 
-  <?php $this->load->view('website/partials/whatsapp_chat_fab'); ?>
-
   <!-- Cookie Consent Notice -->
   <div class="cookie" id="cookieBar" role="dialog" aria-label="Cookie consent banner">
     <span>We use cookies to optimize multi-channel performance and security. Read our <a href="<?= site_url('privacy') ?>" style="color:#34d399;text-decoration:underline">Privacy Policy</a>.</span>
