@@ -1,0 +1,420 @@
+<?php
+defined('BASEPATH') OR exit('No direct script access allowed');
+
+/**
+ * Public marketing SEO for https://talkaipilot.com (apex).
+ * Used by the landing views and by Seo_public (robots.txt / sitemap.xml).
+ * Canonicals always use the production origin, even on local previews.
+ */
+
+function site_seo_origin()
+{
+	return 'https://talkaipilot.com';
+}
+
+function site_seo_url($path = '')
+{
+	$path = trim((string) $path);
+	if ($path === '' || $path === '/') {
+		return site_seo_origin().'/';
+	}
+	return site_seo_origin().'/'.ltrim($path, '/');
+}
+
+function site_seo_og_image()
+{
+	return site_seo_url('assets/images/website/og-cover.png');
+}
+
+/**
+ * One entry per indexable landing URL. Paths are canonical (no aliases).
+ *
+ * @return array<string,array<string,mixed>>
+ */
+function site_seo_pages()
+{
+	return array(
+		'home' => array(
+			'path' => '',
+			'priority' => '1.0',
+			'software' => true,
+			'faq' => true,
+			'title' => 'WhatsApp AI Sales Chatbot for India | Talk AI Pilot',
+			'description' => 'WhatsApp AI sales chatbot for businesses in India. Take orders, send UPI payment links and invoices in English, Tamil and Hindi. Plans from ₹999 a month.',
+			'keywords' => 'WhatsApp AI chatbot, WhatsApp sales chatbot India, WhatsApp chatbot for business, WhatsApp order and payment bot, Tamil WhatsApp chatbot',
+		),
+		'platform' => array(
+			'path' => 'platform',
+			'priority' => '0.8',
+			'software' => false,
+			'faq' => false,
+			'title' => 'WhatsApp AI Chatbot Platform for India | Talk AI Pilot',
+			'description' => 'WhatsApp chatbot for business: product replies, order capture, UPI and Razorpay payment links, PDF invoices and human handoff for sales teams in India.',
+		),
+		'channels' => array(
+			'path' => 'channels',
+			'priority' => '0.8',
+			'software' => false,
+			'faq' => false,
+			'title' => 'WhatsApp Sales Chatbot for Businesses | Talk AI Pilot',
+			'description' => 'WhatsApp sales chatbot for businesses in India. Answer customers, take orders and send payment links on WhatsApp in English, Tamil and Hindi. From ₹999/month.',
+		),
+		'solutions' => array(
+			'path' => 'solutions',
+			'priority' => '0.8',
+			'software' => false,
+			'faq' => false,
+			'title' => 'WhatsApp Chatbot for Business in India | Talk AI Pilot',
+			'description' => 'WhatsApp AI chatbot solutions for retail, services and D2C brands in India. Handle product questions, orders and payments, then hand off to your team.',
+		),
+		'pricing' => array(
+			'path' => 'pricing',
+			'priority' => '0.9',
+			'software' => true,
+			'faq' => false,
+			'title' => 'WhatsApp Order and Payment Bot Pricing | Talk AI Pilot',
+			'description' => 'WhatsApp order and payment bot pricing in India: Starter ₹999, Growth ₹2,999 and Business ₹5,999 per month, with invoices and human handoff. For Indian shops.',
+		),
+		'about' => array(
+			'path' => 'about',
+			'priority' => '0.6',
+			'software' => false,
+			'faq' => false,
+			'title' => 'About Our WhatsApp AI Chatbot | Talk AI Pilot',
+			'description' => 'Talk AI Pilot Technologies builds a WhatsApp AI sales chatbot for Indian businesses, with English, Tamil and Hindi replies, orders and in-chat payment links.',
+		),
+		'services' => array(
+			'path' => 'services',
+			'priority' => '0.7',
+			'software' => false,
+			'faq' => false,
+			'title' => 'WhatsApp Chatbot Setup for India | Talk AI Pilot',
+			'description' => 'WhatsApp Business Cloud API setup for Indian businesses: connect a number, train catalogs and FAQs, and turn WhatsApp chats into orders and payments today.',
+		),
+		'contact' => array(
+			'path' => 'contact',
+			'priority' => '0.7',
+			'software' => false,
+			'faq' => false,
+			'title' => 'Contact Talk AI Pilot | WhatsApp AI Chatbot',
+			'description' => 'Talk to Talk AI Pilot about a WhatsApp AI sales chatbot for your business in India. Email support@talkaipilot.com for sales and customer support help.',
+		),
+		'privacy' => array(
+			'path' => 'privacy',
+			'priority' => '0.3',
+			'software' => false,
+			'faq' => false,
+			'title' => 'Privacy Policy for Talk AI Pilot | WhatsApp India',
+			'description' => 'Privacy Policy for Talk AI Pilot Technologies. How we collect and use information on this website and in the WhatsApp AI sales chatbot, including enquiries.',
+		),
+		'terms' => array(
+			'path' => 'terms',
+			'priority' => '0.3',
+			'software' => false,
+			'faq' => false,
+			'title' => 'WhatsApp Chatbot Terms and Conditions | Talk AI Pilot',
+			'description' => 'Terms for the Talk AI Pilot website and WhatsApp AI sales chatbot, covering plans, WhatsApp and Meta rules, AI replies, and your business responsibilities.',
+		),
+		'refund' => array(
+			'path' => 'refund',
+			'priority' => '0.3',
+			'software' => false,
+			'faq' => false,
+			'title' => 'Cancellation and Refund Policy | Talk AI Pilot',
+			'description' => 'Cancellation and refund policy for Talk AI Pilot plans. First-time Starter and Growth subscribers can request a refund within 7 days of the first payment.',
+		),
+	);
+}
+
+function site_seo_page($key)
+{
+	$pages = site_seo_pages();
+	if (isset($pages[$key])) {
+		return $pages[$key];
+	}
+	return $pages['home'];
+}
+
+function site_seo_head_html($key)
+{
+	$page = site_seo_page($key);
+	$url = site_seo_url($page['path']);
+	$title = $page['title'];
+	$description = $page['description'];
+	$image = site_seo_og_image();
+	$e = function ($value) {
+		return htmlspecialchars((string) $value, ENT_QUOTES, 'UTF-8');
+	};
+
+	$html = '<title>'.$e($title).'</title>'."\n"
+		.'  <meta name="description" content="'.$e($description).'">'."\n";
+	if (!empty($page['keywords'])) {
+		$html .= '  <meta name="keywords" content="'.$e($page['keywords']).'">'."\n";
+	}
+	$html .= '  <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1">'."\n"
+		.'  <link rel="canonical" href="'.$e($url).'">'."\n"
+		.'  <!-- Google Search Console verification (google-site-verification).'."\n"
+		.'       Paste the token from Search Console when you have it. Leave this empty until then. Do not invent a token.'."\n"
+		.'       <meta name="google-site-verification" content="">'."\n"
+		.'  -->'."\n"
+		.'  <meta property="og:type" content="website">'."\n"
+		.'  <meta property="og:locale" content="en_IN">'."\n"
+		.'  <meta property="og:site_name" content="Talk AI Pilot">'."\n"
+		.'  <meta property="og:title" content="'.$e($title).'">'."\n"
+		.'  <meta property="og:description" content="'.$e($description).'">'."\n"
+		.'  <meta property="og:url" content="'.$e($url).'">'."\n"
+		.'  <meta property="og:image" content="'.$e($image).'">'."\n"
+		.'  <meta property="og:image:secure_url" content="'.$e($image).'">'."\n"
+		.'  <meta property="og:image:type" content="image/png">'."\n"
+		.'  <meta property="og:image:width" content="1200">'."\n"
+		.'  <meta property="og:image:height" content="630">'."\n"
+		.'  <meta property="og:image:alt" content="Talk AI Pilot — WhatsApp AI sales chatbot for India">'."\n"
+		.'  <meta name="twitter:card" content="summary_large_image">'."\n"
+		.'  <meta name="twitter:title" content="'.$e($title).'">'."\n"
+		.'  <meta name="twitter:description" content="'.$e($description).'">'."\n"
+		.'  <meta name="twitter:url" content="'.$e($url).'">'."\n"
+		.'  <meta name="twitter:image" content="'.$e($image).'">'."\n"
+		.'  <meta name="twitter:image:alt" content="Talk AI Pilot — WhatsApp AI sales chatbot for India">'."\n"
+		.'  <script type="application/ld+json">'."\n"
+		.site_seo_json_ld($key)."\n"
+		.'  </script>';
+
+	return $html;
+}
+
+function site_seo_json_ld($key)
+{
+	$page = site_seo_page($key);
+	$url = site_seo_url($page['path']);
+	$origin = site_seo_origin().'/';
+	$orgId = site_seo_origin().'/#organization';
+	$siteId = site_seo_origin().'/#website';
+	$softwareId = site_seo_origin().'/#software';
+
+	$graph = array(
+		site_seo_organization($orgId),
+		array(
+			'@type' => 'WebSite',
+			'@id' => $siteId,
+			'name' => 'Talk AI Pilot',
+			'url' => $origin,
+			'inLanguage' => 'en-IN',
+			'publisher' => array('@id' => $orgId),
+		),
+		array(
+			'@type' => 'WebPage',
+			'@id' => $url.'#webpage',
+			'url' => $url,
+			'name' => $page['title'],
+			'description' => $page['description'],
+			'inLanguage' => 'en-IN',
+			'isPartOf' => array('@id' => $siteId),
+			'about' => array('@id' => $orgId),
+			'primaryImageOfPage' => array(
+				'@type' => 'ImageObject',
+				'url' => site_seo_og_image(),
+				'width' => 1200,
+				'height' => 630,
+			),
+		),
+	);
+
+	if (!empty($page['software'])) {
+		$graph[] = site_seo_software($softwareId, $orgId);
+	}
+	if (!empty($page['faq'])) {
+		$graph[] = site_seo_faq_page();
+	}
+
+	$payload = array(
+		'@context' => 'https://schema.org',
+		'@graph' => $graph,
+	);
+
+	$json = json_encode($payload, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_AMP | JSON_PRETTY_PRINT);
+	if ($json === false) {
+		return '{}';
+	}
+	return $json;
+}
+
+function site_seo_organization($orgId)
+{
+	return array(
+		'@type' => 'Organization',
+		'@id' => $orgId,
+		'name' => 'Talk AI Pilot',
+		'legalName' => 'Talk AI Pilot Technologies',
+		'url' => site_seo_origin().'/',
+		'logo' => array(
+			'@type' => 'ImageObject',
+			'url' => site_seo_url('assets/images/logo/logo.svg'),
+			'width' => 260,
+			'height' => 52,
+		),
+		'email' => 'support@talkaipilot.com',
+		'areaServed' => 'IN',
+		'sameAs' => array(
+			'https://www.instagram.com/talk_ai_pilot/',
+		),
+		'contactPoint' => array(
+			array(
+				'@type' => 'ContactPoint',
+				'telephone' => '+91-75989-33686',
+				'email' => 'support@talkaipilot.com',
+				'contactType' => 'sales',
+				'areaServed' => 'IN',
+				'availableLanguage' => array('English', 'Tamil', 'Hindi'),
+			),
+			array(
+				'@type' => 'ContactPoint',
+				'telephone' => '+91-75989-33686',
+				'email' => 'support@talkaipilot.com',
+				'contactType' => 'customer support',
+				'areaServed' => 'IN',
+				'availableLanguage' => array('English', 'Tamil', 'Hindi'),
+			),
+		),
+	);
+}
+
+function site_seo_software($softwareId, $orgId)
+{
+	$offers = array();
+	foreach (array(
+		array('Starter', '999'),
+		array('Growth', '2999'),
+		array('Business', '5999'),
+	) as $plan) {
+		$offers[] = array(
+			'@type' => 'Offer',
+			'name' => $plan[0],
+			'url' => site_seo_url('pricing'),
+			'price' => $plan[1],
+			'priceCurrency' => 'INR',
+			'availability' => 'https://schema.org/InStock',
+			'priceSpecification' => array(
+				'@type' => 'UnitPriceSpecification',
+				'price' => $plan[1],
+				'priceCurrency' => 'INR',
+				'unitText' => 'MONTH',
+				'referenceQuantity' => array(
+					'@type' => 'QuantitativeValue',
+					'value' => 1,
+					'unitCode' => 'MON',
+				),
+			),
+		);
+	}
+
+	return array(
+		'@type' => 'SoftwareApplication',
+		'@id' => $softwareId,
+		'name' => 'Talk AI Pilot WhatsApp AI Sales Chatbot',
+		'applicationCategory' => 'BusinessApplication',
+		'operatingSystem' => 'Web',
+		'url' => site_seo_origin().'/',
+		'description' => 'WhatsApp AI sales chatbot for businesses in India. Orders, UPI and Razorpay payment links, invoices, and human handoff. English, Tamil and Hindi.',
+		'provider' => array('@id' => $orgId),
+		'offers' => $offers,
+	);
+}
+
+/**
+ * FAQ text matches the visible homepage accordion. Do not rewrite it here
+ * without changing the same sentences in home_landing.php.
+ */
+function site_seo_faq_page()
+{
+	$faqs = array(
+		array(
+			'How does the Robotic AI Auto-Reply work across multiple channels?',
+			'Talk AI Pilot connects to official webhooks from WhatsApp Cloud API, Instagram Graph API, Facebook Messenger, YouTube, and your website. When a customer reaches out on any channel, the incoming message is analyzed by our Robotic AI engine in under 50ms. The AI matches customer intent with your synced product database, FAQs, and shipping rules to deliver a natural, accurate response in less than 0.4 seconds.',
+		),
+		array(
+			'Is this an official Meta WhatsApp Cloud API solution?',
+			'Yes, 100%. Talk AI Pilot operates exclusively via official Meta WhatsApp Business Cloud API architecture. Unlike dangerous QR-code scrapers that risk sudden phone number bans, our official API integration provides rock-solid uptime, official green-badge verification eligibility, high message delivery rates, and enterprise data security.',
+		),
+		array(
+			'Can the AI robot show our products and collect payments?',
+			'Absolutely. Our system integrates directly with your product inventory. When a customer asks for a product (e.g., "Do you have crimson silk sarees?"), the robot presents rich product cards with photos, descriptions, and variant prices. The customer can click to generate an instant Razorpay/UPI payment link, and upon payment confirmation, the bot immediately attaches a downloadable branded PDF invoice right in the chat.',
+		),
+		array(
+			'What happens if a customer asks a complex question that requires a human?',
+			'Human control is always at the center of Talk AI Pilot. When the robotic agent encounters a sensitive, complex, or escalated issue — or when the customer types "human agent" — it automatically locks the AI auto-responder, tags the conversation as "Needs Human Intervention", and notifies your staff in the unified inbox. Your team steps into the conversation with the full context already visible.',
+		),
+		array(
+			'How long does it take to connect our channels and go live?',
+			'Most businesses go live within 15 to 30 minutes! Connecting WhatsApp Cloud API requires just an active phone number and a Meta Business account. Connecting Instagram, Facebook, and your Website Chat takes just a few clicks. Our onboarding team is also available to help map your first workflow for free.',
+		),
+	);
+
+	$main = array();
+	foreach ($faqs as $faq) {
+		$main[] = array(
+			'@type' => 'Question',
+			'name' => $faq[0],
+			'acceptedAnswer' => array(
+				'@type' => 'Answer',
+				'text' => $faq[1],
+			),
+		);
+	}
+
+	return array(
+		'@type' => 'FAQPage',
+		'@id' => site_seo_origin().'/#faq',
+		'url' => site_seo_origin().'/#faq',
+		'inLanguage' => 'en-IN',
+		'isPartOf' => array('@id' => site_seo_origin().'/#website'),
+		'mainEntity' => $main,
+	);
+}
+
+function site_seo_robots_txt()
+{
+	$lines = array(
+		'User-agent: *',
+		'Allow: /',
+		'',
+		'# Private app, vendor portal, APIs and auth.',
+		'Disallow: /admin',
+		'Disallow: /shopkart',
+		'Disallow: /api',
+		'Disallow: /auth',
+		'Disallow: /login',
+		'Disallow: /register',
+		'Disallow: /cron',
+		'Disallow: /application',
+		'Disallow: /system',
+		'Disallow: /vendor',
+		'Disallow: /tests',
+		'Disallow: /scratch',
+		'Disallow: /index.php',
+		'',
+		'# Legacy WordPress HTML exports. They are not the current marketing pages.',
+		'Disallow: /case-studies',
+		'Disallow: /service/',
+		'Disallow: /services/',
+		'',
+		'Sitemap: '.site_seo_url('sitemap.xml'),
+		'',
+	);
+	return implode("\n", $lines);
+}
+
+function site_seo_sitemap_xml()
+{
+	$xml = '<?xml version="1.0" encoding="UTF-8"?>'."\n";
+	$xml .= '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'."\n";
+	foreach (site_seo_pages() as $page) {
+		$loc = htmlspecialchars(site_seo_url($page['path']), ENT_XML1 | ENT_QUOTES, 'UTF-8');
+		$priority = htmlspecialchars($page['priority'], ENT_XML1 | ENT_QUOTES, 'UTF-8');
+		$xml .= "  <url>\n";
+		$xml .= "    <loc>{$loc}</loc>\n";
+		$xml .= "    <priority>{$priority}</priority>\n";
+		$xml .= "  </url>\n";
+	}
+	$xml .= "</urlset>\n";
+	return $xml;
+}

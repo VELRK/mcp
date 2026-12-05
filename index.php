@@ -7,6 +7,48 @@ if ($_SERVER['REQUEST_METHOD'] === 'OPTIONS') {
     http_response_code(200);
     exit;
 }
+
+// Canonical public host for browser navigations: https://talkaipilot.com
+// GET/HEAD only, so webhooks and form posts keep their method and body.
+// Runs before CodeIgniter so an http hit does not boot the app (http has been returning 500).
+if (PHP_SAPI !== 'cli') {
+    $skHost = strtolower((string) preg_replace('/:\d+$/', '', $_SERVER['HTTP_HOST'] ?? ''));
+    if ($skHost === 'talkaipilot.com' || $skHost === 'www.talkaipilot.com') {
+        $skFwd = strtolower(trim(explode(',', (string) ($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? ''))[0]));
+        $skHttps = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off')
+            || $skFwd === 'https'
+            || (isset($_SERVER['SERVER_PORT']) && (string) $_SERVER['SERVER_PORT'] === '443');
+        $skMethod = strtoupper((string) ($_SERVER['REQUEST_METHOD'] ?? 'GET'));
+        $skUri = (string) ($_SERVER['REQUEST_URI'] ?? '/');
+        $skPath = parse_url($skUri, PHP_URL_PATH);
+        $skPath = is_string($skPath) ? $skPath : '/';
+        $skQuery = parse_url($skUri, PHP_URL_QUERY);
+        $skSuffix = (is_string($skQuery) && $skQuery !== '') ? ('?' . $skQuery) : '';
+        $skTrim = strtolower(trim($skPath, '/'));
+        $skAliases = array(
+            'home' => '/',
+            'index' => '/',
+            'about-us' => '/about',
+            'about-us-05' => '/about',
+            'contactus' => '/contact',
+            'service' => '/services',
+            'privacy-policy' => '/privacy',
+            'terms-and-conditions' => '/terms',
+            'terms-conditions' => '/terms',
+            'refund-policy' => '/refund',
+            'cancellation-refund' => '/refund',
+        );
+        $skTarget = isset($skAliases[$skTrim]) ? $skAliases[$skTrim] : $skPath;
+        if ($skTarget === '') {
+            $skTarget = '/';
+        }
+        $skNeedsCanonical = ($skHost !== 'talkaipilot.com') || !$skHttps || isset($skAliases[$skTrim]);
+        if ($skNeedsCanonical && ($skMethod === 'GET' || $skMethod === 'HEAD')) {
+            header('Location: https://talkaipilot.com' . $skTarget . $skSuffix, true, 301);
+            exit;
+        }
+    }
+}
 // ─────────────────────────────────────────────────────────────────────────────
 
 // Load root .env into getenv() before CodeIgniter boots (no secrets in PHP files).

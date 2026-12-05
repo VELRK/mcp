@@ -35,8 +35,13 @@ if (!empty($_SERVER['HTTP_HOST'])) {
     $host = $_SERVER['HTTP_HOST'];
     $hostNoPort = strtolower(preg_replace('/:\d+$/', '', $host));
 
-    // Production domain at document root (public_html)
-    if ($hostNoPort === 'talkaipilot.com' || $hostNoPort === 'www.talkaipilot.com' || $hostNoPort === '2deal.my' || $hostNoPort === 'www.2deal.my') {
+    // Production domain at document root (public_html).
+    // talkaipilot.com always uses the https apex origin. An http or www request
+    // must not bake that host into links (http on this domain has been returning 500).
+    if ($hostNoPort === 'talkaipilot.com' || $hostNoPort === 'www.talkaipilot.com') {
+        $config['base_url'] = 'https://talkaipilot.com/';
+        $config['index_page'] = '';
+    } elseif ($hostNoPort === '2deal.my' || $hostNoPort === 'www.2deal.my') {
         $config['base_url'] = $scheme . '://' . $hostNoPort . '/';
         // Clean URLs: blank index_page + root .htaccess rewrite to single index.php
         $config['index_page'] = '';

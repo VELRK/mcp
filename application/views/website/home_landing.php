@@ -1,28 +1,9 @@
 <!doctype html>
-<html lang="en">
+<html lang="en-IN">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Talk AI Pilot — Robotic AI Auto-Reply Across Multiple Channels (WhatsApp, Instagram, FB &amp; Web)</title>
-  <meta name="description" content="Deploy an autonomous Robotic AI Auto-Reply Agent across WhatsApp Cloud API, Instagram DMs, Facebook Messenger, YouTube, Website Chat &amp; Mobile Apps. Sub-second replies, in-chat product catalog, instant payment links, auto invoices and seamless human handoff.">
-  <meta name="keywords" content="robotic ai auto reply, whatsapp automation bot, multi channel auto reply, instagram dm automation, facebook messenger bot, youtube comment lead ai, ecommerce chat payments, meta business agent, omnichannel crm, talk ai pilot">
-  <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1">
-  <link rel="canonical" href="<?= base_url() ?>">
-
-  <!-- Open Graph / Facebook -->
-  <meta property="og:type" content="website">
-  <meta property="og:url" content="<?= base_url() ?>">
-  <meta property="og:title" content="Talk AI Pilot — Robotic AI Auto-Reply Across Multiple Channels">
-  <meta property="og:description" content="Connect WhatsApp, Instagram, Facebook, YouTube &amp; your website into one intelligent robotic auto-reply engine. Sell products, collect payments &amp; support customers 24/7.">
-  <meta property="og:image" content="<?= base_url('assets/images/website/channels_ai_hub.jpg') ?>">
-  <meta property="og:site_name" content="Talk AI Pilot">
-
-  <!-- Twitter Card -->
-  <meta name="twitter:card" content="summary_large_image">
-  <meta name="twitter:url" content="<?= base_url() ?>">
-  <meta name="twitter:title" content="Talk AI Pilot — Robotic AI Auto-Reply Across Multiple Channels">
-  <meta name="twitter:description" content="Automate customer conversations, catalog recommendations, payment links and human handoff with an intelligent robotic AI copilot.">
-  <meta name="twitter:image" content="<?= base_url('assets/images/website/channels_ai_hub.jpg') ?>">
+  <?php $this->load->helper('site_seo'); echo site_seo_head_html('home'); ?>
 
   <link rel="icon" type="image/svg+xml" href="<?= base_url('assets/images/logo/favicon.svg') ?>">
   <link rel="alternate icon" href="<?= base_url('assets/images/logo/favicon.svg') ?>">
@@ -35,83 +16,6 @@
   <!-- Stylesheet -->
   <link rel="stylesheet" href="<?= base_url('assets/website/css/landing.css') ?>">
   <link rel="stylesheet" href="<?= base_url('assets/website/css/landing-home.css') ?>">
-
-  <!-- JSON-LD SEO Structured Data -->
-  <script type="application/ld+json">
-  {
-    "@context": "https://schema.org",
-    "@graph": [
-      {
-        "@type": "Organization",
-        "@id": "<?= base_url() ?>#organization",
-        "name": "Talk AI Pilot",
-        "url": "<?= base_url() ?>",
-        "logo": "<?= base_url('assets/images/logo/logo.svg') ?>",
-        "description": "Enterprise-grade Robotic AI Auto-Reply and Omnichannel Customer Automation Platform.",
-        "sameAs": [
-          "https://www.facebook.com",
-          "https://www.instagram.com",
-          "https://www.linkedin.com"
-        ]
-      },
-      {
-        "@type": "SoftwareApplication",
-        "@id": "<?= base_url() ?>#software",
-        "name": "Talk AI Pilot Robotic Auto-Reply Platform",
-        "applicationCategory": "BusinessApplication",
-        "operatingSystem": "All (Web Cloud, iOS, Android)",
-        "offers": {
-          "@type": "Offer",
-          "price": "999",
-          "priceCurrency": "INR"
-        },
-        "aggregateRating": {
-          "@type": "AggregateRating",
-          "ratingValue": "4.9",
-          "reviewCount": "1240"
-        }
-      },
-      {
-        "@type": "FAQPage",
-        "@id": "<?= base_url() ?>#faq",
-        "mainEntity": [
-          {
-            "@type": "Question",
-            "name": "How does the Robotic AI Auto-Reply connect to multiple channels?",
-            "acceptedAnswer": {
-              "@type": "Answer",
-              "text": "Talk AI Pilot connects to WhatsApp Business Cloud API, Instagram Direct Messages & Comments, Facebook Messenger, YouTube Video Comments, Website Live Chat, and Mobile App SDKs through verified cloud webhooks. All messages flow into a central Robotic AI Engine that auto-replies in under 1 second with context and product recommendations."
-            }
-          },
-          {
-            "@type": "Question",
-            "name": "Can the AI robot showcase products and take payments inside the chat?",
-            "acceptedAnswer": {
-              "@type": "Answer",
-              "text": "Yes! The robotic agent syncs with your product catalog, shows rich cards with pictures and prices, generates instant UPI and Razorpay payment links, verifies payments, and automatically delivers PDF invoices right in the conversation thread."
-            }
-          },
-          {
-            "@type": "Question",
-            "name": "What happens when a customer needs human assistance?",
-            "acceptedAnswer": {
-              "@type": "Answer",
-              "text": "Talk AI Pilot features 100% controlled human handoff. The AI instantly detects complex inquiries or explicit customer requests for human assistance, locks the thread, and alerts your team via the unified inbox while preserving the entire conversation history."
-            }
-          },
-          {
-            "@type": "Question",
-            "name": "Is Talk AI Pilot an official Meta WhatsApp Cloud API solution?",
-            "acceptedAnswer": {
-              "@type": "Answer",
-              "text": "Yes. Talk AI Pilot connects directly to official Meta WhatsApp Cloud API infrastructure, ensuring enterprise reliability, compliance, blue-tick readiness, and high delivery rates without the risk of phone number bans."
-            }
-          }
-        ]
-      }
-    ]
-  }
-  </script>
 </head>
 <body class="page-home">
 
@@ -126,7 +30,7 @@
   <header class="nav" id="mainNav">
     <div class="wrap nav-inner">
       <a class="brand" href="<?= base_url() ?>" aria-label="Talk AI Pilot Home">
-        <img class="brand-logo-img" src="<?= base_url('assets/images/logo/logo.svg') ?>" alt="Talk AI Pilot — Robotic Auto-Reply" height="42">
+        <img class="brand-logo-img" src="<?= base_url('assets/images/logo/logo.svg') ?>" alt="Talk AI Pilot logo" width="210" height="42">
       </a>
 
       <nav class="links nav-links" id="navLinks" aria-label="Primary">
@@ -170,7 +74,7 @@
           </div>
 
           <h1>
-            Robotic AI Auto-Reply Across <span class="highlight-text">Every Channel</span> You Connect.
+            WhatsApp AI Sales Chatbot <span class="highlight-text">for India</span>
           </h1>
 
           <p class="hero-lead">
@@ -267,7 +171,7 @@
               <div class="sim-chat-container">
                 <div class="sim-meta-header">
                   <div class="sim-meta-user" id="heroSimUser">
-                    <img class="sim-avatar" id="heroSimAvatar" src="https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=120&q=80" alt="Customer Avatar">
+                    <img class="sim-avatar" id="heroSimAvatar" src="https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=120&q=80" alt="Sample customer photo in the WhatsApp chat demo" width="28" height="28">
                     <div>
                       <div id="heroSimUsername" style="font-size:12px;font-weight:800">Aarohi Patel</div>
                       <div id="heroSimChannelTag" style="font-size:10px;color:#64748b">Verified WhatsApp Customer · Mumbai</div>
@@ -294,7 +198,7 @@
                     Yes, Aarohi! We have <strong>Pure Kanchipuram Crimson Bridal Silk (6 Yards)</strong> with gold zari border in stock for express 2-day delivery.
                     
                     <div class="sim-rich-card" id="heroRichCard">
-                      <img class="sim-rich-thumb" src="https://images.unsplash.com/photo-1610030469983-98e550d6193c?auto=format&fit=crop&w=240&q=80" alt="Silk Saree">
+                      <img class="sim-rich-thumb" src="https://images.unsplash.com/photo-1610030469983-98e550d6193c?auto=format&fit=crop&w=240&q=80" alt="Crimson and gold bridal Kanchipuram silk saree" width="54" height="54">
                       <div class="sim-rich-info">
                         <div class="sim-rich-title">Crimson Gold Bridal Kanchipuram</div>
                         <div class="sim-rich-price">₹14,999 <span style="font-size:11px;color:#64748b;text-decoration:line-through">₹18,500</span> <span style="color:#059669;font-size:10px">19% OFF</span></div>
@@ -468,7 +372,7 @@
                 
                 <div class="int-card">
                   <div style="display:flex;gap:12px;align-items:center">
-                    <img src="https://images.unsplash.com/photo-1610030469983-98e550d6193c?auto=format&fit=crop&w=120&q=80" style="width:50px;height:50px;border-radius:8px;object-fit:cover" alt="Saree">
+                    <img src="https://images.unsplash.com/photo-1610030469983-98e550d6193c?auto=format&fit=crop&w=120&q=80" style="width:50px;height:50px;border-radius:8px;object-fit:cover" alt="Maroon and gold Kanchipuram silk saree in the order demo" width="50" height="50" loading="lazy">
                     <div>
                       <div style="font-weight:800;font-size:13px;color:#fff">Bridal Kanchipuram Silk Saree</div>
                       <div style="color:#34d399;font-weight:800;font-size:13px">₹12,499 <small style="color:#94a3b8;font-weight:600">(Invoice &amp; Free Shipping Included)</small></div>
@@ -559,7 +463,7 @@
             <a class="btn btn-primary" href="<?= site_url('contact') ?>">See E-Commerce Demo →</a>
           </div>
           <div class="feature-visual">
-            <img src="<?= base_url('assets/images/website/solutions_automation.jpg') ?>" alt="In-Chat Commerce & Mobile Payments">
+            <img src="<?= base_url('assets/images/website/solutions_automation.jpg') ?>" alt="Illustration of in-chat product sales and a mobile payment checkout" width="1376" height="768" loading="lazy">
             <div class="visual-overlay-card">
               <div>
                 <strong>UPI &amp; Razorpay Integrated</strong>
@@ -584,7 +488,7 @@
             <a class="btn btn-dark" href="<?= site_url('contact') ?>">Explore Team Inbox →</a>
           </div>
           <div class="feature-visual">
-            <img src="<?= base_url('assets/images/website/platform_ai_core.jpg') ?>" alt="Unified Team Inbox Dashboard">
+            <img src="<?= base_url('assets/images/website/platform_ai_core.jpg') ?>" alt="Illustration of a shared team inbox for WhatsApp customer chats" width="1376" height="768" loading="lazy">
             <div class="visual-overlay-card">
               <div>
                 <strong>Unified Team Inbox</strong>
@@ -609,7 +513,7 @@
             <a class="btn btn-primary" href="<?= site_url('contact') ?>">Connect WhatsApp Cloud API →</a>
           </div>
           <div class="feature-visual">
-            <img src="<?= base_url('assets/images/website/channels_ai_hub.jpg') ?>" alt="Meta WhatsApp Cloud API High Tech Architecture">
+            <img src="<?= base_url('assets/images/website/channels_ai_hub.jpg') ?>" alt="Illustration of WhatsApp Cloud API message routing" width="1376" height="768" loading="lazy">
             <div class="visual-overlay-card">
               <div>
                 <strong>Official Meta Partner Stack</strong>
@@ -1032,7 +936,7 @@
         <!-- Brand Summary -->
         <div class="footer-brand">
           <a class="brand" href="<?= base_url() ?>" aria-label="Talk AI Pilot Home">
-            <img class="brand-logo-img" src="<?= base_url('assets/images/logo/logo-white.svg') ?>" alt="Talk AI Pilot — Robotic Auto-Reply" height="42">
+            <img class="brand-logo-img" src="<?= base_url('assets/images/logo/logo-white.svg') ?>" alt="Talk AI Pilot logo" width="210" height="42" loading="lazy">
           </a>
           <p>
             Autonomous Robotic AI Auto-Reply &amp; Omnichannel Customer Engagement Platform. Official Meta WhatsApp Cloud API partner architecture for modern commerce.
@@ -1271,7 +1175,7 @@
         '</div>' +
         data.reply +
         '<div class="sim-rich-card">' +
-        '<img class="sim-rich-thumb" src="' + data.cardThumb + '" alt="Product">' +
+        '<img class="sim-rich-thumb" src="' + data.cardThumb + '" alt="' + data.cardTitle + '" width="54" height="54">' +
         '<div class="sim-rich-info">' +
         '<div class="sim-rich-title">' + data.cardTitle + '</div>' +
         '<div class="sim-rich-price">' + data.cardPrice + '</div>' +
@@ -1355,7 +1259,7 @@
         '<div>' + sc.botText + '</div>' +
         '<div class="int-card">' +
         '<div style="display:flex;gap:12px;align-items:center">' +
-        '<img src="' + sc.img + '" style="width:50px;height:50px;border-radius:8px;object-fit:cover" alt="Card">' +
+        '<img src="' + sc.img + '" style="width:50px;height:50px;border-radius:8px;object-fit:cover" alt="' + sc.cardTitle + '" width="50" height="50" loading="lazy">' +
         '<div>' +
         '<div style="font-weight:800;font-size:13px;color:#fff">' + sc.cardTitle + '</div>' +
         '<div style="color:#34d399;font-weight:800;font-size:13px">' + sc.cardPrice + '</div>' +

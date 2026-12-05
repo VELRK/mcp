@@ -10,11 +10,14 @@ class Marketing_site extends CI_Controller {
     public function platform(): void {
         $this->render([
             'active' => 'platform',
+            'seo_key' => 'platform',
             'eyebrow' => 'Autonomous Robotic AI Platform',
-            'title' => 'One Intelligent Operating System for Every Customer Conversation',
+            'title' => 'WhatsApp AI Chatbot Platform for Business Sales',
             'lead' => 'Connect WhatsApp Cloud API, Instagram DMs, Facebook, YouTube & Web Chat into one robotic brain. Autonomous 0.4s replies, catalog search, in-chat payments, PDF invoices, and seamless human handoff.',
             'hero_img' => base_url('assets/images/website/platform_ai_core.jpg'),
             'hero_img_alt' => 'Talk AI Pilot Robotic AI Cybernetic Core OS & Inventory Matching Dashboard',
+            'hero_img_width' => 1376,
+            'hero_img_height' => 768,
             'sections' => [
                 [
                     'Autonomous Multi-Channel AI Agent',
@@ -65,11 +68,14 @@ class Marketing_site extends CI_Controller {
     public function channels(): void {
         $this->render([
             'active' => 'channels',
+            'seo_key' => 'channels',
             'eyebrow' => 'Connected Omnichannel Ecosystem',
-            'title' => 'One Robotic Brain Synced Across Every Channel Your Customers Use',
+            'title' => 'WhatsApp Sales Chatbot for Businesses in India',
             'lead' => 'Serve customers with flawless consistency on WhatsApp, Instagram, Facebook Messenger, YouTube, Website Live Chat, and Mobile Apps — sharing one continuous customer record.',
             'hero_img' => base_url('assets/images/website/channels_ai_hub.jpg'),
             'hero_img_alt' => 'Talk AI Pilot Omnichannel Robotic Command Center - WhatsApp, Instagram, Messenger, YouTube & Live Chat',
+            'hero_img_width' => 1376,
+            'hero_img_height' => 768,
             'sections' => [
                 [
                     'Official WhatsApp Business Cloud API',
@@ -120,11 +126,14 @@ class Marketing_site extends CI_Controller {
     public function solutions(): void {
         $this->render([
             'active' => 'solutions',
+            'seo_key' => 'solutions',
             'eyebrow' => 'Industry Solutions & Blueprints',
-            'title' => 'Purpose-Built Automation for High-Growth Business Models',
+            'title' => 'WhatsApp Chatbot Solutions for Indian Businesses',
             'lead' => 'From retail e-commerce to consulting, travel, education, and multi-branch retail — deploy robotic AI tailored to your exact industry workflows.',
             'hero_img' => base_url('assets/images/website/solutions_automation.jpg'),
             'hero_img_alt' => 'Talk AI Pilot Multi-Industry Automation & In-Chat Commerce Operations Cockpit',
+            'hero_img_width' => 1376,
+            'hero_img_height' => 768,
             'sections' => [
                 [
                     'E-Commerce & D2C Brands',
@@ -170,8 +179,9 @@ class Marketing_site extends CI_Controller {
     public function pricing(): void {
         $this->render([
             'active' => 'pricing',
+            'seo_key' => 'pricing',
             'eyebrow' => 'Transparent & Predictable Pricing',
-            'title' => 'Start Free. Scale Your Conversational Revenue with High ROI',
+            'title' => 'WhatsApp Order and Payment Bot Pricing',
             'lead' => 'Choose a foundation designed for your team size and message volume. Official Meta WhatsApp Cloud API connectivity, in-chat commerce, and human handoff included in every plan.',
             'pricing' => [
                 [
@@ -237,12 +247,15 @@ class Marketing_site extends CI_Controller {
     public function about(): void {
         $this->render([
             'active' => 'about',
+            'seo_key' => 'about',
             'page_variant' => 'about',
             'eyebrow' => 'About Talk AI Pilot',
-            'title' => 'We Transform Fragmented Customer Chats into Autonomous Business Revenue',
+            'title' => 'About the WhatsApp AI Sales Chatbot from Talk AI Pilot',
             'lead' => 'Talk AI Pilot was founded to solve a fundamental problem: businesses lose millions in sales because customer inquiries arrive across WhatsApp, Instagram, and websites faster than human teams can reply.',
             'hero_img' => 'https://images.unsplash.com/photo-1522071820081-009f0129c71c?auto=format&fit=crop&w=1200&q=80',
-            'hero_img_alt' => 'Talk AI Pilot Engineering Team',
+            'hero_img_alt' => 'People working together, used as the Talk AI Pilot about page photo',
+            'hero_img_width' => 1200,
+            'hero_img_height' => 825,
             'sections' => [
                 [
                     'Our Mission',
@@ -284,12 +297,15 @@ class Marketing_site extends CI_Controller {
     public function services(): void {
         $this->render([
             'active' => 'services',
+            'seo_key' => 'services',
             'page_variant' => 'services',
             'eyebrow' => 'Bespoke Implementation & Engineering Services',
-            'title' => 'Turnkey AI Setup, Custom Flow Building & Enterprise Integration',
+            'title' => 'WhatsApp Chatbot Setup and Implementation',
             'lead' => 'Our certified conversational AI architects design, train, connect, and launch your multi-channel automation so you achieve maximum ROI with zero technical friction.',
             'hero_img' => 'https://images.unsplash.com/photo-1551836022-d5d88e9218df?auto=format&fit=crop&w=1200&q=80',
-            'hero_img_alt' => 'Certified Conversational AI Implementation Specialists',
+            'hero_img_alt' => 'People in a meeting, illustrating WhatsApp chatbot implementation help',
+            'hero_img_width' => 1200,
+            'hero_img_height' => 825,
             'sections' => [
                 [
                     'WhatsApp Business Cloud API Setup',
@@ -340,9 +356,10 @@ class Marketing_site extends CI_Controller {
     public function contact(): void {
         $this->render([
             'active' => 'contact',
+            'seo_key' => 'contact',
             'page_variant' => 'contact',
             'eyebrow' => 'Connect With Our Architects',
-            'title' => 'Let’s Map the Perfect Robotic Automation for Your Business',
+            'title' => 'Contact Us About a WhatsApp AI Sales Chatbot',
             'lead' => 'Tell us which channels your customers reach out on and what processes you want to automate. We’ll demonstrate a live working prototype tailored to your brand.',
             'contact_form' => true,
             'contact_topics' => [
@@ -361,6 +378,7 @@ class Marketing_site extends CI_Controller {
     public function privacy(): void {
         $this->render([
             'active' => '',
+            'seo_key' => 'privacy',
             'eyebrow' => 'Legal & Compliance',
             'title' => 'Privacy Policy',
             'lead' => 'How Talk AI Pilot collects, uses and protects information across our website and connected communication services.',
@@ -371,6 +389,7 @@ class Marketing_site extends CI_Controller {
     public function terms(): void {
         $this->render([
             'active' => '',
+            'seo_key' => 'terms',
             'eyebrow' => 'Legal & Compliance',
             'title' => 'Terms and Conditions',
             'lead' => 'The terms governing the use of the Talk AI Pilot website, robotic AI agents, channels and omnichannel automation platform.',
@@ -381,6 +400,7 @@ class Marketing_site extends CI_Controller {
     public function refund(): void {
         $this->render([
             'active' => '',
+            'seo_key' => 'refund',
             'eyebrow' => 'Legal & Compliance',
             'title' => 'Cancellation & Refund Policy',
             'lead' => 'Information on subscription cancellations, billing cycles, and refund eligibility for Talk AI Pilot services.',

@@ -17,6 +17,32 @@ RewriteRule ^tests(/|$) - [F,L]
 RewriteRule ^vendor(/|$) - [F,L]
 
 RewriteEngine On
+
+# Canonical host: https://talkaipilot.com (apex). Other hosts (localhost, 2deal.my) are unchanged.
+RewriteCond %{HTTP_HOST} ^www\.talkaipilot\.com$ [NC]
+RewriteRule ^ https://talkaipilot.com%{REQUEST_URI} [R=301,L]
+
+RewriteCond %{HTTP_HOST} ^talkaipilot\.com$ [NC]
+RewriteRule ^(home|index)/?$ https://talkaipilot.com/ [R=301,L]
+RewriteCond %{HTTP_HOST} ^talkaipilot\.com$ [NC]
+RewriteRule ^(about-us|about-us-05)/?$ https://talkaipilot.com/about [R=301,L]
+RewriteCond %{HTTP_HOST} ^talkaipilot\.com$ [NC]
+RewriteRule ^contactus/?$ https://talkaipilot.com/contact [R=301,L]
+RewriteCond %{HTTP_HOST} ^talkaipilot\.com$ [NC]
+RewriteRule ^service/?$ https://talkaipilot.com/services [R=301,L]
+RewriteCond %{HTTP_HOST} ^talkaipilot\.com$ [NC]
+RewriteRule ^privacy-policy/?$ https://talkaipilot.com/privacy [R=301,L]
+RewriteCond %{HTTP_HOST} ^talkaipilot\.com$ [NC]
+RewriteRule ^(terms-and-conditions|terms-conditions)/?$ https://talkaipilot.com/terms [R=301,L]
+RewriteCond %{HTTP_HOST} ^talkaipilot\.com$ [NC]
+RewriteRule ^(refund-policy|cancellation-refund)/?$ https://talkaipilot.com/refund [R=301,L]
+
+# http://talkaipilot.com → https://talkaipilot.com (skip when a TLS proxy already set X-Forwarded-Proto).
+RewriteCond %{HTTP_HOST} ^talkaipilot\.com$ [NC]
+RewriteCond %{HTTPS} !=on
+RewriteCond %{HTTP:X-Forwarded-Proto} !https [NC]
+RewriteRule ^ https://talkaipilot.com%{REQUEST_URI} [R=301,L]
+
 # Do not set RewriteBase / — that sends /mcp/ rewrites to htdocs root.
 # Relative [R=301] on Windows Apache becomes C:/xampp/htdocs/... (403 Forbidden).
 # Compute the URL prefix (/ or /mcp/) and use it for every external redirect.

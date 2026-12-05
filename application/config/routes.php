@@ -57,6 +57,8 @@ $route['404_override'] = '';
 $route['translate_uri_dashes'] = FALSE;
 
 // TalkAIPilot landing (website templates via CodeIgniter)
+$route['robots.txt'] = 'seo_public/robots';
+$route['sitemap.xml'] = 'seo_public/sitemap';
 $route['home'] = 'Home/index';
 $route['index'] = 'Home/index';
 $route['platform'] = 'Marketing_site/platform';

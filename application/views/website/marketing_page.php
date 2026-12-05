@@ -1,10 +1,9 @@
 <!doctype html>
-<html lang="en">
+<html lang="en-IN">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title><?= htmlspecialchars($title) ?> — Talk AI Pilot</title>
-  <meta name="description" content="<?= htmlspecialchars($lead) ?>">
+  <?php $this->load->helper('site_seo'); echo site_seo_head_html($seo_key ?? 'home'); ?>
   <link rel="icon" type="image/svg+xml" href="<?= base_url('assets/images/logo/favicon.svg') ?>">
   <link rel="alternate icon" href="<?= base_url('assets/images/logo/favicon.svg') ?>">
   
@@ -29,7 +28,7 @@
   <header class="nav" id="mainNav">
     <div class="wrap nav-inner">
       <a class="brand" href="<?= base_url() ?>" aria-label="Talk AI Pilot Home">
-        <img class="brand-logo-img" src="<?= base_url('assets/images/logo/logo.svg') ?>" alt="Talk AI Pilot — Robotic Auto-Reply" height="42">
+        <img class="brand-logo-img" src="<?= base_url('assets/images/logo/logo.svg') ?>" alt="Talk AI Pilot logo" width="210" height="42">
       </a>
 
       <!-- Primary Navigation Links Requested by User -->
@@ -91,7 +90,7 @@
         <?php if (!empty($hero_img)): ?>
         <div class="hero-ui">
           <div class="feature-visual" style="border-radius:24px;box-shadow:0 25px 60px rgba(15,23,42,0.14);">
-            <img src="<?= htmlspecialchars($hero_img) ?>" alt="<?= htmlspecialchars($hero_img_alt ?? $title) ?>" style="aspect-ratio:16/11;object-fit:cover;width:100%;">
+            <img src="<?= htmlspecialchars($hero_img) ?>" alt="<?= htmlspecialchars($hero_img_alt ?? $title) ?>" width="<?= (int) ($hero_img_width ?? 1376) ?>" height="<?= (int) ($hero_img_height ?? 768) ?>" style="aspect-ratio:16/11;object-fit:cover;width:100%;">
             <div class="visual-overlay-card">
               <div>
                 <?php if (($active ?? '') === 'channels'): ?>
@@ -118,9 +117,9 @@
             <div style="font-size:12px;font-weight:800;color:#34d399;text-transform:uppercase;letter-spacing:0.08em;margin-bottom:12px;">
               ⚡ Autonomous Workflow Engine
             </div>
-            <h3 style="font-size:24px;margin:0 0 14px;color:#fff;font-weight:850;">
+            <p style="font-size:24px;margin:0 0 14px;color:#fff;font-weight:850;line-height:1.25;">
               Turn Customer Messages Into Revenue 24/7
-            </h3>
+            </p>
             <p style="color:#94a3b8;font-size:14.5px;line-height:1.65;margin:0 0 20px;">
               Deploy intelligent conversational agents that understand customer questions, query inventory, issue payment links, and notify staff with zero latency.
             </p>
@@ -432,7 +431,7 @@
       <div class="footer-grid">
         <div class="footer-brand">
           <a class="brand" href="<?= base_url() ?>" aria-label="Talk AI Pilot Home">
-            <img class="brand-logo-img" src="<?= base_url('assets/images/logo/logo-white.svg') ?>" alt="Talk AI Pilot — Robotic Auto-Reply" height="42">
+            <img class="brand-logo-img" src="<?= base_url('assets/images/logo/logo-white.svg') ?>" alt="Talk AI Pilot logo" width="210" height="42" loading="lazy">
           </a>
           <p>
             Autonomous Robotic AI Auto-Reply &amp; Omnichannel Customer Engagement Platform. Official Meta WhatsApp Cloud API partner architecture for modern commerce.
