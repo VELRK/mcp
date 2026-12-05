@@ -4,6 +4,7 @@ defined('BASEPATH') OR exit('No direct script access allowed');
 /**
  * Public marketing posts. Stored in the repo, not in the database.
  * FAQ answers are the same strings rendered on the article page.
+ * Cover images belong in assets/seo/ so the live rsync deploys them.
  */
 
 function site_blog_posts()
@@ -20,7 +21,7 @@ function site_blog_posts()
 			'excerpt' => 'What to automate on your business WhatsApp number, what to leave to a person, and how to set up the first week without a new website.',
 			'date' => $date,
 			'date_label' => $dateLabel,
-			'image' => 'assets/images/website/blog-small-business.png',
+			'image' => 'assets/seo/blog-small-business.png',
 			'image_alt' => 'Cover image reading WhatsApp Chatbot for Small Business in India, on a dark green Talk AI Pilot background',
 			'keywords' => 'whatsapp chatbot for small business, whatsapp ai chatbot india',
 			'body_view' => 'website/blog/articles/small_business',
@@ -51,7 +52,7 @@ function site_blog_posts()
 			'excerpt' => 'Show the product, confirm the cart, send one UPI payment link, and follow with an invoice and a delivery update without retyping the bill.',
 			'date' => $date,
 			'date_label' => $dateLabel,
-			'image' => 'assets/images/website/blog-upi-payments.png',
+			'image' => 'assets/seo/blog-upi-payments.png',
 			'image_alt' => 'Cover image reading Orders and UPI Payments on WhatsApp, on a dark green Talk AI Pilot background',
 			'keywords' => 'whatsapp order bot, whatsapp payment link, upi payment on whatsapp',
 			'body_view' => 'website/blog/articles/upi_payments',
@@ -82,7 +83,7 @@ function site_blog_posts()
 			'excerpt' => 'Reply in Tamil script or Tanglish on one business number, keep the product name as printed, and take the UPI payment in the same chat.',
 			'date' => $date,
 			'date_label' => $dateLabel,
-			'image' => 'assets/images/website/blog-tamil.png',
+			'image' => 'assets/seo/blog-tamil.png',
 			'image_alt' => 'Cover image reading Tamil WhatsApp Chatbot for Tamil and Tanglish, on a dark green Talk AI Pilot background',
 			'keywords' => 'tamil whatsapp chatbot, whatsapp chatbot tamil nadu',
 			'body_view' => 'website/blog/articles/tamil',

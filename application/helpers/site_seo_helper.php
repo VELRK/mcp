@@ -23,7 +23,8 @@ function site_seo_url($path = '')
 
 function site_seo_og_image()
 {
-	return site_seo_url('assets/images/website/og-cover.png');
+	// assets/seo/ is deployed. Do not put new SEO images under assets/images/ (rsync excludes that tree).
+	return site_seo_url('assets/seo/og-cover.png');
 }
 
 /**
