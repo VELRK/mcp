@@ -93,4 +93,5 @@
       </div>
     </div>
   </footer>
+  <?php $this->load->view('website/partials/whatsapp_chat_fab'); ?>
 

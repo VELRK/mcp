@@ -1698,6 +1698,40 @@ footer {
   place-items: center;
 }
 
+/* Chat on WhatsApp. Sits above the homepage launcher and the cookie bar. */
+.wa-chat-fab {
+  position: fixed;
+  right: max(16px, env(safe-area-inset-right));
+  bottom: max(16px, env(safe-area-inset-bottom));
+  z-index: 85;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 48px;
+  max-width: calc(100vw - 32px);
+  padding: 0 16px 0 12px;
+  border-radius: 999px;
+  background: #25D366;
+  color: #fff;
+  font-size: 14px;
+  font-weight: 800;
+  line-height: 1;
+  text-decoration: none;
+  box-shadow: 0 10px 24px rgba(18, 140, 70, 0.35);
+}
+.wa-chat-fab:hover { color: #fff; transform: translateY(-2px); }
+.wa-chat-fab:focus-visible { outline: 3px solid #075E54; outline-offset: 3px; }
+.wa-chat-fab svg { width: 22px; height: 22px; flex: none; }
+.page-home .wa-chat-fab {
+  bottom: max(88px, calc(env(safe-area-inset-bottom) + 76px));
+}
+.page-home:has(#cookieBar:not(.hidden)) .wa-chat-fab {
+  bottom: max(168px, calc(env(safe-area-inset-bottom) + 156px));
+}
+@media (max-width: 720px) {
+  .wa-chat-fab { font-size: 13px; padding: 0 12px 0 10px; }
+}
+
 /* ============================================================
    RESPONSIVE BREAKPOINTS
 ============================================================ */
