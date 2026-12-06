@@ -96,6 +96,20 @@
   box-shadow: var(--shadow);
 }
 
+.page-home .btn-wa {
+  background: #25d366;
+  color: #fff;
+  border: 1px solid #25d366;
+  box-shadow: 0 8px 22px rgba(37, 211, 102, 0.28);
+}
+
+.page-home .btn-wa:hover,
+.page-home .btn-wa:active {
+  background: #1ebe5d;
+  color: #fff;
+  border-color: #1ebe5d;
+}
+
 .page-home .btn-ghost:hover {
   background: rgba(15, 23, 42, 0.04);
 }

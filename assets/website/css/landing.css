@@ -1698,6 +1698,47 @@ footer {
   place-items: center;
 }
 
+/* Sitewide WhatsApp click-to-chat. On the homepage it sits above the demo launcher. */
+.wa-float {
+  position: fixed;
+  right: max(24px, env(safe-area-inset-right));
+  bottom: max(24px, env(safe-area-inset-bottom));
+  z-index: 91;
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 52px;
+  padding: 0 18px 0 14px;
+  border-radius: 999px;
+  background: #25d366;
+  color: #ffffff;
+  text-decoration: none;
+  font-size: 14px;
+  font-weight: 750;
+  line-height: 1;
+  box-shadow: 0 12px 32px rgba(37, 211, 102, 0.38);
+  border: 1px solid rgba(255, 255, 255, 0.28);
+}
+.wa-float:hover {
+  background: #1ebe5d;
+  color: #ffffff;
+  transform: translateY(-2px);
+}
+.wa-float:focus-visible {
+  outline: 3px solid #075e54;
+  outline-offset: 3px;
+}
+.page-home .wa-float {
+  bottom: max(84px, calc(env(safe-area-inset-bottom) + 76px));
+}
+.page-home:has(#cookieBar:not(.hidden)) .wa-float {
+  bottom: max(168px, calc(env(safe-area-inset-bottom) + 156px));
+}
+.wa-float svg {
+  display: block;
+  flex: 0 0 auto;
+}
+
 /* ============================================================
    RESPONSIVE BREAKPOINTS
 ============================================================ */
@@ -1750,4 +1791,18 @@ footer {
   .footer-newsletter { flex-direction: column; align-items: stretch; }
   .footer-nl-form { max-width: none; }
   .comp-table { display: block; overflow-x: auto; }
+  .wa-float {
+    right: max(16px, env(safe-area-inset-right));
+    bottom: max(16px, env(safe-area-inset-bottom));
+    width: 56px;
+    height: 56px;
+    min-height: 56px;
+    padding: 0;
+    justify-content: center;
+    gap: 0;
+  }
+  .page-home .wa-float {
+    bottom: max(84px, calc(env(safe-area-inset-bottom) + 76px));
+  }
+  .wa-float-label { display: none; }
 }
