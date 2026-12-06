@@ -13,8 +13,16 @@ defined('BASEPATH') OR exit('No direct script access allowed');
 */
 
 $hook['pre_controller'] = [
-    'class'    => '',
-    'function' => 'redirect_shopkart_panel_to_admin',
-    'filename' => 'admin_url',
-    'filepath' => 'hooks',
+    [
+        'class'    => '',
+        'function' => 'redirect_shopkart_panel_to_admin',
+        'filename' => 'admin_url',
+        'filepath' => 'hooks',
+    ],
+    [
+        'class'    => '',
+        'function' => 'sk_noindex_private_areas',
+        'filename' => 'noindex_private.php',
+        'filepath' => 'hooks',
+    ],
 ];

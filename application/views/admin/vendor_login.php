@@ -4,6 +4,7 @@
   <meta charset="utf-8">
   <title>Vendor Login - Talk AI Pilot</title>
   <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+  <meta name="robots" content="noindex, nofollow">
   <link rel="icon" type="image/svg+xml" href="<?= base_url('assets/images/logo/favicon.svg') ?>">
   <link rel="shortcut icon" href="<?= base_url('assets/images/logo/favicon.svg') ?>">
   <link href="<?= base_url('assets/aquiry/css/bootstrap.min.css') ?>" id="bootstrap-style" rel="stylesheet" type="text/css">

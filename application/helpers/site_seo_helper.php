@@ -398,6 +398,7 @@ function site_seo_robots_txt()
 		'# Private app, vendor portal, APIs and auth.',
 		'Disallow: /admin',
 		'Disallow: /shopkart',
+		'Disallow: /dashboard',
 		'Disallow: /api',
 		'Disallow: /auth',
 		'Disallow: /login',
@@ -421,6 +422,14 @@ function site_seo_robots_txt()
 	return implode("\n", $lines);
 }
 
+function site_seo_file_lastmod($file)
+{
+	if (!is_file($file)) {
+		return gmdate('Y-m-d');
+	}
+	return gmdate('Y-m-d', (int) filemtime($file));
+}
+
 function site_seo_sitemap_xml()
 {
 	$xml = '<?xml version="1.0" encoding="UTF-8"?>'."\n";
@@ -431,18 +440,55 @@ function site_seo_sitemap_xml()
 		require_once $blogHelper;
 		if (function_exists('site_blog_posts')) {
 			foreach (site_blog_posts() as $post) {
+				$lastmod = $post['date'];
+				$candidates = array(
+					APPPATH.'views/'.$post['body_view'].'.php',
+					APPPATH.'views/website/blog_post.php',
+				);
+				foreach ($candidates as $file) {
+					if (is_file($file)) {
+						$fileDay = gmdate('Y-m-d', (int) filemtime($file));
+						if ($fileDay > $lastmod) {
+							$lastmod = $fileDay;
+						}
+					}
+				}
 				$entries['blog-'.$post['slug']] = array(
 					'path' => 'blog/'.$post['slug'],
 					'priority' => '0.7',
+					'lastmod' => $lastmod,
 				);
 			}
 		}
 	}
-	foreach ($entries as $page) {
+	$viewByKey = array(
+		'home' => 'website/home_landing.php',
+		'platform' => 'website/marketing_page.php',
+		'channels' => 'website/marketing_page.php',
+		'solutions' => 'website/marketing_page.php',
+		'pricing' => 'website/marketing_page.php',
+		'about' => 'website/marketing_page.php',
+		'services' => 'website/marketing_page.php',
+		'contact' => 'website/marketing_page.php',
+		'privacy' => 'website/marketing_page.php',
+		'terms' => 'website/marketing_page.php',
+		'refund' => 'website/marketing_page.php',
+		'blog' => 'website/blog_index.php',
+	);
+	foreach ($entries as $key => $page) {
 		$loc = htmlspecialchars(site_seo_url($page['path']), ENT_XML1 | ENT_QUOTES, 'UTF-8');
 		$priority = htmlspecialchars($page['priority'], ENT_XML1 | ENT_QUOTES, 'UTF-8');
+		if (!empty($page['lastmod'])) {
+			$lastmod = $page['lastmod'];
+		} elseif (isset($viewByKey[$key])) {
+			$lastmod = site_seo_file_lastmod(APPPATH.'views/'.$viewByKey[$key]);
+		} else {
+			$lastmod = gmdate('Y-m-d');
+		}
+		$lastmod = htmlspecialchars($lastmod, ENT_XML1 | ENT_QUOTES, 'UTF-8');
 		$xml .= "  <url>\n";
 		$xml .= "    <loc>{$loc}</loc>\n";
+		$xml .= "    <lastmod>{$lastmod}</lastmod>\n";
 		$xml .= "    <priority>{$priority}</priority>\n";
 		$xml .= "  </url>\n";
 	}
