@@ -1665,6 +1665,71 @@ footer {
 .cookie.hidden { display: none; }
 .cookie .btn { min-height: 36px; padding: 0 16px; font-size: 12px; }
 
+html.lead-modal-open { overflow: hidden; }
+.lead-modal {
+  position: fixed;
+  inset: 0;
+  z-index: 220;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+}
+.lead-modal[hidden] { display: none !important; }
+.lead-modal-backdrop {
+  position: absolute;
+  inset: 0;
+  background: rgba(7, 14, 28, .62);
+}
+.lead-modal-dialog {
+  position: relative;
+  z-index: 1;
+  width: min(440px, 100%);
+  background: #fff;
+  color: #0f172a;
+  border-radius: 18px;
+  padding: 28px 24px 22px;
+  box-shadow: 0 24px 80px rgba(0, 0, 0, .28);
+}
+.lead-modal-close {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  width: 36px;
+  height: 36px;
+  border: 0;
+  border-radius: 999px;
+  background: #f1f5f9;
+  color: #0f172a;
+  cursor: pointer;
+}
+.lead-modal-kicker {
+  margin: 0 0 6px;
+  color: #059669;
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: .04em;
+  text-transform: uppercase;
+}
+.lead-modal-dialog h2 { margin: 0 0 8px; font-size: 26px; line-height: 1.2; }
+.lead-modal-desc { margin: 0 0 16px; color: #475569; font-size: 14px; }
+.lead-modal-field { display: flex; flex-direction: column; gap: 6px; margin-bottom: 12px; }
+.lead-modal-field label { font-size: 13px; font-weight: 700; }
+.lead-modal-field input {
+  width: 100%;
+  min-height: 44px;
+  border: 1px solid #cbd5e1;
+  border-radius: 10px;
+  padding: 0 12px;
+  font: inherit;
+  font-size: 15px;
+}
+.lead-modal-field input[aria-invalid="true"] { border-color: #dc2626; }
+.lead-modal-form .btn { width: 100%; justify-content: center; }
+.lead-modal-msg { margin: 0 0 12px; padding: 10px 12px; border-radius: 10px; font-size: 13px; }
+.lead-modal-msg[hidden] { display: none !important; }
+.lead-modal-msg.is-ok { background: #ecfdf5; color: #047857; }
+.lead-modal-msg.is-err { background: #fef2f2; color: #b91c1c; }
+
 /* ============================================================
    FLOATING LIVE BOT CALLOUT / LAUNCHER (Bottom Right)
 ============================================================ */
