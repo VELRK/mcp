@@ -82,7 +82,11 @@ $this->load->view('admin/partials/page_title', compact('page_title', 'breadcrumb
               <?php endif; ?>
             </td>
             <td class="small">
-              <a href="mailto:<?= htmlspecialchars($c['email'] ?? '') ?>"><?= htmlspecialchars($c['email'] ?? '') ?></a>
+              <?php if (site_enquiry_is_phone_only_email($c['email'] ?? '')): ?>
+                <span class="text-muted">WhatsApp lead</span>
+              <?php else: ?>
+                <a href="mailto:<?= htmlspecialchars($c['email'] ?? '') ?>"><?= htmlspecialchars($c['email'] ?? '') ?></a>
+              <?php endif; ?>
               <?php if (!empty($c['phone'])): ?>
                 <div class="text-muted"><?= htmlspecialchars($c['phone']) ?></div>
               <?php endif; ?>

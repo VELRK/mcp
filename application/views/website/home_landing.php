@@ -1280,5 +1280,264 @@
     }, 450);
   }
   </script>
+
+  <!-- Homepage lead popup. Opens over the hero on arrival. Not an inline section. -->
+  <div class="lead-modal" id="leadModal" hidden>
+    <div class="lead-modal-backdrop" data-lead-close></div>
+    <div class="lead-modal-dialog" role="dialog" aria-modal="true" aria-labelledby="leadModalTitle" aria-describedby="leadModalDesc" tabindex="-1">
+      <button class="lead-modal-close" type="button" data-lead-close aria-label="Close">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true" focusable="false">
+          <line x1="6" y1="6" x2="18" y2="18"></line>
+          <line x1="18" y1="6" x2="6" y2="18"></line>
+        </svg>
+      </button>
+      <p class="lead-modal-kicker">WhatsApp demo</p>
+      <h2 id="leadModalTitle">Tell us where to WhatsApp you</h2>
+      <p class="lead-modal-desc" id="leadModalDesc">Leave your name and WhatsApp number. We will reach out on WhatsApp about a free Talk AI Pilot setup.</p>
+      <form class="lead-modal-form" id="leadCaptureForm" method="post" action="<?= site_url('contact/save') ?>" novalidate>
+        <?= sk_csrf_field() ?>
+        <input type="hidden" name="lead_source" value="landing_popup">
+        <div class="lead-modal-msg" id="leadFormMsg" data-form-msg hidden role="status" aria-live="polite" tabindex="-1"></div>
+        <div class="lead-modal-field">
+          <label for="leadName">Name</label>
+          <input id="leadName" name="name" type="text" autocomplete="name" required maxlength="150" placeholder="Rahul Sharma">
+        </div>
+        <div class="lead-modal-field">
+          <label for="leadPhone">Phone / WhatsApp number</label>
+          <input id="leadPhone" name="phone" type="tel" inputmode="tel" autocomplete="tel" required maxlength="24" placeholder="+91 98765 43210">
+        </div>
+        <button class="btn btn-primary btn-lg" type="submit">
+          <span>Request a WhatsApp callback</span>
+        </button>
+      </form>
+    </div>
+  </div>
+  <script>
+  (function () {
+    var root = document.getElementById('leadModal');
+    var dialog = root ? root.querySelector('.lead-modal-dialog') : null;
+    var form = document.getElementById('leadCaptureForm');
+    if (!root || !dialog || !form) return;
+
+    var storageKey = 'tap_lead_popup';
+    var lastFocus = null;
+    var closeTimer = null;
+    var sending = false;
+
+    function seen() {
+      try {
+        if (sessionStorage.getItem(storageKey) === '1') return true;
+      } catch (e) {}
+      return /(?:^|; )tap_lead_popup=1(?:;|$)/.test(document.cookie);
+    }
+
+    function remember() {
+      try { sessionStorage.setItem(storageKey, '1'); } catch (e) {}
+      var secure = location.protocol === 'https:' ? '; Secure' : '';
+      document.cookie = 'tap_lead_popup=1; Path=/; SameSite=Lax' + secure;
+    }
+
+    function setBackgroundHidden(hide) {
+      var nodes = document.body.children;
+      for (var i = 0; i < nodes.length; i++) {
+        var el = nodes[i];
+        if (el === root) continue;
+        if (hide) {
+          el.setAttribute('inert', '');
+          el.setAttribute('aria-hidden', 'true');
+        } else {
+          el.removeAttribute('inert');
+          el.removeAttribute('aria-hidden');
+        }
+      }
+    }
+
+    function focusables() {
+      return Array.prototype.slice.call(dialog.querySelectorAll(
+        'a[href], button:not([disabled]), input:not([disabled]):not([type="hidden"]), select:not([disabled]), textarea:not([disabled])'
+      )).filter(function (el) {
+        return el.getAttribute('aria-hidden') !== 'true' && (el.offsetWidth > 0 || el.offsetHeight > 0 || el === document.activeElement);
+      });
+    }
+
+    function onKey(e) {
+      if (root.hidden) return;
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        close();
+        return;
+      }
+      if (e.key !== 'Tab') return;
+      var items = focusables();
+      if (!items.length) {
+        e.preventDefault();
+        dialog.focus();
+        return;
+      }
+      var first = items[0];
+      var last = items[items.length - 1];
+      var active = document.activeElement;
+      if (!dialog.contains(active)) {
+        e.preventDefault();
+        (e.shiftKey ? last : first).focus();
+        return;
+      }
+      if (e.shiftKey && (active === first || active === dialog)) {
+        e.preventDefault();
+        last.focus();
+      } else if (!e.shiftKey && active === last) {
+        e.preventDefault();
+        first.focus();
+      }
+    }
+
+    function open() {
+      if (seen() || !root.hidden) return;
+      lastFocus = document.activeElement;
+      root.hidden = false;
+      document.documentElement.classList.add('lead-modal-open');
+      dialog.focus();
+      setBackgroundHidden(true);
+      document.addEventListener('keydown', onKey);
+    }
+
+    function close() {
+      if (root.hidden) return;
+      remember();
+      if (closeTimer) {
+        clearTimeout(closeTimer);
+        closeTimer = null;
+      }
+      root.hidden = true;
+      document.documentElement.classList.remove('lead-modal-open');
+      setBackgroundHidden(false);
+      document.removeEventListener('keydown', onKey);
+      if (lastFocus && typeof lastFocus.focus === 'function') {
+        try { lastFocus.focus(); } catch (err) {}
+      }
+    }
+
+    root.addEventListener('click', function (e) {
+      if (e.target && e.target.closest && e.target.closest('[data-lead-close]')) close();
+    });
+
+    function showMsg(ok, text) {
+      var box = document.getElementById('leadFormMsg');
+      if (!box) return;
+      box.hidden = false;
+      box.className = 'lead-modal-msg ' + (ok ? 'is-ok' : 'is-err');
+      box.textContent = text || '';
+      try { box.focus(); } catch (err) {}
+    }
+
+    function cleanName(value) {
+      return String(value || '').replace(/\s+/g, ' ').trim();
+    }
+
+    function validName(value) {
+      if (value.length < 2 || value.length > 150) return false;
+      try {
+        return /^[\p{L}\p{M}][\p{L}\p{M}\s.'’-]{1,149}$/u.test(value);
+      } catch (err) {
+        return /^[A-Za-z][A-Za-z\s.'-]{1,149}$/.test(value);
+      }
+    }
+
+    function validPhone(value) {
+      var raw = String(value || '').trim();
+      if (!raw || raw.length > 24) return false;
+      if (!/^[0-9\s().+-]+$/.test(raw)) return false;
+      if ((raw.match(/\+/g) || []).length > 1) return false;
+      var plus = raw.indexOf('+');
+      if (plus > 0 && /\d/.test(raw.slice(0, plus))) return false;
+      var digits = raw.replace(/\D/g, '');
+      return digits.length >= 8 && digits.length <= 15 && !/^0+$/.test(digits);
+    }
+
+    function markInvalid(input, invalid) {
+      if (!input) return;
+      if (invalid) input.setAttribute('aria-invalid', 'true');
+      else input.removeAttribute('aria-invalid');
+    }
+
+    form.addEventListener('submit', function (e) {
+      e.preventDefault();
+      if (sending || root.hidden) return;
+
+      var nameInput = document.getElementById('leadName');
+      var phoneInput = document.getElementById('leadPhone');
+      var name = cleanName(nameInput.value);
+      var phone = phoneInput.value;
+      nameInput.value = name;
+      markInvalid(nameInput, false);
+      markInvalid(phoneInput, false);
+
+      if (!validName(name)) {
+        markInvalid(nameInput, true);
+        showMsg(false, 'Please enter your name (letters only, at least 2 characters).');
+        nameInput.focus();
+        return;
+      }
+      if (!validPhone(phone)) {
+        markInvalid(phoneInput, true);
+        showMsg(false, 'Please enter a valid phone or WhatsApp number. Digits only, with an optional +country code.');
+        phoneInput.focus();
+        return;
+      }
+
+      var button = form.querySelector('button[type="submit"]');
+      var label = button ? button.querySelector('span') : null;
+      var prev = label ? label.textContent : '';
+      sending = true;
+      if (button) button.disabled = true;
+      if (label) label.textContent = 'Sending…';
+
+      fetch(form.action, {
+        method: 'POST',
+        body: new FormData(form),
+        credentials: 'same-origin',
+        headers: {
+          'X-Requested-With': 'XMLHttpRequest',
+          'Accept': 'application/json'
+        }
+      }).then(function (response) {
+        return response.text().then(function (text) {
+          try { return JSON.parse(text); }
+          catch (err) {
+            return {
+              success: false,
+              message: response.status === 403
+                ? 'This page expired. Refresh it and try again.'
+                : 'Something went wrong. Please try again.'
+            };
+          }
+        });
+      }).then(function (res) {
+        var csrf = form.querySelector('input[name="csrf_token"]');
+        if (csrf && res && res.csrf_hash) csrf.value = res.csrf_hash;
+        if (res && res.success) {
+          remember();
+          showMsg(true, res.message || 'Thank you. We have your number and will WhatsApp you shortly.');
+          if (nameInput) nameInput.disabled = true;
+          if (phoneInput) phoneInput.disabled = true;
+          if (label) label.textContent = 'Sent';
+          closeTimer = window.setTimeout(close, 1800);
+          return;
+        }
+        showMsg(false, (res && res.message) || 'Something went wrong. Please try again.');
+      }).catch(function () {
+        showMsg(false, 'Network error. Please try again.');
+      }).then(function () {
+        sending = false;
+        if (button && root.hidden === false && !(nameInput && nameInput.disabled)) {
+          button.disabled = false;
+          if (label) label.textContent = prev;
+        }
+      });
+    });
+
+    if (!seen()) open();
+  })();
+  </script>
 </body>
 </html>

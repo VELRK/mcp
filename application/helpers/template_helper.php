@@ -1556,6 +1556,64 @@ function site_contact_form_html($type = 'contact')
 		.site_contact_form_ajax_script('form.js-contact-ajax');
 }
 
+/**
+ * Display name for a public enquiry. Letters (any language), spaces, and
+ * simple punctuation only. Returns the cleaned name, or '' when it is not usable.
+ */
+function site_enquiry_clean_name($name)
+{
+	$name = preg_replace('/\s+/u', ' ', trim((string) $name));
+	if (!is_string($name)) {
+		return '';
+	}
+	$len = function_exists('mb_strlen') ? mb_strlen($name, 'UTF-8') : strlen($name);
+	if ($len < 2 || $len > 150) {
+		return '';
+	}
+	if (!preg_match('/^[\p{L}\p{M}][\p{L}\p{M}\s.\'’-]{1,149}$/u', $name)) {
+		return '';
+	}
+	return $name;
+}
+
+/**
+ * Phone / WhatsApp number: digits, with one optional leading +country code.
+ * Spaces, dashes, dots and parentheses are stripped. Returns '' when invalid.
+ */
+function site_enquiry_normalize_phone($phone)
+{
+	$phone = trim((string) $phone);
+	if ($phone === '' || strlen($phone) > 24) {
+		return '';
+	}
+	if (!preg_match('/^[0-9\s().+-]+$/', $phone)) {
+		return '';
+	}
+	if (substr_count($phone, '+') > 1) {
+		return '';
+	}
+	$plus = strpos($phone, '+');
+	if ($plus !== false && preg_match('/\d/', substr($phone, 0, $plus))) {
+		return '';
+	}
+	$digits = preg_replace('/\D+/', '', $phone);
+	if (!is_string($digits) || strlen($digits) < 8 || strlen($digits) > 15 || preg_match('/^0+$/', $digits)) {
+		return '';
+	}
+	return ($plus !== false ? '+' : '').$digits;
+}
+
+/** Placeholder stored when a lead has a phone and no email. Not a real inbox. */
+function site_enquiry_phone_only_email()
+{
+	return 'whatsapp-only@leads.invalid';
+}
+
+function site_enquiry_is_phone_only_email($email)
+{
+	return strcasecmp(trim((string) $email), site_enquiry_phone_only_email()) === 0;
+}
+
 function ensure_contact_enquiries_table()
 {
 	$CI =& get_instance();
@@ -1618,6 +1676,9 @@ function save_site_enquiry($source = 'web')
 	$business = trim((string) $CI->input->post('business', true));
 	$industry = trim((string) $CI->input->post('industry', true));
 
+	$leadSource = trim((string) $CI->input->post('lead_source', true));
+	$isPopupLead = ($leadSource === 'landing_popup');
+
 	$accept = (string) $CI->input->server('HTTP_ACCEPT');
 	$isAjax = $CI->input->is_ajax_request()
 		|| (stripos($accept, 'application/json') !== false);
@@ -1637,7 +1698,31 @@ function save_site_enquiry($source = 'web')
 		redirect('contact?sent='.($ok ? '1' : '0'));
 	};
 
-	if ($name === '' || $message === '' || !filter_var($email, FILTER_VALIDATE_EMAIL)) {
+	$successMessage = 'Thank you. We received your message and will reply shortly.';
+
+	// Homepage popup collects name + WhatsApp only. The contact page still
+	// requires name, email and message. email is NOT NULL on contact_enquiries,
+	// so phone-only rows keep a non-routable placeholder and skip the user ack.
+	if ($isPopupLead) {
+		// Allowlist is the sanitizer. Skip the XSS filter so a name like
+		// O'Neil is not rewritten before the letter check.
+		$name = site_enquiry_clean_name($CI->input->post('name'));
+		$phone = site_enquiry_normalize_phone($CI->input->post('phone'));
+		if ($name === '') {
+			$respond(false, 'Please enter your name (letters only, at least 2 characters).');
+			return;
+		}
+		if ($phone === '') {
+			$respond(false, 'Please enter a valid phone or WhatsApp number. Digits only, with an optional +country code.');
+			return;
+		}
+		$email = site_enquiry_phone_only_email();
+		$subject = 'Homepage WhatsApp lead';
+		$message = 'Lead from the homepage popup. No email was collected. WhatsApp: '.$phone;
+		$business = '';
+		$industry = '';
+		$successMessage = 'Thank you. We have your number and will WhatsApp you shortly.';
+	} elseif ($name === '' || $message === '' || !filter_var($email, FILTER_VALIDATE_EMAIL)) {
 		$respond(false, 'Please fill name, a valid email and a message, then try again.');
 		return;
 	}
@@ -1677,9 +1762,26 @@ function save_site_enquiry($source = 'web')
 	$mailBody = "Subject: {$subject}\n".$mailBody;
 
 	$CI->load->helper('sk_mailer');
-	sk_mail_contact_enquiry($name, $email, $mailBody);
+	if ($isPopupLead) {
+		try {
+			sk_mail_notify_admin(
+				'New homepage WhatsApp lead – '.$name,
+				sk_mail_admin_rows(array(
+					'Event'    => 'Homepage popup lead',
+					'Name'     => $name,
+					'WhatsApp' => $phone,
+					'Email'    => 'Not collected',
+					'Message'  => $message,
+				))
+			);
+		} catch (Throwable $e) {
+			log_message('error', 'Homepage lead notification failed: '.$e->getMessage());
+		}
+	} else {
+		sk_mail_contact_enquiry($name, $email, $mailBody);
+	}
 
-	$respond(true, 'Thank you. We received your message and will reply shortly.');
+	$respond(true, $successMessage);
 }
 
 function site_legal_content_html($type)

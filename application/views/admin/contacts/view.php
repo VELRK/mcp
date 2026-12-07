@@ -27,7 +27,11 @@ $this->load->view('admin/partials/page_title', compact('page_title', 'breadcrumb
       </div>
       <div class="col-md-6">
         <div class="text-muted small">Email</div>
-        <a href="mailto:<?= htmlspecialchars($c['email'] ?? '') ?>"><?= htmlspecialchars($c['email'] ?? '') ?></a>
+        <?php if (site_enquiry_is_phone_only_email($c['email'] ?? '')): ?>
+          <div>Not collected (homepage WhatsApp lead)</div>
+        <?php else: ?>
+          <a href="mailto:<?= htmlspecialchars($c['email'] ?? '') ?>"><?= htmlspecialchars($c['email'] ?? '') ?></a>
+        <?php endif; ?>
       </div>
       <div class="col-md-6">
         <div class="text-muted small">Phone</div>
@@ -51,7 +55,12 @@ $this->load->view('admin/partials/page_title', compact('page_title', 'breadcrumb
       </div>
     </div>
     <div class="d-flex gap-2">
-      <a href="mailto:<?= htmlspecialchars($c['email'] ?? '') ?>?subject=Re:%20<?= rawurlencode($c['subject'] ?? 'Your enquiry') ?>" class="btn btn-success btn-sm">Reply by email</a>
+      <?php $phoneDigits = preg_replace('/\D+/', '', (string)($c['phone'] ?? '')); ?>
+      <?php if (site_enquiry_is_phone_only_email($c['email'] ?? '') && $phoneDigits !== ''): ?>
+        <a href="https://wa.me/<?= htmlspecialchars($phoneDigits, ENT_QUOTES, 'UTF-8') ?>" class="btn btn-success btn-sm" target="_blank" rel="noopener">WhatsApp this lead</a>
+      <?php else: ?>
+        <a href="mailto:<?= htmlspecialchars($c['email'] ?? '') ?>?subject=Re:%20<?= rawurlencode($c['subject'] ?? 'Your enquiry') ?>" class="btn btn-success btn-sm">Reply by email</a>
+      <?php endif; ?>
       <button type="button" class="btn btn-outline-danger btn-sm" onclick="if(confirm('Delete?')) fetch('<?= site_url('shopkart/contacts/delete/'.(int)$c['id']) ?>',{method:'POST'}).then(()=>location.href='<?= site_url('shopkart/contacts') ?>')">Delete</button>
     </div>
   </div>
