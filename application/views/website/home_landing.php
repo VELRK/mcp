@@ -16,8 +16,58 @@
   <!-- Stylesheet -->
   <link rel="stylesheet" href="<?= base_url('assets/website/css/landing.css') ?>">
   <link rel="stylesheet" href="<?= base_url('assets/website/css/landing-home.css') ?>">
+  <style>
+    html.lead-modal-open, html.lead-modal-open body { overflow: hidden; }
+    .lead-modal { position: fixed; inset: 0; z-index: 500; display: grid; place-items: center; padding: 24px; }
+    .lead-modal[hidden] { display: none !important; }
+    .lead-modal-backdrop { position: absolute; inset: 0; background: rgba(12, 18, 34, .62); }
+    .lead-modal-dialog { position: relative; z-index: 1; width: min(440px, 100%); max-height: min(92dvh, 720px); overflow: auto; background: #fff; color: #0c1222; border-radius: 20px; padding: 28px 24px 22px; box-shadow: 0 24px 60px rgba(12, 18, 34, .28); }
+    .lead-modal-close { position: absolute; top: 10px; right: 10px; width: 44px; height: 44px; border: 0; border-radius: 10px; background: transparent; color: #0c1222; cursor: pointer; }
+    .lead-modal-kicker { margin: 0 36px 8px 0; font-size: 12px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: #5c6570; }
+    .lead-modal-dialog h2 { margin: 0 36px 8px 0; font-size: 26px; line-height: 1.2; }
+    .lead-modal-desc { margin: 0 0 18px; color: #5c6570; font-size: 15px; }
+    .lead-modal-field { display: flex; flex-direction: column; gap: 6px; margin-bottom: 12px; }
+    .lead-modal-field label { font-size: 13px; font-weight: 700; }
+    .lead-modal-field input { width: 100%; min-height: 48px; border: 1px solid rgba(15, 23, 42, .14); border-radius: 10px; padding: 12px 14px; font: inherit; font-size: 16px; background: #f7f7f5; }
+    .lead-modal-form .btn { width: 100%; min-height: 48px; justify-content: center; }
+    .lead-modal-msg { margin: 0 0 12px; padding: 12px 14px; border-radius: 10px; font-size: 14px; }
+    .lead-modal-msg[hidden] { display: none !important; }
+    .lead-modal-msg.is-ok { background: #ecfdf5; color: #065f46; }
+    .lead-modal-msg.is-err { background: #fef2f2; color: #991b1b; }
+  </style>
 </head>
 <body class="page-home">
+
+  <div class="lead-modal" id="leadModal" hidden>
+    <div class="lead-modal-backdrop" data-lead-close></div>
+    <div class="lead-modal-dialog" role="dialog" aria-modal="true" aria-labelledby="leadModalTitle" aria-describedby="leadModalDesc" tabindex="-1">
+      <button class="lead-modal-close" type="button" data-lead-close aria-label="Close">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true" focusable="false">
+          <line x1="6" y1="6" x2="18" y2="18"></line>
+          <line x1="18" y1="6" x2="6" y2="18"></line>
+        </svg>
+      </button>
+      <p class="lead-modal-kicker">WhatsApp demo</p>
+      <h2 id="leadModalTitle">Tell us where to WhatsApp you</h2>
+      <p class="lead-modal-desc" id="leadModalDesc">Leave your name and WhatsApp number. We will reach out on WhatsApp about a free Talk AI Pilot setup.</p>
+      <form class="lead-modal-form" id="leadCaptureForm" method="post" action="<?= site_url('contact/save') ?>" novalidate>
+        <?= sk_csrf_field() ?>
+        <input type="hidden" name="lead_source" value="landing_popup">
+        <div class="lead-modal-msg" id="leadFormMsg" data-form-msg hidden role="status" aria-live="polite" tabindex="-1"></div>
+        <div class="lead-modal-field">
+          <label for="leadName">Name</label>
+          <input id="leadName" name="name" type="text" autocomplete="name" required maxlength="150" placeholder="Rahul Sharma">
+        </div>
+        <div class="lead-modal-field">
+          <label for="leadPhone">Phone / WhatsApp number</label>
+          <input id="leadPhone" name="phone" type="tel" inputmode="tel" autocomplete="tel" required maxlength="24" placeholder="+91 98765 43210">
+        </div>
+        <button class="btn btn-primary btn-lg" type="submit">
+          <span>Request a WhatsApp callback</span>
+        </button>
+      </form>
+    </div>
+  </div>
 
   <!-- Top Robotic AI Announcement Banner -->
   <div class="promo">
@@ -1281,37 +1331,6 @@
   }
   </script>
 
-  <!-- Homepage lead popup. Opens over the hero on arrival. Not an inline section. -->
-  <div class="lead-modal" id="leadModal" hidden>
-    <div class="lead-modal-backdrop" data-lead-close></div>
-    <div class="lead-modal-dialog" role="dialog" aria-modal="true" aria-labelledby="leadModalTitle" aria-describedby="leadModalDesc" tabindex="-1">
-      <button class="lead-modal-close" type="button" data-lead-close aria-label="Close">
-        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true" focusable="false">
-          <line x1="6" y1="6" x2="18" y2="18"></line>
-          <line x1="18" y1="6" x2="6" y2="18"></line>
-        </svg>
-      </button>
-      <p class="lead-modal-kicker">WhatsApp demo</p>
-      <h2 id="leadModalTitle">Tell us where to WhatsApp you</h2>
-      <p class="lead-modal-desc" id="leadModalDesc">Leave your name and WhatsApp number. We will reach out on WhatsApp about a free Talk AI Pilot setup.</p>
-      <form class="lead-modal-form" id="leadCaptureForm" method="post" action="<?= site_url('contact/save') ?>" novalidate>
-        <?= sk_csrf_field() ?>
-        <input type="hidden" name="lead_source" value="landing_popup">
-        <div class="lead-modal-msg" id="leadFormMsg" data-form-msg hidden role="status" aria-live="polite" tabindex="-1"></div>
-        <div class="lead-modal-field">
-          <label for="leadName">Name</label>
-          <input id="leadName" name="name" type="text" autocomplete="name" required maxlength="150" placeholder="Rahul Sharma">
-        </div>
-        <div class="lead-modal-field">
-          <label for="leadPhone">Phone / WhatsApp number</label>
-          <input id="leadPhone" name="phone" type="tel" inputmode="tel" autocomplete="tel" required maxlength="24" placeholder="+91 98765 43210">
-        </div>
-        <button class="btn btn-primary btn-lg" type="submit">
-          <span>Request a WhatsApp callback</span>
-        </button>
-      </form>
-    </div>
-  </div>
   <script>
   (function () {
     var root = document.getElementById('leadModal');
