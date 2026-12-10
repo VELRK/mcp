@@ -14,6 +14,41 @@ function site_blog_posts()
 
 	return array(
 		array(
+			'slug' => 'whatsapp-business-app-vs-api-india',
+			'title' => 'WhatsApp Business App vs WhatsApp Business API: Which One Does Your Indian Business Need?',
+			'meta_title' => 'WhatsApp Business App vs WhatsApp Business API: Which One Does Your Indian Business Need?',
+			'meta_description' => 'Simple guide for Indian shop owners: the difference between the WhatsApp Business App and the API, when to switch, and how an AI chatbot fits in.',
+			'excerpt' => 'What the free Business App is good at, when a shop in India should move to the WhatsApp Business API, and where an AI chatbot fits.',
+			'date' => '2026-12-10',
+			'date_label' => '10 December 2026',
+			'image' => 'assets/seo/blog-whatsapp-app-vs-api.png?v=1',
+			'image_alt' => 'Cover image reading WhatsApp Business App vs WhatsApp Business API: Which One Does Your Indian Business Need?, on a dark green Talk AI Pilot background',
+			'keywords' => 'whatsapp business api india, whatsapp business app vs api, whatsapp business api for small business, whatsapp api chatbot india, how to get whatsapp business api, whatsapp automation for small business',
+			'body_view' => 'website/blog/articles/app_vs_api',
+			'faqs' => array(
+				array(
+					'q' => 'What is the difference between the WhatsApp Business App and the API?',
+					'a' => 'The WhatsApp Business App is the free app on a phone. You type replies, use quick replies, and can send a limited broadcast. The WhatsApp Business API, also called the Cloud API, connects that business number to software so more than one person can reply, and a chatbot can answer from your prices, stock, and shop rules.',
+				),
+				array(
+					'q' => 'How do I get the WhatsApp Business API in India?',
+					'a' => 'Create a Meta Business account, choose a phone number that can receive a verification code, set a display name Meta can review, and connect through a provider on the official WhatsApp Cloud API. Then add the message templates you will send after an open chat ends. Talk AI Pilot can do that connection.',
+				),
+				array(
+					'q' => 'Does the WhatsApp Business API include the green tick?',
+					'a' => 'No. The green tick is Meta\'s verified badge. It is not turned on by installing the Business App or by connecting the API. Meta reviews notable businesses separately. A shop can sell on WhatsApp without a green tick.',
+				),
+				array(
+					'q' => 'How much does the WhatsApp Business API cost?',
+					'a' => 'Meta charges by conversation. The type of conversation and the country both matter, and Meta can change the rates, so use Meta\'s current pricing rather than a copied figure. Talk AI Pilot\'s software plan is a separate bill. Compare those plans on the pricing page.',
+				),
+				array(
+					'q' => 'Can a small shop use a WhatsApp chatbot without a website?',
+					'a' => 'Yes. The customer stays in WhatsApp. You need a product list with prices and stock, short answers for delivery and shop hours, a number on the WhatsApp Cloud API, and a person who can take over when the question is not routine.',
+				),
+			),
+		),
+		array(
 			'slug' => 'whatsapp-chatbot-for-small-business-india',
 			'title' => 'WhatsApp Chatbot for Small Business in India: A Practical Guide',
 			'meta_title' => 'WhatsApp Chatbot for Small Business in India | Guide',
