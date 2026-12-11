@@ -378,12 +378,15 @@ function sk_wa_flow_studio_default_builder(string $name = 'New flow'): array {
         'routing_model' => ['START' => []],
         // Chat opener only (NOT a Flow screen). Meta requires this CTA card before screens open.
         'send_message' => [
-            'header'       => '',
-            'body'         => '',
-            'footer'       => '',
-            'cta'          => 'Open',
-            'omit_header'  => true,
-            'omit_footer'  => true,
+            'header_type'           => 'none', // none|text|image|video|document
+            'header'                => '',
+            'header_media_url'      => '',
+            'header_media_filename' => '',
+            'body'                  => '',
+            'footer'                => '',
+            'cta'                   => 'Open',
+            'omit_header'           => true,
+            'omit_footer'           => true,
         ],
         'screens' => [[
             'id' => 'START',
@@ -423,13 +426,30 @@ function sk_wa_flow_studio_resolve_template(string $text, array $data): string {
 }
 
 /**
+ * Normalize a stored entry-media path/URL to an absolute https/http URL Meta can fetch.
+ */
+function sk_wa_flow_studio_entry_media_abs_url(string $url): string {
+    $url = trim($url);
+    if ($url === '') {
+        return '';
+    }
+    if (preg_match('#^https?://#i', $url)) {
+        return $url;
+    }
+    if ($url[0] === '/') {
+        return rtrim(base_url(), '/') . $url;
+    }
+    return base_url(ltrim($url, '/'));
+}
+
+/**
  * Chat CTA card only — NOT a Flow screen.
  * Meta Cloud API requires this interactive message; tapping CTA opens screens[].
- * Never copies Flow screen content into the chat card (that confused "first screen").
+ * Header may be none|text|image|video|document (interactive Flow message).
  *
  * @param array<string,mixed> $flowRow
  * @param array<string,string> $payloadData
- * @return array{header:string,body:string,footer:string,cta:string,screen:string,omit_header:bool,omit_footer:bool}
+ * @return array<string,mixed>
  */
 function sk_wa_flow_studio_entry_message(array $flowRow, array $payloadData = []): array {
     $builder = json_decode((string)($flowRow['builder_json'] ?? ''), true);
@@ -440,11 +460,31 @@ function sk_wa_flow_studio_entry_message(array $flowRow, array $payloadData = []
     $screens = is_array($builder['screens'] ?? null) ? $builder['screens'] : [];
     $first = is_array($screens[0] ?? null) ? $screens[0] : [];
 
-    // Default: no chat header/footer (card is opener only, not a screen lookalike).
-    $omitHeader = array_key_exists('omit_header', $cfg) ? !empty($cfg['omit_header']) : true;
-    $omitFooter = array_key_exists('omit_footer', $cfg) ? !empty($cfg['omit_footer']) : true;
+    $headerType = strtolower(trim((string)($cfg['header_type'] ?? '')));
+    if (!in_array($headerType, ['none', 'text', 'image', 'video', 'document'], true)) {
+        // Legacy drafts only had text header / omit flags.
+        if (trim((string)($cfg['header_media_url'] ?? '')) !== '') {
+            $ext = strtolower(pathinfo(parse_url((string)$cfg['header_media_url'], PHP_URL_PATH) ?: (string)$cfg['header_media_url'], PATHINFO_EXTENSION));
+            if (in_array($ext, ['mp4', '3gp', 'mov', 'webm'], true)) {
+                $headerType = 'video';
+            } elseif ($ext === 'pdf') {
+                $headerType = 'document';
+            } else {
+                $headerType = 'image';
+            }
+        } elseif (!empty($cfg['omit_header']) || trim((string)($cfg['header'] ?? '')) === '') {
+            $headerType = 'none';
+        } else {
+            $headerType = 'text';
+        }
+    }
 
-    $header = $omitHeader ? '' : trim((string)($cfg['header'] ?? ''));
+    $omitFooter = array_key_exists('omit_footer', $cfg) ? !empty($cfg['omit_footer']) : true;
+    $headerText = $headerType === 'text' ? trim((string)($cfg['header'] ?? '')) : '';
+    $mediaUrl = in_array($headerType, ['image', 'video', 'document'], true)
+        ? trim((string)($cfg['header_media_url'] ?? ''))
+        : '';
+    $mediaFilename = trim((string)($cfg['header_media_filename'] ?? ''));
     $body = trim((string)($cfg['body'] ?? ''));
     $footer = $omitFooter ? '' : trim((string)($cfg['footer'] ?? ''));
     $cta = trim((string)($cfg['cta'] ?? ''));
@@ -453,27 +493,28 @@ function sk_wa_flow_studio_entry_message(array $flowRow, array $payloadData = []
         $cta = 'Open';
     }
 
-    $header = $header !== '' ? sk_wa_flow_studio_resolve_template($header, $payloadData) : '';
+    $headerText = $headerText !== '' ? sk_wa_flow_studio_resolve_template($headerText, $payloadData) : '';
     $body = sk_wa_flow_studio_resolve_template($body, $payloadData);
     $footer = $footer !== '' ? sk_wa_flow_studio_resolve_template($footer, $payloadData) : '';
     $cta = sk_wa_flow_studio_resolve_template($cta, $payloadData);
 
-    $header = trim(preg_replace('/\s+/', ' ', $header) ?? $header);
-    $body = trim(preg_replace("/[ \t]+/", ' ', $body) ?? $body);
+    $headerText = trim(preg_replace('/\s+/', ' ', $headerText) ?? $headerText);
+    // Preserve intentional newlines in body (WhatsApp markdown / line breaks).
+    $body = trim(preg_replace("/[ \t]+/u", ' ', $body) ?? $body);
     $footer = trim(preg_replace('/\s+/', ' ', $footer) ?? $footer);
     $cta = trim(preg_replace('/\s+/', ' ', $cta) ?? $cta);
 
-    // Keep body empty if the merchant left it blank — callers must require body before send.
-    // Only fill CTA default so Meta always has a button label.
     if ($cta === '') {
         $cta = 'Open';
     }
-    // If omit flags set, force empty so send path drops header/footer objects.
-    if ($omitHeader) {
-        $header = '';
-    }
     if ($omitFooter) {
         $footer = '';
+    }
+    if ($headerType === 'text' && $headerText === '') {
+        $headerType = 'none';
+    }
+    if (in_array($headerType, ['image', 'video', 'document'], true) && $mediaUrl === '') {
+        $headerType = 'none';
     }
 
     $cut = static function (string $s, int $max): string {
@@ -494,15 +535,53 @@ function sk_wa_flow_studio_entry_message(array $flowRow, array $payloadData = []
         }
     }
 
+    $absMedia = sk_wa_flow_studio_entry_media_abs_url($mediaUrl);
+
     return [
-        'header'      => $cut($header, 60),
-        'body'        => $cut($body, 1024),
-        'footer'      => $cut($footer, 60),
-        'cta'         => $cut($cta, 30),
-        'screen'      => $screen,
-        'omit_header' => $header === '',
-        'omit_footer' => $footer === '',
+        'header_type'           => $headerType,
+        'header'                => $cut($headerText, 60),
+        'header_media_url'      => $absMedia,
+        'header_media_filename' => $cut($mediaFilename !== '' ? $mediaFilename : basename(parse_url($absMedia, PHP_URL_PATH) ?: $absMedia), 240),
+        'body'                  => $cut($body, 1024),
+        'footer'                => $cut($footer, 60),
+        'cta'                   => $cut($cta, 30),
+        'screen'                => $screen,
+        'omit_header'           => $headerType === 'none',
+        'omit_footer'           => $footer === '',
     ];
+}
+
+/**
+ * Build Meta interactive.header object for a Flow first message.
+ *
+ * @param array<string,mixed> $entry from sk_wa_flow_studio_entry_message()
+ * @return array<string,mixed>|null
+ */
+function sk_wa_flow_studio_entry_header_payload(array $entry): ?array {
+    $type = strtolower((string)($entry['header_type'] ?? 'none'));
+    if ($type === 'text') {
+        $text = trim((string)($entry['header'] ?? ''));
+        return $text !== '' ? ['type' => 'text', 'text' => $text] : null;
+    }
+    $url = trim((string)($entry['header_media_url'] ?? ''));
+    if ($url === '' || !preg_match('#^https?://#i', $url)) {
+        return null;
+    }
+    if ($type === 'image') {
+        return ['type' => 'image', 'image' => ['link' => $url]];
+    }
+    if ($type === 'video') {
+        return ['type' => 'video', 'video' => ['link' => $url]];
+    }
+    if ($type === 'document') {
+        $doc = ['link' => $url];
+        $fn = trim((string)($entry['header_media_filename'] ?? ''));
+        if ($fn !== '') {
+            $doc['filename'] = $fn;
+        }
+        return ['type' => 'document', 'document' => $doc];
+    }
+    return null;
 }
 
 /**

@@ -1012,6 +1012,56 @@ class Whatsapp_flow_studio extends Sk_Base {
         ]);
     }
 
+    /** AJAX: upload first-message header media (image / video / document). */
+    public function upload_entry_media() {
+        $vid = max(1, $this->_vid());
+        $kind = strtolower(trim((string)$this->input->post('kind', TRUE)));
+        if (!in_array($kind, ['image', 'video', 'document'], true)) {
+            return $this->json(['ok' => false, 'error' => 'Choose image, video, or document.'], 422);
+        }
+        if (empty($_FILES['media']['name']) || (int)($_FILES['media']['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_OK) {
+            return $this->json(['ok' => false, 'error' => 'Choose a file to upload.']);
+        }
+        $name = (string)($_FILES['media']['name'] ?? 'file');
+        $ext = strtolower(pathinfo($name, PATHINFO_EXTENSION));
+        $allowed = [
+            'image'    => ['jpg', 'jpeg', 'png', 'webp'],
+            'video'    => ['mp4', '3gp', 'mov'],
+            'document' => ['pdf'],
+        ];
+        if (!in_array($ext, $allowed[$kind], true)) {
+            return $this->json(['ok' => false, 'error' => 'Allowed: ' . implode(', ', $allowed[$kind])]);
+        }
+        $max = $kind === 'video' ? 16 * 1024 * 1024 : 5 * 1024 * 1024;
+        if ((int)($_FILES['media']['size'] ?? 0) > $max) {
+            return $this->json(['ok' => false, 'error' => 'File is too large for this header type.']);
+        }
+        $dir = FCPATH . 'assets/uploads/wa_flow_entry/' . $vid . '/';
+        if (!is_dir($dir)) {
+            @mkdir($dir, 0755, true);
+        }
+        $safe = preg_replace('/[^A-Za-z0-9._-]+/', '_', pathinfo($name, PATHINFO_FILENAME));
+        $safe = trim((string)$safe, '._') ?: $kind;
+        $file = $safe . '_' . date('YmdHis') . '.' . $ext;
+        $dest = $dir . $file;
+        if (!@move_uploaded_file($_FILES['media']['tmp_name'], $dest)) {
+            return $this->json(['ok' => false, 'error' => 'Could not save file on server.']);
+        }
+        $rel = 'assets/uploads/wa_flow_entry/' . $vid . '/' . $file;
+        $url = base_url($rel);
+        if (stripos($url, 'https://') !== 0) {
+            $url = preg_replace('#^http://#i', 'https://', $url);
+        }
+        return $this->json([
+            'ok'       => true,
+            'url'      => $url,
+            'rel'      => $rel,
+            'filename' => $name,
+            'kind'     => $kind,
+            'message'  => 'Header media uploaded.',
+        ]);
+    }
+
     /** AJAX: send one Flow to one phone with form payload. */
     public function send_one() {
         $vid = $this->_vid();

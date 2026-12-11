@@ -60,15 +60,40 @@ $statusCls = $status === 'PUBLISHED' ? 'fs-pill-live' : ($status === 'DEPRECATED
 .fs-wa-bubble{max-width:100%;background:#fff;border-radius:8px 8px 8px 2px;box-shadow:0 1px 1.5px rgba(0,0,0,.12);overflow:hidden}
 .fs-wa-bubble-head{padding:10px 12px 0;font-size:.9rem;font-weight:700;color:#111;line-height:1.3}
 .fs-wa-bubble-head.is-off{display:none!important}
+.fs-wa-bubble-media{background:#0b141a;min-height:0;max-height:180px;overflow:hidden;display:none;align-items:center;justify-content:center;position:relative}
+.fs-wa-bubble-media.is-on{display:flex}
+.fs-wa-bubble-media img,.fs-wa-bubble-media video{display:block;width:100%;max-height:180px;object-fit:cover;background:#111}
+.fs-wa-bubble-media .fs-wa-doc{display:none;width:100%;padding:18px 14px;gap:10px;align-items:center;color:#e9edef;font-size:.82rem;font-weight:600}
+.fs-wa-bubble-media.is-doc .fs-wa-doc{display:flex}
+.fs-wa-bubble-media.is-doc img,.fs-wa-bubble-media.is-doc video{display:none!important}
+.fs-wa-bubble-media .fs-wa-doc i{font-size:1.6rem;color:#f87171}
 .fs-wa-bubble-body{padding:10px 12px 4px;font-size:.86rem;color:#111;line-height:1.45;white-space:pre-wrap;min-height:0}
 .fs-wa-bubble-body.is-empty{color:#9ca3af;font-style:italic}
 .fs-wa-bubble-body .fs-var-sample{background:rgba(8,102,255,.1);color:#0855cc;border-radius:3px;padding:0 3px;font-style:normal;font-weight:600}
+.fs-wa-bubble-body code.fs-wa-mono{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.8em;background:#f0f2f5;border-radius:3px;padding:0 3px}
 .fs-wa-bubble-foot{padding:0 12px 4px;font-size:.72rem;color:#667781;line-height:1.3}
 .fs-wa-bubble-foot.is-off{display:none!important}
 .fs-wa-bubble-meta{padding:2px 12px 8px;display:flex;justify-content:flex-end;align-items:center;gap:3px;font-size:.65rem;color:#667781}
 .fs-wa-bubble-cta{border-top:1px solid #e9edef;padding:10px 12px;text-align:center;color:#027eb5;font-weight:700;font-size:.9rem;background:#fff}
 .fs-wa-bubble-cta.is-empty{color:#9ca3af;font-weight:600;font-style:italic}
 .fs-wa-hint{font-size:.72rem;color:var(--fs-muted);line-height:1.4;margin:0}
+.fs-hdr-types{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}
+.fs-hdr-type{border:1px solid var(--fs-line);background:var(--fs-panel);border-radius:8px;padding:6px 10px;font-size:.72rem;font-weight:700;color:var(--fs-ink);cursor:pointer;display:inline-flex;align-items:center;gap:6px}
+.fs-hdr-type i{font-size:.85rem;opacity:.75}
+.fs-hdr-type.is-on{border-color:var(--fs-accent);background:var(--fs-soft);color:var(--fs-accent)}
+.fs-hdr-type.is-on i{opacity:1}
+.fs-fmt-bar{display:flex;flex-wrap:wrap;gap:4px;margin-bottom:6px}
+.fs-fmt-bar button{border:1px solid var(--fs-line);background:var(--fs-panel);border-radius:6px;min-width:30px;height:28px;padding:0 7px;font-size:.75rem;font-weight:700;color:var(--fs-ink);cursor:pointer;line-height:1}
+.fs-fmt-bar button:hover{border-color:var(--fs-accent);background:var(--fs-soft);color:var(--fs-accent)}
+.fs-fmt-bar .fs-fmt-hint{font-size:.68rem;color:var(--fs-muted);align-self:center;margin-left:4px}
+.fs-media-box{border:1px dashed var(--fs-line);border-radius:10px;padding:10px;background:var(--fs-panel);display:flex;flex-direction:column;gap:8px}
+.fs-media-actions{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.fs-media-preview{display:none;border-radius:8px;overflow:hidden;background:#0b141a;max-height:120px}
+.fs-media-preview.is-on{display:block}
+.fs-media-preview img,.fs-media-preview video{display:block;width:100%;max-height:120px;object-fit:cover}
+.fs-media-preview .fs-media-doc{display:flex;align-items:center;gap:8px;padding:12px;color:#e9edef;font-size:.78rem;font-weight:600}
+.fs-media-preview .fs-media-doc i{color:#f87171;font-size:1.25rem}
+.fs-media-name{font-size:.72rem;color:var(--fs-muted);word-break:break-all}
 .fs-card-edit{display:flex;flex-direction:column;gap:8px;min-width:0}
 .fs-card-edit h3{margin:0;font-size:.95rem;font-weight:750;color:var(--fs-ink)}
 .fs-card-edit .lead{margin:0;font-size:.78rem;color:var(--fs-muted);line-height:1.4}
@@ -255,8 +280,32 @@ $this->load->view('admin/partials/wa_manager_shell', compact('wm_title', 'wm_sub
       if ($sendCta === '') {
           $sendCta = 'Open';
       }
-      $omitHeader = array_key_exists('omit_header', $sendMsg) ? !empty($sendMsg['omit_header']) : ($sendHeader === '');
+      $sendHeaderType = strtolower(trim((string)($sendMsg['header_type'] ?? '')));
+      $sendMediaUrl = trim((string)($sendMsg['header_media_url'] ?? ''));
+      $sendMediaName = trim((string)($sendMsg['header_media_filename'] ?? ''));
+      if (!in_array($sendHeaderType, ['none', 'text', 'image', 'video', 'document'], true)) {
+          if ($sendMediaUrl !== '') {
+              $ext = strtolower(pathinfo(parse_url($sendMediaUrl, PHP_URL_PATH) ?: $sendMediaUrl, PATHINFO_EXTENSION));
+              if (in_array($ext, ['mp4', '3gp', 'mov', 'webm'], true)) {
+                  $sendHeaderType = 'video';
+              } elseif ($ext === 'pdf') {
+                  $sendHeaderType = 'document';
+              } else {
+                  $sendHeaderType = 'image';
+              }
+          } elseif (!empty($sendMsg['omit_header']) || $sendHeader === '') {
+              $sendHeaderType = 'none';
+          } else {
+              $sendHeaderType = 'text';
+          }
+      }
       $omitFooter = array_key_exists('omit_footer', $sendMsg) ? !empty($sendMsg['omit_footer']) : ($sendFooter === '');
+      $mediaAbs = $sendMediaUrl !== '' && function_exists('sk_wa_flow_studio_entry_media_abs_url')
+          ? sk_wa_flow_studio_entry_media_abs_url($sendMediaUrl)
+          : $sendMediaUrl;
+      if ($mediaAbs === '' && $sendMediaUrl !== '') {
+          $mediaAbs = (preg_match('#^https?://#i', $sendMediaUrl)) ? $sendMediaUrl : base_url(ltrim($sendMediaUrl, '/'));
+      }
       $entrySamples = [];
       foreach ($customerFields as $ek => $em) {
           $entrySamples[$ek] = (string)($em['example'] ?? $em['label'] ?? $ek);
@@ -276,6 +325,13 @@ $this->load->view('admin/partials/wa_manager_shell', compact('wm_title', 'wm_sub
               return $entrySamples[$k] ?? $k;
           }, $text) ?? $text;
       };
+      $hdrTypes = [
+          'none'     => ['None', 'bi-dash-lg'],
+          'text'     => ['Text', 'bi-type'],
+          'image'    => ['Image', 'bi-image'],
+          'video'    => ['Video', 'bi-camera-video'],
+          'document' => ['Document', 'bi-file-earmark-pdf'],
+      ];
     ?>
     <div class="fs-steps">
       <div class="fs-step-pill on"><span class="n">1</span> First message</div>
@@ -288,26 +344,65 @@ $this->load->view('admin/partials/wa_manager_shell', compact('wm_title', 'wm_sub
         <div class="fs-card-preview-label">WhatsApp first message</div>
         <div class="fs-wa-chat">
           <div class="fs-wa-bubble" id="fsWaBubble">
-            <div class="fs-wa-bubble-head <?= $omitHeader || $sendHeader === '' ? 'is-off' : '' ?>" id="fsPrevHeader"><?= htmlspecialchars($resolveEntryPreview($sendHeader)) ?></div>
+            <div class="fs-wa-bubble-media <?= in_array($sendHeaderType, ['image', 'video', 'document'], true) && $mediaAbs !== '' ? 'is-on' : '' ?> <?= $sendHeaderType === 'document' ? 'is-doc' : '' ?>" id="fsPrevMedia">
+              <img id="fsPrevMediaImg" src="<?= $sendHeaderType === 'image' && $mediaAbs !== '' ? htmlspecialchars($mediaAbs) : '' ?>" alt="" <?= $sendHeaderType === 'image' && $mediaAbs !== '' ? '' : 'hidden' ?>>
+              <video id="fsPrevMediaVideo" src="<?= $sendHeaderType === 'video' && $mediaAbs !== '' ? htmlspecialchars($mediaAbs) : '' ?>" muted playsinline <?= $sendHeaderType === 'video' && $mediaAbs !== '' ? '' : 'hidden' ?>></video>
+              <div class="fs-wa-doc" id="fsPrevMediaDoc"><i class="bi bi-file-earmark-pdf"></i><span id="fsPrevMediaDocName"><?= htmlspecialchars($sendMediaName !== '' ? $sendMediaName : 'Document.pdf') ?></span></div>
+            </div>
+            <div class="fs-wa-bubble-head <?= $sendHeaderType !== 'text' || $sendHeader === '' ? 'is-off' : '' ?>" id="fsPrevHeader"><?= htmlspecialchars($resolveEntryPreview($sendHeader)) ?></div>
             <div class="fs-wa-bubble-body <?= $sendBody === '' ? 'is-empty' : '' ?>" id="fsPrevBody"><?= $sendBody === '' ? 'Write the message body…' : htmlspecialchars($resolveEntryPreview($sendBody)) ?></div>
             <div class="fs-wa-bubble-foot <?= $omitFooter || $sendFooter === '' ? 'is-off' : '' ?>" id="fsPrevFooter"><?= htmlspecialchars($resolveEntryPreview($sendFooter)) ?></div>
             <div class="fs-wa-bubble-meta"><span id="fsPrevClock"><?= date('H:i') ?></span> <i class="bi bi-check2-all"></i></div>
             <div class="fs-wa-bubble-cta <?= $sendCta === '' ? 'is-empty' : '' ?>" id="fsPrevCta"><?= htmlspecialchars($sendCta !== '' ? $sendCta : 'Button label') ?></div>
           </div>
         </div>
-        <p class="fs-wa-hint">This is the chat card customers see first. The button opens your Flow screens — it is not a Flow screen itself.</p>
+        <p class="fs-wa-hint">Chat card customers see first. Header can be text, image, video, or PDF. Body uses WhatsApp formatting (*bold*, _italic_, ~strike~, ```mono```) — WhatsApp does not support text alignment.</p>
       </div>
       <div class="fs-card-edit">
         <h3>Design the first message</h3>
-        <p class="lead">Header and footer are optional. Body and button label are required to send. Variables like <code>${data.customer_name}</code> resolve when you send to a customer.</p>
+        <p class="lead">Pick a header style, write the body with formatting, then set the button that opens your Flow screens.</p>
         <div class="fs-edit-grid">
-          <div id="fsHeaderField" class="<?= $omitHeader ? 'fs-field-off' : '' ?>">
+          <div class="full">
+            <label class="fs-lab">Header type</label>
+            <div class="fs-hdr-types" id="fsHeaderTypes" role="group" aria-label="Header type">
+              <?php foreach ($hdrTypes as $ht => $hm): ?>
+                <button type="button" class="fs-hdr-type <?= $sendHeaderType === $ht ? 'is-on' : '' ?>" data-header-type="<?= htmlspecialchars($ht) ?>">
+                  <i class="bi <?= htmlspecialchars($hm[1]) ?>"></i><?= htmlspecialchars($hm[0]) ?>
+                </button>
+              <?php endforeach; ?>
+            </div>
+            <input type="hidden" id="fsHeaderType" value="<?= htmlspecialchars($sendHeaderType) ?>">
+            <input type="hidden" id="fsOmitHeader" value="<?= $sendHeaderType === 'none' ? '1' : '0' ?>">
+          </div>
+          <div class="full" id="fsHeaderTextWrap" style="<?= $sendHeaderType === 'text' ? '' : 'display:none' ?>">
             <div class="fs-lab-row">
-              <label class="fs-toggle mb-0"><input type="checkbox" id="fsOmitHeader" <?= $omitHeader ? 'checked' : '' ?>> No header</label>
+              <label class="fs-lab">Header text</label>
               <span class="fs-char" id="fsHeaderCount"><?= strlen($sendHeader) ?>/60</span>
             </div>
-            <label class="fs-lab mt-1">Header</label>
-            <input type="text" id="fsEntryHeader" class="form-control form-control-sm" maxlength="60" value="<?= htmlspecialchars($sendHeader) ?>" placeholder="Optional title above the message" <?= $omitHeader ? 'disabled' : '' ?>>
+            <input type="text" id="fsEntryHeader" class="form-control form-control-sm" maxlength="60" value="<?= htmlspecialchars($sendHeader) ?>" placeholder="Title above the message">
+          </div>
+          <div class="full" id="fsHeaderMediaWrap" style="<?= in_array($sendHeaderType, ['image', 'video', 'document'], true) ? '' : 'display:none' ?>">
+            <div class="fs-media-box">
+              <div class="fs-lab-row">
+                <label class="fs-lab mb-0" id="fsMediaKindLabel"><?= $sendHeaderType === 'video' ? 'Video' : ($sendHeaderType === 'document' ? 'Document' : 'Image') ?> header</label>
+                <button type="button" class="fs-btn" id="fsClearMedia" style="padding:3px 8px;font-size:.68rem" <?= $mediaAbs === '' ? 'hidden' : '' ?>>Clear</button>
+              </div>
+              <div class="fs-media-actions">
+                <label class="fs-btn fs-btn-primary" style="margin:0;cursor:pointer">
+                  <i class="bi bi-upload"></i> Upload
+                  <input type="file" id="fsEntryMediaFile" accept="image/jpeg,image/png,image/webp,video/mp4,video/3gpp,application/pdf,.jpg,.jpeg,.png,.webp,.mp4,.3gp,.pdf" hidden>
+                </label>
+                <span class="form-text mb-0" style="font-size:.7rem" id="fsMediaHint">JPG/PNG/WebP · MP4/3GP · PDF</span>
+              </div>
+              <input type="url" id="fsEntryMediaUrl" class="form-control form-control-sm" value="<?= htmlspecialchars($mediaAbs) ?>" placeholder="Or paste a public https:// media URL">
+              <input type="hidden" id="fsEntryMediaName" value="<?= htmlspecialchars($sendMediaName) ?>">
+              <div class="fs-media-preview <?= $mediaAbs !== '' ? 'is-on' : '' ?>" id="fsMediaPreview">
+                <img id="fsMediaPreviewImg" src="<?= $sendHeaderType === 'image' && $mediaAbs !== '' ? htmlspecialchars($mediaAbs) : '' ?>" alt="" <?= $sendHeaderType === 'image' && $mediaAbs !== '' ? '' : 'hidden' ?>>
+                <video id="fsMediaPreviewVideo" src="<?= $sendHeaderType === 'video' && $mediaAbs !== '' ? htmlspecialchars($mediaAbs) : '' ?>" muted playsinline <?= $sendHeaderType === 'video' && $mediaAbs !== '' ? '' : 'hidden' ?>></video>
+                <div class="fs-media-doc" id="fsMediaPreviewDoc" <?= $sendHeaderType === 'document' && $mediaAbs !== '' ? '' : 'hidden' ?>><i class="bi bi-file-earmark-pdf"></i><span id="fsMediaPreviewDocName"><?= htmlspecialchars($sendMediaName !== '' ? $sendMediaName : 'Document.pdf') ?></span></div>
+              </div>
+              <div class="fs-media-name" id="fsMediaUrlHint"><?= $mediaAbs !== '' ? htmlspecialchars($mediaAbs) : '' ?></div>
+            </div>
           </div>
           <div id="fsFooterField" class="<?= $omitFooter ? 'fs-field-off' : '' ?>">
             <div class="fs-lab-row">
@@ -322,7 +417,14 @@ $this->load->view('admin/partials/wa_manager_shell', compact('wm_title', 'wm_sub
               <label class="fs-lab">Message body</label>
               <span class="fs-char" id="fsBodyCount"><?= strlen($sendBody) ?>/1024</span>
             </div>
-            <textarea id="fsEntryBody" class="form-control form-control-sm" rows="3" maxlength="1024" placeholder="Hi ${data.customer_name}, tap the button below to continue."><?= htmlspecialchars($sendBody) ?></textarea>
+            <div class="fs-fmt-bar" id="fsBodyFmt">
+              <button type="button" data-fmt="bold" title="Bold *text*"><b>B</b></button>
+              <button type="button" data-fmt="italic" title="Italic _text_"><i>I</i></button>
+              <button type="button" data-fmt="strike" title="Strikethrough ~text~"><s>S</s></button>
+              <button type="button" data-fmt="mono" title="Monospace ```text```" style="font-family:ui-monospace,Menlo,monospace">&lt;/&gt;</button>
+              <span class="fs-fmt-hint">WhatsApp markdown · no text align</span>
+            </div>
+            <textarea id="fsEntryBody" class="form-control form-control-sm" rows="4" maxlength="1024" placeholder="Hi *${data.customer_name}*, tap the button below to continue."><?= htmlspecialchars($sendBody) ?></textarea>
             <div class="fs-var-insert" id="fsEntryVarInsert">
               <?php
               $entryVarBtns = [
@@ -496,6 +598,7 @@ $this->load->view('admin/partials/wa_manager_shell', compact('wm_title', 'wm_sub
   var importUrl = <?= json_encode(site_url('admin/whatsapp/flow-studio/import/'.$id)) ?>;
   var versionsUrl = <?= json_encode(site_url('admin/whatsapp/flow-studio/versions/'.$id)) ?>;
   var restoreUrlBase = <?= json_encode(site_url('admin/whatsapp/flow-studio/restore/'.$id)) ?>;
+  var uploadEntryMediaUrl = <?= json_encode(site_url('admin/whatsapp/flow-studio/upload-entry-media')) ?>;
   var customerFields = <?= $customerFieldsJson ?: '{}' ?>;
   var stubs = {
     TextHeading: { type: 'TextHeading', text: 'Heading' },
@@ -685,10 +788,16 @@ $this->load->view('admin/partials/wa_manager_shell', compact('wm_title', 'wm_sub
         return entrySamples[key] || key;
       });
     }
-    return esc(raw).replace(/\$\{data\.([a-zA-Z0-9_]+)\}/g, function (_m, key) {
+    var html = esc(raw).replace(/\$\{data\.([a-zA-Z0-9_]+)\}/g, function (_m, key) {
       var sample = entrySamples[key] || key;
       return '<span class="fs-var-sample">' + esc(sample) + '</span>';
     });
+    // WhatsApp markdown preview (order: mono → bold → italic → strike)
+    html = html.replace(/```([\s\S]*?)```/g, '<code class="fs-wa-mono">$1</code>');
+    html = html.replace(/\*([^*\n]+)\*/g, '<strong>$1</strong>');
+    html = html.replace(/_([^_\n]+)_/g, '<em>$1</em>');
+    html = html.replace(/~([^~\n]+)~/g, '<s>$1</s>');
+    return html;
   }
 
   function setCharCount(id, len, max) {
@@ -698,28 +807,134 @@ $this->load->view('admin/partials/wa_manager_shell', compact('wm_title', 'wm_sub
     n.classList.toggle('is-over', len > max);
   }
 
+  function getHeaderType() {
+    var el = document.getElementById('fsHeaderType');
+    var t = el ? String(el.value || 'none').toLowerCase() : 'none';
+    return ['none', 'text', 'image', 'video', 'document'].indexOf(t) >= 0 ? t : 'none';
+  }
+
+  function setHeaderType(type) {
+    var t = String(type || 'none').toLowerCase();
+    if (['none', 'text', 'image', 'video', 'document'].indexOf(t) < 0) t = 'none';
+    var hidden = document.getElementById('fsHeaderType');
+    var omit = document.getElementById('fsOmitHeader');
+    if (hidden) hidden.value = t;
+    if (omit) omit.value = t === 'none' ? '1' : '0';
+    document.querySelectorAll('#fsHeaderTypes [data-header-type]').forEach(function (btn) {
+      btn.classList.toggle('is-on', btn.getAttribute('data-header-type') === t);
+    });
+    var textWrap = document.getElementById('fsHeaderTextWrap');
+    var mediaWrap = document.getElementById('fsHeaderMediaWrap');
+    if (textWrap) textWrap.style.display = t === 'text' ? '' : 'none';
+    if (mediaWrap) mediaWrap.style.display = (t === 'image' || t === 'video' || t === 'document') ? '' : 'none';
+    var kindLabel = document.getElementById('fsMediaKindLabel');
+    if (kindLabel) {
+      kindLabel.textContent = (t === 'video' ? 'Video' : (t === 'document' ? 'Document' : 'Image')) + ' header';
+    }
+    var file = document.getElementById('fsEntryMediaFile');
+    if (file) {
+      if (t === 'image') file.setAttribute('accept', 'image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp');
+      else if (t === 'video') file.setAttribute('accept', 'video/mp4,video/3gpp,.mp4,.3gp,.mov');
+      else if (t === 'document') file.setAttribute('accept', 'application/pdf,.pdf');
+      else file.setAttribute('accept', 'image/jpeg,image/png,image/webp,video/mp4,application/pdf,.jpg,.jpeg,.png,.webp,.mp4,.pdf');
+    }
+    syncEntryMessage();
+  }
+
+  function updateMediaPreview(type, url, filename) {
+    var box = document.getElementById('fsMediaPreview');
+    var img = document.getElementById('fsMediaPreviewImg');
+    var vid = document.getElementById('fsMediaPreviewVideo');
+    var doc = document.getElementById('fsMediaPreviewDoc');
+    var docName = document.getElementById('fsMediaPreviewDocName');
+    var hint = document.getElementById('fsMediaUrlHint');
+    var clearBtn = document.getElementById('fsClearMedia');
+    var has = !!url;
+    if (box) box.classList.toggle('is-on', has);
+    if (clearBtn) clearBtn.hidden = !has;
+    if (hint) hint.textContent = url || '';
+    if (img) {
+      img.hidden = !(has && type === 'image');
+      if (has && type === 'image') img.src = url; else img.removeAttribute('src');
+    }
+    if (vid) {
+      vid.hidden = !(has && type === 'video');
+      if (has && type === 'video') vid.src = url; else { vid.removeAttribute('src'); try { vid.load(); } catch (e) {} }
+    }
+    if (doc) doc.hidden = !(has && type === 'document');
+    if (docName) docName.textContent = filename || 'Document.pdf';
+
+    var pMedia = document.getElementById('fsPrevMedia');
+    var pImg = document.getElementById('fsPrevMediaImg');
+    var pVid = document.getElementById('fsPrevMediaVideo');
+    var pDocName = document.getElementById('fsPrevMediaDocName');
+    if (pMedia) {
+      pMedia.classList.toggle('is-on', has && (type === 'image' || type === 'video' || type === 'document'));
+      pMedia.classList.toggle('is-doc', type === 'document');
+    }
+    if (pImg) {
+      pImg.hidden = !(has && type === 'image');
+      if (has && type === 'image') pImg.src = url; else pImg.removeAttribute('src');
+    }
+    if (pVid) {
+      pVid.hidden = !(has && type === 'video');
+      if (has && type === 'video') pVid.src = url; else { pVid.removeAttribute('src'); try { pVid.load(); } catch (e) {} }
+    }
+    if (pDocName) pDocName.textContent = filename || 'Document.pdf';
+  }
+
+  function wrapBodyFmt(kind) {
+    var ta = document.getElementById('fsEntryBody');
+    if (!ta) return;
+    var start = ta.selectionStart != null ? ta.selectionStart : ta.value.length;
+    var end = ta.selectionEnd != null ? ta.selectionEnd : start;
+    var val = String(ta.value || '');
+    var selected = val.slice(start, end);
+    var wrapL = '*';
+    var wrapR = '*';
+    if (kind === 'italic') { wrapL = '_'; wrapR = '_'; }
+    else if (kind === 'strike') { wrapL = '~'; wrapR = '~'; }
+    else if (kind === 'mono') { wrapL = '```'; wrapR = '```'; }
+    var placeholder = kind === 'mono' ? 'code' : 'text';
+    var inner = selected || placeholder;
+    var insert = wrapL + inner + wrapR;
+    ta.value = val.slice(0, start) + insert + val.slice(end);
+    ta.focus();
+    var selStart = start + wrapL.length;
+    var selEnd = selStart + inner.length;
+    try { ta.setSelectionRange(selStart, selEnd); } catch (e) {}
+    syncEntryMessage();
+    syncHidden();
+  }
+
   function syncEntryMessage() {
     var h = document.getElementById('fsEntryHeader');
     var b = document.getElementById('fsEntryBody');
     var f = document.getElementById('fsEntryFooter');
     var c = document.getElementById('fsEntryCta');
-    var oh = document.getElementById('fsOmitHeader');
     var of = document.getElementById('fsOmitFooter');
-    var headerWrap = document.getElementById('fsHeaderField');
+    var mediaUrlEl = document.getElementById('fsEntryMediaUrl');
+    var mediaNameEl = document.getElementById('fsEntryMediaName');
     var footerWrap = document.getElementById('fsFooterField');
     if (!state.builder) return;
-    var omitH = oh ? !!oh.checked : true;
+    var headerType = getHeaderType();
+    var omitH = headerType === 'none';
     var omitF = of ? !!of.checked : true;
-    if (h) h.disabled = omitH;
     if (f) f.disabled = omitF;
-    if (headerWrap) headerWrap.classList.toggle('fs-field-off', omitH);
     if (footerWrap) footerWrap.classList.toggle('fs-field-off', omitF);
-    var headerVal = omitH ? '' : (h ? String(h.value || '').trim() : '');
+    var headerVal = headerType === 'text' ? (h ? String(h.value || '').trim() : '') : '';
+    var mediaUrl = (headerType === 'image' || headerType === 'video' || headerType === 'document')
+      ? (mediaUrlEl ? String(mediaUrlEl.value || '').trim() : '')
+      : '';
+    var mediaName = mediaNameEl ? String(mediaNameEl.value || '').trim() : '';
     var bodyVal = b ? String(b.value || '').trim() : '';
     var footerVal = omitF ? '' : (f ? String(f.value || '').trim() : '');
     var ctaVal = c ? String(c.value || '').trim() : '';
     state.builder.send_message = {
+      header_type: headerType,
       header: headerVal,
+      header_media_url: mediaUrl,
+      header_media_filename: mediaName,
       body: bodyVal,
       footer: footerVal,
       cta: ctaVal || 'Open',
@@ -730,6 +945,7 @@ $this->load->view('admin/partials/wa_manager_shell', compact('wm_title', 'wm_sub
     setCharCount('fsFooterCount', footerVal.length, 60);
     setCharCount('fsBodyCount', bodyVal.length, 1024);
     setCharCount('fsCtaCount', (ctaVal || 'Open').length, 30);
+    updateMediaPreview(headerType, mediaUrl, mediaName);
 
     var ph = document.getElementById('fsPrevHeader');
     var pb = document.getElementById('fsPrevBody');
@@ -737,7 +953,7 @@ $this->load->view('admin/partials/wa_manager_shell', compact('wm_title', 'wm_sub
     var pc = document.getElementById('fsPrevCta');
     if (ph) {
       ph.textContent = resolveEntryPreview(headerVal, false);
-      ph.classList.toggle('is-off', omitH || headerVal === '');
+      ph.classList.toggle('is-off', headerType !== 'text' || headerVal === '');
     }
     if (pb) {
       if (bodyVal === '') {
@@ -1589,11 +1805,22 @@ $this->load->view('admin/partials/wa_manager_shell', compact('wm_title', 'wm_sub
     document.getElementById('fsTitleDisplay').textContent = elName.value || 'Flow';
   });
 
-  ['fsEntryHeader', 'fsEntryBody', 'fsEntryFooter', 'fsEntryCta', 'fsOmitHeader', 'fsOmitFooter'].forEach(function (id) {
+  ['fsEntryHeader', 'fsEntryBody', 'fsEntryFooter', 'fsEntryCta', 'fsOmitFooter', 'fsEntryMediaUrl'].forEach(function (id) {
     var node = document.getElementById(id);
     if (!node) return;
     var ev = (node.type === 'checkbox') ? 'change' : 'input';
     node.addEventListener(ev, function () { syncEntryMessage(); syncHidden(); });
+  });
+  document.querySelectorAll('#fsHeaderTypes [data-header-type]').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      setHeaderType(btn.getAttribute('data-header-type') || 'none');
+      syncHidden();
+    });
+  });
+  document.querySelectorAll('#fsBodyFmt [data-fmt]').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      wrapBodyFmt(btn.getAttribute('data-fmt') || 'bold');
+    });
   });
   document.querySelectorAll('#fsEntryVarInsert [data-insert-var]').forEach(function (btn) {
     btn.addEventListener('click', function () {
@@ -1611,6 +1838,58 @@ $this->load->view('admin/partials/wa_manager_shell', compact('wm_title', 'wm_sub
       syncEntryMessage(); syncHidden();
     });
   });
+  var mediaFile = document.getElementById('fsEntryMediaFile');
+  if (mediaFile) {
+    mediaFile.addEventListener('change', function () {
+      var file = mediaFile.files && mediaFile.files[0];
+      if (!file) return;
+      var kind = getHeaderType();
+      if (kind !== 'image' && kind !== 'video' && kind !== 'document') {
+        toast('Pick Image, Video, or Document header first');
+        mediaFile.value = '';
+        return;
+      }
+      var fd = new FormData();
+      fd.append('media', file);
+      fd.append('kind', kind);
+      fd.append('ajax', '1');
+      toast('Uploading…');
+      fetch(uploadEntryMediaUrl, {
+        method: 'POST',
+        body: fd,
+        credentials: 'same-origin',
+        headers: { 'X-Requested-With': 'XMLHttpRequest', 'Accept': 'application/json' }
+      })
+        .then(function (r) { return r.json(); })
+        .then(function (j) {
+          if (!j || !j.ok) {
+            toast((j && j.error) || 'Upload failed');
+            return;
+          }
+          var urlEl = document.getElementById('fsEntryMediaUrl');
+          var nameEl = document.getElementById('fsEntryMediaName');
+          if (urlEl) urlEl.value = j.url || '';
+          if (nameEl) nameEl.value = j.filename || file.name || '';
+          syncEntryMessage();
+          syncHidden();
+          toast(j.message || 'Uploaded');
+        })
+        .catch(function (e) { toast(e.message || 'Upload failed'); })
+        .finally(function () { mediaFile.value = ''; });
+    });
+  }
+  var clearMedia = document.getElementById('fsClearMedia');
+  if (clearMedia) {
+    clearMedia.addEventListener('click', function () {
+      var urlEl = document.getElementById('fsEntryMediaUrl');
+      var nameEl = document.getElementById('fsEntryMediaName');
+      if (urlEl) urlEl.value = '';
+      if (nameEl) nameEl.value = '';
+      syncEntryMessage();
+      syncHidden();
+    });
+  }
+  setHeaderType(getHeaderType());
   syncEntryMessage();
 
   document.getElementById('fsForm').addEventListener('submit', function () {

@@ -602,9 +602,10 @@ function sk_wa_flow_studio_send_message($waCloud, array $flowRow, string $peer, 
             ],
         ],
     ];
-    // Header/footer are optional on interactive FLOW messages — omit so chat card ≠ Flow screen.
-    if ($entry['header'] !== '' && empty($entry['omit_header'])) {
-        $interactive['header'] = ['type' => 'text', 'text' => $entry['header']];
+    // Header/footer are optional on interactive FLOW messages (text | image | video | document).
+    $headerPayload = sk_wa_flow_studio_entry_header_payload($entry);
+    if (is_array($headerPayload)) {
+        $interactive['header'] = $headerPayload;
     }
     if ($entry['footer'] !== '' && empty($entry['omit_footer'])) {
         $interactive['footer'] = ['text' => $entry['footer']];
