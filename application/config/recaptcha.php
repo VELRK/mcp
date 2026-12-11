@@ -7,21 +7,14 @@ defined('BASEPATH') OR exit('No direct script access allowed');
 |--------------------------------------------------------------------------
 |
 | Contact form at /contact.
-|
-| version options:
-|   v2           = "I'm not a robot" checkbox (needs Checkbox keys)
-|   v2_invisible = invisible challenge (needs Invisible keys)
-|   v3           = score-based (needs v3 keys)
-|
-| Current keys fail as Checkbox and as v3 ("Invalid key type"), so they
-| are wired as Invisible v2.
+| version: v2 = "I'm not a robot" checkbox
 |
 */
 
 $config['recaptcha'] = array(
-	'site_key'   => '6LcxZ0UuAAAAALZr0A_dN0tet5B5xgonOC1u4dBu',
-	'secret_key' => '6LcxZ0UuAAAAAHTvIJPcefh-DFddP5S_QA3fNh8k',
-	'version'    => 'v2_invisible',
+	'site_key'   => '6LcYaUUuAAAAAF4ikNFUFFL8aJQ_Ew1aGDHMvxw7',
+	'secret_key' => '6LcYaUUuAAAAAIN993bnut5PrQf94uFKHWf8cmct',
+	'version'    => 'v2',
 	'threshold'  => 0.5,
 	'action'     => 'contact',
 	'enabled'    => true,
