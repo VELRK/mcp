@@ -45,6 +45,16 @@ function sk_recaptcha_site_key()
 	return trim((string) ($cfg['site_key'] ?? ''));
 }
 
+function sk_recaptcha_version()
+{
+	$cfg = sk_recaptcha_config();
+	$version = strtolower(trim((string) ($cfg['version'] ?? 'v2')));
+	if (in_array($version, array('v2', 'v2_invisible', 'v3'), true)) {
+		return $version;
+	}
+	return 'v2';
+}
+
 function sk_recaptcha_action()
 {
 	$cfg = sk_recaptcha_config();
@@ -52,28 +62,49 @@ function sk_recaptcha_action()
 	return $action !== '' ? $action : 'contact';
 }
 
-/** Google api.js tag for reCAPTCHA v3. */
+/** Google api.js tag. */
 function sk_recaptcha_script_tag()
 {
 	if (!sk_recaptcha_enabled()) {
 		return '';
 	}
-	$key = rawurlencode(sk_recaptcha_site_key());
-	return '<script src="https://www.google.com/recaptcha/api.js?render='.$key.'"></script>';
+	$version = sk_recaptcha_version();
+	if ($version === 'v3') {
+		$key = rawurlencode(sk_recaptcha_site_key());
+		return '<script src="https://www.google.com/recaptcha/api.js?render='.$key.'"></script>';
+	}
+	// Checkbox + Invisible need explicit render so we can control the widget.
+	return '<script src="https://www.google.com/recaptcha/api.js?render=explicit" async defer></script>';
 }
 
-/** Hidden token field for v3 (token is filled on submit). */
+/**
+ * Widget markup for the contact form.
+ * v2 = visible checkbox. v2_invisible / v3 = hidden token holder.
+ */
 function sk_recaptcha_widget_html($style = '')
 {
 	if (!sk_recaptcha_enabled()) {
 		return '';
 	}
-	return '<input type="hidden" name="g-recaptcha-response" value="">'
-		.'<input type="hidden" name="recaptcha_action" value="'.htmlspecialchars(sk_recaptcha_action(), ENT_QUOTES, 'UTF-8').'">';
+	$version = sk_recaptcha_version();
+	$key = htmlspecialchars(sk_recaptcha_site_key(), ENT_QUOTES, 'UTF-8');
+	$styleAttr = $style !== '' ? ' style="'.htmlspecialchars($style, ENT_QUOTES, 'UTF-8').'"' : '';
+
+	if ($version === 'v2') {
+		return '<div class="g-recaptcha" id="tapRecaptcha" data-sitekey="'.$key.'"'.$styleAttr.'></div>';
+	}
+
+	// Invisible / v3: no checkbox. Keep a mount node for invisible execute.
+	$html = '<div id="tapRecaptcha" class="g-recaptcha" data-sitekey="'.$key.'" data-size="invisible" style="display:none"></div>'
+		.'<input type="hidden" name="g-recaptcha-response" value="">';
+	if ($version === 'v3') {
+		$html .= '<input type="hidden" name="recaptcha_action" value="'.htmlspecialchars(sk_recaptcha_action(), ENT_QUOTES, 'UTF-8').'">';
+	}
+	return $html;
 }
 
 /**
- * Verify a g-recaptcha-response token with Google (v3 score + action).
+ * Verify a g-recaptcha-response token with Google.
  * Returns true when captcha is disabled or verification succeeds.
  */
 function sk_recaptcha_verify($response = null)
@@ -92,11 +123,15 @@ function sk_recaptcha_verify($response = null)
 
 	$cfg = sk_recaptcha_config();
 	$secret = trim((string) ($cfg['secret_key'] ?? ''));
+	$version = sk_recaptcha_version();
 	$threshold = isset($cfg['threshold']) ? (float) $cfg['threshold'] : 0.5;
 	$expectedAction = sk_recaptcha_action();
-	$postedAction = trim((string) $CI->input->post('recaptcha_action', true));
-	if ($postedAction !== '' && $postedAction !== $expectedAction) {
-		return false;
+
+	if ($version === 'v3') {
+		$postedAction = trim((string) $CI->input->post('recaptcha_action', true));
+		if ($postedAction !== '' && $postedAction !== $expectedAction) {
+			return false;
+		}
 	}
 
 	$payload = http_build_query(array(
@@ -137,11 +172,17 @@ function sk_recaptcha_verify($response = null)
 	if (!is_array($data) || empty($data['success'])) {
 		return false;
 	}
-	if (isset($data['action']) && (string) $data['action'] !== $expectedAction) {
-		return false;
+
+	// Score + action only apply to v3.
+	if ($version === 'v3') {
+		if (isset($data['action']) && (string) $data['action'] !== $expectedAction) {
+			return false;
+		}
+		$score = isset($data['score']) ? (float) $data['score'] : 0.0;
+		return $score >= $threshold;
 	}
-	$score = isset($data['score']) ? (float) $data['score'] : 0.0;
-	return $score >= $threshold;
+
+	return true;
 }
 
 function site_services()
@@ -1621,29 +1662,35 @@ function site_about_content_html()
 
 /**
  * Inline JS: submit contact/enquiry forms via AJAX (no page reload).
- * reCAPTCHA v3: fetch a fresh token before each POST.
+ * Supports v2 checkbox, v2 invisible, and v3.
  */
 function site_contact_form_ajax_script($selector = 'form.site-form, form.js-contact-ajax')
 {
 	$sel = json_encode((string) $selector);
 	$siteKey = json_encode(sk_recaptcha_enabled() ? sk_recaptcha_site_key() : '');
 	$action = json_encode(sk_recaptcha_action());
+	$version = json_encode(sk_recaptcha_enabled() ? sk_recaptcha_version() : '');
 	return '<script>(function(){'
 		.'var sel='.$sel.';'
 		.'var siteKey='.$siteKey.';'
 		.'var action='.$action.';'
+		.'var version='.$version.';'
+		.'var widgetId=null;'
 		.'function showMsg(box,ok,text){if(!box)return;box.hidden=false;box.className=ok?"site-form-ok site-form-full":"site-form-err site-form-full";box.textContent=text||"";box.scrollIntoView({behavior:"smooth",block:"nearest"});}'
 		.'function setCsrf(form,hash){if(!hash)return;var c=form.querySelector(\'input[name="csrf_token"]\');if(!c){c=document.createElement("input");c.type="hidden";c.name="csrf_token";form.appendChild(c);}c.value=hash;}'
 		.'function setToken(form,token){var t=form.querySelector(\'input[name="g-recaptcha-response"]\');if(!t){t=document.createElement("input");t.type="hidden";t.name="g-recaptcha-response";form.appendChild(t);}t.value=token||"";}'
-		.'function withToken(form){return new Promise(function(resolve,reject){if(!siteKey){resolve("");return;}if(!window.grecaptcha||!grecaptcha.execute){reject(new Error("captcha"));return;}grecaptcha.ready(function(){grecaptcha.execute(siteKey,{action:action}).then(resolve).catch(reject);});});}'
+		.'function resetCaptcha(){try{if(widgetId!==null&&window.grecaptcha)grecaptcha.reset(widgetId);}catch(err){}}'
+		.'var pendingResolve=null;var pendingReject=null;'
+		.'function ensureWidget(){return new Promise(function(resolve,reject){if(!siteKey){resolve(null);return;}function go(){try{if(!window.grecaptcha||!grecaptcha.render){reject(new Error("captcha"));return;}if(widgetId===null){var el=document.getElementById("tapRecaptcha");if(!el){reject(new Error("captcha"));return;}var opts={sitekey:siteKey};if(version==="v2_invisible"){opts.size="invisible";opts.callback=function(token){if(pendingResolve){var r=pendingResolve;pendingResolve=null;pendingReject=null;r(token);}};opts["error-callback"]=function(){if(pendingReject){var r=pendingReject;pendingResolve=null;pendingReject=null;r(new Error("captcha"));}};}widgetId=grecaptcha.render(el,opts);}resolve(widgetId);}catch(err){reject(err);}}if(window.grecaptcha&&grecaptcha.render){go();return;}var n=0;var t=setInterval(function(){n++;if(window.grecaptcha&&grecaptcha.render){clearInterval(t);go();}else if(n>80){clearInterval(t);reject(new Error("captcha"));}},100);});}'
+		.'function withToken(form){return new Promise(function(resolve,reject){if(!siteKey){resolve("");return;}if(version==="v3"){if(!window.grecaptcha||!grecaptcha.execute){reject(new Error("captcha"));return;}grecaptcha.ready(function(){grecaptcha.execute(siteKey,{action:action}).then(resolve).catch(reject);});return;}ensureWidget().then(function(id){if(version==="v2"){var token="";try{token=grecaptcha.getResponse(id)||"";}catch(err){}if(!token){reject(new Error("unchecked"));return;}resolve(token);return;}pendingResolve=resolve;pendingReject=reject;try{grecaptcha.execute(id);}catch(err){pendingResolve=null;pendingReject=null;reject(err);}}).catch(reject);});}'
 		.'function sendForm(form,box,btn,prev){'
 		.'fetch(form.action,{method:"POST",body:new FormData(form),credentials:"same-origin",headers:{"X-Requested-With":"XMLHttpRequest","Accept":"application/json"}})'
 		.'.then(function(r){return r.json().catch(function(){return{success:false,message:"Something went wrong. Please try again."};});})'
 		.'.then(function(res){'
-		.'if(res&&res.success){showMsg(box,true,res.message||"Thank you. We received your message and will reply shortly.");form.reset();setCsrf(form,res.csrf_hash);setToken(form,"");}'
-		.'else{setCsrf(form,res&&res.csrf_hash);setToken(form,"");showMsg(box,false,(res&&res.message)||"Please fill name, a valid email and a message, then try again.");}'
+		.'if(res&&res.success){showMsg(box,true,res.message||"Thank you. We received your message and will reply shortly.");form.reset();setCsrf(form,res.csrf_hash);setToken(form,"");resetCaptcha();}'
+		.'else{setCsrf(form,res&&res.csrf_hash);setToken(form,"");resetCaptcha();showMsg(box,false,(res&&res.message)||"Please fill name, a valid email and a message, then try again.");}'
 		.'})'
-		.'.catch(function(){setToken(form,"");showMsg(box,false,"Network error. Please try again.");})'
+		.'.catch(function(){setToken(form,"");resetCaptcha();showMsg(box,false,"Network error. Please try again.");})'
 		.'.finally(function(){if(btn){btn.disabled=false;if(btn.tagName==="BUTTON")btn.textContent=prev;}});'
 		.'}'
 		.'document.querySelectorAll(sel).forEach(function(form){'
@@ -1655,9 +1702,10 @@ function site_contact_form_ajax_script($selector = 'form.site-form, form.js-cont
 		.'var prev=btn?(btn.textContent||btn.value||""):"";'
 		.'if(btn){btn.disabled=true;if(btn.tagName==="BUTTON")btn.textContent="Sending…";}'
 		.'withToken(form).then(function(token){setToken(form,token);sendForm(form,box,btn,prev);})'
-		.'.catch(function(){showMsg(box,false,"Security check failed. Refresh the page and try again.");if(btn){btn.disabled=false;if(btn.tagName==="BUTTON")btn.textContent=prev;}});'
+		.'.catch(function(err){var msg=(err&&err.message==="unchecked")?"Please confirm you are not a robot.":"Security check failed. Refresh the page and try again.";showMsg(box,false,msg);if(btn){btn.disabled=false;if(btn.tagName==="BUTTON")btn.textContent=prev;}});'
 		.'});'
 		.'});'
+		.'if(siteKey&&(version==="v2"||version==="v2_invisible")){ensureWidget().catch(function(){});}'
 		.'})();</script>';
 }
 

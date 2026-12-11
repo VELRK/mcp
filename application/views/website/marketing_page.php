@@ -348,7 +348,9 @@
               <textarea id="message" name="message" required rows="4" placeholder="How many inquiries do you receive daily? Which systems (Shopify, CRM, ERP) do you use?" style="width:100%;padding:12px;border-radius:10px;border:1px solid var(--line);font-size:14px;outline:none;resize:vertical;"></textarea>
             </div>
 
-            <?= sk_recaptcha_widget_html() ?>
+            <div style="grid-column:1/-1;">
+              <?= sk_recaptcha_widget_html() ?>
+            </div>
 
             <div style="grid-column:1/-1;">
               <button class="btn btn-primary btn-lg" type="submit" style="width:100%;">
