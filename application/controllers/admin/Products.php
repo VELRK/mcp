@@ -48,7 +48,8 @@ class Products extends Sk_Base {
     private function _product_list_page_data(): array {
         $filters = $this->_product_list_filters();
         $page = max(1, (int)($this->input->get('page') ?? 1));
-        $limit = 50;
+        $reqLimit = (int)($this->input->get('per_page') ?? 50);
+        $limit = in_array($reqLimit, [15, 25, 50, 100], true) ? $reqLimit : 50;
         $offset = ($page - 1) * $limit;
         $vendor_id = $filters['vendor_id'];
         $vendor_logged_in = (bool)$this->session->userdata('sk_vendor_login');

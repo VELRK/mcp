@@ -12,8 +12,8 @@ $this->load->view('admin/partials/page_title', compact('page_title', 'page_subti
 <form method="post" action="<?= site_url('admin/seo/update_page/'.$page['id']) ?>" enctype="multipart/form-data">
   <div class="row g-3">
     <div class="col-lg-8">
-      <div class="card sk-table-card shadow-sm mb-3">
-        <div class="card-header fw-semibold">Meta Tags</div>
+      <div class="card sk-table-card mb-3">
+        <div class="card-header"><h5 class="card-title mb-0">Meta Tags</h5></div>
         <div class="card-body">
           <div class="mb-3">
             <label class="form-label">Route</label>
@@ -48,8 +48,8 @@ $this->load->view('admin/partials/page_title', compact('page_title', 'page_subti
         </div>
       </div>
 
-      <div class="card sk-table-card shadow-sm mb-3">
-        <div class="card-header fw-semibold">Open Graph (Social)</div>
+      <div class="card sk-table-card mb-3">
+        <div class="card-header"><h5 class="card-title mb-0">Open Graph (Social)</h5></div>
         <div class="card-body">
           <div class="mb-3">
             <label class="form-label">OG Title</label>
@@ -75,8 +75,8 @@ $this->load->view('admin/partials/page_title', compact('page_title', 'page_subti
     </div>
 
     <div class="col-lg-4">
-      <div class="card sk-table-card shadow-sm mb-3">
-        <div class="card-header fw-semibold">Page Scripts</div>
+      <div class="card sk-table-card mb-3">
+        <div class="card-header"><h5 class="card-title mb-0">Page Scripts</h5></div>
         <div class="card-body">
           <div class="mb-3">
             <label class="form-label">Head Scripts</label>

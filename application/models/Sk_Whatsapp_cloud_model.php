@@ -97,6 +97,7 @@ class Sk_Whatsapp_cloud_model extends CI_Model {
         $body = '';
         $header = '';
         $footer = '';
+        $buttons = [];
         foreach ((array)($remote['components'] ?? []) as $c) {
             $type = strtoupper((string)($c['type'] ?? ''));
             if ($type === 'BODY') {
@@ -114,6 +115,8 @@ class Sk_Whatsapp_cloud_model extends CI_Model {
                 }
             } elseif ($type === 'FOOTER') {
                 $footer = (string)($c['text'] ?? '');
+            } elseif ($type === 'BUTTONS' && !empty($c['buttons']) && is_array($c['buttons'])) {
+                $buttons = sk_wa_cloud_decode_buttons($c['buttons']);
             }
         }
         $vid = $vendorId !== null ? (int)$vendorId : 0;
@@ -133,6 +136,9 @@ class Sk_Whatsapp_cloud_model extends CI_Model {
             'status'       => (string)($remote['status'] ?? 'PENDING'),
             'meta_payload' => json_encode($remote, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES),
         ];
+        if ($this->db->field_exists('buttons_json', 'wa_cloud_templates') && $buttons) {
+            $payload['buttons_json'] = json_encode($buttons, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+        }
         if ($this->db->field_exists('vendor_id', 'wa_cloud_templates')) {
             $payload['vendor_id'] = $vid;
         }

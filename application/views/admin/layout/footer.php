@@ -17,6 +17,25 @@
 
 <div id="skToastStack" class="sk-toast-stack" aria-live="polite"></div>
 
+<div class="modal fade" id="skConfirmModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered modal-sm">
+    <div class="modal-content">
+      <div class="modal-header border-0 pb-0">
+        <h6 class="modal-title fw-bold d-flex align-items-center gap-2">
+          <i class="mdi mdi-alert-circle-outline text-danger fs-18"></i>
+          <span id="skConfirmTitle">Confirm Action</span>
+        </h6>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="modal-body small text-muted pt-2" id="skConfirmMessage" style="white-space:pre-line;"></div>
+      <div class="modal-footer border-0 pt-0">
+        <button type="button" class="btn btn-sm btn-light" data-bs-dismiss="modal">Cancel</button>
+        <button type="button" class="btn btn-sm btn-danger" id="skConfirmProceed">Delete</button>
+      </div>
+    </div>
+  </div>
+</div>
+
 <!-- JAVASCRIPT -->
 <script src="<?= base_url('assets/aquiry/libs/jquery/jquery.min.js') ?>"></script>
 <script src="<?= base_url('assets/admin/js/admin.js') ?>"></script>

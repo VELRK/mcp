@@ -43,9 +43,9 @@ $this->load->view('admin/partials/page_title', compact('page_title', 'page_subti
       </div>
     </div>
 
-    <div class="card sk-table-card shadow-sm mt-3">
+    <div class="card sk-table-card mt-3">
+      <div class="card-header"><h5 class="card-title mb-0">Meta App + Embedded Signup Config</h5></div>
       <div class="card-body">
-        <h6 class="mb-2">Meta app + Embedded Signup config</h6>
         <p class="small text-muted mb-3">
           Read from server <code>.env</code> (<code>WA_CLOUD_APP_ID</code>, <code>WA_CLOUD_APP_SECRET</code>,
           <code>WA_CLOUD_CONFIG_ID</code>, <code>WA_CLOUD_API_VERSION</code>).
@@ -78,9 +78,9 @@ $this->load->view('admin/partials/page_title', compact('page_title', 'page_subti
       </div>
     </div>
 
-    <div class="card sk-table-card shadow-sm mt-3">
+    <div class="card sk-table-card mt-3">
+      <div class="card-header"><h5 class="card-title mb-0">Embedded Signup + Token Exchange</h5></div>
       <div class="card-body">
-        <h6 class="mb-2">Embedded Signup + token exchange</h6>
         <p class="small text-muted mb-3">
           1) User clicks login → Meta returns a short-lived <code>code</code>.<br>
           2) Our server exchanges that <code>code</code> for an access token (App Secret stays server-side).<br>
@@ -108,9 +108,9 @@ $this->load->view('admin/partials/page_title', compact('page_title', 'page_subti
   </div>
 
   <div class="col-lg-5">
-    <div class="card sk-table-card shadow-sm">
+    <div class="card sk-table-card">
+      <div class="card-header"><h5 class="card-title mb-0">Saved from Meta (Dynamic)</h5></div>
       <div class="card-body">
-        <h6 class="mb-2">Saved from Meta (dynamic)</h6>
         <dl class="row small mb-0">
           <dt class="col-5">Config ID</dt>
           <dd class="col-7 font-monospace"><?= $configId ?: '—' ?></dd>
@@ -127,9 +127,9 @@ $this->load->view('admin/partials/page_title', compact('page_title', 'page_subti
         </dl>
       </div>
     </div>
-    <div class="card sk-table-card shadow-sm mt-3">
+    <div class="card sk-table-card mt-3">
+      <div class="card-header"><h5 class="card-title mb-0">What “Exchange Token” Means</h5></div>
       <div class="card-body small">
-        <h6 class="mb-2">What “Exchange Token” means</h6>
         <p class="mb-2">Meta does <strong>not</strong> give you a permanent token in the browser. After Embedded Signup it only gives a one-time <code>code</code>.</p>
         <p class="mb-2">Our backend calls Graph:</p>
         <code class="d-block mb-2" style="word-break:break-all">GET /oauth/access_token?client_id=…&amp;client_secret=…&amp;redirect_uri=…&amp;code=…</code>

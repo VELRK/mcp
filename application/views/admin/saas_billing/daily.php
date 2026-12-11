@@ -97,16 +97,15 @@ $this->load->view('admin/partials/page_title', compact('page_title', 'page_subti
       </table>
     </div>
   </div>
-  <?php if ($pages > 1): ?>
-  <div class="card-footer d-flex justify-content-between align-items-center">
-    <small class="text-muted"><?= (int)$total ?> bills</small>
-    <ul class="pagination pagination-sm mb-0">
-      <?php for ($i = 1; $i <= min($pages, 20); $i++): ?>
-      <li class="page-item <?= $i === $page ? 'active' : '' ?>">
-        <a class="page-link" href="?page=<?= $i ?>&<?= $qs ?>"><?= $i ?></a>
-      </li>
-      <?php endfor; ?>
-    </ul>
-  </div>
-  <?php endif; ?>
+  <?php
+    $this->load->view('admin/partials/pagination', [
+        'total'            => (int)($total ?? 0),
+        'page'             => (int)($page ?? 1),
+        'limit'            => (int)($limit ?? 50),
+        'base_url'         => site_url('admin/saas-billing/daily'),
+        'query_params'     => $filters ?? [],
+        'per_page_options' => [25, 50, 100],
+        'entity_label'     => 'daily bills',
+    ]);
+  ?>
 </div>

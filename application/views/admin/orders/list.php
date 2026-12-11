@@ -195,15 +195,18 @@ $orderBadge = static function (string $status): string {
   </div>
   <?php endforeach; ?>
 </div>
-<?php $pages = (int) ceil(($total ?: 0) / max(1, (int) $limit)); if ($pages > 1): ?>
-<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mt-3 mb-4">
-  <small class="text-muted"><?= (int) $total ?> orders</small>
-  <nav><ul class="pagination pagination-sm mb-0">
-    <?php for ($i = 1; $i <= $pages; $i++): ?>
-      <li class="page-item <?= $i === (int) $page ? 'active' : '' ?>">
-        <a class="page-link" href="?<?= $qs(['page' => $i]) ?>"><?= $i ?></a>
-      </li>
-    <?php endfor; ?>
-  </ul></nav>
+<?php if ((int)($total ?? 0) > 0): ?>
+<div class="card sk-table-card mt-3 mb-4">
+  <?php
+    $this->load->view('admin/partials/pagination', [
+        'total'            => (int)($total ?? 0),
+        'page'             => (int)($page ?? 1),
+        'limit'            => (int)($limit ?? 15),
+        'base_url'         => site_url('shopkart/orders'),
+        'query_params'     => array_merge($filters ?? [], ['tab' => $tab]),
+        'per_page_options' => [10, 15, 25, 50],
+        'entity_label'     => 'orders',
+    ]);
+  ?>
 </div>
 <?php endif; ?>

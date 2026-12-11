@@ -172,26 +172,16 @@ $this->load->view('admin/partials/page_title', compact('page_title', 'page_subti
       </tbody>
     </table>
   </div>
-  <?php if ($pages > 1): ?>
-  <div class="card-footer d-flex justify-content-between align-items-center py-2">
-    <small class="text-muted"><?= number_format($total) ?> product(s)</small>
-    <nav>
-      <ul class="pagination pagination-sm mb-0">
-        <?php if ($page > 1): ?>
-        <li class="page-item">
-          <a class="page-link" href="?<?= http_build_query(array_merge($filters, ['page' => $page - 1])) ?>">Prev</a>
-        </li>
-        <?php endif; ?>
-        <li class="page-item disabled"><span class="page-link"><?= $page ?> / <?= $pages ?></span></li>
-        <?php if ($page < $pages): ?>
-        <li class="page-item">
-          <a class="page-link" href="?<?= http_build_query(array_merge($filters, ['page' => $page + 1])) ?>">Next</a>
-        </li>
-        <?php endif; ?>
-      </ul>
-    </nav>
-  </div>
-  <?php endif; ?>
+  <?php
+    $this->load->view('admin/partials/pagination', [
+        'total'        => (int)($total ?? 0),
+        'page'         => (int)($page ?? 1),
+        'limit'        => (int)($limit ?? 25),
+        'base_url'     => site_url('admin/inventory'),
+        'query_params' => $filters ?? [],
+        'entity_label' => 'products',
+    ]);
+  ?>
 </div>
 
 <script>

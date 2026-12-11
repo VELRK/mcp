@@ -166,9 +166,9 @@ $this->load->view('admin/partials/page_title', compact('page_title', 'page_subti
   </div>
 </div>
 
-<div class="card shadow-sm mt-3">
+<div class="card sk-table-card mt-3">
+  <div class="card-header"><h5 class="card-title mb-0"><i class="mdi mdi-auto-fix me-2 text-primary"></i>UI Skills</h5></div>
   <div class="card-body">
-    <h6 class="mb-1">UI skills</h6>
     <p class="small text-muted mb-3">
       These tell the Meta agent when to send a button, image, list, location, carousel, or Flow on this WhatsApp number.
       The instruction must say when to send it and the exact text, labels, and URLs the component needs.

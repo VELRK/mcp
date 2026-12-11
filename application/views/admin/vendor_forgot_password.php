@@ -17,7 +17,7 @@
 </head>
 <body>
 <div class="min-vh-100 d-flex align-items-center justify-content-center p-4" style="background: var(--sk-bg);">
-  <div class="card shadow-sm" style="width:100%;max-width:440px;">
+  <div class="card sk-table-card" style="width:100%;max-width:440px;box-shadow:var(--sk-shadow-md);">
     <div class="card-body p-4 p-md-5">
       <div class="text-center mb-4">
         <a href="<?= site_url() ?>" class="d-inline-block mb-3">

@@ -77,7 +77,7 @@ $this->load->view('admin/partials/page_title', compact('page_title', 'page_subti
   <div class="col-lg-4 d-flex flex-column gap-3">
     <div class="card sk-table-card">
       <div class="card-header"><h5 class="card-title mb-0">Orders by Status</h5></div>
-      <div class="card-body p-0">
+      <div class="card-body">
         <?php
         $statusColors = [
           'pending'    => 'warning',
@@ -91,6 +91,7 @@ $this->load->view('admin/partials/page_title', compact('page_title', 'page_subti
         $totalCount = array_sum(array_column($by_status, 'count'));
         ?>
         <?php if (!empty($by_status)): ?>
+        <div id="reportStatusChart" class="mb-3" style="min-height:190px;"></div>
         <ul class="list-group list-group-flush">
           <?php foreach ($by_status as $bs): ?>
           <?php $pct = $totalCount > 0 ? round(($bs['count'] / $totalCount) * 100) : 0; ?>
@@ -174,24 +175,66 @@ $this->load->view('admin/partials/page_title', compact('page_title', 'page_subti
 <?php
 $labels = array_column($by_day, 'date');
 $revs   = array_map('floatval', array_column($by_day, 'revenue'));
+$statusChartLabels = array_map(static function ($r) { return ucfirst((string)($r['status'] ?? '')); }, $by_status);
+$statusChartSeries = array_map(static function ($r) { return (int)($r['count'] ?? 0); }, $by_status);
 ?>
 <script src="<?= base_url('assets/aquiry/libs/apexcharts/apexcharts.min.js') ?>"></script>
 <script>
 (function () {
-  var el = document.getElementById('reportChart');
-  if (!el || typeof ApexCharts === 'undefined') return;
+  if (typeof ApexCharts === 'undefined') return;
   var primary = getComputedStyle(document.documentElement).getPropertyValue('--bs-primary').trim() || '#059669';
+  var surface = getComputedStyle(document.documentElement).getPropertyValue('--sk-surface').trim() || '#ffffff';
   var money = <?= json_encode($currency) ?>;
-  new ApexCharts(el, {
-    series: [{ name: 'Revenue', data: <?= json_encode($revs) ?> }],
-    chart: { type: 'bar', height: 280, toolbar: { show: false }, fontFamily: 'Inter, system-ui, sans-serif' },
-    plotOptions: { bar: { borderRadius: 4, columnWidth: '48%' } },
-    dataLabels: { enabled: false },
-    colors: [primary],
-    xaxis: { categories: <?= json_encode($labels) ?>, labels: { rotate: -30, hideOverlappingLabels: true } },
-    yaxis: { labels: { formatter: function (v) { return money + Number(v || 0).toLocaleString(); } } },
-    grid: { strokeDashArray: 4 },
-    tooltip: { y: { formatter: function (v) { return money + Number(v || 0).toLocaleString(); } } }
-  }).render();
+
+  var el = document.getElementById('reportChart');
+  if (el) {
+    new ApexCharts(el, {
+      series: [{ name: 'Revenue', data: <?= json_encode($revs) ?> }],
+      chart: { type: 'area', height: 300, toolbar: { show: false }, zoom: { enabled: false }, fontFamily: 'Inter, system-ui, sans-serif' },
+      stroke: { curve: 'smooth', width: 2.5 },
+      fill: {
+        type: 'gradient',
+        gradient: { shadeIntensity: 0.4, opacityFrom: 0.36, opacityTo: 0.04, stops: [0, 95, 100] }
+      },
+      dataLabels: { enabled: false },
+      colors: [primary],
+      xaxis: {
+        categories: <?= json_encode($labels) ?>,
+        labels: { rotate: -30, hideOverlappingLabels: true, style: { fontSize: '12px' } },
+        title: { text: 'Date Range', style: { fontSize: '12px', fontWeight: 600 } }
+      },
+      yaxis: {
+        labels: {
+          formatter: function (v) { return money + Number(v || 0).toLocaleString(); },
+          style: { fontSize: '12px' }
+        },
+        title: { text: 'Revenue', style: { fontSize: '12px', fontWeight: 600 } }
+      },
+      grid: { strokeDashArray: 4 },
+      tooltip: { y: { formatter: function (v) { return money + Number(v || 0).toLocaleString(); } } }
+    }).render();
+  }
+
+  var stEl = document.getElementById('reportStatusChart');
+  var stSeries = <?= json_encode($statusChartSeries) ?>;
+  if (stEl && stSeries.length) {
+    new ApexCharts(stEl, {
+      series: stSeries,
+      labels: <?= json_encode($statusChartLabels) ?>,
+      chart: { type: 'donut', height: 195, fontFamily: 'Inter, system-ui, sans-serif' },
+      colors: ['#059669', '#10b981', '#047857', '#34d399', '#d97706', '#ef4444', '#64748b'],
+      plotOptions: {
+        pie: {
+          donut: {
+            size: '65%',
+            labels: { show: true, total: { show: true, label: 'Orders', fontSize: '12px' } }
+          }
+        }
+      },
+      legend: { position: 'bottom', fontSize: '12px' },
+      dataLabels: { enabled: false },
+      stroke: { width: 2, colors: [surface] }
+    }).render();
+  }
 })();
 </script>

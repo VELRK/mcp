@@ -54,6 +54,26 @@ function skHideModal(id) {
   setTimeout(skCleanupModals, 150);
 }
 
+// Reusable SaaS confirmation modal helper
+function skConfirmDialog(opts, onConfirm) {
+  var modalEl = document.getElementById('skConfirmModal');
+  if (!modalEl || typeof bootstrap === 'undefined') {
+    if (confirm(opts.message || 'Continue?')) onConfirm();
+    return;
+  }
+  document.getElementById('skConfirmTitle').textContent = opts.title || 'Confirm Action';
+  document.getElementById('skConfirmMessage').textContent = opts.message || 'Are you sure?';
+  var btn = document.getElementById('skConfirmProceed');
+  btn.textContent = opts.confirmText || 'Confirm';
+  btn.className = 'btn btn-sm ' + (opts.btnClass || 'btn-danger');
+  var modal = bootstrap.Modal.getOrCreateInstance(modalEl);
+  btn.onclick = function () {
+    modal.hide();
+    onConfirm();
+  };
+  modal.show();
+}
+
 // Confirm delete — name can be a display name OR a row element ID prefixed with '#'/'row-'
 function skConfirmDelete(url, nameOrRowId) {
   var label = (nameOrRowId && String(nameOrRowId).startsWith('row-')) ? 'this item' : (nameOrRowId || 'this item');
@@ -61,7 +81,7 @@ function skConfirmDelete(url, nameOrRowId) {
   var confirmMsg = isCustomerRow
     ? 'Permanently delete this customer?\n\n• Account, addresses, cart, wallet and reviews will be removed.\n• Order history is KEPT (customer link removed).\n\nThis cannot be undone.'
     : ('Delete "' + label + '"? This cannot be undone.');
-  if (confirm(confirmMsg)) {
+  skConfirmDialog({ title: 'Delete Confirmation', message: confirmMsg, confirmText: 'Delete', btnClass: 'btn-danger' }, function () {
     $.ajax({
       url: url,
       method: 'POST',
@@ -91,8 +111,18 @@ function skConfirmDelete(url, nameOrRowId) {
         skToast(msg, 'error');
       }
     });
-  }
+  });
 }
+
+// Auto-initialize tooltips on icon buttons
+document.addEventListener('DOMContentLoaded', function () {
+  if (typeof bootstrap === 'undefined' || !bootstrap.Tooltip) return;
+  document.querySelectorAll('[data-bs-toggle="tooltip"], .btn-icon[title], .sk-icon-btn[title]').forEach(function (el) {
+    if (!bootstrap.Tooltip.getInstance(el)) {
+      new bootstrap.Tooltip(el, { trigger: 'hover' });
+    }
+  });
+});
 
 // Toggle status
 function skToggleStatus(url, btn) {

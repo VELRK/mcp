@@ -20,7 +20,8 @@ class Vendors extends Sk_Base {
             'status' => $this->input->get('status', TRUE),
         ];
         $page   = max(1, (int)($this->input->get('page') ?? 1));
-        $limit  = 15;
+        $reqLim = (int)($this->input->get('per_page') ?? 15);
+        $limit  = in_array($reqLim, [10, 15, 25, 50], true) ? $reqLim : 15;
         $offset = ($page - 1) * $limit;
 
         $result = $this->Sk_Vendor_model->get_all($filters, $limit, $offset);

@@ -172,6 +172,7 @@ $this->load->view('admin/partials/page_title', compact('page_title', 'page_subti
   var filterUrl = <?= json_encode(site_url('shopkart/products/filter')) ?>;
   var listUrl = <?= json_encode(site_url('shopkart/products')) ?>;
   var currentPage = <?= (int)($page ?? 1) ?>;
+  var currentPerPage = <?= (int)($limit ?? 50) ?>;
   var debounceTimer = null;
   var activeRequest = null;
 
@@ -199,6 +200,9 @@ $this->load->view('admin/partials/page_title', compact('page_title', 'page_subti
     });
     if (form.querySelector('[name="low_stock"]')?.checked) {
       params.set('low_stock', '1');
+    }
+    if (currentPerPage && currentPerPage !== 50) {
+      params.set('per_page', String(currentPerPage));
     }
     params.set('page', String(page || 1));
     return params;
@@ -248,6 +252,15 @@ $this->load->view('admin/partials/page_title', compact('page_title', 'page_subti
         loadProducts(parseInt(link.dataset.page, 10) || 1);
       });
     });
+    if (paginationWrap) {
+      paginationWrap.querySelectorAll('.sk-per-page-select').forEach(function(sel) {
+        sel.dataset.ajax = '1';
+        sel.addEventListener('change', function() {
+          currentPerPage = parseInt(sel.value, 10) || 50;
+          loadProducts(1);
+        });
+      });
+    }
   }
 
   function scheduleLoad() {

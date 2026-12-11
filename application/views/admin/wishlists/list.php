@@ -97,24 +97,15 @@ $this->load->view('admin/partials/page_title', compact('page_title', 'page_subti
     </div>
   </div>
   <?php
-  $pages = ceil($total / $limit);
-  if ($pages > 1):
+    $this->load->view('admin/partials/pagination', [
+        'total'        => (int)($total ?? 0),
+        'page'         => (int)($page ?? 1),
+        'limit'        => (int)($limit ?? 25),
+        'base_url'     => site_url('admin/wishlists'),
+        'query_params' => ['search' => $search ?? ''],
+        'entity_label' => 'entries',
+    ]);
   ?>
-  <div class="card-footer d-flex justify-content-between align-items-center">
-    <small class="text-muted"><?= (int)$total ?> entries</small>
-    <nav>
-      <ul class="pagination pagination-sm mb-0">
-        <?php for ($p = 1; $p <= $pages; $p++): ?>
-        <li class="page-item <?= $p == $page ? 'active' : '' ?>">
-          <a class="page-link" href="?page=<?= $p ?><?= $search ? '&search='.urlencode($search) : '' ?>">
-            <?= $p ?>
-          </a>
-        </li>
-        <?php endfor; ?>
-      </ul>
-    </nav>
-  </div>
-  <?php endif; ?>
 </div>
 
 <script>

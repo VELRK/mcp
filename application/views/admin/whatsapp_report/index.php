@@ -165,16 +165,15 @@ $this->load->view('admin/partials/page_title', compact('page_title', 'page_subti
       </table>
     </div>
   </div>
-  <?php if ($pages > 1): ?>
-  <div class="card-footer d-flex justify-content-between align-items-center">
-    <small class="text-muted"><?= (int)$total ?> records</small>
-    <nav><ul class="pagination pagination-sm mb-0">
-      <?php for ($i = 1; $i <= $pages; $i++): ?>
-        <li class="page-item <?= $i === $page ? 'active' : '' ?>">
-          <a class="page-link" href="?page=<?= $i ?>&<?= $qs ?>"><?= $i ?></a>
-        </li>
-      <?php endfor; ?>
-    </ul></nav>
-  </div>
-  <?php endif; ?>
+  <?php
+    $this->load->view('admin/partials/pagination', [
+        'total'            => (int)($total ?? 0),
+        'page'             => (int)($page ?? 1),
+        'limit'            => (int)($limit ?? 25),
+        'base_url'         => site_url('admin/whatsapp-report'),
+        'query_params'     => ['status' => $status, 'search' => $search, 'from' => $from, 'to' => $to],
+        'per_page_options' => [15, 25, 50, 100],
+        'entity_label'     => 'delivery logs',
+    ]);
+  ?>
 </div>

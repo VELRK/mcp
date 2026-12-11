@@ -277,6 +277,12 @@ $this->load->view('admin/partials/page_title', compact('page_title', 'page_subti
           </div>
           <div id="weeklyOrdersChart" class="apex-charts" dir="ltr"></div>
         </div>
+        <?php if (array_sum(array_map('intval', $statusCounts)) > 0): ?>
+        <div class="mt-3 pt-2 border-top">
+          <div class="text-muted small mb-1">Order Mix</div>
+          <div id="orderStatusDonutChart" class="apex-charts" dir="ltr"></div>
+        </div>
+        <?php endif; ?>
       </div>
     </div>
   </div>
@@ -294,26 +300,7 @@ $this->load->view('admin/partials/page_title', compact('page_title', 'page_subti
         <?php if (empty($categorySales)): ?>
           <div class="sk-empty-state py-4"><i class="mdi mdi-shape-outline"></i>No paid sales yet.</div>
         <?php else: ?>
-        <div class="table-responsive">
-          <table class="table table-borderless align-middle mb-0">
-            <tbody>
-              <?php foreach ($categorySales as $i => $cat):
-                $pct = $catMax > 0 ? (int) round(((float) $cat['revenue'] / $catMax) * 100) : 0;
-                $tone = $barColors[$i % count($barColors)];
-              ?>
-              <tr>
-                <td class="dash-cat-name ps-0 py-2"><p class="fw-semibold mb-0 text-truncate"><?= htmlspecialchars($cat['name'] ?: 'Uncategorised') ?></p></td>
-                <td class="text-nowrap small text-muted py-2"><?= $pct ?>%</td>
-                <td class="pe-0 py-2">
-                  <div class="progress progress-sm ms-auto bg-<?= $tone ?>-subtle" style="min-width:88px;">
-                    <div class="progress-bar bg-<?= $tone ?>" style="width: <?= $pct ?>%;"></div>
-                  </div>
-                </td>
-              </tr>
-              <?php endforeach; ?>
-            </tbody>
-          </table>
-        </div>
+        <div id="categorySalesChart" class="apex-charts" dir="ltr"></div>
         <?php endif; ?>
       </div>
     </div>
@@ -569,12 +556,70 @@ $monthRefunds = array_map('floatval', $pack['refunds'] ?? []);
     new ApexCharts(weekEl, {
       series: [{ name: 'Orders', data: <?= json_encode(array_values($pack['week_orders'] ?? [])) ?> }],
       chart: { type: 'bar', height: 76, sparkline: { enabled: true } },
-      plotOptions: { bar: { columnWidth: '40%', borderRadius: 4 } },
+      plotOptions: { bar: { columnWidth: '42%', borderRadius: 4 } },
       colors: [primary],
       dataLabels: { enabled: false },
       xaxis: { categories: <?= json_encode(array_values($pack['week_labels'] ?? [])) ?> },
       tooltip: { enabled: true, y: { formatter: function (e) { return e + ' orders'; } } }
     }).render();
+  }
+
+  var statusEl = document.querySelector('#orderStatusDonutChart');
+  if (statusEl) {
+    var stLabels = [];
+    var stSeries = [];
+    <?php foreach ($statusMeta as $key => $meta): $cnt = (int)($statusCounts[$key] ?? 0); if ($cnt > 0): ?>
+    stLabels.push(<?= json_encode($meta[0]) ?>);
+    stSeries.push(<?= $cnt ?>);
+    <?php endif; endforeach; ?>
+    if (stSeries.length) {
+      new ApexCharts(statusEl, {
+        series: stSeries,
+        labels: stLabels,
+        chart: { type: 'donut', height: 185, fontFamily: 'Inter, sans-serif' },
+        colors: ['#059669', '#10b981', '#0d9488', '#34d399', '#d97706', '#ef4444'],
+        plotOptions: {
+          pie: {
+            donut: {
+              size: '66%',
+              labels: {
+                show: true,
+                total: { show: true, label: 'Orders', fontSize: '12px' }
+              }
+            }
+          }
+        },
+        legend: { position: 'bottom', fontSize: '12px' },
+        dataLabels: { enabled: false },
+        stroke: { width: 2, colors: [cssColor('--sk-surface', '#ffffff')] }
+      }).render();
+    }
+  }
+
+  var catEl = document.querySelector('#categorySalesChart');
+  if (catEl) {
+    var catNames = <?= json_encode(array_map(static function ($r) { return (string)($r['name'] ?: 'Uncategorised'); }, $categorySales)) ?>;
+    var catVals = <?= json_encode(array_map(static function ($r) { return round((float)($r['revenue'] ?? 0), 2); }, $categorySales)) ?>;
+    if (catVals.length) {
+      new ApexCharts(catEl, {
+        series: [{ name: 'Revenue', data: catVals }],
+        chart: { type: 'bar', height: Math.max(190, catVals.length * 38), toolbar: { show: false }, fontFamily: 'Inter, sans-serif' },
+        plotOptions: { bar: { horizontal: true, borderRadius: 5, barHeight: '56%' } },
+        colors: ['#059669'],
+        dataLabels: {
+          enabled: true,
+          formatter: function (v) { return money + Number(v || 0).toLocaleString(); },
+          style: { fontSize: '11px' }
+        },
+        xaxis: {
+          categories: catNames,
+          labels: { formatter: function (v) { return kAxis(v); }, style: { fontSize: '11px' } }
+        },
+        yaxis: { labels: { style: { fontSize: '12px' }, maxWidth: 115 } },
+        grid: { strokeDashArray: 4 },
+        tooltip: { y: { formatter: function (v) { return money + Number(v || 0).toLocaleString(); } } }
+      }).render();
+    }
   }
 })();
 </script>

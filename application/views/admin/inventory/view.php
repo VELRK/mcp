@@ -145,25 +145,16 @@ $this->load->view('admin/partials/page_title', compact('page_title', 'page_subti
           </tbody>
         </table>
       </div>
-      <?php if ($orderPages > 1): ?>
-      <div class="card-footer d-flex justify-content-end py-2">
-        <nav>
-          <ul class="pagination pagination-sm mb-0">
-            <?php if ($page > 1): ?>
-            <li class="page-item">
-              <a class="page-link" href="?page=<?= $page - 1 ?>">Prev</a>
-            </li>
-            <?php endif; ?>
-            <li class="page-item disabled"><span class="page-link"><?= $page ?> / <?= $orderPages ?></span></li>
-            <?php if ($page < $orderPages): ?>
-            <li class="page-item">
-              <a class="page-link" href="?page=<?= $page + 1 ?>">Next</a>
-            </li>
-            <?php endif; ?>
-          </ul>
-        </nav>
-      </div>
-      <?php endif; ?>
+      <?php
+        $this->load->view('admin/partials/pagination', [
+            'total'        => (int)($order_total ?? 0),
+            'page'         => (int)($page ?? 1),
+            'limit'        => (int)($limit ?? 20),
+            'base_url'     => current_url(),
+            'query_params' => [],
+            'entity_label' => 'orders',
+        ]);
+      ?>
     </div>
   </div>
 </div>

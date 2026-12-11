@@ -14,7 +14,8 @@ class Whatsapp_report extends Sk_Base {
         $from   = trim((string)$this->input->get('from', TRUE));
         $to     = trim((string)$this->input->get('to', TRUE));
         $page   = max(1, (int)$this->input->get('page'));
-        $limit  = 25;
+        $reqLim = (int)$this->input->get('per_page');
+        $limit  = in_array($reqLim, [15, 25, 50, 100], true) ? $reqLim : 25;
         $offset = ($page - 1) * $limit;
 
         $vendorId = (!$this->is_super_admin()) ? (int)($this->current_vendor_id() ?? 0) : 0;

@@ -337,10 +337,73 @@ class Whatsapp extends Sk_Base {
             sk_wa_ecomm_seed_vendor($vid, $readyNow);
         }
         $sync = $this->_pull_templates_from_meta($settings, $vid);
-        $data['title'] = 'WhatsApp Templates';
-        $data['templates'] = $this->Sk_Whatsapp_cloud_model->list_templates($vid > 0 ? $vid : null);
-        $data['ready'] = sk_wa_cloud_is_ready($settings, $vid > 0 ? $vid : null);
-        $data['cfg'] = $cfg;
+        $allTemplates = $this->Sk_Whatsapp_cloud_model->list_templates($vid > 0 ? $vid : null);
+
+        $search   = trim((string)$this->input->get('search', TRUE));
+        $category = strtoupper(trim((string)$this->input->get('category', TRUE)));
+        $kind     = strtolower(trim((string)$this->input->get('kind', TRUE)));
+        $status   = strtoupper(trim((string)$this->input->get('status', TRUE)));
+        $perPage  = (int)$this->input->get('per_page');
+        $limit    = in_array($perPage, [10, 15, 25, 50], true) ? $perPage : 15;
+        $page     = max(1, (int)$this->input->get('page'));
+
+        $statusCounts = ['all' => count($allTemplates), 'APPROVED' => 0, 'PENDING' => 0, 'DRAFT' => 0, 'REJECTED' => 0];
+        foreach ($allTemplates as $tpl) {
+            $st = strtoupper((string)($tpl['status'] ?? 'DRAFT'));
+            if ($st === 'FAILED') {
+                $statusCounts['REJECTED']++;
+            } elseif (isset($statusCounts[$st])) {
+                $statusCounts[$st]++;
+            }
+        }
+
+        $filtered = array_values(array_filter($allTemplates, static function ($tpl) use ($search, $category, $kind, $status) {
+            if ($category !== '' && strtoupper((string)($tpl['category'] ?? '')) !== $category) {
+                return false;
+            }
+            if ($kind !== '' && strtolower((string)($tpl['kind'] ?? '')) !== $kind) {
+                return false;
+            }
+            if ($status !== '') {
+                $rowSt = strtoupper((string)($tpl['status'] ?? ''));
+                if ($status === 'REJECTED') {
+                    if ($rowSt !== 'REJECTED' && $rowSt !== 'FAILED') {
+                        return false;
+                    }
+                } elseif ($rowSt !== $status) {
+                    return false;
+                }
+            }
+            if ($search !== '') {
+                $hay = strtolower((string)($tpl['name'] ?? '') . ' ' . (string)($tpl['body_text'] ?? '') . ' ' . (string)($tpl['header_text'] ?? ''));
+                if (strpos($hay, strtolower($search)) === false) {
+                    return false;
+                }
+            }
+            return true;
+        }));
+
+        $total = count($filtered);
+        $pages = max(1, (int)ceil($total / $limit));
+        if ($page > $pages) {
+            $page = $pages;
+        }
+        $templates = array_slice($filtered, ($page - 1) * $limit, $limit);
+
+        $data['title']         = 'WhatsApp Templates';
+        $data['templates']     = $templates;
+        $data['total']         = $total;
+        $data['page']          = $page;
+        $data['limit']         = $limit;
+        $data['status_counts'] = $statusCounts;
+        $data['filters']       = [
+            'search'   => $search,
+            'category' => $category,
+            'kind'     => $kind,
+            'status'   => $status,
+        ];
+        $data['ready']     = sk_wa_cloud_is_ready($settings, $vid > 0 ? $vid : null);
+        $data['cfg']       = $cfg;
         $data['vendor_id'] = $vid;
         $data['meta_sync'] = $sync;
         $this->render('whatsapp/templates', $data);
@@ -381,6 +444,8 @@ class Whatsapp extends Sk_Base {
         $rawBody = trim((string)$this->input->post('body_text', FALSE));
         $postedMap = sk_wa_cloud_decode_variable_map($this->input->post('variable_map', FALSE));
         $normalized = sk_wa_cloud_normalize_named_body($rawBody, $postedMap);
+        $buttons = sk_wa_cloud_decode_buttons($this->input->post('buttons_json', FALSE));
+        $submitAction = strtolower(trim((string)$this->input->post('submit_action', TRUE)));
         $payload = [
             'name'        => $name,
             'language'    => trim((string)$this->input->post('language', TRUE)) ?: 'en',
@@ -395,6 +460,9 @@ class Whatsapp extends Sk_Base {
                 JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES
             ),
         ];
+        if ($this->db->field_exists('buttons_json', 'wa_cloud_templates')) {
+            $payload['buttons_json'] = json_encode($buttons, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+        }
         if ($vid > 0) {
             $payload['vendor_id'] = $vid;
         }
@@ -411,6 +479,11 @@ class Whatsapp extends Sk_Base {
             }
         }
         $savedId = $this->Sk_Whatsapp_cloud_model->save_template($payload, $id);
+        if ($submitAction === 'draft') {
+            $this->session->set_flashdata('success', 'Template saved as draft. Submit to Meta when ready for approval.');
+            $this->_templates_redirect($vid);
+            return;
+        }
         $msg = sk_wa_cloud_submit_template($savedId, $vid);
         if (!empty($msg['ok'])) {
             $this->session->set_flashdata('success', 'Template saved and submitted to Meta for approval. ' . $msg['text']);

@@ -48,6 +48,9 @@ function sk_wa_cloud_ensure_schema_inner($CI): void {
     if ($CI->db->table_exists('wa_cloud_templates') && !$CI->db->field_exists('variable_map', 'wa_cloud_templates')) {
         $CI->db->query("ALTER TABLE `wa_cloud_templates` ADD COLUMN `variable_map` TEXT NULL AFTER `meta_payload`");
     }
+    if ($CI->db->table_exists('wa_cloud_templates') && !$CI->db->field_exists('buttons_json', 'wa_cloud_templates')) {
+        $CI->db->query("ALTER TABLE `wa_cloud_templates` ADD COLUMN `buttons_json` TEXT NULL AFTER `variable_map`");
+    }
     if ($CI->db->table_exists('wa_cloud_templates') && !$CI->db->field_exists('vendor_id', 'wa_cloud_templates')) {
         $CI->db->query("ALTER TABLE `wa_cloud_templates` ADD COLUMN `vendor_id` INT UNSIGNED NOT NULL DEFAULT 0 AFTER `id`, ADD KEY `idx_wa_tpl_vendor` (`vendor_id`)");
         // Prefer per-vendor uniqueness; drop legacy name+lang unique if present.
@@ -624,6 +627,53 @@ function sk_wa_cloud_decode_variable_map($raw): array {
         $field = preg_replace('/[^a-z0-9_]/', '', strtolower(trim((string)$v)));
         if ($field !== '') {
             $out[$idx] = $field;
+        }
+    }
+    return $out;
+}
+
+/**
+ * Decode and sanitize template buttons JSON into Meta-compatible format.
+ * Supports QUICK_REPLY, URL, and PHONE_NUMBER (max 3 buttons).
+ *
+ * @param mixed $raw
+ * @return array<int,array<string,string>>
+ */
+function sk_wa_cloud_decode_buttons($raw): array {
+    $items = is_array($raw) ? $raw : json_decode((string)$raw, true);
+    if (!is_array($items)) {
+        return [];
+    }
+    $out = [];
+    foreach ($items as $btn) {
+        if (!is_array($btn)) {
+            continue;
+        }
+        $type = strtoupper(trim((string)($btn['type'] ?? '')));
+        $text = trim(strip_tags((string)($btn['text'] ?? '')));
+        if ($text === '') {
+            continue;
+        }
+        if (function_exists('mb_substr')) {
+            $text = mb_substr($text, 0, 25);
+        } else {
+            $text = substr($text, 0, 25);
+        }
+        if ($type === 'QUICK_REPLY') {
+            $out[] = ['type' => 'QUICK_REPLY', 'text' => $text];
+        } elseif ($type === 'URL') {
+            $url = trim((string)($btn['url'] ?? ''));
+            if (preg_match('#^https?://#i', $url)) {
+                $out[] = ['type' => 'URL', 'text' => $text, 'url' => substr($url, 0, 2000)];
+            }
+        } elseif ($type === 'PHONE_NUMBER') {
+            $phone = preg_replace('/[^+\d]/', '', (string)($btn['phone_number'] ?? ''));
+            if (strlen(preg_replace('/\D/', '', $phone)) >= 7) {
+                $out[] = ['type' => 'PHONE_NUMBER', 'text' => $text, 'phone_number' => substr($phone, 0, 20)];
+            }
+        }
+        if (count($out) >= 3) {
+            break;
         }
     }
     return $out;
@@ -1997,6 +2047,10 @@ function sk_wa_cloud_submit_template(int $id, int $vendorId = 0): array {
     $components[] = $body;
     if (trim((string)($row['footer_text'] ?? '')) !== '') {
         $components[] = ['type' => 'FOOTER', 'text' => $row['footer_text']];
+    }
+    $buttons = sk_wa_cloud_decode_buttons($row['buttons_json'] ?? ($row['meta_payload'] ?? ''));
+    if ($buttons) {
+        $components[] = ['type' => 'BUTTONS', 'buttons' => $buttons];
     }
     $res = $CI->whatsapp_cloud->create_template([
         'name'       => $row['name'],

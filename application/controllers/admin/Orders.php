@@ -15,7 +15,8 @@ class Orders extends Sk_Base {
     public function index() {
         $this->Sk_Order_model->ensure_order_source_schema();
         $page   = max(1, (int)$this->input->get('page'));
-        $limit  = 15;
+        $reqLim = (int)$this->input->get('per_page');
+        $limit  = in_array($reqLim, [10, 15, 25, 50], true) ? $reqLim : 15;
         $offset = ($page - 1) * $limit;
         $tab    = $this->input->get('tab', TRUE);
         if ($tab !== 'abandoned') {

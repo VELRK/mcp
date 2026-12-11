@@ -366,11 +366,21 @@ $this->load->view('admin/partials/page_title', compact('page_title', 'page_subti
     </table>
     </div>
   </div>
-  <?php if ($pages > 1): ?>
-  <div class="card-footer d-flex gap-1 flex-wrap">
-    <?php for ($i = 1; $i <= $pages && $i <= 20; $i++): ?>
-      <a class="btn btn-sm <?= $i === (int)$page ? 'btn-primary' : 'btn-light border' ?>" href="<?= site_url('admin/whatsapp/billing') . '?' . $qs . '&page=' . $i ?>"><?= $i ?></a>
-    <?php endfor; ?>
-  </div>
-  <?php endif; ?>
+  <?php
+    $this->load->view('admin/partials/pagination', [
+        'total'        => (int)($total ?? 0),
+        'page'         => (int)($page ?? 1),
+        'limit'        => (int)($limit ?? 25),
+        'base_url'     => site_url('admin/whatsapp/billing'),
+        'query_params' => array_filter([
+            'preset'      => $range['preset'] ?? 'month',
+            'from'        => ($range['preset'] ?? '') === 'custom' ? ($range['from'] ?? '') : null,
+            'to'          => ($range['preset'] ?? '') === 'custom' ? ($range['to'] ?? '') : null,
+            'vendor_id'   => !empty($is_super) && !empty($vendor_id) ? $vendor_id : null,
+            'granularity' => $metaFilters['granularity'] ?? 'DAY',
+            'sender_mode' => $metaFilters['sender_mode'] ?? 'this_number',
+        ]),
+        'entity_label' => 'messages',
+    ]);
+  ?>
 </div>

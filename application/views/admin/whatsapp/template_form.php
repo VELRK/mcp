@@ -3,11 +3,15 @@ $row = $row ?? null;
 $id = (int)($row['id'] ?? 0);
 $modules = $customer_modules ?? sk_wa_cloud_customer_modules();
 $savedMap = sk_wa_cloud_decode_variable_map($row['variable_map'] ?? '');
+$savedButtons = sk_wa_cloud_decode_buttons($row['buttons_json'] ?? ($row['meta_payload'] ?? ''));
 $groups = [];
 foreach ($modules as $key => $mod) {
     $groups[$mod['group']][$key] = $mod;
 }
 $kindNow = (string)($row['kind'] ?? 'text');
+$statusNow = strtoupper((string)($row['status'] ?? 'DRAFT'));
+$statusCls = $statusNow === 'APPROVED' ? 'badge-label-success' : ($statusNow === 'REJECTED' || $statusNow === 'FAILED' ? 'badge-label-danger' : ($statusNow === 'DRAFT' ? 'badge-label-secondary' : 'badge-label-warning'));
+
 $mediaUrl = trim((string)($row['media_url'] ?? ''));
 if ($mediaUrl !== '' && !preg_match('#^(https?:)?//#i', $mediaUrl) && strpos($mediaUrl, '/') === 0) {
     $mediaUrlAbs = rtrim(base_url(), '/') . $mediaUrl;
@@ -17,169 +21,381 @@ if ($mediaUrl !== '' && !preg_match('#^(https?:)?//#i', $mediaUrl) && strpos($me
     $mediaUrlAbs = $mediaUrl;
 }
 $mediaExt = strtolower(pathinfo(parse_url($mediaUrlAbs, PHP_URL_PATH) ?: $mediaUrlAbs, PATHINFO_EXTENSION));
+
+$sampleValues = [
+    'name' => 'Aarav Patel',
+    'first_name' => 'Aarav',
+    'last_name' => 'Patel',
+    'email' => 'aarav@example.com',
+    'phone' => '+91 98765 43210',
+    'city' => 'Mumbai',
+    'state' => 'Maharashtra',
+    'pincode' => '400001',
+    'country' => 'India',
+    'full_address' => '42 MG Road, Mumbai 400001',
+    'last_order_number' => 'ORD-2048',
+    'last_order_total' => '₹2,450',
+    'last_order_status' => 'Shipped',
+    'shop_name' => 'Talk AI Store',
+    'site_name' => 'Talk AI Store',
+    'client_name' => 'Aarav Patel',
+    'start_date' => '01 Dec 2026',
+    'end_date' => '07 Dec 2026',
+    'report_title' => 'Weekly Performance Summary',
+    'custom_1' => 'Valued VIP',
+    'custom_2' => 'Priority Support',
+];
 ?>
 <link rel="stylesheet" href="<?= base_url('assets/admin/css/whatsapp-cloud.css') ?>">
-<style>
-.wa-tpl-preview{margin-top:10px;padding:10px;border:1px solid var(--bs-border-color,#e4e6eb);border-radius:10px;background:var(--bs-tertiary-bg,#f8f9fa);max-width:420px}
-.wa-tpl-preview[hidden]{display:none!important}
-.wa-tpl-preview img{max-width:100%;max-height:220px;border-radius:8px;display:block;object-fit:contain;background:var(--bs-body-bg,#fff)}
-.wa-tpl-preview video{max-width:100%;max-height:220px;border-radius:8px;display:block;background:#111}
-.wa-tpl-preview .wa-tpl-doc{display:flex;align-items:center;gap:10px;padding:8px 4px}
-.wa-tpl-preview .wa-tpl-doc i{font-size:1.6rem;color:#dc3545}
-.wa-tpl-preview .wa-tpl-cap{font-size:.75rem;color:var(--bs-secondary-color,#6c757d);margin-top:6px;word-break:break-all}
-</style>
 <?php
-$page_title = $row ? 'Edit Template' : 'New Template';
-$page_subtitle = 'Create or update a Meta WhatsApp template and map customer variables.';
+$page_title = $row ? 'Edit WhatsApp Template' : 'Create WhatsApp Template';
+$page_subtitle = 'Design your Meta-compliant WhatsApp template on the left and preview the live customer message on the right.';
 $breadcrumb = [
     ['label' => 'WhatsApp', 'url' => site_url('admin/whatsapp')],
-    ['label' => 'Templates', 'url' => site_url('admin/whatsapp/templates' . (!empty($vendor_id) ? '?vendor_id='.(int)$vendor_id : ''))],
-    $page_title,
+    ['label' => 'Templates', 'url' => site_url('admin/whatsapp/templates' . (!empty($vendor_id) ? '?vendor_id=' . (int)$vendor_id : ''))],
+    $row ? ($row['name'] ?? 'Edit') : 'New Template',
 ];
-$page_actions = '<a class="btn btn-sm btn-light" href="' . site_url('admin/whatsapp/templates') . (!empty($vendor_id) ? '?vendor_id='.(int)$vendor_id : '') . '"><i class="mdi mdi-arrow-left me-1"></i>Back to Templates</a>';
+$page_actions = '<span class="badge ' . $statusCls . ' px-3 py-2">Status: ' . htmlspecialchars($statusNow) . '</span>'
+    . '<a class="btn btn-sm btn-light" href="' . site_url('admin/whatsapp/templates') . (!empty($vendor_id) ? '?vendor_id=' . (int)$vendor_id : '') . '"><i class="mdi mdi-arrow-left me-1"></i>Back to Templates</a>';
 $this->load->view('admin/partials/page_title', compact('page_title', 'page_subtitle', 'breadcrumb', 'page_actions'));
 ?>
 
-<form class="card sk-table-card" method="post" enctype="multipart/form-data"
-      action="<?= site_url($id ? 'admin/whatsapp/templates/save/'.$id : 'admin/whatsapp/templates/save') ?>">
+<?php if (empty($ready)): ?>
+<div class="alert alert-warning d-flex align-items-start gap-2 mb-3">
+  <i class="mdi mdi-alert-outline fs-18"></i>
+  <div>No active WhatsApp number connected yet. You can save as a Draft, and Meta submission will run automatically once WhatsApp is connected.</div>
+</div>
+<?php endif; ?>
+
+<form method="post" enctype="multipart/form-data" id="waTemplateForm"
+      action="<?= site_url($id ? 'admin/whatsapp/templates/save/' . $id : 'admin/whatsapp/templates/save') ?>">
   <?php if (!empty($vendor_id)): ?>
   <input type="hidden" name="vendor_id" value="<?= (int)$vendor_id ?>">
   <?php endif; ?>
   <input type="hidden" name="variable_map" id="variableMap" value="<?= htmlspecialchars(json_encode($savedMap, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES)) ?>">
-  <div class="card-body">
-    <div class="alert alert-light border small mb-3">
-      Meta must <strong>approve</strong> every template before campaigns can send it.
-      Save submits to Meta → status <code>PENDING</code> → refresh until <code>APPROVED</code>.
-      Body is plain text only (no HTML). One header: text, image, video, <strong>or</strong> PDF — not both image and PDF.
-    </div>
-    <div class="row g-3">
-      <div class="col-md-6">
-        <label class="form-label">Template name</label>
-        <input type="text" name="name" class="form-control" required
-               value="<?= htmlspecialchars($row['name'] ?? '') ?>" placeholder="weekly_seo_report">
-        <div class="form-text">Lowercase letters, numbers, underscore. Saving submits this template to Meta for approval.</div>
-      </div>
-      <div class="col-md-3">
-        <label class="form-label">Language</label>
-        <input type="text" name="language" class="form-control" value="<?= htmlspecialchars($row['language'] ?? 'en') ?>">
-      </div>
-      <div class="col-md-3">
-        <label class="form-label">Category</label>
-        <select name="category" class="form-select">
-          <?php foreach (['UTILITY', 'MARKETING', 'AUTHENTICATION'] as $cat): ?>
-            <option value="<?= $cat ?>" <?= (($row['category'] ?? 'UTILITY') === $cat) ? 'selected' : '' ?>><?= $cat ?></option>
-          <?php endforeach; ?>
-        </select>
-      </div>
-      <div class="col-md-4">
-        <label class="form-label">Type</label>
-        <select name="kind" id="tplKind" class="form-select">
-          <option value="text" <?= $kindNow === 'text' ? 'selected' : '' ?>>Text</option>
-          <option value="image" <?= $kindNow === 'image' ? 'selected' : '' ?>>Image + text</option>
-          <option value="video" <?= $kindNow === 'video' ? 'selected' : '' ?>>Video + text</option>
-          <option value="document" <?= $kindNow === 'document' ? 'selected' : '' ?>>PDF + text</option>
-        </select>
-        <div class="form-text">PDF reports use Document. Image promos use Image. Cannot combine both in one template.</div>
-      </div>
-      <div class="col-md-8" id="tplMediaWrap">
-        <label class="form-label" id="tplMediaLabel">Header media</label>
-        <input type="file" name="media" id="tplMediaInput" class="form-control" accept="image/*,video/*,.pdf,application/pdf">
-        <div class="wa-tpl-preview" id="tplMediaPreview" <?= $mediaUrlAbs === '' ? 'hidden' : '' ?>
-             data-kind="<?= htmlspecialchars($kindNow) ?>"
-             data-url="<?= htmlspecialchars($mediaUrlAbs) ?>">
-          <?php if ($mediaUrlAbs !== ''): ?>
-            <?php if (in_array($mediaExt, ['jpg','jpeg','png','webp','gif'], true) || $kindNow === 'image'): ?>
-              <img src="<?= htmlspecialchars($mediaUrlAbs) ?>" alt="Header image preview" id="tplPrevImg">
-            <?php elseif (in_array($mediaExt, ['mp4','3gp','mov','webm'], true) || $kindNow === 'video'): ?>
-              <video src="<?= htmlspecialchars($mediaUrlAbs) ?>" controls playsinline id="tplPrevVideo"></video>
-            <?php else: ?>
-              <div class="wa-tpl-doc" id="tplPrevDoc">
-                <i class="mdi mdi-file-pdf-box"></i>
-                <div>
-                  <div class="fw-semibold">Current header file</div>
-                  <a href="<?= htmlspecialchars($mediaUrlAbs) ?>" target="_blank" rel="noopener">Open / download</a>
-                </div>
-              </div>
-            <?php endif; ?>
-            <div class="wa-tpl-cap">Saved header — choose a new file to replace.</div>
-          <?php endif; ?>
-        </div>
-      </div>
-      <div class="col-md-12" id="tplHeaderWrap">
-        <label class="form-label">Header text (optional, text type)</label>
-        <input type="text" name="header_text" class="form-control" maxlength="60" value="<?= htmlspecialchars($row['header_text'] ?? '') ?>">
-      </div>
-      <div class="col-12">
-        <label class="form-label">Body (plain text)</label>
-        <textarea name="body_text" id="tplBody" class="form-control font-monospace" rows="8" required><?= htmlspecialchars($row['body_text'] ?? '') ?></textarea>
-        <div class="d-flex flex-wrap gap-2 mt-2 align-items-center">
-          <button type="button" class="btn btn-sm btn-outline-success" id="tplInsertVar">Insert next {{n}}</button>
-          <span class="form-text mb-0">Or type named tokens like <code>{{client_name}}</code> — they convert to Meta <code>{{1}}</code> on save.</span>
-        </div>
-        <div class="wa-chips mt-2" id="tplNamedChips">
-          <?php foreach (['client_name' => 'Client name', 'start_date' => 'Start date', 'end_date' => 'End date', 'report_title' => 'Report title', 'shop_name' => 'Shop name'] as $nk => $nl): ?>
-            <button type="button" class="wa-chip" data-insert="{{<?= htmlspecialchars($nk) ?>}}"><?= htmlspecialchars($nl) ?></button>
-          <?php endforeach; ?>
-        </div>
-      </div>
-      <div class="col-12">
-        <label class="form-label">Footer (optional)</label>
-        <input type="text" name="footer_text" class="form-control" maxlength="60" value="<?= htmlspecialchars($row['footer_text'] ?? '') ?>">
-      </div>
-    </div>
+  <input type="hidden" name="buttons_json" id="buttonsJsonInput" value="<?= htmlspecialchars(json_encode($savedButtons, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES)) ?>">
 
-    <div class="wa-map mt-4">
-      <div class="wa-map-col">
-        <div class="wa-map-title">Customer / report fields</div>
-        <p class="small text-muted mb-2">Drag a field onto a variable slot, or click a field then a slot.</p>
-        <?php foreach ($groups as $group => $items): ?>
-          <div class="wa-map-group"><?= htmlspecialchars($group) ?></div>
-          <div class="wa-chips">
-            <?php foreach ($items as $key => $mod): ?>
-              <button type="button" class="wa-chip" draggable="true" data-field="<?= htmlspecialchars($key) ?>">
-                <?= htmlspecialchars($mod['label']) ?>
+  <div class="wa-tpl-studio">
+    <!-- Left Column: Template Builder Configuration -->
+    <div class="d-flex flex-column gap-3">
+      <!-- 1. Identity & Category -->
+      <div class="card sk-table-card mb-0">
+        <div class="card-header">
+          <div>
+            <h5 class="card-title mb-0"><i class="mdi mdi-tag-text-outline me-2 text-primary"></i>1. Template Details</h5>
+            <small class="text-muted">Unique lowercase name, category, and target language for Meta approval.</small>
+          </div>
+          <span class="badge badge-label-secondary">Required</span>
+        </div>
+        <div class="card-body">
+          <div class="row g-3">
+            <div class="col-md-6">
+              <label class="form-label">Template Name <span class="text-danger">*</span></label>
+              <input type="text" name="name" id="tplName" class="form-control font-monospace" required
+                     value="<?= htmlspecialchars($row['name'] ?? '') ?>" placeholder="order_shipped_update">
+              <div class="form-text">Lowercase letters, numbers, and underscores only (auto-formatted on save).</div>
+            </div>
+            <div class="col-md-3">
+              <label class="form-label">Category <span class="text-danger">*</span></label>
+              <select name="category" id="tplCategory" class="form-select">
+                <?php foreach ([
+                  'UTILITY'        => 'Utility (Orders, Alerts)',
+                  'MARKETING'      => 'Marketing (Promos)',
+                  'AUTHENTICATION' => 'Authentication (OTP)',
+                ] as $cat => $catLabel): ?>
+                  <option value="<?= $cat ?>" <?= (($row['category'] ?? 'UTILITY') === $cat) ? 'selected' : '' ?>><?= $catLabel ?></option>
+                <?php endforeach; ?>
+              </select>
+            </div>
+            <div class="col-md-3">
+              <label class="form-label">Language <span class="text-danger">*</span></label>
+              <input type="text" name="language" id="tplLanguage" list="waLangOptions" class="form-control"
+                     value="<?= htmlspecialchars($row['language'] ?? 'en') ?>" placeholder="en">
+              <datalist id="waLangOptions">
+                <option value="en">English (en)</option>
+                <option value="en_US">English US (en_US)</option>
+                <option value="hi">Hindi (hi)</option>
+                <option value="ta">Tamil (ta)</option>
+                <option value="ms">Malay (ms)</option>
+              </datalist>
+            </div>
+
+            <div class="col-12">
+              <label class="form-label">Header &amp; Template Type</label>
+              <input type="hidden" name="kind" id="tplKind" value="<?= htmlspecialchars($kindNow) ?>">
+              <div class="wa-type-grid" id="tplKindCards">
+                <?php foreach ([
+                  'text'     => ['Text Only', 'mdi-format-title'],
+                  'image'    => ['Image + Text', 'mdi-image-outline'],
+                  'video'    => ['Video + Text', 'mdi-video-outline'],
+                  'document' => ['PDF + Text', 'mdi-file-pdf-box'],
+                ] as $k => $meta): ?>
+                <div class="wa-type-option <?= $kindNow === $k ? 'active' : '' ?>" data-kind="<?= $k ?>">
+                  <i class="mdi <?= $meta[1] ?>"></i>
+                  <div class="fw-semibold small"><?= $meta[0] ?></div>
+                </div>
+                <?php endforeach; ?>
+              </div>
+              <div class="form-text mt-2">Choose either a text header, an image/video promo banner, or a PDF document header.</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 2. Header Configuration -->
+      <div class="card sk-table-card mb-0">
+        <div class="card-header">
+          <div>
+            <h5 class="card-title mb-0"><i class="mdi mdi-page-layout-header me-2 text-primary"></i>2. Header Configuration</h5>
+            <small class="text-muted">Shown at the top of the WhatsApp message bubble.</small>
+          </div>
+        </div>
+        <div class="card-body">
+          <div id="tplHeaderWrap">
+            <div class="d-flex justify-content-between align-items-center mb-1">
+              <label class="form-label mb-0">Header Text <span class="text-muted fw-normal">(optional)</span></label>
+              <span class="small text-muted" id="tplHeaderCount">0 / 60</span>
+            </div>
+            <input type="text" name="header_text" id="tplHeaderInput" class="form-control" maxlength="60"
+                   value="<?= htmlspecialchars($row['header_text'] ?? '') ?>" placeholder="e.g. Order Update or Special Offer">
+            <div class="form-text">Keep it concise (maximum 60 characters). Supports plain text.</div>
+          </div>
+
+          <div id="tplMediaWrap">
+            <label class="form-label" id="tplMediaLabel">Header Media</label>
+            <input type="file" name="media" id="tplMediaInput" class="form-control" accept="image/*,video/*,.pdf,application/pdf">
+            <div class="form-text mt-1" id="tplMediaHint">Upload a sample header file for Meta review.</div>
+            <div class="mt-2 p-2 border rounded bg-body-tertiary" id="tplMediaSavedNote" <?= $mediaUrlAbs === '' ? 'hidden' : '' ?>
+                 data-kind="<?= htmlspecialchars($kindNow) ?>"
+                 data-url="<?= htmlspecialchars($mediaUrlAbs) ?>">
+              <?php if ($mediaUrlAbs !== ''): ?>
+                <div class="d-flex align-items-center justify-content-between gap-2 small">
+                  <span><i class="mdi mdi-check-circle text-success me-1"></i>Saved header media attached</span>
+                  <a href="<?= htmlspecialchars($mediaUrlAbs) ?>" target="_blank" rel="noopener">Open file</a>
+                </div>
+              <?php endif; ?>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 3. Body Message Editor & Variable Mapping -->
+      <div class="card sk-table-card mb-0">
+        <div class="card-header">
+          <div>
+            <h5 class="card-title mb-0"><i class="mdi mdi-message-text-outline me-2 text-primary"></i>3. Message Body &amp; Dynamic Variables</h5>
+            <small class="text-muted">Write plain text copy and insert personalization placeholders like <code>{{1}}</code>.</small>
+          </div>
+          <span class="badge badge-label-primary" id="tplBodyCount">0 / 1024</span>
+        </div>
+        <div class="card-body">
+          <div class="mb-2 d-flex flex-wrap gap-2 align-items-center justify-content-between">
+            <div class="d-flex flex-wrap gap-2 align-items-center">
+              <button type="button" class="btn btn-sm btn-outline-success" id="tplInsertVar">
+                <i class="mdi mdi-plus-circle-outline me-1"></i>Insert next {{n}}
               </button>
+              <span class="small text-muted">or insert quick field:</span>
+            </div>
+          </div>
+
+          <div class="wa-chips mb-3" id="tplNamedChips">
+            <?php foreach (['client_name' => 'Client name', 'start_date' => 'Start date', 'end_date' => 'End date', 'report_title' => 'Report title', 'shop_name' => 'Shop name'] as $nk => $nl): ?>
+              <button type="button" class="wa-chip" data-insert="{{<?= htmlspecialchars($nk) ?>}}">+ <?= htmlspecialchars($nl) ?></button>
             <?php endforeach; ?>
           </div>
-        <?php endforeach; ?>
+
+          <textarea name="body_text" id="tplBody" class="form-control font-monospace" rows="7" maxlength="1024" required
+                    placeholder="Hello {{1}}, thank you for ordering from {{2}}. Your order {{3}} is on its way!"><?= htmlspecialchars($row['body_text'] ?? '') ?></textarea>
+          <div id="tplBodyWarning" class="alert alert-warning small mt-2 mb-0 d-none"></div>
+          <div class="form-text mt-2">
+            Plain text only (no HTML). Numbered variables like <code>{{1}}</code>, <code>{{2}}</code> must start at 1 and be sequential. Named tokens auto-convert cleanly on save.
+          </div>
+
+          <div class="wa-map mt-3">
+            <div class="wa-map-col">
+              <div class="wa-map-title">Customer / Report Fields</div>
+              <p class="small text-muted mb-2">Drag a field onto a slot below, or click a field then click an empty slot.</p>
+              <?php foreach ($groups as $group => $items): ?>
+                <div class="wa-map-group"><?= htmlspecialchars($group) ?></div>
+                <div class="wa-chips">
+                  <?php foreach ($items as $key => $mod): ?>
+                    <button type="button" class="wa-chip" draggable="true" data-field="<?= htmlspecialchars($key) ?>">
+                      <?= htmlspecialchars($mod['label']) ?>
+                    </button>
+                  <?php endforeach; ?>
+                </div>
+              <?php endforeach; ?>
+            </div>
+            <div class="wa-map-col">
+              <div class="wa-map-title">Variable Slots &amp; Examples</div>
+              <p class="small text-muted mb-2">Meta reviews example values for each variable placeholder.</p>
+              <div id="tplSlots" class="wa-slots"></div>
+              <div id="tplSlotsEmpty" class="text-muted small border rounded p-3 text-center bg-white bg-opacity-50">
+                Insert <code>{{1}}</code> or a quick field above to map customer data.
+              </div>
+            </div>
+          </div>
+        </div>
       </div>
-      <div class="wa-map-col">
-        <div class="wa-map-title">Template variables</div>
-        <p class="small text-muted mb-2">Drop the matching value for each <code>{{n}}</code> placeholder.</p>
-        <div id="tplSlots" class="wa-slots"></div>
-        <div id="tplSlotsEmpty" class="text-muted small">Add {{1}} or a named token in the body to create a mapping slot.</div>
+
+      <!-- 4. Footer & Interactive Buttons -->
+      <div class="card sk-table-card mb-0">
+        <div class="card-header">
+          <div>
+            <h5 class="card-title mb-0"><i class="mdi mdi-gesture-tap-button me-2 text-primary"></i>4. Footer &amp; Interactive Buttons</h5>
+            <small class="text-muted">Optional footer note plus Call-to-Action links or Quick Reply buttons (max 3).</small>
+          </div>
+          <span class="badge badge-label-secondary" id="tplBtnLimitBadge">0 / 3 buttons</span>
+        </div>
+        <div class="card-body">
+          <div class="mb-4">
+            <div class="d-flex justify-content-between align-items-center mb-1">
+              <label class="form-label mb-0">Footer Text <span class="text-muted fw-normal">(optional)</span></label>
+              <span class="small text-muted" id="tplFooterCount">0 / 60</span>
+            </div>
+            <input type="text" name="footer_text" id="tplFooterInput" class="form-control" maxlength="60"
+                   value="<?= htmlspecialchars($row['footer_text'] ?? '') ?>" placeholder="e.g. Reply STOP to unsubscribe">
+          </div>
+
+          <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-2">
+            <div>
+              <div class="fw-semibold small">Interactive Buttons <span class="text-muted fw-normal">(optional)</span></div>
+              <div class="form-text">Supports Call-to-Action (Website URL, Phone Call) and Quick Reply chips.</div>
+            </div>
+            <div class="d-flex flex-wrap gap-2">
+              <button type="button" class="btn btn-sm btn-outline-primary" id="addQuickReplyBtn">
+                <i class="mdi mdi-reply-outline me-1"></i>Quick Reply
+              </button>
+              <button type="button" class="btn btn-sm btn-outline-success" id="addUrlBtn">
+                <i class="mdi mdi-open-in-new me-1"></i>Website URL
+              </button>
+              <button type="button" class="btn btn-sm btn-outline-secondary" id="addPhoneBtn">
+                <i class="mdi mdi-phone-outline me-1"></i>Call Number
+              </button>
+            </div>
+          </div>
+
+          <div id="tplButtonsList" class="d-flex flex-column gap-2 mt-2"></div>
+          <div id="tplButtonsEmpty" class="small text-muted border rounded p-3 text-center mt-2">
+            No buttons added yet. Add up to 3 buttons to boost customer engagement.
+          </div>
+        </div>
+        <div class="card-footer d-flex flex-wrap justify-content-between align-items-center gap-2">
+          <a class="btn btn-light" href="<?= site_url('admin/whatsapp/templates' . (!empty($vendor_id) ? '?vendor_id=' . (int)$vendor_id : '')) ?>">Cancel</a>
+          <div class="d-flex flex-wrap gap-2">
+            <button type="submit" name="submit_action" value="draft" class="btn btn-outline-secondary">
+              <i class="mdi mdi-content-save-outline me-1"></i>Save Draft
+            </button>
+            <button type="submit" name="submit_action" value="submit" class="btn btn-primary">
+              <i class="mdi mdi-cloud-upload-outline me-1"></i>Save &amp; Submit to Meta
+            </button>
+          </div>
+        </div>
       </div>
     </div>
 
-    <?php if (empty($ready)): ?>
-    <div class="alert alert-warning mt-3 mb-0">No active WhatsApp number yet. The template is saved, and Meta submission runs automatically after this shop connects WhatsApp.</div>
-    <?php else: ?>
-    <div class="form-text mt-3">Save submits this template to Meta for approval. Campaigns can send only after status is APPROVED.</div>
-    <?php endif; ?>
-  </div>
-  <div class="card-footer d-flex gap-2">
-    <button class="btn btn-primary"><i class="mdi mdi-cloud-upload-outline me-1"></i>Save &amp; submit to Meta</button>
-    <a class="btn btn-light border" href="<?= site_url('admin/whatsapp/templates') ?>">Cancel</a>
+    <!-- Right Column: Sticky Live WhatsApp Mobile Preview -->
+    <div class="wa-tpl-preview-sticky">
+      <div class="card sk-table-card mb-0">
+        <div class="card-header">
+          <div>
+            <h5 class="card-title mb-0"><i class="mdi mdi-cellphone me-2 text-primary"></i>Live WhatsApp Preview</h5>
+            <small class="text-muted">Updates immediately as you edit</small>
+          </div>
+          <span class="badge <?= $statusCls ?>"><?= htmlspecialchars($statusNow) ?></span>
+        </div>
+        <div class="card-body">
+          <div class="wa-phone-mock">
+            <div class="wa-phone-notch"></div>
+            <div class="wa-phone-screen">
+              <div class="wa-phone-topbar">
+                <div class="wa-phone-topbar-avatar"><i class="mdi mdi-storefront-outline"></i></div>
+                <div class="min-w-0">
+                  <div class="fw-semibold text-truncate" style="font-size:13.5px;">Talk AI Business</div>
+                  <div style="font-size:11px;opacity:.82;" id="prevMetaSubtitle">UTILITY · en</div>
+                </div>
+              </div>
+              <div class="wa-phone-chat">
+                <div class="wa-msg-card">
+                  <div class="wa-msg-media d-none" id="prevMediaBox"></div>
+                  <div class="wa-msg-header-text d-none" id="prevHeaderText"></div>
+                  <div class="wa-msg-body-text" id="prevBodyText">Your WhatsApp message will appear here…</div>
+                  <div class="wa-msg-footer-text d-none" id="prevFooterText"></div>
+                  <div class="wa-msg-time">
+                    <span><?= date('H:i') ?></span>
+                    <i class="mdi mdi-check-all text-info" style="font-size:13px;"></i>
+                  </div>
+                  <div class="wa-msg-buttons d-none" id="prevButtonsBox"></div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="mt-3 p-3 rounded border bg-body-tertiary small">
+            <div class="fw-semibold mb-1"><i class="mdi mdi-shield-check-outline text-primary me-1"></i>Meta Submission Checklist</div>
+            <ul class="mb-0 ps-3 text-muted">
+              <li>Lowercase template name without spaces</li>
+              <li>Plain text body (no HTML tags) &le; 1,024 chars</li>
+              <li>Sequential placeholders (<code>{{1}}</code>, <code>{{2}}</code>…)</li>
+              <li>Header matches selected type (Text or 1 Media file)</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </div>
   </div>
 </form>
+
 <script>
 (function () {
-  var kind = document.getElementById('tplKind');
-  var media = document.getElementById('tplMediaWrap');
+  var kindInput = document.getElementById('tplKind');
+  var kindCards = document.querySelectorAll('#tplKindCards .wa-type-option');
+  var mediaWrap = document.getElementById('tplMediaWrap');
   var mediaInput = document.getElementById('tplMediaInput');
   var mediaLabel = document.getElementById('tplMediaLabel');
-  var header = document.getElementById('tplHeaderWrap');
-  var body = document.getElementById('tplBody');
+  var mediaHint = document.getElementById('tplMediaHint');
+  var savedNote = document.getElementById('tplMediaSavedNote');
+  var headerWrap = document.getElementById('tplHeaderWrap');
+  var headerInput = document.getElementById('tplHeaderInput');
+  var headerCount = document.getElementById('tplHeaderCount');
+  var footerInput = document.getElementById('tplFooterInput');
+  var footerCount = document.getElementById('tplFooterCount');
+  var bodyEl = document.getElementById('tplBody');
+  var bodyCount = document.getElementById('tplBodyCount');
+  var bodyWarning = document.getElementById('tplBodyWarning');
+  var catEl = document.getElementById('tplCategory');
+  var langEl = document.getElementById('tplLanguage');
   var slotsEl = document.getElementById('tplSlots');
   var emptyEl = document.getElementById('tplSlotsEmpty');
   var mapInput = document.getElementById('variableMap');
-  var modules = <?= json_encode($modules, JSON_UNESCAPED_UNICODE) ?>;
-  var map = {};
-  try { map = JSON.parse(mapInput.value || '{}') || {}; } catch (e) { map = {}; }
+  var buttonsJsonInput = document.getElementById('buttonsJsonInput');
+  var buttonsListEl = document.getElementById('tplButtonsList');
+  var buttonsEmptyEl = document.getElementById('tplButtonsEmpty');
+  var btnLimitBadge = document.getElementById('tplBtnLimitBadge');
 
-  var preview = document.getElementById('tplMediaPreview');
-  var savedUrl = preview ? (preview.getAttribute('data-url') || '') : '';
+  // Preview elements
+  var prevSub = document.getElementById('prevMetaSubtitle');
+  var prevMedia = document.getElementById('prevMediaBox');
+  var prevHeader = document.getElementById('prevHeaderText');
+  var prevBody = document.getElementById('prevBodyText');
+  var prevFooter = document.getElementById('prevFooterText');
+  var prevBtns = document.getElementById('prevButtonsBox');
+
+  var modules = <?= json_encode($modules, JSON_UNESCAPED_UNICODE) ?>;
+  var samples = <?= json_encode($sampleValues, JSON_UNESCAPED_UNICODE) ?>;
+  var map = {};
+  var buttons = [];
+  try { map = JSON.parse(mapInput.value || '{}') || {}; } catch (e) { map = {}; }
+  try { buttons = JSON.parse(buttonsJsonInput.value || '[]') || []; } catch (e) { buttons = []; }
+  if (!Array.isArray(buttons)) buttons = [];
+
+  var savedUrl = savedNote ? (savedNote.getAttribute('data-url') || '') : '';
   var objectUrl = '';
+  var pendingField = '';
+
+  function escHtml(s) {
+    return String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  }
 
   function clearObjectUrl() {
     if (objectUrl) {
@@ -188,78 +404,145 @@ $this->load->view('admin/partials/page_title', compact('page_title', 'page_subti
     }
   }
 
-  function renderPreview(url, k, fromFile) {
-    if (!preview) return;
-    if (!url) {
-      preview.hidden = true;
-      preview.innerHTML = '';
-      return;
+  function updateCountersAndValidation() {
+    if (headerCount && headerInput) headerCount.textContent = (headerInput.value || '').length + ' / 60';
+    if (footerCount && footerInput) footerCount.textContent = (footerInput.value || '').length + ' / 60';
+    var bLen = (bodyEl.value || '').length;
+    if (bodyCount) bodyCount.textContent = bLen + ' / 1024';
+
+    var warnings = [];
+    if (/<[^>]+>/.test(bodyEl.value || '')) {
+      warnings.push('Remove HTML tags — Meta only allows plain text in template bodies.');
     }
-    preview.hidden = false;
-    var cap = fromFile
-      ? '<div class="wa-tpl-cap">New file selected — save to keep this header.</div>'
-      : '<div class="wa-tpl-cap">Saved header — choose a new file to replace.</div>';
-    if (k === 'image') {
-      preview.innerHTML = '<img src="' + url.replace(/"/g, '&quot;') + '" alt="Header image preview">' + cap;
-    } else if (k === 'video') {
-      preview.innerHTML = '<video src="' + url.replace(/"/g, '&quot;') + '" controls playsinline></video>' + cap;
+    var idxs = indexesFromBody();
+    for (var i = 0; i < idxs.length; i++) {
+      if (idxs[i] !== i + 1) {
+        warnings.push('Variables should be numbered sequentially starting from {{1}}.');
+        break;
+      }
+    }
+    if (warnings.length) {
+      bodyWarning.textContent = warnings.join(' ');
+      bodyWarning.classList.remove('d-none');
     } else {
-      preview.innerHTML = '<div class="wa-tpl-doc"><i class="mdi mdi-file-pdf-box"></i><div>'
-        + '<div class="fw-semibold">' + (fromFile ? 'Selected PDF' : 'Current header file') + '</div>'
-        + '<a href="' + url.replace(/"/g, '&quot;') + '" target="_blank" rel="noopener">Open / download</a>'
-        + '</div></div>' + cap;
+      bodyWarning.classList.add('d-none');
+    }
+  }
+
+  function renderPreview() {
+    if (prevSub) {
+      prevSub.textContent = (catEl.value || 'UTILITY') + ' · ' + (langEl.value || 'en');
+    }
+
+    var k = kindInput.value || 'text';
+    if (k === 'text') {
+      prevMedia.classList.add('d-none');
+      prevMedia.innerHTML = '';
+      var hTxt = (headerInput.value || '').trim();
+      if (hTxt !== '') {
+        prevHeader.textContent = hTxt;
+        prevHeader.classList.remove('d-none');
+      } else {
+        prevHeader.classList.add('d-none');
+      }
+    } else {
+      prevHeader.classList.add('d-none');
+      prevMedia.classList.remove('d-none');
+      var file = mediaInput.files && mediaInput.files[0];
+      var url = objectUrl || savedUrl;
+      if (url && k === 'image') {
+        prevMedia.innerHTML = '<img src="' + escHtml(url) + '" alt="Header preview">';
+      } else if (url && k === 'video') {
+        prevMedia.innerHTML = '<video src="' + escHtml(url) + '" controls playsinline></video>';
+      } else if (k === 'document') {
+        var docName = file ? file.name : (savedUrl ? 'Attached_Report.pdf' : 'Sample_Document.pdf');
+        prevMedia.innerHTML = '<div class="wa-msg-doc-pill"><i class="mdi mdi-file-pdf-box"></i><div class="min-w-0"><div class="fw-semibold text-truncate" style="font-size:12.5px;">' + escHtml(docName) + '</div><div class="text-muted" style="font-size:11px;">PDF Document</div></div></div>';
+      } else {
+        var icon = k === 'video' ? 'mdi-video-outline' : 'mdi-image-outline';
+        prevMedia.innerHTML = '<div class="wa-msg-media-placeholder"><i class="mdi ' + icon + ' fs-24 d-block mb-1"></i>' + escHtml(k.toUpperCase()) + ' HEADER PREVIEW</div>';
+      }
+    }
+
+    var raw = bodyEl.value || '';
+    if (raw.trim() === '') {
+      prevBody.innerHTML = '<span class="text-muted">Your WhatsApp message will appear here…</span>';
+    } else {
+      var safe = escHtml(raw);
+      safe = safe.replace(/\{\{\s*(\d+)\s*\}\}/g, function (_m, num) {
+        var field = map[String(num)] || '';
+        var sample = (field && samples[field]) ? samples[field] : ('Sample ' + num);
+        return '<span class="wa-msg-var-sample">' + escHtml(sample) + '</span>';
+      });
+      safe = safe.replace(/\{\{\s*([a-zA-Z_][a-zA-Z0-9_]*)\s*\}\}/g, function (_m, key) {
+        var sample = samples[key.toLowerCase()] || key;
+        return '<span class="wa-msg-var-sample">' + escHtml(sample) + '</span>';
+      });
+      prevBody.innerHTML = safe;
+    }
+
+    var fTxt = (footerInput.value || '').trim();
+    if (fTxt !== '') {
+      prevFooter.textContent = fTxt;
+      prevFooter.classList.remove('d-none');
+    } else {
+      prevFooter.classList.add('d-none');
+    }
+
+    var validBtns = buttons.filter(function (b) { return (b.text || '').trim() !== ''; });
+    if (validBtns.length) {
+      prevBtns.classList.remove('d-none');
+      prevBtns.innerHTML = validBtns.map(function (b) {
+        var icon = b.type === 'URL' ? 'mdi-open-in-new' : (b.type === 'PHONE_NUMBER' ? 'mdi-phone-outline' : 'mdi-reply');
+        return '<div class="wa-msg-btn"><i class="mdi ' + icon + '"></i><span>' + escHtml(b.text) + '</span></div>';
+      }).join('');
+    } else {
+      prevBtns.classList.add('d-none');
+      prevBtns.innerHTML = '';
     }
   }
 
   function syncKind() {
-    var k = kind.value;
+    var k = kindInput.value || 'text';
+    kindCards.forEach(function (card) {
+      card.classList.toggle('active', card.getAttribute('data-kind') === k);
+    });
     var needsMedia = (k === 'image' || k === 'video' || k === 'document');
-    media.style.display = needsMedia ? '' : 'none';
-    header.style.display = k === 'text' ? '' : 'none';
+    mediaWrap.style.display = needsMedia ? '' : 'none';
+    headerWrap.style.display = k === 'text' ? '' : 'none';
     if (k === 'document') {
-      mediaLabel.textContent = 'Header PDF';
+      mediaLabel.textContent = 'Header PDF Document';
+      mediaHint.textContent = 'Upload a sample PDF (used by Meta when reviewing the template).';
       mediaInput.setAttribute('accept', '.pdf,application/pdf');
     } else if (k === 'video') {
-      mediaLabel.textContent = 'Header video';
+      mediaLabel.textContent = 'Header Video';
+      mediaHint.textContent = 'Upload an MP4/3GP video banner for this template.';
       mediaInput.setAttribute('accept', 'video/*');
     } else if (k === 'image') {
-      mediaLabel.textContent = 'Header image';
+      mediaLabel.textContent = 'Header Image';
+      mediaHint.textContent = 'Upload a JPG or PNG banner image for this template.';
       mediaInput.setAttribute('accept', 'image/*');
     }
-    if (!needsMedia) {
-      clearObjectUrl();
-      if (preview) preview.hidden = true;
-      return;
-    }
-    if (mediaInput.files && mediaInput.files[0]) {
-      clearObjectUrl();
-      objectUrl = URL.createObjectURL(mediaInput.files[0]);
-      renderPreview(objectUrl, k, true);
-    } else if (savedUrl) {
-      renderPreview(savedUrl, k, false);
-    } else if (preview) {
-      preview.hidden = true;
-    }
+    renderPreview();
   }
-  kind.addEventListener('change', syncKind);
+
+  kindCards.forEach(function (card) {
+    card.addEventListener('click', function () {
+      kindInput.value = card.getAttribute('data-kind') || 'text';
+      syncKind();
+    });
+  });
+
   mediaInput.addEventListener('change', function () {
     clearObjectUrl();
     var file = mediaInput.files && mediaInput.files[0];
-    if (!file) {
-      syncKind();
-      return;
+    if (file) {
+      objectUrl = URL.createObjectURL(file);
     }
-    objectUrl = URL.createObjectURL(file);
-    var k = kind.value;
-    if (file.type.indexOf('image/') === 0) k = 'image';
-    else if (file.type.indexOf('video/') === 0) k = 'video';
-    else if (file.type === 'application/pdf' || /\.pdf$/i.test(file.name)) k = 'document';
-    renderPreview(objectUrl, k, true);
+    renderPreview();
   });
-  syncKind();
 
   function indexesFromBody() {
-    var text = body.value || '';
+    var text = bodyEl.value || '';
     var found = [];
     var re = /\{\{\s*(\d+)\s*\}\}/g;
     var m;
@@ -271,7 +554,7 @@ $this->load->view('admin/partials/page_title', compact('page_title', 'page_subti
     return found;
   }
 
-  function persist() {
+  function persistMap() {
     var clean = {};
     indexesFromBody().forEach(function (n) {
       if (map[String(n)]) clean[String(n)] = map[String(n)];
@@ -284,7 +567,6 @@ $this->load->view('admin/partials/page_title', compact('page_title', 'page_subti
     return (modules[field] && modules[field].label) ? modules[field].label : field;
   }
 
-  var pendingField = '';
   function renderSlots() {
     var idxs = indexesFromBody();
     slotsEl.innerHTML = '';
@@ -292,20 +574,23 @@ $this->load->view('admin/partials/page_title', compact('page_title', 'page_subti
     idxs.forEach(function (n) {
       var key = String(n);
       var field = map[key] || '';
+      var sample = field ? (samples[field] || 'Sample') : '';
       var slot = document.createElement('div');
       slot.className = 'wa-slot' + (field ? ' filled' : '');
       slot.dataset.index = key;
       slot.innerHTML =
         '<span class="wa-slot-num">{{' + n + '}}</span>' +
-        '<span class="wa-slot-val">' + (field ? labelFor(field) : 'Drop customer detail here') + '</span>' +
+        '<div class="wa-slot-val">' +
+          (field ? ('<div>' + escHtml(labelFor(field)) + '</div><div class="small text-muted fw-normal">Example: ' + escHtml(sample) + '</div>')
+                 : 'Drop a customer field here') +
+        '</div>' +
         (field ? '<button type="button" class="btn-close wa-slot-clear" aria-label="Clear"></button>' : '');
       slot.addEventListener('dragover', function (e) { e.preventDefault(); slot.classList.add('over'); });
       slot.addEventListener('dragleave', function () { slot.classList.remove('over'); });
       slot.addEventListener('drop', function (e) {
         e.preventDefault();
         slot.classList.remove('over');
-        var f = e.dataTransfer.getData('text/plain') || pendingField;
-        assign(key, f);
+        assign(key, e.dataTransfer.getData('text/plain') || pendingField);
       });
       slot.addEventListener('click', function (e) {
         if (e.target.classList.contains('wa-slot-clear')) {
@@ -314,16 +599,11 @@ $this->load->view('admin/partials/page_title', compact('page_title', 'page_subti
         }
         if (pendingField) assign(key, pendingField);
       });
-      var clear = slot.querySelector('.wa-slot-clear');
-      if (clear) {
-        clear.addEventListener('click', function (e) {
-          e.stopPropagation();
-          assign(key, '');
-        });
-      }
       slotsEl.appendChild(slot);
     });
-    persist();
+    persistMap();
+    updateCountersAndValidation();
+    renderPreview();
   }
 
   function assign(index, field) {
@@ -350,11 +630,11 @@ $this->load->view('admin/partials/page_title', compact('page_title', 'page_subti
   });
 
   function insertAtCursor(token) {
-    var start = body.selectionStart || body.value.length;
-    var end = body.selectionEnd || start;
-    body.value = body.value.slice(0, start) + token + body.value.slice(end);
-    body.focus();
-    body.selectionStart = body.selectionEnd = start + token.length;
+    var start = bodyEl.selectionStart || bodyEl.value.length;
+    var end = bodyEl.selectionEnd || start;
+    bodyEl.value = bodyEl.value.slice(0, start) + token + bodyEl.value.slice(end);
+    bodyEl.focus();
+    bodyEl.selectionStart = bodyEl.selectionEnd = start + token.length;
     renderSlots();
   }
 
@@ -370,7 +650,91 @@ $this->load->view('admin/partials/page_title', compact('page_title', 'page_subti
     });
   });
 
-  body.addEventListener('input', renderSlots);
+  function persistButtons() {
+    buttonsJsonInput.value = JSON.stringify(buttons);
+    btnLimitBadge.textContent = buttons.length + ' / 3 buttons';
+    buttonsEmptyEl.style.display = buttons.length ? 'none' : '';
+    renderPreview();
+  }
+
+  function renderButtons() {
+    buttonsListEl.innerHTML = '';
+    buttons.forEach(function (btn, idx) {
+      var row = document.createElement('div');
+      row.className = 'wa-btn-builder-row';
+      var typeLabel = btn.type === 'URL' ? 'Call to Action · Website URL' : (btn.type === 'PHONE_NUMBER' ? 'Call to Action · Phone Call' : 'Quick Reply');
+      var extraField = '';
+      if (btn.type === 'URL') {
+        extraField = '<div class="col-md-6"><label class="form-label mb-1">Destination URL</label><input type="url" class="form-control form-control-sm wa-b-url" placeholder="https://example.com" value="' + escHtml(btn.url || '') + '"></div>';
+      } else if (btn.type === 'PHONE_NUMBER') {
+        extraField = '<div class="col-md-6"><label class="form-label mb-1">Phone Number</label><input type="text" class="form-control form-control-sm wa-b-phone" placeholder="+919876543210" value="' + escHtml(btn.phone_number || '') + '"></div>';
+      }
+      row.innerHTML =
+        '<div class="d-flex justify-content-between align-items-center mb-2">' +
+          '<span class="badge badge-label-primary">' + escHtml(typeLabel) + '</span>' +
+          '<button type="button" class="btn btn-sm btn-label-danger btn-icon wa-b-del" title="Remove button"><i class="mdi mdi-close"></i></button>' +
+        '</div>' +
+        '<div class="row g-2">' +
+          '<div class="' + (extraField ? 'col-md-6' : 'col-12') + '">' +
+            '<label class="form-label mb-1">Button Label (max 25 chars)</label>' +
+            '<input type="text" maxlength="25" class="form-control form-control-sm wa-b-text" placeholder="e.g. Track Order" value="' + escHtml(btn.text || '') + '">' +
+          '</div>' +
+          extraField +
+        '</div>';
+
+      row.querySelector('.wa-b-text').addEventListener('input', function (e) {
+        buttons[idx].text = e.target.value;
+        persistButtons();
+      });
+      var urlEl = row.querySelector('.wa-b-url');
+      if (urlEl) {
+        urlEl.addEventListener('input', function (e) {
+          buttons[idx].url = e.target.value;
+          persistButtons();
+        });
+      }
+      var phoneEl = row.querySelector('.wa-b-phone');
+      if (phoneEl) {
+        phoneEl.addEventListener('input', function (e) {
+          buttons[idx].phone_number = e.target.value;
+          persistButtons();
+        });
+      }
+      row.querySelector('.wa-b-del').addEventListener('click', function () {
+        buttons.splice(idx, 1);
+        renderButtons();
+      });
+      buttonsListEl.appendChild(row);
+    });
+    persistButtons();
+  }
+
+  function addButton(type) {
+    if (buttons.length >= 3) {
+      if (typeof skToast === 'function') skToast('Maximum 3 buttons supported per template.', 'error');
+      return;
+    }
+    var item = { type: type, text: '' };
+    if (type === 'URL') item.url = 'https://';
+    if (type === 'PHONE_NUMBER') item.phone_number = '+91';
+    buttons.push(item);
+    renderButtons();
+  }
+
+  document.getElementById('addQuickReplyBtn').addEventListener('click', function () { addButton('QUICK_REPLY'); });
+  document.getElementById('addUrlBtn').addEventListener('click', function () { addButton('URL'); });
+  document.getElementById('addPhoneBtn').addEventListener('click', function () { addButton('PHONE_NUMBER'); });
+
+  [headerInput, footerInput, bodyEl, catEl, langEl].forEach(function (el) {
+    if (!el) return;
+    el.addEventListener('input', function () {
+      updateCountersAndValidation();
+      renderPreview();
+    });
+  });
+
+  syncKind();
   renderSlots();
+  renderButtons();
 })();
 </script>

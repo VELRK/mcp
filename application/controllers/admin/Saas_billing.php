@@ -69,7 +69,8 @@ class Saas_billing extends Sk_Base {
         }
 
         $page = max(1, (int)$this->input->get('page'));
-        $limit = 50;
+        $reqLim = (int)$this->input->get('per_page');
+        $limit = in_array($reqLim, [25, 50, 100], true) ? $reqLim : 50;
         $offset = ($page - 1) * $limit;
         $result = $this->Sk_Saas_Billing_model->list_daily_bills($filters, $limit, $offset);
 
@@ -102,7 +103,8 @@ class Saas_billing extends Sk_Base {
         }
 
         $page = max(1, (int)$this->input->get('page'));
-        $limit = 50;
+        $reqLim = (int)$this->input->get('per_page');
+        $limit = in_array($reqLim, [25, 50, 100], true) ? $reqLim : 50;
         $offset = ($page - 1) * $limit;
         $result = $this->Sk_Saas_Billing_model->list_requests($filters, $limit, $offset);
 

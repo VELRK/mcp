@@ -150,19 +150,15 @@ foreach ($vendors as $v) {
     </table>
     </div>
   </div>
-  <?php if ($total > $limit): ?>
-  <div class="card-footer d-flex justify-content-between align-items-center">
-    <small class="text-muted">Showing <?= min($offset + 1, $total) ?>–<?= min($offset + $limit, $total) ?> of <?= $total ?></small>
-    <nav>
-      <ul class="pagination pagination-sm mb-0">
-        <?php $pages = ceil($total / $limit); ?>
-        <?php for ($i = 1; $i <= $pages; $i++): ?>
-        <li class="page-item <?= $i === $page ? 'active' : '' ?>">
-          <a class="page-link" href="?<?= http_build_query(array_merge($filters, ['page' => $i])) ?>"><?= $i ?></a>
-        </li>
-        <?php endfor; ?>
-      </ul>
-    </nav>
-  </div>
-  <?php endif; ?>
+  <?php
+    $this->load->view('admin/partials/pagination', [
+        'total'            => (int)($total ?? 0),
+        'page'             => (int)($page ?? 1),
+        'limit'            => (int)($limit ?? 15),
+        'base_url'         => site_url('admin/vendors'),
+        'query_params'     => $filters ?? [],
+        'per_page_options' => [10, 15, 25, 50],
+        'entity_label'     => 'vendors',
+    ]);
+  ?>
 </div>

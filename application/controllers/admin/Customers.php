@@ -8,7 +8,8 @@ class Customers extends Sk_Base {
     public function index() {
         $filters = $this->_customer_filters();
         $page   = max(1, (int)$this->input->get('page'));
-        $limit  = 100;
+        $reqLim = (int)$this->input->get('per_page');
+        $limit  = in_array($reqLim, [25, 50, 100], true) ? $reqLim : 100;
         $offset = ($page - 1) * $limit;
 
         $data['title']     = 'Customers - Talk AI Pilot Admin';

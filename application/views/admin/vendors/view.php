@@ -227,8 +227,8 @@ $this->load->view('admin/partials/page_title', compact('page_title', 'breadcrumb
       </div>
     </div>
 
-    <div class="card shadow-sm">
-      <div class="card-header fw-semibold">Timeline</div>
+    <div class="card sk-table-card">
+      <div class="card-header"><h5 class="card-title mb-0">Timeline</h5></div>
       <div class="card-body small">
         <div class="mb-2">Created: <?= date('d M Y, H:i', strtotime($vendor['created_at'])) ?></div>
         <?php if ($vendor['approved_at']): ?><div class="mb-2 text-success">Approved: <?= date('d M Y, H:i', strtotime($vendor['approved_at'])) ?></div><?php endif; ?>

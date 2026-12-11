@@ -161,38 +161,14 @@ $this->load->view('admin/partials/page_title', compact('page_title', 'page_subti
     </div>
   </div>
   <?php
-    $pages = $limit > 0 ? (int)ceil($total / $limit) : 1;
-    $from = $total ? (($page - 1) * $limit) + 1 : 0;
-    $to = min($page * $limit, $total);
+    $this->load->view('admin/partials/pagination', [
+        'total'            => (int)($total ?? 0),
+        'page'             => (int)($page ?? 1),
+        'limit'            => (int)($limit ?? 100),
+        'base_url'         => site_url('admin/customers'),
+        'query_params'     => $filters ?? [],
+        'per_page_options' => [25, 50, 100],
+        'entity_label'     => 'customers',
+    ]);
   ?>
-  <div class="card-footer d-flex flex-wrap justify-content-between align-items-center gap-2">
-    <small class="text-muted">
-      Showing <?= (int)$from ?>–<?= (int)$to ?> of <?= (int)$total ?> · 100 per page
-    </small>
-    <?php if ($pages > 1): ?>
-    <nav>
-      <ul class="pagination pagination-sm mb-0 flex-wrap">
-        <?php
-          $start = max(1, $page - 3);
-          $end = min($pages, $page + 3);
-          if ($page > 1):
-        ?>
-          <li class="page-item">
-            <a class="page-link" href="?page=<?= $page - 1 ?>&<?= $qs ?>">Prev</a>
-          </li>
-        <?php endif; ?>
-        <?php for ($i = $start; $i <= $end; $i++): ?>
-          <li class="page-item <?= $i === $page ? 'active' : '' ?>">
-            <a class="page-link" href="?page=<?= $i ?>&<?= $qs ?>"><?= $i ?></a>
-          </li>
-        <?php endfor; ?>
-        <?php if ($page < $pages): ?>
-          <li class="page-item">
-            <a class="page-link" href="?page=<?= $page + 1 ?>&<?= $qs ?>">Next</a>
-          </li>
-        <?php endif; ?>
-      </ul>
-    </nav>
-    <?php endif; ?>
-  </div>
 </div>
