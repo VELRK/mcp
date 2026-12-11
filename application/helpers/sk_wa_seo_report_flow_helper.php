@@ -577,6 +577,9 @@ function sk_wa_flow_studio_send_message($waCloud, array $flowRow, string $peer, 
 
     // Meta: chat CTA card (NOT a screen) → tap → Flow screens[]. Cannot disable the card entirely.
     $entry = sk_wa_flow_studio_entry_message($flowRow, $data);
+    if (trim((string)($entry['body'] ?? '')) === '') {
+        return ['ok' => false, 'error' => 'Write the first-message body in Flow Studio before sending.'];
+    }
     if (!empty($entry['screen'])) {
         $screen = $entry['screen'];
     }

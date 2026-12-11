@@ -53,32 +53,42 @@ $statusCls = $status === 'PUBLISHED' ? 'fs-pill-live' : ($status === 'DEPRECATED
 .fs-step-pill{display:inline-flex;align-items:center;gap:8px;padding:6px 12px;border-radius:999px;font-size:.75rem;font-weight:700;border:1px solid var(--fs-line);color:var(--fs-muted);background:var(--fs-panel-muted)}
 .fs-step-pill.on{background:var(--fs-soft);border-color:var(--fs-accent);color:var(--fs-accent)}
 .fs-step-pill .n{width:20px;height:20px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;background:var(--fs-panel);border:1px solid currentColor;font-size:.68rem}
-.fs-card-builder{display:grid;grid-template-columns:minmax(280px,360px) minmax(0,1fr);gap:18px;padding:16px;background:var(--fs-panel-muted);border-bottom:1px solid var(--fs-line)}
-.fs-card-preview-wrap{display:flex;flex-direction:column;gap:8px}
+.fs-card-builder{display:grid;grid-template-columns:minmax(260px,320px) minmax(0,1fr);gap:16px;align-items:start;padding:14px 16px;background:var(--fs-panel-muted);border-bottom:1px solid var(--fs-line)}
+.fs-card-preview-wrap{display:flex;flex-direction:column;gap:6px}
 .fs-card-preview-label{font-size:.7rem;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--fs-muted)}
-.fs-wa-chat{background:#e5ddd5 url("data:image/svg+xml,%3Csvg width='60' height='60' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M0 0h60v60H0z' fill='none'/%3E%3Cpath d='M30 5c2 4 2 8 0 12s-2 8 0 12' stroke='%23d4ccc4' stroke-width='1' fill='none' opacity='.35'/%3E%3C/svg%3E");border-radius:16px;padding:16px 14px;min-height:210px;box-shadow:inset 0 0 0 1px rgba(0,0,0,.04)}
+.fs-wa-chat{background:#e5ddd5 url("data:image/svg+xml,%3Csvg width='60' height='60' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M0 0h60v60H0z' fill='none'/%3E%3Cpath d='M30 5c2 4 2 8 0 12s-2 8 0 12' stroke='%23d4ccc4' stroke-width='1' fill='none' opacity='.35'/%3E%3C/svg%3E");border-radius:14px;padding:12px;min-height:0;box-shadow:inset 0 0 0 1px rgba(0,0,0,.04)}
 .fs-wa-bubble{max-width:100%;background:#fff;border-radius:8px 8px 8px 2px;box-shadow:0 1px 1.5px rgba(0,0,0,.12);overflow:hidden}
-.fs-wa-bubble-head{padding:10px 12px 0;font-size:.92rem;font-weight:700;color:#111;line-height:1.25}
-.fs-wa-bubble-head.is-off{display:none}
-.fs-wa-bubble-body{padding:8px 12px;font-size:.86rem;color:#111;line-height:1.4;white-space:pre-wrap}
-.fs-wa-bubble-foot{padding:0 12px 6px;font-size:.72rem;color:#667781}
-.fs-wa-bubble-foot.is-off{display:none}
-.fs-wa-bubble-meta{padding:0 12px 8px;display:flex;justify-content:flex-end;font-size:.65rem;color:#667781}
-.fs-wa-bubble-cta{border-top:1px solid #e9edef;padding:11px 12px;text-align:center;color:#027eb5;font-weight:700;font-size:.9rem;background:#fff}
+.fs-wa-bubble-head{padding:10px 12px 0;font-size:.9rem;font-weight:700;color:#111;line-height:1.3}
+.fs-wa-bubble-head.is-off{display:none!important}
+.fs-wa-bubble-body{padding:10px 12px 4px;font-size:.86rem;color:#111;line-height:1.45;white-space:pre-wrap;min-height:0}
+.fs-wa-bubble-body.is-empty{color:#9ca3af;font-style:italic}
+.fs-wa-bubble-body .fs-var-sample{background:rgba(8,102,255,.1);color:#0855cc;border-radius:3px;padding:0 3px;font-style:normal;font-weight:600}
+.fs-wa-bubble-foot{padding:0 12px 4px;font-size:.72rem;color:#667781;line-height:1.3}
+.fs-wa-bubble-foot.is-off{display:none!important}
+.fs-wa-bubble-meta{padding:2px 12px 8px;display:flex;justify-content:flex-end;align-items:center;gap:3px;font-size:.65rem;color:#667781}
+.fs-wa-bubble-cta{border-top:1px solid #e9edef;padding:10px 12px;text-align:center;color:#027eb5;font-weight:700;font-size:.9rem;background:#fff}
+.fs-wa-bubble-cta.is-empty{color:#9ca3af;font-weight:600;font-style:italic}
 .fs-wa-hint{font-size:.72rem;color:var(--fs-muted);line-height:1.4;margin:0}
-.fs-card-edit{display:flex;flex-direction:column;gap:10px;min-width:0}
-.fs-card-edit h3{margin:0;font-size:1rem;font-weight:800;color:var(--fs-ink)}
-.fs-card-edit .lead{margin:0;font-size:.8rem;color:var(--fs-muted);line-height:1.45}
+.fs-card-edit{display:flex;flex-direction:column;gap:8px;min-width:0}
+.fs-card-edit h3{margin:0;font-size:.95rem;font-weight:750;color:var(--fs-ink)}
+.fs-card-edit .lead{margin:0;font-size:.78rem;color:var(--fs-muted);line-height:1.4}
 .fs-toggle{display:inline-flex;align-items:center;gap:8px;font-size:.78rem;font-weight:600;color:var(--fs-ink);cursor:pointer;user-select:none}
 .fs-toggle input{accent-color:var(--fs-accent)}
 .fs-edit-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .fs-edit-grid .full{grid-column:1/-1}
-.fs-card-edit label.fs-lab{display:block;font-size:.7rem;font-weight:700;color:var(--fs-muted);margin-bottom:4px;letter-spacing:.04em;text-transform:uppercase}
-.fs-card-edit .form-control{border-radius:10px;border-color:var(--fs-line);font-size:.85rem;background:var(--fs-panel);color:var(--fs-ink)}
-.fs-card-edit .form-control:disabled{background:var(--fs-panel-muted);color:var(--fs-muted)}
+.fs-lab-row{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:4px}
+.fs-card-edit label.fs-lab{display:block;font-size:.7rem;font-weight:700;color:var(--fs-muted);margin-bottom:0;letter-spacing:.04em;text-transform:uppercase}
+.fs-char{font-size:.68rem;color:var(--fs-muted);font-weight:600}
+.fs-char.is-over{color:var(--fs-danger)}
+.fs-card-edit .form-control{border-radius:8px;border-color:var(--fs-line);font-size:.85rem;background:var(--fs-panel);color:var(--fs-ink)}
+.fs-card-edit .form-control:disabled{background:var(--fs-panel-muted);color:var(--fs-muted);opacity:.7}
+.fs-card-edit .fs-field-off .form-control,
+.fs-card-edit .fs-field-off .fs-lab,
+.fs-card-edit .fs-field-off .fs-char{display:none}
+.fs-card-edit .fs-field-off .fs-lab-row{margin-bottom:0}
 .fs-var-insert{display:flex;flex-wrap:wrap;gap:5px;margin-top:6px}
-.fs-var-insert button{border:1px dashed var(--fs-accent);background:var(--fs-panel);border-radius:999px;padding:3px 9px;font-size:.68rem;font-weight:600;color:var(--fs-accent);cursor:pointer}
-.fs-var-insert button:hover{background:var(--fs-soft)}
+.fs-var-insert button{border:1px solid var(--fs-line);background:var(--fs-panel);border-radius:6px;padding:4px 8px;font-size:.68rem;font-weight:600;color:var(--fs-ink);cursor:pointer}
+.fs-var-insert button:hover{border-color:var(--fs-accent);background:var(--fs-soft);color:var(--fs-accent)}
 .fs-screens-banner{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 16px;background:var(--fs-panel);border-bottom:1px solid var(--fs-line)}
 .fs-screens-banner strong{font-size:.82rem}
 .fs-screens-banner span{font-size:.72rem;color:var(--fs-muted)}
@@ -238,63 +248,105 @@ $this->load->view('admin/partials/wa_manager_shell', compact('wm_title', 'wm_sub
 
     <?php
       $sendMsg = is_array($builder['send_message'] ?? null) ? $builder['send_message'] : [];
-      $sendHeader = (string)($sendMsg['header'] ?? '');
-      $sendBody = (string)($sendMsg['body'] ?? 'Hi ${data.customer_name}, tap Open to continue.');
-      $sendFooter = (string)($sendMsg['footer'] ?? '');
-      $sendCta = (string)($sendMsg['cta'] ?? 'Open');
+      $sendHeader = trim((string)($sendMsg['header'] ?? ''));
+      $sendBody = trim((string)($sendMsg['body'] ?? ''));
+      $sendFooter = trim((string)($sendMsg['footer'] ?? ''));
+      $sendCta = trim((string)($sendMsg['cta'] ?? 'Open'));
+      if ($sendCta === '') {
+          $sendCta = 'Open';
+      }
       $omitHeader = array_key_exists('omit_header', $sendMsg) ? !empty($sendMsg['omit_header']) : ($sendHeader === '');
-      $omitFooter = array_key_exists('omit_footer', $sendMsg) ? !empty($sendMsg['omit_footer']) : true;
-      $previewBody = $sendBody !== '' ? $sendBody : 'Tap Open to continue.';
-      $previewCta = $sendCta !== '' ? $sendCta : 'Open';
+      $omitFooter = array_key_exists('omit_footer', $sendMsg) ? !empty($sendMsg['omit_footer']) : ($sendFooter === '');
+      $entrySamples = [];
+      foreach ($customerFields as $ek => $em) {
+          $entrySamples[$ek] = (string)($em['example'] ?? $em['label'] ?? $ek);
+      }
+      if (empty($entrySamples['customer_name'])) {
+          $entrySamples['customer_name'] = 'Priya';
+      }
+      if (empty($entrySamples['shop_name'])) {
+          $entrySamples['shop_name'] = 'Your shop';
+      }
+      if (empty($entrySamples['order_number'])) {
+          $entrySamples['order_number'] = 'ORD-1001';
+      }
+      $resolveEntryPreview = static function (string $text) use ($entrySamples): string {
+          return (string)preg_replace_callback('/\$\{data\.([a-zA-Z0-9_]+)\}/', static function ($m) use ($entrySamples) {
+              $k = $m[1];
+              return $entrySamples[$k] ?? $k;
+          }, $text) ?? $text;
+      };
     ?>
     <div class="fs-steps">
-      <div class="fs-step-pill on"><span class="n">1</span> Create chat card</div>
-      <div class="fs-step-pill"><span class="n">2</span> Design Flow screens</div>
-      <div class="fs-step-pill"><span class="n">3</span> Publish &amp; send</div>
+      <div class="fs-step-pill on"><span class="n">1</span> First message</div>
+      <div class="fs-step-pill"><span class="n">2</span> Flow screens</div>
+      <div class="fs-step-pill"><span class="n">3</span> Publish</div>
     </div>
 
     <div class="fs-card-builder" id="fsCardBuilder">
       <div class="fs-card-preview-wrap">
-        <div class="fs-card-preview-label">WhatsApp chat preview · not a screen</div>
+        <div class="fs-card-preview-label">WhatsApp first message</div>
         <div class="fs-wa-chat">
           <div class="fs-wa-bubble" id="fsWaBubble">
-            <div class="fs-wa-bubble-head <?= $omitHeader ? 'is-off' : '' ?>" id="fsPrevHeader"><?= htmlspecialchars($sendHeader !== '' ? $sendHeader : 'Header') ?></div>
-            <div class="fs-wa-bubble-body" id="fsPrevBody"><?= htmlspecialchars($previewBody) ?></div>
-            <div class="fs-wa-bubble-foot <?= $omitFooter ? 'is-off' : '' ?>" id="fsPrevFooter"><?= htmlspecialchars($sendFooter !== '' ? $sendFooter : 'Footer') ?></div>
-            <div class="fs-wa-bubble-meta">now <i class="bi bi-check2-all"></i></div>
-            <div class="fs-wa-bubble-cta" id="fsPrevCta"><?= htmlspecialchars($previewCta) ?></div>
+            <div class="fs-wa-bubble-head <?= $omitHeader || $sendHeader === '' ? 'is-off' : '' ?>" id="fsPrevHeader"><?= htmlspecialchars($resolveEntryPreview($sendHeader)) ?></div>
+            <div class="fs-wa-bubble-body <?= $sendBody === '' ? 'is-empty' : '' ?>" id="fsPrevBody"><?= $sendBody === '' ? 'Write the message body…' : htmlspecialchars($resolveEntryPreview($sendBody)) ?></div>
+            <div class="fs-wa-bubble-foot <?= $omitFooter || $sendFooter === '' ? 'is-off' : '' ?>" id="fsPrevFooter"><?= htmlspecialchars($resolveEntryPreview($sendFooter)) ?></div>
+            <div class="fs-wa-bubble-meta"><span id="fsPrevClock"><?= date('H:i') ?></span> <i class="bi bi-check2-all"></i></div>
+            <div class="fs-wa-bubble-cta <?= $sendCta === '' ? 'is-empty' : '' ?>" id="fsPrevCta"><?= htmlspecialchars($sendCta !== '' ? $sendCta : 'Button label') ?></div>
           </div>
         </div>
-        <p class="fs-wa-hint">Customer sees this card in chat first. Tapping the blue button opens your Flow screens below.</p>
+        <p class="fs-wa-hint">This is the chat card customers see first. The button opens your Flow screens — it is not a Flow screen itself.</p>
       </div>
       <div class="fs-card-edit">
-        <h3>Step 1 · Create the chat card</h3>
-        <p class="lead">Write a short opener and a clear button label (Meta best practice: CTA matches the task). This card is only the door — screens come next.</p>
+        <h3>Design the first message</h3>
+        <p class="lead">Header and footer are optional. Body and button label are required to send. Variables like <code>${data.customer_name}</code> resolve when you send to a customer.</p>
         <div class="fs-edit-grid">
-          <div>
-            <label class="fs-toggle"><input type="checkbox" id="fsOmitHeader" <?= $omitHeader ? 'checked' : '' ?>> Hide header</label>
-            <label class="fs-lab mt-2">Header</label>
-            <input type="text" id="fsEntryHeader" class="form-control form-control-sm" maxlength="60" value="<?= htmlspecialchars($sendHeader) ?>" placeholder="e.g. Weekly update" <?= $omitHeader ? 'disabled' : '' ?>>
+          <div id="fsHeaderField" class="<?= $omitHeader ? 'fs-field-off' : '' ?>">
+            <div class="fs-lab-row">
+              <label class="fs-toggle mb-0"><input type="checkbox" id="fsOmitHeader" <?= $omitHeader ? 'checked' : '' ?>> No header</label>
+              <span class="fs-char" id="fsHeaderCount"><?= strlen($sendHeader) ?>/60</span>
+            </div>
+            <label class="fs-lab mt-1">Header</label>
+            <input type="text" id="fsEntryHeader" class="form-control form-control-sm" maxlength="60" value="<?= htmlspecialchars($sendHeader) ?>" placeholder="Optional title above the message" <?= $omitHeader ? 'disabled' : '' ?>>
           </div>
-          <div>
-            <label class="fs-toggle"><input type="checkbox" id="fsOmitFooter" <?= $omitFooter ? 'checked' : '' ?>> Hide footer</label>
-            <label class="fs-lab mt-2">Footer</label>
-            <input type="text" id="fsEntryFooter" class="form-control form-control-sm" maxlength="60" value="<?= htmlspecialchars($sendFooter) ?>" placeholder="e.g. Your shop name" <?= $omitFooter ? 'disabled' : '' ?>>
+          <div id="fsFooterField" class="<?= $omitFooter ? 'fs-field-off' : '' ?>">
+            <div class="fs-lab-row">
+              <label class="fs-toggle mb-0"><input type="checkbox" id="fsOmitFooter" <?= $omitFooter ? 'checked' : '' ?>> No footer</label>
+              <span class="fs-char" id="fsFooterCount"><?= strlen($sendFooter) ?>/60</span>
+            </div>
+            <label class="fs-lab mt-1">Footer</label>
+            <input type="text" id="fsEntryFooter" class="form-control form-control-sm" maxlength="60" value="<?= htmlspecialchars($sendFooter) ?>" placeholder="Optional small text under the body" <?= $omitFooter ? 'disabled' : '' ?>>
           </div>
           <div class="full">
-            <label class="fs-lab">Message body</label>
-            <textarea id="fsEntryBody" class="form-control form-control-sm" rows="3" maxlength="1024" placeholder="Hi ${data.customer_name}, your update is ready…"><?= htmlspecialchars($sendBody) ?></textarea>
+            <div class="fs-lab-row">
+              <label class="fs-lab">Message body</label>
+              <span class="fs-char" id="fsBodyCount"><?= strlen($sendBody) ?>/1024</span>
+            </div>
+            <textarea id="fsEntryBody" class="form-control form-control-sm" rows="3" maxlength="1024" placeholder="Hi ${data.customer_name}, tap the button below to continue."><?= htmlspecialchars($sendBody) ?></textarea>
             <div class="fs-var-insert" id="fsEntryVarInsert">
-              <?php foreach (['customer_name' => 'Name', 'shop_name' => 'Shop', 'order_number' => 'Order #'] as $vk => $vl): ?>
-                <?php if (isset($customerFields[$vk]) || in_array($vk, ['customer_name','shop_name','order_number'], true)): ?>
-                  <button type="button" data-insert-var="<?= htmlspecialchars($vk) ?>">+ <?= htmlspecialchars($vl) ?></button>
-                <?php endif; ?>
+              <?php
+              $entryVarBtns = [
+                  'customer_name' => 'Name',
+                  'shop_name' => 'Shop',
+                  'order_number' => 'Order #',
+                  'phone' => 'Phone',
+              ];
+              foreach ($entryVarBtns as $vk => $vl):
+                  if (!isset($customerFields[$vk]) && !in_array($vk, ['customer_name', 'shop_name', 'order_number', 'phone'], true)) {
+                      continue;
+                  }
+              ?>
+                <button type="button" data-insert-var="<?= htmlspecialchars($vk) ?>">+ <?= htmlspecialchars($vl) ?></button>
               <?php endforeach; ?>
             </div>
           </div>
           <div class="full">
-            <label class="fs-lab">Button label (opens Flow)</label>
-            <input type="text" id="fsEntryCta" class="form-control form-control-sm" maxlength="30" value="<?= htmlspecialchars($sendCta) ?>" placeholder="Open · View report · Continue">
+            <div class="fs-lab-row">
+              <label class="fs-lab">Button label</label>
+              <span class="fs-char" id="fsCtaCount"><?= strlen($sendCta) ?>/30</span>
+            </div>
+            <input type="text" id="fsEntryCta" class="form-control form-control-sm" maxlength="30" value="<?= htmlspecialchars($sendCta) ?>" placeholder="Open">
+            <div class="form-text" style="font-size:.72rem">Short CTA that opens the Flow (max 30 characters).</div>
           </div>
         </div>
       </div>
@@ -616,6 +668,36 @@ $this->load->view('admin/partials/wa_manager_shell', compact('wm_title', 'wm_sub
     return id;
   }
 
+  var entrySamples = {};
+  Object.keys(customerFields || {}).forEach(function (k) {
+    var m = customerFields[k] || {};
+    entrySamples[k] = m.example || m.label || k;
+  });
+  if (!entrySamples.customer_name) entrySamples.customer_name = 'Priya';
+  if (!entrySamples.shop_name) entrySamples.shop_name = 'Your shop';
+  if (!entrySamples.order_number) entrySamples.order_number = 'ORD-1001';
+  if (!entrySamples.phone) entrySamples.phone = '9876543210';
+
+  function resolveEntryPreview(text, asHtml) {
+    var raw = String(text || '');
+    if (!asHtml) {
+      return raw.replace(/\$\{data\.([a-zA-Z0-9_]+)\}/g, function (_m, key) {
+        return entrySamples[key] || key;
+      });
+    }
+    return esc(raw).replace(/\$\{data\.([a-zA-Z0-9_]+)\}/g, function (_m, key) {
+      var sample = entrySamples[key] || key;
+      return '<span class="fs-var-sample">' + esc(sample) + '</span>';
+    });
+  }
+
+  function setCharCount(id, len, max) {
+    var n = document.getElementById(id);
+    if (!n) return;
+    n.textContent = len + '/' + max;
+    n.classList.toggle('is-over', len > max);
+  }
+
   function syncEntryMessage() {
     var h = document.getElementById('fsEntryHeader');
     var b = document.getElementById('fsEntryBody');
@@ -623,15 +705,19 @@ $this->load->view('admin/partials/wa_manager_shell', compact('wm_title', 'wm_sub
     var c = document.getElementById('fsEntryCta');
     var oh = document.getElementById('fsOmitHeader');
     var of = document.getElementById('fsOmitFooter');
+    var headerWrap = document.getElementById('fsHeaderField');
+    var footerWrap = document.getElementById('fsFooterField');
     if (!state.builder) return;
     var omitH = oh ? !!oh.checked : true;
     var omitF = of ? !!of.checked : true;
     if (h) h.disabled = omitH;
     if (f) f.disabled = omitF;
+    if (headerWrap) headerWrap.classList.toggle('fs-field-off', omitH);
+    if (footerWrap) footerWrap.classList.toggle('fs-field-off', omitF);
     var headerVal = omitH ? '' : (h ? String(h.value || '').trim() : '');
     var bodyVal = b ? String(b.value || '').trim() : '';
     var footerVal = omitF ? '' : (f ? String(f.value || '').trim() : '');
-    var ctaVal = c ? String(c.value || '').trim() : 'Open';
+    var ctaVal = c ? String(c.value || '').trim() : '';
     state.builder.send_message = {
       header: headerVal,
       body: bodyVal,
@@ -640,20 +726,36 @@ $this->load->view('admin/partials/wa_manager_shell', compact('wm_title', 'wm_sub
       omit_header: omitH,
       omit_footer: omitF
     };
+    setCharCount('fsHeaderCount', headerVal.length, 60);
+    setCharCount('fsFooterCount', footerVal.length, 60);
+    setCharCount('fsBodyCount', bodyVal.length, 1024);
+    setCharCount('fsCtaCount', (ctaVal || 'Open').length, 30);
+
     var ph = document.getElementById('fsPrevHeader');
     var pb = document.getElementById('fsPrevBody');
     var pf = document.getElementById('fsPrevFooter');
     var pc = document.getElementById('fsPrevCta');
     if (ph) {
-      ph.textContent = headerVal || 'Header';
-      ph.classList.toggle('is-off', omitH);
+      ph.textContent = resolveEntryPreview(headerVal, false);
+      ph.classList.toggle('is-off', omitH || headerVal === '');
     }
-    if (pb) pb.textContent = bodyVal || 'Tap Open to continue.';
+    if (pb) {
+      if (bodyVal === '') {
+        pb.textContent = 'Write the message body…';
+        pb.classList.add('is-empty');
+      } else {
+        pb.innerHTML = resolveEntryPreview(bodyVal, true);
+        pb.classList.remove('is-empty');
+      }
+    }
     if (pf) {
-      pf.textContent = footerVal || 'Footer';
-      pf.classList.toggle('is-off', omitF);
+      pf.textContent = resolveEntryPreview(footerVal, false);
+      pf.classList.toggle('is-off', omitF || footerVal === '');
     }
-    if (pc) pc.textContent = ctaVal || 'Open';
+    if (pc) {
+      pc.textContent = ctaVal || 'Open';
+      pc.classList.toggle('is-empty', ctaVal === '');
+    }
   }
 
   function syncHidden() {

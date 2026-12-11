@@ -378,8 +378,8 @@ function sk_wa_flow_studio_default_builder(string $name = 'New flow'): array {
         'routing_model' => ['START' => []],
         // Chat opener only (NOT a Flow screen). Meta requires this CTA card before screens open.
         'send_message' => [
-            'header'       => '', // empty = omit header (recommended)
-            'body'         => 'Hi ${data.customer_name}, tap Open to continue.',
+            'header'       => '',
+            'body'         => '',
             'footer'       => '',
             'cta'          => 'Open',
             'omit_header'  => true,
@@ -449,12 +449,6 @@ function sk_wa_flow_studio_entry_message(array $flowRow, array $payloadData = []
     $footer = $omitFooter ? '' : trim((string)($cfg['footer'] ?? ''));
     $cta = trim((string)($cfg['cta'] ?? ''));
 
-    if ($body === '') {
-        $client = trim((string)($payloadData['customer_name'] ?? $payloadData['client_name'] ?? $payloadData['name'] ?? ''));
-        $body = $client !== ''
-            ? ('Hi ' . $client . ', tap Open to continue.')
-            : 'Tap Open to continue.';
-    }
     if ($cta === '') {
         $cta = 'Open';
     }
@@ -469,9 +463,8 @@ function sk_wa_flow_studio_entry_message(array $flowRow, array $payloadData = []
     $footer = trim(preg_replace('/\s+/', ' ', $footer) ?? $footer);
     $cta = trim(preg_replace('/\s+/', ' ', $cta) ?? $cta);
 
-    if ($body === '') {
-        $body = 'Tap Open to continue.';
-    }
+    // Keep body empty if the merchant left it blank — callers must require body before send.
+    // Only fill CTA default so Meta always has a button label.
     if ($cta === '') {
         $cta = 'Open';
     }
