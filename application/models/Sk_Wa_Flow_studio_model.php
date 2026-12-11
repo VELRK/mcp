@@ -77,6 +77,49 @@ class Sk_Wa_Flow_studio_model extends CI_Model {
         ]);
     }
 
+    public function list_versions(int $flowId, int $limit = 30): array {
+        if (!$this->db->table_exists('wa_flow_versions')) {
+            return [];
+        }
+        return $this->db->where('flow_id', $flowId)
+            ->order_by('version_no', 'DESC')
+            ->limit($limit)
+            ->get('wa_flow_versions')
+            ->result_array();
+    }
+
+    public function get_version(int $flowId, int $versionId): ?array {
+        if (!$this->db->table_exists('wa_flow_versions')) {
+            return null;
+        }
+        $row = $this->db->where('flow_id', $flowId)->where('id', $versionId)->get('wa_flow_versions')->row_array();
+        return $row ?: null;
+    }
+
+    public function restore_version(int $flowId, int $versionId, int $vendorId = 0, ?int $adminId = null): array {
+        $flow = $this->get($flowId, $vendorId > 0 ? $vendorId : 0);
+        if (!$flow) {
+            return ['ok' => false, 'text' => 'Flow not found.'];
+        }
+        $ver = $this->get_version($flowId, $versionId);
+        if (!$ver) {
+            return ['ok' => false, 'text' => 'Version not found.'];
+        }
+        $builder = json_decode((string)($ver['builder_json'] ?? ''), true);
+        if (!is_array($builder)) {
+            return ['ok' => false, 'text' => 'Version builder JSON is invalid.'];
+        }
+        $this->snapshot_version($flowId, $adminId);
+        $gen = sk_wa_flow_studio_generate_json($builder);
+        $this->save([
+            'builder_json'   => json_encode($builder, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES),
+            'generated_json' => json_encode($gen['json'], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES),
+            'meta_validation_errors' => $gen['ok'] ? null : json_encode($gen['errors'], JSON_UNESCAPED_UNICODE),
+            'publish_status' => 'draft',
+        ], $flowId);
+        return ['ok' => true, 'text' => 'Restored version #' . (int)($ver['version_no'] ?? 0) . ' into the local draft.'];
+    }
+
     public function list_submissions(int $vendorId, int $flowId = 0, int $limit = 100): array {
         if ($vendorId > 0) {
             $this->db->where('vendor_id', $vendorId);

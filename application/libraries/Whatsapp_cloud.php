@@ -40,7 +40,7 @@ class Whatsapp_cloud {
             return ['success' => false, 'message' => 'WhatsApp Business Account ID is missing.', 'data' => []];
         }
         $qs = http_build_query([
-            'fields' => 'id,name,language,status,category,components',
+            'fields' => 'id,name,language,status,category,components,rejected_reason,quality_score',
             'limit'  => 100,
         ]);
         return $this->request('GET', $waba . '/message_templates?' . $qs);

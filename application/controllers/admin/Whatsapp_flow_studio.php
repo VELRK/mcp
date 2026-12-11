@@ -29,8 +29,15 @@ class Whatsapp_flow_studio extends Sk_Base {
         if ($vid > 0) {
             $settings['vendor_id'] = $vid;
         }
+        $all = $this->Sk_Wa_Flow_studio_model->list_flows($vid);
         $data['title'] = 'WhatsApp Flow Studio';
-        $data['flows'] = $this->Sk_Wa_Flow_studio_model->list_flows($vid);
+        $data['flows_all'] = $all;
+        $data['flows'] = $all;
+        $data['filters'] = [
+            'search'   => trim((string)$this->input->get('search', TRUE)),
+            'category' => strtoupper(trim((string)$this->input->get('category', TRUE))),
+            'status'   => strtoupper(trim((string)$this->input->get('status', TRUE))),
+        ];
         $data['vendor_id'] = $vid;
         $data['ready'] = sk_wa_cloud_is_ready($settings, $vid > 0 ? $vid : null);
         $data['cfg'] = sk_wa_cloud_config($settings, $vid > 0 ? $vid : null);
@@ -73,13 +80,17 @@ class Whatsapp_flow_studio extends Sk_Base {
         if (!is_array($builder)) {
             $builder = sk_wa_flow_studio_default_builder((string)$row['name']);
         }
+        $settings = $this->Sk_Admin_model->get_settings();
+        $ownerVid = (int)$row['vendor_id'];
         $data['title'] = 'Edit Flow';
         $data['row'] = $row;
         $data['builder'] = $builder;
         $data['registry'] = sk_wa_flow_studio_component_registry((string)($row['flow_json_version'] ?? '7.0'));
         $data['customer_fields'] = sk_wa_flow_studio_customer_fields();
         $data['vendor_id'] = $vid;
-        $data['ready'] = sk_wa_cloud_is_ready($this->Sk_Admin_model->get_settings(), (int)$row['vendor_id'] ?: null);
+        $data['ready'] = sk_wa_cloud_is_ready($settings, $ownerVid ?: null);
+        $data['cfg'] = sk_wa_cloud_config($settings, $ownerVid ?: null);
+        $data['versions'] = $this->Sk_Wa_Flow_studio_model->list_versions((int)$id);
         $this->render('whatsapp_flow_studio/editor', $data);
     }
 
@@ -450,6 +461,151 @@ class Whatsapp_flow_studio extends Sk_Base {
             'meta_status'  => 'PUBLISHED',
             'meta' => $pub['data'] ?? null,
             'step' => 'publish',
+        ]);
+    }
+
+    public function deprecate($id = 0) {
+        $id = (int)$id;
+        $wantsJson = $this->input->is_ajax_request()
+            || stripos((string)$this->input->get_request_header('Accept', TRUE), 'application/json') !== false
+            || (string)$this->input->post('ajax', TRUE) === '1';
+        if (strtoupper((string)$this->input->server('REQUEST_METHOD')) !== 'POST') {
+            if ($wantsJson) {
+                return $this->json(['ok' => false, 'error' => 'Deprecate must be POST.'], 405);
+            }
+            $this->session->set_flashdata('error', 'Use the Deprecate button.');
+            redirect('admin/whatsapp/flow-studio/edit/' . $id);
+            return;
+        }
+        $vid = $this->_vid();
+        $row = $this->Sk_Wa_Flow_studio_model->get($id, $vid > 0 ? $vid : 0);
+        if (!$row) {
+            if ($wantsJson) {
+                return $this->json(['ok' => false, 'error' => 'Flow not found.'], 404);
+            }
+            show_404();
+            return;
+        }
+        $metaId = trim((string)($row['meta_flow_id'] ?? ''));
+        if ($metaId === '') {
+            return $this->_publish_result($wantsJson, $id, false, 'This Flow has no Meta ID yet. Publish first, then deprecate.', []);
+        }
+        $settings = $this->Sk_Admin_model->get_settings();
+        $ownerVid = (int)$row['vendor_id'];
+        $res = sk_wa_flow_studio_meta_deprecate($metaId, $settings, $ownerVid > 0 ? $ownerVid : null);
+        sk_wa_flow_studio_log($ownerVid, $id, 'deprecate', $res);
+        if (empty($res['ok'])) {
+            $errs = $this->_meta_error_list($res);
+            return $this->_publish_result($wantsJson, $id, false, (string)($res['text'] ?? 'Meta deprecate failed.'), $errs, [
+                'meta_errors' => $errs,
+                'meta' => $res['data'] ?? null,
+                'step' => 'deprecate',
+            ]);
+        }
+        $this->Sk_Wa_Flow_studio_model->save([
+            'meta_status'    => 'DEPRECATED',
+            'publish_status' => 'deprecated',
+        ], $id);
+        return $this->_publish_result($wantsJson, $id, true, (string)($res['text'] ?? 'Deprecated on Meta.'), [], [
+            'meta_flow_id' => $metaId,
+            'meta_status'  => 'DEPRECATED',
+            'meta' => $res['data'] ?? null,
+            'step' => 'deprecate',
+        ]);
+    }
+
+    public function export_json($id = 0) {
+        $vid = $this->_vid();
+        $row = $this->Sk_Wa_Flow_studio_model->get((int)$id, $vid > 0 ? $vid : 0);
+        if (!$row) {
+            show_404();
+        }
+        $builder = json_decode((string)($row['builder_json'] ?? ''), true);
+        if (!is_array($builder)) {
+            $builder = [];
+        }
+        $gen = sk_wa_flow_studio_generate_json($builder);
+        $payload = !empty($gen['ok']) ? $gen['json'] : (json_decode((string)($row['generated_json'] ?? ''), true) ?: $gen['json']);
+        $this->output
+            ->set_content_type('application/json')
+            ->set_header('Content-Disposition: attachment; filename="flow_' . (int)$id . '.json"')
+            ->set_output(json_encode($payload, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES));
+    }
+
+    public function import_json($id = 0) {
+        $id = (int)$id;
+        $vid = $this->_vid();
+        $row = $this->Sk_Wa_Flow_studio_model->get($id, $vid > 0 ? $vid : 0);
+        if (!$row) {
+            return $this->json(['ok' => false, 'error' => 'Flow not found.'], 404);
+        }
+        if (strtoupper((string)$this->input->server('REQUEST_METHOD')) !== 'POST') {
+            return $this->json(['ok' => false, 'error' => 'Import must be POST.'], 405);
+        }
+        $raw = (string)$this->input->post('flow_json', FALSE);
+        if ($raw === '' && !empty($_FILES['flow_json_file']['tmp_name'])) {
+            $raw = (string)@file_get_contents($_FILES['flow_json_file']['tmp_name']);
+        }
+        $imported = sk_wa_flow_studio_builder_from_flow_json($raw);
+        if (empty($imported['ok']) || empty($imported['builder'])) {
+            return $this->json([
+                'ok' => false,
+                'error' => 'Import validation failed.',
+                'errors' => $imported['errors'] ?? ['Invalid Flow JSON.'],
+            ], 422);
+        }
+        $builder = $imported['builder'];
+        $gen = sk_wa_flow_studio_generate_json($builder);
+        $this->Sk_Wa_Flow_studio_model->snapshot_version($id, (int)($this->admin['id'] ?? 0) ?: null);
+        $this->Sk_Wa_Flow_studio_model->save([
+            'flow_json_version' => (string)($builder['version'] ?? '7.0'),
+            'data_api_version'  => (string)($builder['data_api_version'] ?? ''),
+            'builder_json'      => json_encode($builder, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES),
+            'generated_json'    => json_encode($gen['json'], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES),
+            'meta_validation_errors' => $gen['ok'] ? null : json_encode($gen['errors'], JSON_UNESCAPED_UNICODE),
+            'publish_status'    => 'draft',
+        ], $id);
+        sk_wa_flow_studio_log((int)$row['vendor_id'], $id, 'import_json', ['ok' => true]);
+        return $this->json(['ok' => true, 'message' => 'Flow JSON imported into the local draft.', 'builder' => $builder]);
+    }
+
+    public function versions($id = 0) {
+        $vid = $this->_vid();
+        $row = $this->Sk_Wa_Flow_studio_model->get((int)$id, $vid > 0 ? $vid : 0);
+        if (!$row) {
+            return $this->json(['ok' => false, 'error' => 'Flow not found.'], 404);
+        }
+        $list = $this->Sk_Wa_Flow_studio_model->list_versions((int)$id);
+        return $this->json(['ok' => true, 'versions' => $list]);
+    }
+
+    public function restore_version($id = 0, $versionId = 0) {
+        $id = (int)$id;
+        $versionId = (int)$versionId;
+        $vid = $this->_vid();
+        if (strtoupper((string)$this->input->server('REQUEST_METHOD')) !== 'POST') {
+            return $this->json(['ok' => false, 'error' => 'Restore must be POST.'], 405);
+        }
+        $row = $this->Sk_Wa_Flow_studio_model->get($id, $vid > 0 ? $vid : 0);
+        if (!$row) {
+            return $this->json(['ok' => false, 'error' => 'Flow not found.'], 404);
+        }
+        $res = $this->Sk_Wa_Flow_studio_model->restore_version(
+            $id,
+            $versionId,
+            $vid > 0 ? $vid : 0,
+            (int)($this->admin['id'] ?? 0) ?: null
+        );
+        sk_wa_flow_studio_log((int)$row['vendor_id'], $id, 'restore_version', ['version_id' => $versionId, 'ok' => !empty($res['ok'])]);
+        if (empty($res['ok'])) {
+            return $this->json(['ok' => false, 'error' => (string)($res['text'] ?? 'Restore failed.')], 422);
+        }
+        $fresh = $this->Sk_Wa_Flow_studio_model->get($id, $vid > 0 ? $vid : 0);
+        $builder = json_decode((string)($fresh['builder_json'] ?? ''), true);
+        return $this->json([
+            'ok' => true,
+            'message' => (string)$res['text'],
+            'builder' => is_array($builder) ? $builder : [],
         ]);
     }
 

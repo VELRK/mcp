@@ -423,7 +423,29 @@ class Whatsapp extends Sk_Base {
         $data['row'] = $row;
         $data['vendor_id'] = $vid;
         $data['ready'] = sk_wa_cloud_is_ready($settings, $vid > 0 ? $vid : null);
+        $data['cfg'] = sk_wa_cloud_config($settings, $vid > 0 ? $vid : null);
         $data['customer_modules'] = sk_wa_cloud_customer_modules();
+        $data['rejection_reason'] = $row ? sk_wa_cloud_template_rejection_reason($row) : '';
+        $publishedFlows = [];
+        try {
+            $this->load->helper('sk_wa_flow_studio');
+            $this->load->model('Sk_Wa_Flow_studio_model');
+            foreach ($this->Sk_Wa_Flow_studio_model->list_flows($vid > 0 ? $vid : 0) as $flow) {
+                if (strtoupper((string)($flow['meta_status'] ?? '')) !== 'PUBLISHED') {
+                    continue;
+                }
+                if (empty($flow['meta_flow_id'])) {
+                    continue;
+                }
+                $publishedFlows[] = [
+                    'id'   => (string)$flow['meta_flow_id'],
+                    'name' => (string)$flow['name'],
+                ];
+            }
+        } catch (Throwable $e) {
+            log_message('error', 'template_form flows: ' . $e->getMessage());
+        }
+        $data['published_flows'] = $publishedFlows;
         $this->render('whatsapp/template_form', $data);
     }
 
@@ -446,10 +468,14 @@ class Whatsapp extends Sk_Base {
         $normalized = sk_wa_cloud_normalize_named_body($rawBody, $postedMap);
         $buttons = sk_wa_cloud_decode_buttons($this->input->post('buttons_json', FALSE));
         $submitAction = strtolower(trim((string)$this->input->post('submit_action', TRUE)));
+        $category = strtoupper(trim((string)$this->input->post('category', TRUE)) ?: 'UTILITY');
+        if (!in_array($category, ['MARKETING', 'UTILITY', 'AUTHENTICATION'], true)) {
+            $category = 'UTILITY';
+        }
         $payload = [
             'name'        => $name,
             'language'    => trim((string)$this->input->post('language', TRUE)) ?: 'en',
-            'category'    => strtoupper(trim((string)$this->input->post('category', TRUE)) ?: 'UTILITY'),
+            'category'    => $category,
             'kind'        => $kind,
             'body_text'   => $normalized['body'],
             'header_text' => trim((string)$this->input->post('header_text', TRUE)),
@@ -467,6 +493,17 @@ class Whatsapp extends Sk_Base {
             $payload['vendor_id'] = $vid;
         }
         $existing = $id ? $this->Sk_Whatsapp_cloud_model->get_template($id, $vid > 0 ? $vid : null) : null;
+        $draftCheck = sk_wa_cloud_validate_template_draft(array_merge($existing ?: [], $payload));
+        if ($draftCheck && $submitAction !== 'draft') {
+            $this->session->set_flashdata('error', implode(' ', $draftCheck));
+            redirect(($id ? 'admin/whatsapp/templates/edit/' . $id : 'admin/whatsapp/templates/add') . ($vid > 0 ? '?vendor_id=' . $vid : ''));
+            return;
+        }
+        if ($existing && in_array(strtoupper((string)($existing['status'] ?? '')), ['APPROVED', 'PENDING'], true) && $submitAction !== 'draft') {
+            $this->session->set_flashdata('error', 'Approved/pending Meta templates cannot be edited in place. Duplicate with a new name, or delete on Meta first.');
+            redirect('admin/whatsapp/templates/edit/' . $id . ($vid > 0 ? '?vendor_id=' . $vid : ''));
+            return;
+        }
         if ($kind !== 'text') {
             $file = $this->_store_upload($kind);
             if (empty($file['error']) && !empty($file['url'])) {

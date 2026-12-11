@@ -192,6 +192,13 @@ function sk_wa_flow_studio_component_registry(string $version = '7.0'): array {
             'group' => 'Text', 'label' => 'Rich text', 'icon' => 'bi-markdown',
             'props' => ['text' => ['type' => 'string', 'required' => true]],
         ],
+        'Text' => [
+            'group' => 'Text', 'label' => 'Text', 'icon' => 'bi-fonts',
+            'props' => [
+                'text' => ['type' => 'string', 'required' => true, 'max' => 4096],
+                'markdown' => ['type' => 'boolean'],
+            ],
+        ],
         'Image' => [
             'group' => 'Media', 'label' => 'Image', 'icon' => 'bi-image',
             'props' => [
@@ -298,6 +305,52 @@ function sk_wa_flow_studio_component_registry(string $version = '7.0'): array {
                 'name' => ['type' => 'string', 'required' => true],
                 'label' => ['type' => 'string', 'required' => true],
                 'required' => ['type' => 'boolean'],
+            ],
+        ],
+        'PhotoPicker' => [
+            'group' => 'Media', 'label' => 'Photo picker', 'icon' => 'bi-camera',
+            'props' => [
+                'name' => ['type' => 'string', 'required' => true],
+                'label' => ['type' => 'string', 'required' => true],
+                'description' => ['type' => 'string'],
+                'photo-source' => ['type' => 'enum', 'values' => ['camera_gallery', 'camera', 'gallery']],
+                'max-file-size-kb' => ['type' => 'number'],
+                'min-uploaded-photos' => ['type' => 'number'],
+                'max-uploaded-photos' => ['type' => 'number'],
+            ],
+        ],
+        'DocumentPicker' => [
+            'group' => 'Media', 'label' => 'Document picker', 'icon' => 'bi-file-earmark',
+            'props' => [
+                'name' => ['type' => 'string', 'required' => true],
+                'label' => ['type' => 'string', 'required' => true],
+                'description' => ['type' => 'string'],
+                'max-file-size-kb' => ['type' => 'number'],
+                'min-uploaded-documents' => ['type' => 'number'],
+                'max-uploaded-documents' => ['type' => 'number'],
+                'allowed-mime-types' => ['type' => 'array'],
+            ],
+        ],
+        'NavigationList' => [
+            'group' => 'Actions', 'label' => 'Navigation list', 'icon' => 'bi-list-ul',
+            'props' => [
+                'name' => ['type' => 'string', 'required' => true],
+                'list-items' => ['type' => 'array', 'required' => true],
+            ],
+        ],
+        'If' => [
+            'group' => 'Logic', 'label' => 'If condition', 'icon' => 'bi-diagram-2',
+            'props' => [
+                'condition' => ['type' => 'string', 'required' => true],
+                'then' => ['type' => 'array', 'required' => true],
+                'else' => ['type' => 'array'],
+            ],
+        ],
+        'Switch' => [
+            'group' => 'Logic', 'label' => 'Switch', 'icon' => 'bi-shuffle',
+            'props' => [
+                'value' => ['type' => 'string', 'required' => true],
+                'cases' => ['type' => 'object', 'required' => true],
             ],
         ],
         'Footer' => [
@@ -887,6 +940,37 @@ function sk_wa_flow_studio_generate_json(array $builder): array {
                 foreach ($child['children'] as $fi => $inner) {
                     $stack[] = [$inner, $ci . '.' . $fi];
                 }
+            }
+            if ($type === 'If') {
+                foreach (['then', 'else'] as $branch) {
+                    if (!empty($child[$branch]) && is_array($child[$branch])) {
+                        foreach ($child[$branch] as $fi => $inner) {
+                            $stack[] = [$inner, $ci . '.' . $branch . $fi];
+                        }
+                    }
+                }
+            }
+            if ($type === 'Switch' && !empty($child['cases']) && is_array($child['cases'])) {
+                foreach ($child['cases'] as $caseKey => $caseKids) {
+                    if (!is_array($caseKids)) {
+                        continue;
+                    }
+                    foreach ($caseKids as $fi => $inner) {
+                        $stack[] = [$inner, $ci . '.case.' . $caseKey . '.' . $fi];
+                    }
+                }
+            }
+            if ($type === 'NavigationList') {
+                $items = $child['list-items'] ?? [];
+                if (!is_array($items) || count($items) < 1) {
+                    $errors[] = 'Screen ' . $sid . ' NavigationList needs at least one list item.';
+                }
+            }
+            if ($type === 'If' && trim((string)($child['condition'] ?? '')) === '') {
+                $errors[] = 'Screen ' . $sid . ' If component needs a condition.';
+            }
+            if ($type === 'Switch' && trim((string)($child['value'] ?? '')) === '') {
+                $errors[] = 'Screen ' . $sid . ' Switch component needs a value expression.';
             }
         }
         if (!empty($screen['terminal']) && !$hasFooter) {
@@ -1490,6 +1574,64 @@ function sk_wa_flow_studio_meta_upload_json(string $metaFlowId, array $flowJson,
         'validation_errors' => [],
         'data' => $data,
     ];
+}
+
+/**
+ * Deprecate a published Meta Flow. Real Graph response only — never faked.
+ *
+ * @return array{ok:bool,text:string,data?:array}
+ */
+function sk_wa_flow_studio_meta_deprecate(string $metaFlowId, array $settings, ?int $vendorId = null): array {
+    $CI =& get_instance();
+    $CI->load->helper('sk_whatsapp_cloud');
+    $cfg = sk_wa_cloud_config($settings, $vendorId);
+    $token = trim((string)($cfg['access_token'] ?? ''));
+    if ($token === '' || $metaFlowId === '') {
+        return ['ok' => false, 'text' => 'Missing Meta Flow ID or token.'];
+    }
+    $res = sk_wa_meta_graph('POST', $metaFlowId . '/deprecate', [], '{}', $token, $settings);
+    if (empty($res['ok'])) {
+        return [
+            'ok' => false,
+            'text' => (string)($res['error'] ?? 'Meta deprecate failed.'),
+            'data' => is_array($res['data'] ?? null) ? $res['data'] : [],
+        ];
+    }
+    return [
+        'ok' => true,
+        'text' => 'Deprecate requested on Meta.',
+        'data' => is_array($res['data'] ?? null) ? $res['data'] : [],
+    ];
+}
+
+/**
+ * Import Meta Flow JSON into a local builder document.
+ *
+ * @return array{ok:bool,builder?:array,errors:string[]}
+ */
+function sk_wa_flow_studio_builder_from_flow_json($raw): array {
+    $json = is_array($raw) ? $raw : json_decode((string)$raw, true);
+    if (!is_array($json)) {
+        return ['ok' => false, 'errors' => ['Flow JSON must be a valid object.']];
+    }
+    if (empty($json['screens']) || !is_array($json['screens'])) {
+        return ['ok' => false, 'errors' => ['Flow JSON must include a screens array.']];
+    }
+    $builder = [
+        'version' => (string)($json['version'] ?? '7.0'),
+        'screens' => array_values($json['screens']),
+    ];
+    if (!empty($json['data_api_version'])) {
+        $builder['data_api_version'] = (string)$json['data_api_version'];
+    }
+    if (!empty($json['routing_model']) && is_array($json['routing_model'])) {
+        $builder['routing_model'] = $json['routing_model'];
+    }
+    $gen = sk_wa_flow_studio_generate_json($builder);
+    if (!$gen['ok']) {
+        return ['ok' => false, 'errors' => $gen['errors'], 'builder' => $builder];
+    }
+    return ['ok' => true, 'builder' => $builder, 'errors' => []];
 }
 
 /**

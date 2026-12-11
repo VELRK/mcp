@@ -20,11 +20,12 @@ $status = strtoupper((string)($row['meta_status'] ?? 'DRAFT'));
 $statusCls = $status === 'PUBLISHED' ? 'fs-pill-live' : ($status === 'DEPRECATED' || $status === 'BLOCKED' ? 'fs-pill-bad' : 'fs-pill-draft');
 ?>
 <link rel="stylesheet" href="<?= base_url('assets/admin/css/whatsapp-cloud.css?v=' . (@filemtime(FCPATH . 'assets/admin/css/whatsapp-cloud.css') ?: '20261211')) ?>">
+<link rel="stylesheet" href="<?= base_url('assets/admin/css/wa-manager.css?v=' . (@filemtime(FCPATH . 'assets/admin/css/wa-manager.css') ?: time())) ?>">
 <style>
 :root{
-  --fs-bg:var(--sk-canvas, #f8fafc);--fs-panel:var(--sk-surface, #ffffff);--fs-panel-muted:var(--sk-surface-muted, #f1f5f9);
-  --fs-line:var(--sk-border, #e2e8f0);--fs-muted:var(--sk-text-muted, #64748b);--fs-ink:var(--sk-text, #0f172a);
-  --fs-accent:#059669;--fs-accent-dark:#047857;--fs-wa:#0f766e;--fs-soft:rgba(5,150,105,.12);
+  --fs-bg:var(--sk-canvas, #f0f2f5);--fs-panel:var(--sk-surface, #ffffff);--fs-panel-muted:var(--sk-surface-muted, #f7f8fa);
+  --fs-line:var(--sk-border, #e4e6eb);--fs-muted:var(--sk-text-muted, #65676b);--fs-ink:var(--sk-text, #1c1e21);
+  --fs-accent:#0866ff;--fs-accent-dark:#0059e0;--fs-wa:#008069;--fs-soft:rgba(8,102,255,.1);
   --fs-danger:#e11d48;--fs-warn:#f59e0b;--fs-radius:12px;
 }
 [data-bs-theme="dark"] .fs-app{
@@ -165,6 +166,26 @@ $statusCls = $status === 'PUBLISHED' ? 'fs-pill-live' : ($status === 'DEPRECATED
 }
 </style>
 
+<?php
+$wm_title = 'Flow builder';
+$wm_subtitle = empty($row['meta_flow_id'])
+    ? 'Local draft — not yet on Meta'
+    : ('Meta ID ' . (string)$row['meta_flow_id'] . ' · status ' . (string)($row['meta_status'] ?? 'DRAFT'));
+$wm_actions = '<button type="button" class="wa-mgr-btn" id="fsUndo" title="Undo">Undo</button>'
+    . '<button type="button" class="wa-mgr-btn" id="fsRedo" title="Redo">Redo</button>'
+    . '<button type="button" class="wa-mgr-btn" id="fsJsonBtn">JSON</button>'
+    . '<button type="button" class="wa-mgr-btn" id="fsVersionsBtn">Versions</button>'
+    . '<button type="button" class="wa-mgr-btn" id="fsValidate"><i class="bi bi-shield-check"></i> Validate</button>'
+    . '<button type="submit" form="fsForm" class="wa-mgr-btn" name="action" value="save"><i class="bi bi-floppy"></i> Save draft</button>'
+    . '<button type="button" class="wa-mgr-btn wa-mgr-btn-primary" id="fsPublish"><i class="bi bi-cloud-upload"></i> Publish</button>'
+    . (!empty($row['meta_flow_id']) && strtoupper((string)($row['meta_status'] ?? '')) === 'PUBLISHED'
+        ? '<button type="button" class="wa-mgr-btn wa-mgr-btn-danger" id="fsDeprecate">Deprecate</button>'
+        : '');
+$wm_cfg = $cfg ?? [];
+$wm_ready = !empty($ready);
+$wm_vendor_id = (int)($vendor_id ?? 0);
+$this->load->view('admin/partials/wa_manager_shell', compact('wm_title', 'wm_subtitle', 'wm_actions', 'wm_cfg', 'wm_ready', 'wm_vendor_id'));
+?>
 <div class="fs-app">
   <div class="fs-top">
     <div class="fs-top-title">
@@ -173,16 +194,13 @@ $statusCls = $status === 'PUBLISHED' ? 'fs-pill-live' : ($status === 'DEPRECATED
         <h1 id="fsTitleDisplay"><?= htmlspecialchars($row['name'] ?? 'Flow') ?></h1>
         <div class="small text-muted" style="font-size:.72rem">
           <span class="fs-pill <?= $statusCls ?>"><?= htmlspecialchars($row['meta_status'] ?? 'DRAFT') ?></span>
-          <?php if (!empty($row['meta_flow_id'])): ?>
+          <?php if (empty($row['meta_flow_id'])): ?>
+            <span class="wa-mgr-pill wa-mgr-pill-local ms-1">Local draft</span>
+          <?php else: ?>
             · Meta <code><?= htmlspecialchars($row['meta_flow_id']) ?></code>
           <?php endif; ?>
         </div>
       </div>
-    </div>
-    <div class="fs-top-actions">
-      <button type="button" class="fs-btn" id="fsValidate"><i class="bi bi-shield-check"></i> Validate</button>
-      <button type="submit" form="fsForm" class="fs-btn" name="action" value="save"><i class="bi bi-floppy"></i> Save draft</button>
-      <button type="button" class="fs-btn fs-btn-primary" id="fsPublish"><i class="bi bi-cloud-upload"></i> Publish</button>
     </div>
   </div>
 
@@ -380,18 +398,59 @@ $statusCls = $status === 'PUBLISHED' ? 'fs-pill-live' : ($status === 'DEPRECATED
     <textarea name="builder_json" id="fsBuilder" class="d-none" aria-hidden="true"><?= htmlspecialchars($builderJson) ?></textarea>
   </form>
 </div>
+</div>
+
+<div class="modal fade" id="fsJsonModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-lg modal-dialog-scrollable">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title">Flow JSON</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="modal-body">
+        <p class="small text-muted mb-2">Export Meta Flow JSON, or paste JSON to import into this local draft (validated before apply).</p>
+        <textarea id="fsJsonEditor" class="form-control font-monospace" rows="18" style="font-size:12px"></textarea>
+        <div id="fsJsonErr" class="small text-danger mt-2"></div>
+      </div>
+      <div class="modal-footer">
+        <a class="wa-mgr-btn" href="<?= site_url('admin/whatsapp/flow-studio/export/'.$id) ?>">Download</a>
+        <button type="button" class="wa-mgr-btn" id="fsJsonRefresh">Refresh from builder</button>
+        <button type="button" class="wa-mgr-btn wa-mgr-btn-primary" id="fsJsonImport">Import into draft</button>
+      </div>
+    </div>
+  </div>
+</div>
+<div class="modal fade" id="fsVersionsModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title">Version history</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="modal-body">
+        <div id="fsVersionsList" class="list-group list-group-flush"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
 <div class="fs-toast" id="fsToast"></div>
 
 <script>
 (function () {
   var validateUrl = <?= json_encode(site_url('admin/whatsapp/flow-studio/validate/'.$id)) ?>;
   var releaseUrl = <?= json_encode(site_url('admin/whatsapp/flow-studio/release/'.$id)) ?>;
+  var deprecateUrl = <?= json_encode(site_url('admin/whatsapp/flow-studio/deprecate/'.$id)) ?>;
+  var importUrl = <?= json_encode(site_url('admin/whatsapp/flow-studio/import/'.$id)) ?>;
+  var versionsUrl = <?= json_encode(site_url('admin/whatsapp/flow-studio/versions/'.$id)) ?>;
+  var restoreUrlBase = <?= json_encode(site_url('admin/whatsapp/flow-studio/restore/'.$id)) ?>;
   var customerFields = <?= $customerFieldsJson ?: '{}' ?>;
   var stubs = {
     TextHeading: { type: 'TextHeading', text: 'Heading' },
     TextSubheading: { type: 'TextSubheading', text: 'Subheading' },
     TextBody: { type: 'TextBody', text: 'Body text goes here.' },
     TextCaption: { type: 'TextCaption', text: 'Caption' },
+    Text: { type: 'Text', text: 'Plain text' },
     RichText: { type: 'RichText', text: '**Bold** and _italic_ markdown text.' },
     Image: { type: 'Image', src: '', 'scale-type': 'contain', 'alt-text': 'Image', width: 400, height: 200 },
     ImageCarousel: {
@@ -412,6 +471,11 @@ $statusCls = $status === 'PUBLISHED' ? 'fs-pill-live' : ($status === 'DEPRECATED
     DatePicker: { type: 'DatePicker', name: 'date', label: 'Date', required: false },
     CalendarPicker: { type: 'CalendarPicker', name: 'dates', label: 'Select dates', mode: 'single', required: false },
     OptIn: { type: 'OptIn', name: 'consent', label: 'I agree to the terms', required: true },
+    PhotoPicker: { type: 'PhotoPicker', name: 'photos', label: 'Upload photos', description: '', 'photo-source': 'camera_gallery', 'min-uploaded-photos': 1, 'max-uploaded-photos': 3 },
+    DocumentPicker: { type: 'DocumentPicker', name: 'docs', label: 'Upload documents', description: '', 'min-uploaded-documents': 1, 'max-uploaded-documents': 3, 'allowed-mime-types': ['application/pdf'] },
+    NavigationList: { type: 'NavigationList', name: 'nav_list', 'list-items': [{ 'main-content': { title: 'Option A', metadata: 'Go' }, 'on-click-action': { name: 'navigate', next: { type: 'screen', name: 'START' }, payload: {} } }] },
+    If: { type: 'If', condition: '`${data.field}` == \'yes\'', then: [{ type: 'TextBody', text: 'Condition matched' }], else: [{ type: 'TextBody', text: 'Otherwise' }] },
+    Switch: { type: 'Switch', value: '`${data.choice}`', cases: { a: [{ type: 'TextBody', text: 'Case A' }], b: [{ type: 'TextBody', text: 'Case B' }] } },
     Footer: { type: 'Footer', label: 'Continue', 'on-click-action': { name: 'complete', payload: {} } },
     EmbeddedLink: { type: 'EmbeddedLink', text: 'Open link', 'on-click-action': { name: 'open_url', url: 'https://example.com' } }
   };
@@ -422,6 +486,35 @@ $statusCls = $status === 'PUBLISHED' ? 'fs-pill-live' : ($status === 'DEPRECATED
     screenIdx: 0,
     compIdx: -1
   };
+  var historyStack = [];
+  var historyIdx = -1;
+  var historyLock = false;
+  var dragFromIdx = -1;
+
+  function pushHistory() {
+    if (historyLock || !state.builder) return;
+    var snap = JSON.stringify(state.builder);
+    if (historyIdx >= 0 && historyStack[historyIdx] === snap) return;
+    historyStack = historyStack.slice(0, historyIdx + 1);
+    historyStack.push(snap);
+    if (historyStack.length > 40) historyStack.shift();
+    historyIdx = historyStack.length - 1;
+  }
+  function restoreHistory(dir) {
+    var next = historyIdx + dir;
+    if (next < 0 || next >= historyStack.length) return;
+    historyLock = true;
+    historyIdx = next;
+    try {
+      state.builder = JSON.parse(historyStack[historyIdx]);
+      elBuilder.value = historyStack[historyIdx];
+      renderScreenList();
+      renderPhone();
+      renderProps();
+      toast(dir < 0 ? 'Undo' : 'Redo');
+    } catch (e) {}
+    historyLock = false;
+  }
 
   var elBuilder = document.getElementById('fsBuilder');
   var elScreenList = document.getElementById('fsScreenList');
@@ -567,6 +660,7 @@ $statusCls = $status === 'PUBLISHED' ? 'fs-pill-live' : ($status === 'DEPRECATED
     syncEntryMessage();
     rebuildRouting();
     elBuilder.value = JSON.stringify(state.builder);
+    pushHistory();
   }
 
   function rebuildRouting() {
@@ -623,10 +717,27 @@ $statusCls = $status === 'PUBLISHED' ? 'fs-pill-live' : ($status === 'DEPRECATED
     var t = c.type;
     if (t === 'TextHeading') return '<div class="fs-block-type">Heading</div><div class="fs-block-heading">' + esc(c.text || '') + '</div>';
     if (t === 'TextSubheading') return '<div class="fs-block-type">Subheading</div><div class="fs-block-sub">' + esc(c.text || '') + '</div>';
-    if (t === 'TextBody') return '<div class="fs-block-type">Body</div><div class="fs-block-body">' + esc(c.text || '') + '</div>';
+    if (t === 'TextBody' || t === 'Text') return '<div class="fs-block-type">' + (t === 'Text' ? 'Text' : 'Body') + '</div><div class="fs-block-body">' + esc(c.text || '') + '</div>';
     if (t === 'TextCaption') return '<div class="fs-block-type">Caption</div><div class="fs-block-caption">' + esc(c.text || '') + '</div>';
     if (t === 'RichText') return '<div class="fs-block-type">Rich text</div><div class="fs-block-rich">' + esc(c.text || '') + '</div>';
     if (t === 'Image') return '<div class="fs-block-type">Image</div><div class="fs-block-img">' + esc(c['alt-text'] || 'Image') + '</div>';
+    if (t === 'PhotoPicker' || t === 'DocumentPicker') {
+      return '<div class="fs-block-field"><label>' + esc(c.label || t) + '</label><div class="fs-fake-input">' + esc(t === 'PhotoPicker' ? 'Choose photos…' : 'Choose documents…') + '</div></div>';
+    }
+    if (t === 'NavigationList') {
+      var items = Array.isArray(c['list-items']) ? c['list-items'] : [];
+      var rows = items.slice(0, 4).map(function (it) {
+        var title = (it && it['main-content'] && it['main-content'].title) || 'Item';
+        return '<div class="fs-fake-opt"><i class="bi bi-chevron-right"></i><span>' + esc(title) + '</span></div>';
+      }).join('');
+      return '<div class="fs-block-type">Navigation list</div><div class="fs-fake-options">' + rows + '</div>';
+    }
+    if (t === 'If') {
+      return '<div class="fs-block-type">If</div><div class="fs-block-caption">' + esc(c.condition || 'condition') + '</div>';
+    }
+    if (t === 'Switch') {
+      return '<div class="fs-block-type">Switch</div><div class="fs-block-caption">' + esc(c.value || 'value') + '</div>';
+    }
     if (t === 'ImageCarousel') {
       var imgs = Array.isArray(c.images) ? c.images : [];
       var slides = (imgs.length ? imgs : [{}, {}]).slice(0, 3).map(function (im, i) {
@@ -684,11 +795,36 @@ $statusCls = $status === 'PUBLISHED' ? 'fs-pill-live' : ($status === 'DEPRECATED
     kids.forEach(function (c, i) {
       var div = document.createElement('div');
       div.className = 'fs-block' + (c.type === 'Footer' ? ' footer-block' : '') + (i === state.compIdx ? ' selected' : '');
-      div.innerHTML = previewHtml(c);
+      div.draggable = true;
+      div.dataset.idx = String(i);
+      div.innerHTML = '<span class="wa-mgr-drag-handle" title="Drag to reorder">⋮⋮</span>' + previewHtml(c);
       div.addEventListener('click', function (e) {
         e.stopPropagation();
         state.compIdx = i;
         renderAll();
+      });
+      div.addEventListener('dragstart', function (e) {
+        dragFromIdx = i;
+        e.dataTransfer.effectAllowed = 'move';
+        try { e.dataTransfer.setData('text/plain', String(i)); } catch (err) {}
+      });
+      div.addEventListener('dragover', function (e) {
+        e.preventDefault();
+        div.classList.add('wa-mgr-drag-over');
+      });
+      div.addEventListener('dragleave', function () { div.classList.remove('wa-mgr-drag-over'); });
+      div.addEventListener('drop', function (e) {
+        e.preventDefault();
+        div.classList.remove('wa-mgr-drag-over');
+        var to = i;
+        var from = dragFromIdx;
+        if (from < 0 || from === to) return;
+        var list = childrenOf(currentScreen());
+        var moved = list.splice(from, 1)[0];
+        list.splice(to, 0, moved);
+        state.compIdx = to;
+        syncHidden(); renderAll();
+        toast('Reordered');
       });
       elPhoneBody.appendChild(div);
     });
@@ -750,12 +886,30 @@ $statusCls = $status === 'PUBLISHED' ? 'fs-pill-live' : ($status === 'DEPRECATED
     html += '<hr class="my-3"><h6 style="font-size:.9rem;font-weight:700;margin-bottom:2px">' + esc(t) + '</h6>'
       + '<div class="sub">Block ' + (state.compIdx + 1) + ' of ' + kids.length + '</div>';
 
-    if (['TextHeading','TextSubheading','TextBody','TextCaption','RichText'].indexOf(t) >= 0) {
+    if (['TextHeading','TextSubheading','TextBody','TextCaption','RichText','Text'].indexOf(t) >= 0) {
       html += field('Text', '<textarea class="form-control form-control-sm" id="propText" rows="4">' + esc(c.text || '') + '</textarea>',
         t === 'RichText'
           ? 'Supports markdown (**bold**, _italic_). Include ${data.field} tokens as needed.'
           : 'You can include many ${data.field} tokens in this same block.');
       html += customerInsertChipsHtml();
+    }
+    if (t === 'PhotoPicker' || t === 'DocumentPicker') {
+      html += field('Name', '<input type="text" class="form-control form-control-sm" id="propName" value="' + esc(c.name || '') + '">');
+      html += field('Label', '<input type="text" class="form-control form-control-sm" id="propLabel" value="' + esc(c.label || '') + '">');
+      html += field('Description', '<input type="text" class="form-control form-control-sm" id="propDesc" value="' + esc(c.description || '') + '">');
+    }
+    if (t === 'If') {
+      html += field('Condition', '<input type="text" class="form-control form-control-sm" id="propCondition" value="' + esc(c.condition || '') + '">', 'Meta dynamic expression, e.g. `${data.field}` == \'yes\'');
+      html += field('Then JSON', '<textarea class="form-control form-control-sm" id="propThenJson" rows="5">' + esc(JSON.stringify(c.then || [], null, 2)) + '</textarea>');
+      html += field('Else JSON', '<textarea class="form-control form-control-sm" id="propElseJson" rows="5">' + esc(JSON.stringify(c.else || [], null, 2)) + '</textarea>');
+    }
+    if (t === 'Switch') {
+      html += field('Value', '<input type="text" class="form-control form-control-sm" id="propSwitchValue" value="' + esc(c.value || '') + '">');
+      html += field('Cases JSON', '<textarea class="form-control form-control-sm" id="propCasesJson" rows="7">' + esc(JSON.stringify(c.cases || {}, null, 2)) + '</textarea>');
+    }
+    if (t === 'NavigationList') {
+      html += field('Name', '<input type="text" class="form-control form-control-sm" id="propName" value="' + esc(c.name || '') + '">');
+      html += field('List items JSON', '<textarea class="form-control form-control-sm" id="propListItemsJson" rows="8">' + esc(JSON.stringify(c['list-items'] || [], null, 2)) + '</textarea>');
     }
     if (t === 'Image') {
       html += field('Image source (Base64 or URL for draft)', '<textarea class="form-control form-control-sm" id="propSrc" rows="3">' + esc(c.src || '') + '</textarea>',
@@ -940,7 +1094,25 @@ $statusCls = $status === 'PUBLISHED' ? 'fs-pill-live' : ($status === 'DEPRECATED
     var get = function (id) { var n = document.getElementById(id); return n ? n.value : null; };
     var chk = function (id) { var n = document.getElementById(id); return n ? !!n.checked : false; };
 
-    if (['TextHeading','TextSubheading','TextBody','TextCaption','RichText'].indexOf(t) >= 0) c.text = get('propText') || '';
+    if (['TextHeading','TextSubheading','TextBody','TextCaption','RichText','Text'].indexOf(t) >= 0) c.text = get('propText') || '';
+    if (t === 'PhotoPicker' || t === 'DocumentPicker') {
+      if (get('propName') != null) c.name = get('propName');
+      if (get('propLabel') != null) c.label = get('propLabel');
+      c.description = get('propDesc') || '';
+    }
+    if (t === 'If') {
+      c.condition = get('propCondition') || '';
+      try { c.then = JSON.parse(get('propThenJson') || '[]'); } catch (e) {}
+      try { c.else = JSON.parse(get('propElseJson') || '[]'); } catch (e) {}
+    }
+    if (t === 'Switch') {
+      c.value = get('propSwitchValue') || '';
+      try { c.cases = JSON.parse(get('propCasesJson') || '{}'); } catch (e) {}
+    }
+    if (t === 'NavigationList') {
+      if (get('propName') != null) c.name = get('propName');
+      try { c['list-items'] = JSON.parse(get('propListItemsJson') || '[]'); } catch (e) {}
+    }
     if (t === 'Image') {
       c.src = get('propSrc') || '';
       c['alt-text'] = get('propAlt') || '';
@@ -1126,7 +1298,7 @@ $statusCls = $status === 'PUBLISHED' ? 'fs-pill-live' : ($status === 'DEPRECATED
   }
 
   function isTextBlock(c) {
-    return c && ['TextHeading', 'TextSubheading', 'TextBody', 'TextCaption', 'RichText'].indexOf(c.type) >= 0;
+    return c && ['TextHeading', 'TextSubheading', 'TextBody', 'TextCaption', 'RichText', 'Text'].indexOf(c.type) >= 0;
   }
 
   /** Mirror common name aliases into the same screen data model when one is inserted. */
@@ -1465,7 +1637,134 @@ $statusCls = $status === 'PUBLISHED' ? 'fs-pill-live' : ($status === 'DEPRECATED
       });
   });
 
+  var undoBtn = document.getElementById('fsUndo');
+  var redoBtn = document.getElementById('fsRedo');
+  if (undoBtn) undoBtn.addEventListener('click', function () { restoreHistory(-1); });
+  if (redoBtn) redoBtn.addEventListener('click', function () { restoreHistory(1); });
+  document.addEventListener('keydown', function (e) {
+    if ((e.ctrlKey || e.metaKey) && String(e.key).toLowerCase() === 'z') {
+      e.preventDefault();
+      restoreHistory(e.shiftKey ? 1 : -1);
+    }
+  });
+
+  function openModal(id) {
+    var el = document.getElementById(id);
+    if (!el || typeof bootstrap === 'undefined') return;
+    bootstrap.Modal.getOrCreateInstance(el).show();
+  }
+
+  var jsonBtn = document.getElementById('fsJsonBtn');
+  if (jsonBtn) jsonBtn.addEventListener('click', function () {
+    syncHidden();
+    document.getElementById('fsJsonErr').textContent = '';
+    fetch(validateUrl, {
+      method: 'POST',
+      body: (function () { var fd = new FormData(); fd.append('builder_json', elBuilder.value); return fd; })(),
+      headers: { 'X-Requested-With': 'XMLHttpRequest', 'Accept': 'application/json' }
+    }).then(function (r) { return r.json(); }).then(function (j) {
+      document.getElementById('fsJsonEditor').value = JSON.stringify(j.json || state.builder, null, 2);
+      openModal('fsJsonModal');
+    }).catch(function () {
+      document.getElementById('fsJsonEditor').value = JSON.stringify(state.builder, null, 2);
+      openModal('fsJsonModal');
+    });
+  });
+  var jsonRefresh = document.getElementById('fsJsonRefresh');
+  if (jsonRefresh) jsonRefresh.addEventListener('click', function () {
+    syncHidden();
+    document.getElementById('fsJsonEditor').value = JSON.stringify(state.builder, null, 2);
+  });
+  var jsonImport = document.getElementById('fsJsonImport');
+  if (jsonImport) jsonImport.addEventListener('click', function () {
+    var raw = document.getElementById('fsJsonEditor').value;
+    var fd = new FormData();
+    fd.append('flow_json', raw);
+    fetch(importUrl, {
+      method: 'POST',
+      body: fd,
+      headers: { 'X-Requested-With': 'XMLHttpRequest', 'Accept': 'application/json' }
+    }).then(function (r) { return r.json(); }).then(function (j) {
+      if (!j.ok) {
+        document.getElementById('fsJsonErr').textContent = (j.errors || [j.error || 'Import failed']).join(' · ');
+        return;
+      }
+      state.builder = j.builder;
+      state.screenIdx = 0;
+      state.compIdx = -1;
+      syncHidden(); renderAll();
+      toast('JSON imported');
+      var modalEl = document.getElementById('fsJsonModal');
+      if (modalEl && bootstrap) bootstrap.Modal.getOrCreateInstance(modalEl).hide();
+    }).catch(function (e) {
+      document.getElementById('fsJsonErr').textContent = e.message || String(e);
+    });
+  });
+
+  var versionsBtn = document.getElementById('fsVersionsBtn');
+  if (versionsBtn) versionsBtn.addEventListener('click', function () {
+    var list = document.getElementById('fsVersionsList');
+    list.innerHTML = '<div class="text-muted small p-2">Loading…</div>';
+    openModal('fsVersionsModal');
+    fetch(versionsUrl, { headers: { 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest' } })
+      .then(function (r) { return r.json(); })
+      .then(function (j) {
+        var rows = j.versions || [];
+        if (!rows.length) {
+          list.innerHTML = '<div class="text-muted small p-2">No snapshots yet. Save the Flow to create versions.</div>';
+          return;
+        }
+        list.innerHTML = rows.map(function (v) {
+          return '<div class="list-group-item d-flex justify-content-between align-items-center">'
+            + '<div><strong>v' + esc(v.version_no) + '</strong><div class="small text-muted">' + esc(v.created_at || '') + ' · ' + esc(v.meta_status || '') + '</div></div>'
+            + '<button type="button" class="wa-mgr-btn fs-restore-ver" data-id="' + esc(v.id) + '">Restore</button></div>';
+        }).join('');
+        list.querySelectorAll('.fs-restore-ver').forEach(function (btn) {
+          btn.addEventListener('click', function () {
+            if (!confirm('Restore this version into the local draft?')) return;
+            fetch(restoreUrlBase + '/' + btn.getAttribute('data-id'), {
+              method: 'POST',
+              headers: { 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest' }
+            }).then(function (r) { return r.json(); }).then(function (jr) {
+              if (!jr.ok) { toast(jr.error || 'Restore failed'); return; }
+              state.builder = jr.builder;
+              state.screenIdx = 0;
+              state.compIdx = -1;
+              syncHidden(); renderAll();
+              toast(jr.message || 'Restored');
+              var modalEl = document.getElementById('fsVersionsModal');
+              if (modalEl && bootstrap) bootstrap.Modal.getOrCreateInstance(modalEl).hide();
+            });
+          });
+        });
+      });
+  });
+
+  var depBtn = document.getElementById('fsDeprecate');
+  if (depBtn) depBtn.addEventListener('click', function () {
+    if (!confirm('Deprecate this Flow on Meta? Customers will no longer open it.')) return;
+    var fd = new FormData();
+    fd.append('ajax', '1');
+    depBtn.disabled = true;
+    fetch(deprecateUrl, {
+      method: 'POST',
+      body: fd,
+      headers: { 'X-Requested-With': 'XMLHttpRequest', 'Accept': 'application/json' }
+    }).then(function (r) { return r.json(); }).then(function (j) {
+      updateMetaChrome(j);
+      if (j.ok) {
+        showBanner(true, j.message || 'Deprecated on Meta', j.errors || []);
+        toast('Deprecated');
+      } else {
+        showBanner(false, 'Meta deprecate failed', j.meta_errors || j.errors || [j.error || 'Failed']);
+      }
+    }).catch(function (e) {
+      showBanner(false, 'Deprecate request failed', [e.message || String(e)]);
+    }).finally(function () { depBtn.disabled = false; });
+  });
+
   ensureBuilder();
+  pushHistory();
   renderAll();
 })();
 </script>

@@ -48,23 +48,39 @@ $sampleValues = [
 ?>
 <link rel="stylesheet" href="<?= base_url('assets/admin/css/whatsapp-cloud.css?v=' . (@filemtime(FCPATH . 'assets/admin/css/whatsapp-cloud.css') ?: '20261211')) ?>">
 <?php
-$page_title = $row ? 'Edit WhatsApp Template' : 'Create WhatsApp Template';
-$page_subtitle = 'Design your Meta-compliant WhatsApp template on the left and preview the live customer message on the right.';
+$rejectionReason = (string)($rejection_reason ?? '');
+$publishedFlows = is_array($published_flows ?? null) ? $published_flows : [];
+$metaLocked = in_array($statusNow, ['APPROVED', 'PENDING'], true) && !empty($row['meta_id']);
+$page_title = $row ? 'Edit template' : 'Create template';
+$page_subtitle = 'Configure components on the left. Preview matches the WhatsApp chat bubble.';
 $breadcrumb = [
     ['label' => 'WhatsApp', 'url' => site_url('admin/whatsapp')],
     ['label' => 'Templates', 'url' => site_url('admin/whatsapp/templates' . (!empty($vendor_id) ? '?vendor_id=' . (int)$vendor_id : ''))],
-    $row ? ($row['name'] ?? 'Edit') : 'New Template',
+    $row ? ($row['name'] ?? 'Edit') : 'New',
 ];
-$page_actions = '<span class="badge ' . $statusCls . ' px-3 py-2">Status: ' . htmlspecialchars($statusNow) . '</span>'
-    . '<a class="btn btn-sm btn-light" href="' . site_url('admin/whatsapp/templates') . (!empty($vendor_id) ? '?vendor_id=' . (int)$vendor_id : '') . '"><i class="mdi mdi-arrow-left me-1"></i>Back to Templates</a>';
-$this->load->view('admin/partials/page_title', compact('page_title', 'page_subtitle', 'breadcrumb', 'page_actions'));
+$this->load->view('admin/partials/page_title', compact('page_title', 'page_subtitle', 'breadcrumb'));
+
+$wm_title = $row ? 'Edit message template' : 'Create message template';
+$wm_subtitle = $metaLocked
+    ? ('Submitted to Meta · ' . $statusNow . ' — create a new name to resubmit content changes.')
+    : ($statusNow === 'DRAFT' || $statusNow === '' ? 'Local draft — not submitted to Meta yet' : ('Status: ' . $statusNow));
+$wm_actions = '<a class="wa-mgr-btn" href="' . site_url('admin/whatsapp/templates') . (!empty($vendor_id) ? '?vendor_id=' . (int)$vendor_id : '') . '">Back</a>';
+$wm_cfg = $cfg ?? [];
+$wm_ready = !empty($ready);
+$wm_vendor_id = (int)($vendor_id ?? 0);
+$this->load->view('admin/partials/wa_manager_shell', compact('wm_title', 'wm_subtitle', 'wm_actions', 'wm_cfg', 'wm_ready', 'wm_vendor_id'));
 ?>
 
-<?php if (empty($ready)): ?>
-<div class="alert alert-warning d-flex align-items-start gap-2 mb-3">
-  <i class="mdi mdi-alert-outline fs-18"></i>
-  <div>No active WhatsApp number connected yet. You can save as a Draft, and Meta submission will run automatically once WhatsApp is connected.</div>
-</div>
+<?php if ($rejectionReason !== '' && in_array($statusNow, ['REJECTED', 'FAILED'], true)): ?>
+  <div class="wa-mgr-note mx-3 mt-3" style="border-color:#f0b4bd;color:#a71d2a">
+    <strong>Meta rejection reason:</strong> <?= htmlspecialchars($rejectionReason) ?>
+    You can edit this draft and submit again (same name only if Meta allows; otherwise use a new name).
+  </div>
+<?php elseif ($metaLocked): ?>
+  <div class="wa-mgr-note mx-3 mt-3">
+    This template is already on Meta as <strong><?= htmlspecialchars($statusNow) ?></strong>.
+    Saving as draft updates the local copy only. To change content for approval, create a new template name.
+  </div>
 <?php endif; ?>
 
 <form method="post" enctype="multipart/form-data" id="waTemplateForm"
@@ -75,9 +91,9 @@ $this->load->view('admin/partials/page_title', compact('page_title', 'page_subti
   <input type="hidden" name="variable_map" id="variableMap" value="<?= htmlspecialchars(json_encode($savedMap, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES)) ?>">
   <input type="hidden" name="buttons_json" id="buttonsJsonInput" value="<?= htmlspecialchars(json_encode($savedButtons, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES)) ?>">
 
-  <div class="wa-tpl-studio">
+  <div class="wa-mgr-tpl-grid wa-tpl-studio">
     <!-- Left Column: Template Builder Configuration -->
-    <div class="d-flex flex-column gap-3">
+    <div class="wa-mgr-tpl-editor d-flex flex-column gap-3">
       <!-- 1. Identity & Category -->
       <div class="card sk-table-card mb-0">
         <div class="card-header">
@@ -260,20 +276,17 @@ $this->load->view('admin/partials/page_title', compact('page_title', 'page_subti
           <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-2">
             <div>
               <div class="fw-semibold small">Interactive Buttons <span class="text-muted fw-normal">(optional)</span></div>
-              <div class="form-text">Supports Call-to-Action (Website URL, Phone Call) and Quick Reply chips.</div>
+              <div class="form-text">Meta rules: quick replies cannot mix with CTA. COPY_CODE and FLOW count as CTA.</div>
             </div>
             <div class="d-flex flex-wrap gap-2">
-              <button type="button" class="btn btn-sm btn-outline-primary" id="addQuickReplyBtn">
-                <i class="mdi mdi-reply-outline me-1"></i>Quick Reply
-              </button>
-              <button type="button" class="btn btn-sm btn-outline-success" id="addUrlBtn">
-                <i class="mdi mdi-open-in-new me-1"></i>Website URL
-              </button>
-              <button type="button" class="btn btn-sm btn-outline-secondary" id="addPhoneBtn">
-                <i class="mdi mdi-phone-outline me-1"></i>Call Number
-              </button>
+              <button type="button" class="wa-mgr-btn" id="addQuickReplyBtn">Quick Reply</button>
+              <button type="button" class="wa-mgr-btn" id="addUrlBtn">Website URL</button>
+              <button type="button" class="wa-mgr-btn" id="addPhoneBtn">Call Number</button>
+              <button type="button" class="wa-mgr-btn" id="addCopyCodeBtn">Copy offer code</button>
+              <button type="button" class="wa-mgr-btn" id="addFlowBtn">Flow</button>
             </div>
           </div>
+          <script type="application/json" id="publishedFlowsJson"><?= json_encode($publishedFlows, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) ?></script>
 
           <div id="tplButtonsList" class="d-flex flex-column gap-2 mt-2"></div>
           <div id="tplButtonsEmpty" class="small text-muted border rounded p-3 text-center mt-2">
@@ -283,11 +296,9 @@ $this->load->view('admin/partials/page_title', compact('page_title', 'page_subti
         <div class="card-footer d-flex flex-wrap justify-content-between align-items-center gap-2">
           <a class="btn btn-light" href="<?= site_url('admin/whatsapp/templates' . (!empty($vendor_id) ? '?vendor_id=' . (int)$vendor_id : '')) ?>">Cancel</a>
           <div class="d-flex flex-wrap gap-2">
-            <button type="submit" name="submit_action" value="draft" class="btn btn-outline-secondary">
-              <i class="mdi mdi-content-save-outline me-1"></i>Save Draft
-            </button>
-            <button type="submit" name="submit_action" value="submit" class="btn btn-primary">
-              <i class="mdi mdi-cloud-upload-outline me-1"></i>Save &amp; Submit to Meta
+            <button type="submit" name="submit_action" value="draft" class="wa-mgr-btn">Save draft</button>
+            <button type="submit" name="submit_action" value="submit" class="wa-mgr-btn wa-mgr-btn-primary" <?= $metaLocked ? 'disabled title="Create a new template name to resubmit"' : '' ?>>
+              Submit to Meta
             </button>
           </div>
         </div>
@@ -295,14 +306,15 @@ $this->load->view('admin/partials/page_title', compact('page_title', 'page_subti
     </div>
 
     <!-- Right Column: Sticky Live WhatsApp Mobile Preview -->
-    <div class="wa-tpl-preview-sticky">
-      <div class="card sk-table-card mb-0">
-        <div class="card-header">
+    <div class="wa-mgr-tpl-preview wa-tpl-preview-sticky">
+      <div class="wa-mgr-tpl-preview-label">WhatsApp preview</div>
+      <div class="card sk-table-card mb-0 border-0 shadow-none bg-transparent">
+        <div class="card-header bg-transparent px-0">
           <div>
-            <h5 class="card-title mb-0"><i class="mdi mdi-cellphone me-2 text-primary"></i>Live WhatsApp Preview</h5>
-            <small class="text-muted">Updates immediately as you edit</small>
+            <h5 class="card-title mb-0">Message bubble</h5>
+            <small class="text-muted">Updates as you edit</small>
           </div>
-          <span class="badge <?= $statusCls ?>"><?= htmlspecialchars($statusNow) ?></span>
+          <span class="wa-mgr-pill <?= $statusNow === 'APPROVED' ? 'wa-mgr-pill-approved' : ($statusNow === 'PENDING' ? 'wa-mgr-pill-pending' : ($statusNow === 'REJECTED' || $statusNow === 'FAILED' ? 'wa-mgr-pill-rejected' : 'wa-mgr-pill-draft')) ?>"><?= htmlspecialchars($statusNow) ?></span>
         </div>
         <div class="card-body">
           <div class="wa-phone-mock">
@@ -345,6 +357,7 @@ $this->load->view('admin/partials/page_title', compact('page_title', 'page_subti
     </div>
   </div>
 </form>
+</div>
 
 <script>
 (function () {
@@ -488,12 +501,20 @@ $this->load->view('admin/partials/page_title', compact('page_title', 'page_subti
       prevFooter.classList.add('d-none');
     }
 
-    var validBtns = buttons.filter(function (b) { return (b.text || '').trim() !== ''; });
+    var validBtns = buttons.filter(function (b) {
+      if (b.type === 'COPY_CODE') return String(b.example || '').trim() !== '';
+      if (b.type === 'FLOW') return String(b.flow_id || b.flow_name || '').trim() !== '' && String(b.text || '').trim() !== '';
+      return String(b.text || '').trim() !== '';
+    });
     if (validBtns.length) {
       prevBtns.classList.remove('d-none');
       prevBtns.innerHTML = validBtns.map(function (b) {
-        var icon = b.type === 'URL' ? 'mdi-open-in-new' : (b.type === 'PHONE_NUMBER' ? 'mdi-phone-outline' : 'mdi-reply');
-        return '<div class="wa-msg-btn"><i class="mdi ' + icon + '"></i><span>' + escHtml(b.text) + '</span></div>';
+        var icon = b.type === 'URL' ? 'mdi-open-in-new'
+          : (b.type === 'PHONE_NUMBER' ? 'mdi-phone-outline'
+          : (b.type === 'COPY_CODE' ? 'mdi-content-copy'
+          : (b.type === 'FLOW' ? 'mdi-sitemap' : 'mdi-reply')));
+        var label = b.type === 'COPY_CODE' ? (b.text || 'Copy offer code') : (b.text || b.type);
+        return '<div class="wa-msg-btn"><i class="mdi ' + icon + '"></i><span>' + escHtml(label) + '</span></div>';
       }).join('');
     } else {
       prevBtns.classList.add('d-none');
@@ -657,35 +678,54 @@ $this->load->view('admin/partials/page_title', compact('page_title', 'page_subti
     renderPreview();
   }
 
+  var publishedFlows = [];
+  try {
+    publishedFlows = JSON.parse(document.getElementById('publishedFlowsJson').textContent || '[]') || [];
+  } catch (e) { publishedFlows = []; }
+
   function renderButtons() {
     buttonsListEl.innerHTML = '';
     buttons.forEach(function (btn, idx) {
       var row = document.createElement('div');
       row.className = 'wa-btn-builder-row';
-      var typeLabel = btn.type === 'URL' ? 'Call to Action · Website URL' : (btn.type === 'PHONE_NUMBER' ? 'Call to Action · Phone Call' : 'Quick Reply');
+      var typeLabel = btn.type === 'URL' ? 'CTA · Website'
+        : (btn.type === 'PHONE_NUMBER' ? 'CTA · Phone'
+        : (btn.type === 'COPY_CODE' ? 'CTA · Copy code'
+        : (btn.type === 'FLOW' ? 'CTA · Flow' : 'Quick Reply')));
       var extraField = '';
       if (btn.type === 'URL') {
         extraField = '<div class="col-md-6"><label class="form-label mb-1">Destination URL</label><input type="url" class="form-control form-control-sm wa-b-url" placeholder="https://example.com" value="' + escHtml(btn.url || '') + '"></div>';
       } else if (btn.type === 'PHONE_NUMBER') {
         extraField = '<div class="col-md-6"><label class="form-label mb-1">Phone Number</label><input type="text" class="form-control form-control-sm wa-b-phone" placeholder="+919876543210" value="' + escHtml(btn.phone_number || '') + '"></div>';
+      } else if (btn.type === 'COPY_CODE') {
+        extraField = '<div class="col-md-6"><label class="form-label mb-1">Offer code example</label><input type="text" maxlength="15" class="form-control form-control-sm wa-b-code" placeholder="SAVE20" value="' + escHtml(btn.example || '') + '"></div>';
+      } else if (btn.type === 'FLOW') {
+        var opts = publishedFlows.map(function (f) {
+          return '<option value="' + escHtml(f.id) + '"' + ((btn.flow_id === f.id) ? ' selected' : '') + '>' + escHtml(f.name) + ' (' + escHtml(f.id) + ')</option>';
+        }).join('');
+        extraField = '<div class="col-md-6"><label class="form-label mb-1">Published Flow</label><select class="form-select form-select-sm wa-b-flow"><option value="">Select Flow</option>' + opts + '</select></div>';
       }
+      var hideLabel = btn.type === 'COPY_CODE';
       row.innerHTML =
         '<div class="d-flex justify-content-between align-items-center mb-2">' +
           '<span class="badge badge-label-primary">' + escHtml(typeLabel) + '</span>' +
           '<button type="button" class="btn btn-sm btn-label-danger btn-icon wa-b-del" title="Remove button"><i class="mdi mdi-close"></i></button>' +
         '</div>' +
         '<div class="row g-2">' +
-          '<div class="' + (extraField ? 'col-md-6' : 'col-12') + '">' +
+          (hideLabel ? '' : ('<div class="' + (extraField ? 'col-md-6' : 'col-12') + '">' +
             '<label class="form-label mb-1">Button Label (max 25 chars)</label>' +
             '<input type="text" maxlength="25" class="form-control form-control-sm wa-b-text" placeholder="e.g. Track Order" value="' + escHtml(btn.text || '') + '">' +
-          '</div>' +
+          '</div>')) +
           extraField +
         '</div>';
 
-      row.querySelector('.wa-b-text').addEventListener('input', function (e) {
-        buttons[idx].text = e.target.value;
-        persistButtons();
-      });
+      var textEl = row.querySelector('.wa-b-text');
+      if (textEl) {
+        textEl.addEventListener('input', function (e) {
+          buttons[idx].text = e.target.value;
+          persistButtons();
+        });
+      }
       var urlEl = row.querySelector('.wa-b-url');
       if (urlEl) {
         urlEl.addEventListener('input', function (e) {
@@ -697,6 +737,23 @@ $this->load->view('admin/partials/page_title', compact('page_title', 'page_subti
       if (phoneEl) {
         phoneEl.addEventListener('input', function (e) {
           buttons[idx].phone_number = e.target.value;
+          persistButtons();
+        });
+      }
+      var codeEl = row.querySelector('.wa-b-code');
+      if (codeEl) {
+        codeEl.addEventListener('input', function (e) {
+          buttons[idx].example = e.target.value;
+          buttons[idx].text = buttons[idx].text || 'Copy offer code';
+          persistButtons();
+        });
+      }
+      var flowEl = row.querySelector('.wa-b-flow');
+      if (flowEl) {
+        flowEl.addEventListener('change', function (e) {
+          buttons[idx].flow_id = e.target.value;
+          var match = publishedFlows.filter(function (f) { return f.id === e.target.value; })[0];
+          if (match) buttons[idx].flow_name = match.name;
           persistButtons();
         });
       }
@@ -717,6 +774,8 @@ $this->load->view('admin/partials/page_title', compact('page_title', 'page_subti
     var item = { type: type, text: '' };
     if (type === 'URL') item.url = 'https://';
     if (type === 'PHONE_NUMBER') item.phone_number = '+91';
+    if (type === 'COPY_CODE') { item.text = 'Copy offer code'; item.example = ''; }
+    if (type === 'FLOW') { item.text = 'Open'; item.flow_id = ''; }
     buttons.push(item);
     renderButtons();
   }
@@ -724,6 +783,8 @@ $this->load->view('admin/partials/page_title', compact('page_title', 'page_subti
   document.getElementById('addQuickReplyBtn').addEventListener('click', function () { addButton('QUICK_REPLY'); });
   document.getElementById('addUrlBtn').addEventListener('click', function () { addButton('URL'); });
   document.getElementById('addPhoneBtn').addEventListener('click', function () { addButton('PHONE_NUMBER'); });
+  document.getElementById('addCopyCodeBtn').addEventListener('click', function () { addButton('COPY_CODE'); });
+  document.getElementById('addFlowBtn').addEventListener('click', function () { addButton('FLOW'); });
 
   [headerInput, footerInput, bodyEl, catEl, langEl].forEach(function (el) {
     if (!el) return;

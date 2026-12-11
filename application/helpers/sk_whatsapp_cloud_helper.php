@@ -634,10 +634,10 @@ function sk_wa_cloud_decode_variable_map($raw): array {
 
 /**
  * Decode and sanitize template buttons JSON into Meta-compatible format.
- * Supports QUICK_REPLY, URL, and PHONE_NUMBER (max 3 buttons).
+ * Supports QUICK_REPLY, URL, PHONE_NUMBER, COPY_CODE, and FLOW (max 3 buttons; Meta mix rules apply).
  *
  * @param mixed $raw
- * @return array<int,array<string,string>>
+ * @return array<int,array<string,mixed>>
  */
 function sk_wa_cloud_decode_buttons($raw): array {
     $items = is_array($raw) ? $raw : json_decode((string)$raw, true);
@@ -645,13 +645,17 @@ function sk_wa_cloud_decode_buttons($raw): array {
         return [];
     }
     $out = [];
+    $hasCopy = false;
+    $hasFlow = false;
+    $quickCount = 0;
+    $ctaCount = 0;
     foreach ($items as $btn) {
         if (!is_array($btn)) {
             continue;
         }
         $type = strtoupper(trim((string)($btn['type'] ?? '')));
         $text = trim(strip_tags((string)($btn['text'] ?? '')));
-        if ($text === '') {
+        if ($type !== 'COPY_CODE' && $text === '') {
             continue;
         }
         if (function_exists('mb_substr')) {
@@ -660,23 +664,208 @@ function sk_wa_cloud_decode_buttons($raw): array {
             $text = substr($text, 0, 25);
         }
         if ($type === 'QUICK_REPLY') {
+            if ($quickCount >= 3 || $ctaCount > 0) {
+                continue;
+            }
             $out[] = ['type' => 'QUICK_REPLY', 'text' => $text];
+            $quickCount++;
         } elseif ($type === 'URL') {
+            if ($quickCount > 0 || $ctaCount >= 2) {
+                continue;
+            }
             $url = trim((string)($btn['url'] ?? ''));
             if (preg_match('#^https?://#i', $url)) {
                 $out[] = ['type' => 'URL', 'text' => $text, 'url' => substr($url, 0, 2000)];
+                $ctaCount++;
             }
         } elseif ($type === 'PHONE_NUMBER') {
+            if ($quickCount > 0 || $ctaCount >= 2) {
+                continue;
+            }
             $phone = preg_replace('/[^+\d]/', '', (string)($btn['phone_number'] ?? ''));
             if (strlen(preg_replace('/\D/', '', $phone)) >= 7) {
                 $out[] = ['type' => 'PHONE_NUMBER', 'text' => $text, 'phone_number' => substr($phone, 0, 20)];
+                $ctaCount++;
             }
+        } elseif ($type === 'COPY_CODE') {
+            if ($hasCopy || $quickCount > 0) {
+                continue;
+            }
+            $code = trim((string)($btn['example'] ?? $btn['coupon_code'] ?? $btn['code'] ?? ''));
+            if ($code === '') {
+                continue;
+            }
+            if (function_exists('mb_substr')) {
+                $code = mb_substr($code, 0, 15);
+            } else {
+                $code = substr($code, 0, 15);
+            }
+            $out[] = [
+                'type' => 'COPY_CODE',
+                'text' => $text !== '' ? $text : 'Copy offer code',
+                'example' => $code,
+            ];
+            $hasCopy = true;
+            $ctaCount++;
+        } elseif ($type === 'FLOW') {
+            if ($hasFlow || $quickCount > 0) {
+                continue;
+            }
+            $flowId = trim((string)($btn['flow_id'] ?? ''));
+            $flowName = trim((string)($btn['flow_name'] ?? ''));
+            if ($flowId === '' && $flowName === '') {
+                continue;
+            }
+            $item = [
+                'type' => 'FLOW',
+                'text' => $text !== '' ? $text : 'Open',
+            ];
+            if ($flowId !== '') {
+                $item['flow_id'] = $flowId;
+            }
+            if ($flowName !== '') {
+                $item['flow_name'] = $flowName;
+            }
+            $nav = trim((string)($btn['navigate_screen'] ?? $btn['flow_action_payload'] ?? ''));
+            if ($nav !== '') {
+                $item['navigate_screen'] = $nav;
+            }
+            $out[] = $item;
+            $hasFlow = true;
+            $ctaCount++;
         }
         if (count($out) >= 3) {
             break;
         }
     }
     return $out;
+}
+
+/**
+ * Convert sanitized studio buttons into Meta Graph create_template button objects.
+ *
+ * @param array<int,array<string,mixed>> $buttons
+ * @return list<array<string,mixed>>
+ */
+function sk_wa_cloud_meta_buttons_payload(array $buttons): array {
+    $out = [];
+    foreach ($buttons as $btn) {
+        $type = strtoupper((string)($btn['type'] ?? ''));
+        if ($type === 'QUICK_REPLY') {
+            $out[] = ['type' => 'QUICK_REPLY', 'text' => (string)$btn['text']];
+        } elseif ($type === 'URL') {
+            $out[] = ['type' => 'URL', 'text' => (string)$btn['text'], 'url' => (string)$btn['url']];
+        } elseif ($type === 'PHONE_NUMBER') {
+            $out[] = ['type' => 'PHONE_NUMBER', 'text' => (string)$btn['text'], 'phone_number' => (string)$btn['phone_number']];
+        } elseif ($type === 'COPY_CODE') {
+            $out[] = ['type' => 'COPY_CODE', 'example' => (string)($btn['example'] ?? '')];
+        } elseif ($type === 'FLOW') {
+            $item = ['type' => 'FLOW', 'text' => (string)($btn['text'] ?? 'Open')];
+            if (!empty($btn['flow_id'])) {
+                $item['flow_id'] = (string)$btn['flow_id'];
+            }
+            if (!empty($btn['flow_name'])) {
+                $item['flow_name'] = (string)$btn['flow_name'];
+            }
+            if (!empty($btn['navigate_screen'])) {
+                $item['navigate_screen'] = (string)$btn['navigate_screen'];
+            }
+            $out[] = $item;
+        }
+    }
+    return $out;
+}
+
+/**
+ * Extract rejection / quality notes from a synced Meta template payload (no invented status).
+ */
+function sk_wa_cloud_template_rejection_reason($row): string {
+    $payload = is_array($row) ? ($row['meta_payload'] ?? '') : $row;
+    $data = is_array($payload) ? $payload : json_decode((string)$payload, true);
+    if (!is_array($data)) {
+        return '';
+    }
+    foreach (['rejected_reason', 'rejection_reason', 'reason'] as $k) {
+        $v = trim((string)($data[$k] ?? ''));
+        if ($v !== '' && strtoupper($v) !== 'NONE' && strtoupper($v) !== 'NULL') {
+            return $v;
+        }
+    }
+    if (!empty($data['quality_score']['score'])) {
+        // Quality is informational — only show when rejected/failed status is present upstream.
+    }
+    $errs = $data['validation_errors'] ?? ($data['error'] ?? null);
+    if (is_string($errs) && $errs !== '') {
+        return $errs;
+    }
+    if (is_array($errs)) {
+        $parts = [];
+        foreach ($errs as $e) {
+            if (is_string($e) && $e !== '') {
+                $parts[] = $e;
+            } elseif (is_array($e)) {
+                $m = trim((string)($e['message'] ?? $e['error'] ?? ''));
+                if ($m !== '') {
+                    $parts[] = $m;
+                }
+            }
+        }
+        if ($parts) {
+            return implode('; ', $parts);
+        }
+    }
+    return '';
+}
+
+/**
+ * Pre-submit Meta template validation (local rules aligned with Graph limits).
+ *
+ * @return list<string>
+ */
+function sk_wa_cloud_validate_template_draft(array $row): array {
+    $errors = [];
+    $name = trim((string)($row['name'] ?? ''));
+    if ($name === '' || !preg_match('/^[a-z0-9_]+$/', $name)) {
+        $errors[] = 'Template name must be lowercase letters, numbers, and underscores only.';
+    }
+    if (strlen($name) > 512) {
+        $errors[] = 'Template name is too long.';
+    }
+    $category = strtoupper(trim((string)($row['category'] ?? '')));
+    if (!in_array($category, ['MARKETING', 'UTILITY', 'AUTHENTICATION'], true)) {
+        $errors[] = 'Category must be MARKETING, UTILITY, or AUTHENTICATION.';
+    }
+    $lang = trim((string)($row['language'] ?? ''));
+    if ($lang === '') {
+        $errors[] = 'Language is required.';
+    }
+    $body = (string)($row['body_text'] ?? '');
+    if (trim($body) === '') {
+        $errors[] = 'Body text is required.';
+    }
+    if (function_exists('mb_strlen') ? mb_strlen($body) > 1024 : strlen($body) > 1024) {
+        $errors[] = 'Body text exceeds Meta 1024-character limit.';
+    }
+    $footer = (string)($row['footer_text'] ?? '');
+    if ($footer !== '' && (function_exists('mb_strlen') ? mb_strlen($footer) > 60 : strlen($footer) > 60)) {
+        $errors[] = 'Footer exceeds Meta 60-character limit.';
+    }
+    $header = (string)($row['header_text'] ?? '');
+    if ($header !== '' && (function_exists('mb_strlen') ? mb_strlen($header) > 60 : strlen($header) > 60)) {
+        $errors[] = 'Header text exceeds Meta 60-character limit.';
+    }
+    $indexes = sk_wa_cloud_placeholder_indexes($body . ' ' . $header);
+    if ($indexes) {
+        $samples = sk_wa_cloud_example_samples($body . ($header !== '' ? ' ' . $header : ''), $row['variable_map'] ?? '');
+        if (count($samples) < count($indexes)) {
+            $errors[] = 'Provide example values for every {{n}} variable before submitting to Meta.';
+        }
+    }
+    $buttons = sk_wa_cloud_decode_buttons($row['buttons_json'] ?? '');
+    if (count($buttons) > 3) {
+        $errors[] = 'Meta allows at most 3 buttons.';
+    }
+    return $errors;
 }
 
 /** Sample values Meta requires when a template component contains {{n}}. */
@@ -2048,9 +2237,20 @@ function sk_wa_cloud_submit_template(int $id, int $vendorId = 0): array {
     if (trim((string)($row['footer_text'] ?? '')) !== '') {
         $components[] = ['type' => 'FOOTER', 'text' => $row['footer_text']];
     }
-    $buttons = sk_wa_cloud_decode_buttons($row['buttons_json'] ?? ($row['meta_payload'] ?? ''));
+    $draftErrors = sk_wa_cloud_validate_template_draft($row);
+    if ($draftErrors) {
+        return ['ok' => false, 'text' => implode(' ', $draftErrors)];
+    }
+    $buttons = sk_wa_cloud_meta_buttons_payload(sk_wa_cloud_decode_buttons($row['buttons_json'] ?? ($row['meta_payload'] ?? '')));
     if ($buttons) {
         $components[] = ['type' => 'BUTTONS', 'buttons' => $buttons];
+    }
+    $statusNow = strtoupper((string)($row['status'] ?? 'DRAFT'));
+    if (in_array($statusNow, ['APPROVED', 'PENDING'], true) && !empty($row['meta_id'])) {
+        return [
+            'ok' => false,
+            'text' => 'This template is already on Meta as ' . $statusNow . '. Create a new template name to resubmit, or delete the Meta template first.',
+        ];
     }
     $res = $CI->whatsapp_cloud->create_template([
         'name'       => $row['name'],
