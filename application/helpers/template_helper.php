@@ -15,6 +15,114 @@ function sk_csrf_field(): string
 	return '<input type="hidden" name="'.$name.'" value="'.$hash.'">';
 }
 
+/**
+ * Load application/config/recaptcha.php once and return the array.
+ */
+function sk_recaptcha_config()
+{
+	static $cfg = null;
+	if ($cfg !== null) {
+		return $cfg;
+	}
+	$CI =& get_instance();
+	$CI->config->load('recaptcha', true);
+	$row = $CI->config->item('recaptcha', 'recaptcha');
+	$cfg = is_array($row) ? $row : array();
+	return $cfg;
+}
+
+function sk_recaptcha_enabled()
+{
+	$cfg = sk_recaptcha_config();
+	$site = trim((string) ($cfg['site_key'] ?? ''));
+	$secret = trim((string) ($cfg['secret_key'] ?? ''));
+	return !empty($cfg['enabled']) && $site !== '' && $secret !== '';
+}
+
+function sk_recaptcha_site_key()
+{
+	$cfg = sk_recaptcha_config();
+	return trim((string) ($cfg['site_key'] ?? ''));
+}
+
+/** Google api.js tag for the contact form page. */
+function sk_recaptcha_script_tag()
+{
+	if (!sk_recaptcha_enabled()) {
+		return '';
+	}
+	return '<script src="https://www.google.com/recaptcha/api.js" async defer></script>';
+}
+
+/** Visible v2 checkbox widget markup. */
+function sk_recaptcha_widget_html($style = '')
+{
+	if (!sk_recaptcha_enabled()) {
+		return '';
+	}
+	$key = htmlspecialchars(sk_recaptcha_site_key(), ENT_QUOTES, 'UTF-8');
+	$styleAttr = $style !== '' ? ' style="'.htmlspecialchars($style, ENT_QUOTES, 'UTF-8').'"' : '';
+	return '<div class="g-recaptcha" data-sitekey="'.$key.'"'.$styleAttr.'></div>';
+}
+
+/**
+ * Verify a g-recaptcha-response token with Google.
+ * Returns true when captcha is disabled or verification succeeds.
+ */
+function sk_recaptcha_verify($response = null)
+{
+	if (!sk_recaptcha_enabled()) {
+		return true;
+	}
+	$CI =& get_instance();
+	if ($response === null) {
+		$response = (string) $CI->input->post('g-recaptcha-response');
+	}
+	$response = trim((string) $response);
+	if ($response === '') {
+		return false;
+	}
+
+	$cfg = sk_recaptcha_config();
+	$secret = trim((string) ($cfg['secret_key'] ?? ''));
+	$payload = http_build_query(array(
+		'secret'   => $secret,
+		'response' => $response,
+		'remoteip' => (string) $CI->input->ip_address(),
+	));
+
+	$raw = false;
+	if (function_exists('curl_init')) {
+		$ch = curl_init('https://www.google.com/recaptcha/api/siteverify');
+		curl_setopt_array($ch, array(
+			CURLOPT_POST           => true,
+			CURLOPT_POSTFIELDS     => $payload,
+			CURLOPT_RETURNTRANSFER => true,
+			CURLOPT_TIMEOUT        => 8,
+			CURLOPT_HTTPHEADER     => array('Content-Type: application/x-www-form-urlencoded'),
+		));
+		$raw = curl_exec($ch);
+		curl_close($ch);
+	} else {
+		$ctx = stream_context_create(array(
+			'http' => array(
+				'method'  => 'POST',
+				'header'  => "Content-Type: application/x-www-form-urlencoded\r\n",
+				'content' => $payload,
+				'timeout' => 8,
+			),
+		));
+		$raw = @file_get_contents('https://www.google.com/recaptcha/api/siteverify', false, $ctx);
+	}
+
+	if (!is_string($raw) || $raw === '') {
+		log_message('error', 'reCAPTCHA verify request failed');
+		return false;
+	}
+	$data = json_decode($raw, true);
+	return is_array($data) && !empty($data['success']);
+}
+
 function site_services()
 {
 	return array(
@@ -1492,6 +1600,7 @@ function site_about_content_html()
 
 /**
  * Inline JS: submit contact/enquiry forms via AJAX (no page reload).
+ * When a .g-recaptcha widget is present, require a completed challenge.
  */
 function site_contact_form_ajax_script($selector = 'form.site-form, form.js-contact-ajax')
 {
@@ -1500,21 +1609,24 @@ function site_contact_form_ajax_script($selector = 'form.site-form, form.js-cont
 		.'var sel='.$sel.';'
 		.'function showMsg(box,ok,text){if(!box)return;box.hidden=false;box.className=ok?"site-form-ok site-form-full":"site-form-err site-form-full";box.textContent=text||"";box.scrollIntoView({behavior:"smooth",block:"nearest"});}'
 		.'function setCsrf(form,hash){if(!hash)return;var c=form.querySelector(\'input[name="csrf_token"]\');if(!c){c=document.createElement("input");c.type="hidden";c.name="csrf_token";form.appendChild(c);}c.value=hash;}'
+		.'function resetCaptcha(form){try{if(window.grecaptcha&&form.querySelector(".g-recaptcha")){grecaptcha.reset();}}catch(err){}}'
+		.'function captchaOk(form){if(!form.querySelector(".g-recaptcha"))return true;var t=form.querySelector(\'textarea[name="g-recaptcha-response"],input[name="g-recaptcha-response"]\');return !!(t&&t.value);}'
 		.'document.querySelectorAll(sel).forEach(function(form){'
 		.'if(form.getAttribute("data-ajax-bound"))return;form.setAttribute("data-ajax-bound","1");'
 		.'form.addEventListener("submit",function(e){'
 		.'e.preventDefault();'
 		.'var box=form.querySelector("[data-form-msg]")||form.querySelector(".js-form-msg");'
+		.'if(!captchaOk(form)){showMsg(box,false,"Please confirm you are not a robot.");return;}'
 		.'var btn=form.querySelector(\'button[type="submit"],input[type="submit"]\');'
 		.'var prev=btn?(btn.textContent||btn.value||""):"";'
 		.'if(btn){btn.disabled=true;if(btn.tagName==="BUTTON")btn.textContent="Sending…";}'
 		.'fetch(form.action,{method:"POST",body:new FormData(form),credentials:"same-origin",headers:{"X-Requested-With":"XMLHttpRequest","Accept":"application/json"}})'
 		.'.then(function(r){return r.json().catch(function(){return{success:false,message:"Something went wrong. Please try again."};});})'
 		.'.then(function(res){'
-		.'if(res&&res.success){showMsg(box,true,res.message||"Thank you. We received your message and will reply shortly.");form.reset();setCsrf(form,res.csrf_hash);}'
-		.'else{setCsrf(form,res&&res.csrf_hash);showMsg(box,false,(res&&res.message)||"Please fill name, a valid email and a message, then try again.");}'
+		.'if(res&&res.success){showMsg(box,true,res.message||"Thank you. We received your message and will reply shortly.");form.reset();setCsrf(form,res.csrf_hash);resetCaptcha(form);}'
+		.'else{setCsrf(form,res&&res.csrf_hash);resetCaptcha(form);showMsg(box,false,(res&&res.message)||"Please fill name, a valid email and a message, then try again.");}'
 		.'})'
-		.'.catch(function(){showMsg(box,false,"Network error. Please try again.");})'
+		.'.catch(function(){resetCaptcha(form);showMsg(box,false,"Network error. Please try again.");})'
 		.'.finally(function(){if(btn){btn.disabled=false;if(btn.tagName==="BUTTON")btn.textContent=prev;}});'
 		.'});'
 		.'});'
@@ -1551,8 +1663,10 @@ function site_contact_form_html($type = 'contact')
 		.'</select></div>'
 		.'<div><label for="site-subject">Subject</label><input id="site-subject" name="subject" type="text" maxlength="200"></div>'
 		.'<div class="site-form-full"><label for="site-message">Message</label><textarea id="site-message" name="message" rows="6" required></textarea></div>'
+		.(sk_recaptcha_enabled() ? '<div class="site-form-full">'.sk_recaptcha_widget_html().'</div>' : '')
 		.'<button type="submit">Send Message</button>'
 		.'</form></div></div></div></section>'
+		.sk_recaptcha_script_tag()
 		.site_contact_form_ajax_script('form.js-contact-ajax');
 }
 
@@ -1722,9 +1836,15 @@ function save_site_enquiry($source = 'web')
 		$business = '';
 		$industry = '';
 		$successMessage = 'Thank you. We have your number and will WhatsApp you shortly.';
-	} elseif ($name === '' || $message === '' || !filter_var($email, FILTER_VALIDATE_EMAIL)) {
-		$respond(false, 'Please fill name, a valid email and a message, then try again.');
-		return;
+	} else {
+		if (!sk_recaptcha_verify()) {
+			$respond(false, 'Please confirm you are not a robot, then try again.');
+			return;
+		}
+		if ($name === '' || $message === '' || !filter_var($email, FILTER_VALIDATE_EMAIL)) {
+			$respond(false, 'Please fill name, a valid email and a message, then try again.');
+			return;
+		}
 	}
 
 	$subject = $subject !== '' ? substr($subject, 0, 200) : ($source === 'enquiry' ? 'Website enquiry' : 'Website contact');

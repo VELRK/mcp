@@ -14,6 +14,9 @@
   
   <!-- Stylesheet -->
   <link rel="stylesheet" href="<?= base_url('assets/website/css/landing.css') ?>">
+  <?php if (($active ?? '') === 'contact'): ?>
+  <?= sk_recaptcha_script_tag() ?>
+  <?php endif; ?>
 </head>
 <body>
 
@@ -344,6 +347,12 @@
               <label for="message" style="font-size:12px;font-weight:800;color:#334155;">Briefly Describe Your Current Workflow</label>
               <textarea id="message" name="message" required rows="4" placeholder="How many inquiries do you receive daily? Which systems (Shopify, CRM, ERP) do you use?" style="width:100%;padding:12px;border-radius:10px;border:1px solid var(--line);font-size:14px;outline:none;resize:vertical;"></textarea>
             </div>
+
+            <?php if (sk_recaptcha_enabled()): ?>
+            <div style="grid-column:1/-1;">
+              <?= sk_recaptcha_widget_html() ?>
+            </div>
+            <?php endif; ?>
 
             <div style="grid-column:1/-1;">
               <button class="btn btn-primary btn-lg" type="submit" style="width:100%;">
