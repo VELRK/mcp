@@ -1,18 +1,13 @@
 <?php
 $page_title = 'Variant Units';
+$page_subtitle = 'Define measurement units (kg, gram, box, litre, piece) used by product pack variants.';
 $breadcrumb = [
     ['label' => 'Store', 'url' => site_url('admin/products')],
     'Variant Units',
 ];
-$this->load->view('admin/partials/page_title', compact('page_title', 'breadcrumb'));
+$page_actions = '<button class="btn btn-primary btn-sm" data-bs-toggle="modal" data-bs-target="#unitModal" onclick="openAddUnit()"><i class="mdi mdi-plus me-1"></i>Add Unit</button>';
+$this->load->view('admin/partials/page_title', compact('page_title', 'page_subtitle', 'breadcrumb', 'page_actions'));
 ?>
-
-<div class="d-flex justify-content-between align-items-center mb-3">
-  <span class="text-muted small">Define measurement units (kg, gram, box, litre, piece) used by product variants.</span>
-  <button class="btn btn-primary btn-sm" data-bs-toggle="modal" data-bs-target="#unitModal" onclick="openAddUnit()">
-    <i class="mdi mdi-plus me-1"></i> Add Unit
-  </button>
-</div>
 
 <div class="card sk-table-card">
   <div class="card-header">
@@ -22,7 +17,7 @@ $this->load->view('admin/partials/page_title', compact('page_title', 'breadcrumb
   <div class="card-body p-0">
     <div class="table-responsive">
       <table class="table table-hover align-middle mb-0">
-        <thead class="table-light">
+        <thead>
           <tr>
             <th>#</th>
             <th>Name</th>
@@ -48,11 +43,11 @@ $this->load->view('admin/partials/page_title', compact('page_title', 'breadcrumb
             </td>
             <td class="text-end">
               <div class="sk-actions">
-                <button class="btn btn-sm btn-label-primary btn-icon" aria-label="Edit"
+                <button class="btn btn-sm btn-label-primary btn-icon" aria-label="Edit" title="Edit"
                   onclick='editUnit(<?= json_encode($u, JSON_HEX_APOS | JSON_HEX_QUOT) ?>)'>
                   <i class="mdi mdi-pencil-outline"></i>
                 </button>
-                <button class="btn btn-sm btn-label-danger btn-icon" aria-label="Delete"
+                <button class="btn btn-sm btn-label-danger btn-icon" aria-label="Delete" title="Delete"
                   onclick="skConfirmDelete('<?= site_url('admin/variant-units/delete/'.$u['id']) ?>', 'row-<?= $u['id'] ?>')">
                   <i class="mdi mdi-trash-can-outline"></i>
                 </button>
@@ -72,7 +67,7 @@ $this->load->view('admin/partials/page_title', compact('page_title', 'breadcrumb
 <div class="modal fade" id="unitModal" tabindex="-1">
   <div class="modal-dialog">
     <div class="modal-content">
-      <div class="modal-header border-0">
+      <div class="modal-header">
         <h5 class="modal-title fw-semibold" id="unitModalTitle">Add Unit</h5>
         <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
       </div>
@@ -108,8 +103,8 @@ $this->load->view('admin/partials/page_title', compact('page_title', 'breadcrumb
             </select>
           </div>
         </div>
-        <div class="modal-footer border-0">
-          <button type="button" class="btn btn-light border" data-bs-dismiss="modal">Cancel</button>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-light" data-bs-dismiss="modal">Cancel</button>
           <button type="submit" class="btn btn-primary fw-semibold px-4">Save Unit</button>
         </div>
       </form>
@@ -151,7 +146,8 @@ document.getElementById('unitForm').addEventListener('submit', function(e) {
         bootstrap.Modal.getInstance(document.getElementById('unitModal')).hide();
         location.reload();
       } else {
-        alert(data.message || 'Error saving unit');
+        if (typeof skToast === 'function') skToast(data.message || 'Error saving unit', 'error');
+        else alert(data.message || 'Error saving unit');
       }
     });
 });

@@ -17,17 +17,16 @@ $qs = http_build_query(array_filter([
     'sender_mode' => $metaFilters['sender_mode'] ?? 'this_number',
 ], function ($v) { return $v !== null && $v !== ''; }));
 $page_title = 'AI Token Usage';
+$page_subtitle = 'Meta Business Agent billable tokens and charges from usage insights. Estimate uses $2.00 per 1,000,000 tokens.';
 $breadcrumb = [
     ['label' => 'WhatsApp', 'url' => site_url('admin/whatsapp')],
     'Token Usage',
 ];
-$this->load->view('admin/partials/page_title', compact('page_title', 'breadcrumb'));
+$this->load->view('admin/partials/page_title', compact('page_title', 'page_subtitle', 'breadcrumb'));
 ?>
 
-<p class="text-muted small mb-3">Meta Business Agent billable tokens and charges from usage insights. Estimate uses $2.00 per 1,000,000 tokens.</p>
-
-<div class="card sk-table-card mb-3">
-  <div class="card-body py-2">
+<div class="card sk-filter-card mb-3">
+  <div class="card-body">
     <form method="get" class="row g-2 align-items-end">
       <div class="col-md-2">
         <label class="form-label small mb-1">Period</label>
@@ -105,7 +104,7 @@ if ($needsBizMgmt && (int)($vendor_id ?? 0) > 0):
 <?php endif; ?>
 
 <?php if ((int)($vendor_id ?? 0) > 0): ?>
-<form method="post" action="<?= site_url('admin/whatsapp/billing/account') ?>" class="card shadow-sm mb-3">
+<form method="post" action="<?= site_url('admin/whatsapp/billing/account') ?>" class="card sk-table-card mb-3">
   <div class="card-body">
     <input type="hidden" name="<?= $this->security->get_csrf_token_name() ?>" value="<?= $this->security->get_csrf_hash() ?>">
     <input type="hidden" name="vendor_id" value="<?= (int)$vendor_id ?>">

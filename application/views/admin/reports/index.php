@@ -1,22 +1,17 @@
 <?php
 $currency = sk_currency_symbol($settings);
 $page_title = 'Sales & Order Reports';
+$page_subtitle = 'Track revenue trends, order fulfillment breakdown, and top-performing products.';
 $breadcrumb = [
     ['label' => 'Admin', 'url' => site_url('admin/dashboard')],
     'Reports',
 ];
-$this->load->view('admin/partials/page_title', compact('page_title', 'breadcrumb'));
+$page_actions = '<a href="' . site_url('admin/reports/export?from=' . urlencode($from) . '&to=' . urlencode($to)) . '" class="btn btn-sm btn-primary"><i class="mdi mdi-download me-1"></i>Export CSV</a>';
+$this->load->view('admin/partials/page_title', compact('page_title', 'page_subtitle', 'breadcrumb', 'page_actions'));
 ?>
 
-<div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
-  <span class="text-muted small">Track revenue trends, order fulfillment breakdown, and top-performing products.</span>
-  <a href="<?= site_url('admin/reports/export?from=' . urlencode($from) . '&to=' . urlencode($to)) ?>" class="btn btn-sm btn-primary">
-    <i class="mdi mdi-download me-1"></i> Export CSV
-  </a>
-</div>
-
-<div class="card sk-table-card mb-3">
-  <div class="card-body py-3">
+<div class="card sk-filter-card mb-3">
+  <div class="card-body">
     <form method="GET" class="d-flex gap-2 align-items-center flex-wrap">
       <label class="form-label mb-0 small">From</label>
       <input type="date" name="from" class="form-control form-control-sm" style="max-width:165px;" value="<?= htmlspecialchars($from) ?>">
@@ -185,11 +180,11 @@ $revs   = array_map('floatval', array_column($by_day, 'revenue'));
 (function () {
   var el = document.getElementById('reportChart');
   if (!el || typeof ApexCharts === 'undefined') return;
-  var primary = getComputedStyle(document.documentElement).getPropertyValue('--bs-primary').trim() || '#198754';
+  var primary = getComputedStyle(document.documentElement).getPropertyValue('--bs-primary').trim() || '#059669';
   var money = <?= json_encode($currency) ?>;
   new ApexCharts(el, {
     series: [{ name: 'Revenue', data: <?= json_encode($revs) ?> }],
-    chart: { type: 'bar', height: 280, toolbar: { show: false } },
+    chart: { type: 'bar', height: 280, toolbar: { show: false }, fontFamily: 'Inter, system-ui, sans-serif' },
     plotOptions: { bar: { borderRadius: 4, columnWidth: '48%' } },
     dataLabels: { enabled: false },
     colors: [primary],

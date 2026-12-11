@@ -1,22 +1,20 @@
 <?php
 $page_title = 'WhatsApp Campaigns';
+$page_subtitle = 'Broadcast approved WhatsApp templates to customer segments or CSV lists and monitor delivery.';
 $breadcrumb = [
     ['label' => 'WhatsApp', 'url' => site_url('admin/whatsapp')],
     'Campaigns',
 ];
-$this->load->view('admin/partials/page_title', compact('page_title', 'breadcrumb'));
+$page_actions = '<a href="' . site_url('admin/whatsapp/templates') . '" class="btn btn-sm btn-light"><i class="mdi mdi-file-document-outline me-1"></i>Templates</a>'
+    . '<a href="' . site_url('admin/whatsapp/campaigns/add') . '" class="btn btn-sm btn-primary"><i class="mdi mdi-plus me-1"></i>New campaign</a>';
+$this->load->view('admin/partials/page_title', compact('page_title', 'page_subtitle', 'breadcrumb', 'page_actions'));
 ?>
 
-<div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
-  <span class="text-muted small">Broadcast approved WhatsApp templates to customer segments or CSV lists and monitor delivery.</span>
-  <div class="d-flex gap-2">
-    <a href="<?= site_url('admin/whatsapp/templates') ?>" class="btn btn-sm btn-light border">Templates</a>
-    <a href="<?= site_url('admin/whatsapp/campaigns/add') ?>" class="btn btn-sm btn-primary"><i class="mdi mdi-plus me-1"></i>New campaign</a>
-  </div>
-</div>
-
 <?php if (empty($ready)): ?>
-<div class="alert alert-warning">Meta Cloud API is not connected. You can prepare campaigns, then send after credentials are set.</div>
+<div class="alert alert-warning d-flex align-items-center gap-2">
+  <i class="mdi mdi-alert-outline fs-18"></i>
+  <span>Meta Cloud API is not connected. You can prepare campaigns, then send after credentials are set.</span>
+</div>
 <?php endif; ?>
 
 <div class="card sk-table-card">
@@ -27,7 +25,7 @@ $this->load->view('admin/partials/page_title', compact('page_title', 'breadcrumb
   <div class="card-body p-0">
     <div class="table-responsive">
       <table class="table table-hover align-middle mb-0">
-        <thead class="table-light">
+        <thead>
           <tr>
             <th>Campaign</th>
             <th>Template</th>

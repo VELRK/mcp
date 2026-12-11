@@ -1,12 +1,17 @@
 <?php
 $log = $log ?? [];
 $page_title = 'WhatsApp Log #' . (int)($log['id'] ?? 0);
+$page_subtitle = 'Template delivery status, payload, and raw Meta API response.';
 $breadcrumb = [
     ['label' => 'WhatsApp', 'url' => site_url('admin/whatsapp')],
     ['label' => 'Delivery Report', 'url' => site_url('admin/whatsapp-report')],
     'Log #' . (int)($log['id'] ?? 0),
 ];
-$this->load->view('admin/partials/page_title', compact('page_title', 'breadcrumb'));
+$resendBtn = !empty($log['order_id'])
+    ? '<a href="' . site_url('admin/whatsapp-report/resend/' . $log['id'] . '?back=view') . '" class="btn btn-sm btn-primary" onclick="return confirm(\'Resend WhatsApp for this order status again?\');"><i class="mdi mdi-refresh me-1"></i>Resend</a>'
+    : '';
+$page_actions = $resendBtn . '<a href="' . site_url('admin/whatsapp-report') . '" class="btn btn-sm btn-light"><i class="mdi mdi-arrow-left me-1"></i>Back to report</a>';
+$this->load->view('admin/partials/page_title', compact('page_title', 'page_subtitle', 'breadcrumb', 'page_actions'));
 $badge = [
   'sent' => 'badge-label-primary',
   'delivered' => 'badge-label-success',
@@ -14,19 +19,6 @@ $badge = [
   'failed' => 'badge-label-danger',
 ][$log['delivery_status'] ?? ''] ?? 'badge-label-secondary';
 ?>
-
-<div class="d-flex justify-content-end gap-2 mb-3">
-  <?php if (!empty($log['order_id'])): ?>
-  <a href="<?= site_url('admin/whatsapp-report/resend/'.$log['id'].'?back=view') ?>"
-     class="btn btn-sm btn-primary"
-     onclick="return confirm('Resend WhatsApp for this order status again?');">
-    <i class="mdi mdi-refresh me-1"></i> Resend
-  </a>
-  <?php endif; ?>
-  <a href="<?= site_url('admin/whatsapp-report') ?>" class="btn btn-sm btn-light border">
-    <i class="mdi mdi-arrow-left me-1"></i> Back to report
-  </a>
-</div>
 
 <div class="row g-3">
   <div class="col-lg-6">

@@ -1,18 +1,13 @@
 <?php
 $page_title = 'Blogs';
+$page_subtitle = 'Publish articles, product guides, and SEO posts.';
 $breadcrumb = [
     ['label' => 'Admin', 'url' => site_url('admin/dashboard')],
     'Blogs',
 ];
-$this->load->view('admin/partials/page_title', compact('page_title', 'breadcrumb'));
+$page_actions = '<button class="btn btn-primary btn-sm" onclick="openAdd()" data-bs-toggle="modal" data-bs-target="#blogModal"><i class="mdi mdi-plus me-1"></i>Add Blog</button>';
+$this->load->view('admin/partials/page_title', compact('page_title', 'page_subtitle', 'breadcrumb', 'page_actions'));
 ?>
-
-<div class="d-flex align-items-center justify-content-between mb-3">
-  <span class="text-muted small">Publish articles, product guides, and SEO posts.</span>
-  <button class="btn btn-primary btn-sm" onclick="openAdd()" data-bs-toggle="modal" data-bs-target="#blogModal">
-    <i class="mdi mdi-plus me-1"></i> Add Blog
-  </button>
-</div>
 
 <div id="alertBox" class="mt-2"></div>
 
@@ -61,9 +56,11 @@ $this->load->view('admin/partials/page_title', compact('page_title', 'breadcrumb
           </td>
           <td class="small text-muted"><?= date('d M Y', strtotime($b['created_at'])) ?></td>
           <td class="text-end">
-            <button class="btn btn-outline-secondary btn-sm me-1" title="Toggle Status" onclick="toggleBlog(<?= $b['id'] ?>)"><i class="bi bi-toggle-on"></i></button>
-            <button class="btn btn-outline-primary btn-sm me-1" title="Edit" onclick="openEdit(<?= $b['id'] ?>)" data-bs-toggle="modal" data-bs-target="#blogModal"><i class="bi bi-pencil"></i></button>
-            <button class="btn btn-outline-danger btn-sm" title="Delete" onclick="deleteBlog(<?= $b['id'] ?>)"><i class="bi bi-trash"></i></button>
+            <div class="sk-actions">
+              <button class="btn btn-sm btn-label-secondary btn-icon" title="Toggle Status" onclick="toggleBlog(<?= $b['id'] ?>)"><i class="mdi mdi-toggle-switch-outline"></i></button>
+              <button class="btn btn-sm btn-label-primary btn-icon" title="Edit" onclick="openEdit(<?= $b['id'] ?>)" data-bs-toggle="modal" data-bs-target="#blogModal"><i class="mdi mdi-pencil-outline"></i></button>
+              <button class="btn btn-sm btn-label-danger btn-icon" title="Delete" onclick="deleteBlog(<?= $b['id'] ?>)"><i class="mdi mdi-trash-can-outline"></i></button>
+            </div>
           </td>
         </tr>
         <?php endforeach; ?>
@@ -112,7 +109,7 @@ $this->load->view('admin/partials/page_title', compact('page_title', 'breadcrumb
               </div>
               <div class="mb-3">
                 <label class="form-label fw-medium">Content <span class="text-danger">*</span></label>
-                <div id="quill-blog-content" style="min-height:220px;background:#fff;"></div>
+                <div id="quill-blog-content" style="min-height:220px;"></div>
               </div>
               <div class="row mb-3">
                 <div class="col-md-6">
@@ -164,7 +161,7 @@ $this->load->view('admin/partials/page_title', compact('page_title', 'breadcrumb
 <script>
 function showAlert(msg, type='success') {
   document.getElementById('alertBox').innerHTML =
-    `<div class="alert alert-${type} alert-dismissible fade show"><i class="bi bi-${type==='success'?'check-circle':'exclamation-triangle'} me-2"></i>${msg}<button type="button" class="btn-close" data-bs-dismiss="alert"></button></div>`;
+    `<div class="alert alert-${type} alert-dismissible fade show"><i class="mdi mdi-${type==='success'?'check-circle-outline':'alert-outline'} me-2"></i>${msg}<button type="button" class="btn-close" data-bs-dismiss="alert"></button></div>`;
 }
 
 document.getElementById('blogImage').addEventListener('change', function() {

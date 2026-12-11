@@ -1,19 +1,21 @@
-            </div> <!-- container-fluid -->
-        </div> <!-- page-content -->
-        <footer class="footer">
-            <div class="container-fluid">
-                <div class="row align-items-center">
-                    <div class="col-sm-6">
-                        <script>document.write(new Date().getFullYear())</script> © Talk AI Pilot.
-                    </div>
-                    <div class="col-sm-6">
-                        <div class="text-sm-end d-none d-sm-block">Talk AI Pilot</div>
-                    </div>
-                </div>
-            </div>
-        </footer>
-    </div> <!-- main-content -->
+      </div> <!-- container-fluid -->
+    </div> <!-- page-content -->
+    <footer class="footer border-top" style="border-color: var(--sk-border) !important;">
+      <div class="container-fluid">
+        <div class="row align-items-center">
+          <div class="col-sm-6 text-muted small">
+            &copy; <script>document.write(new Date().getFullYear())</script> Talk AI Pilot.
+          </div>
+          <div class="col-sm-6">
+            <div class="text-sm-end d-none d-sm-block text-muted small">WhatsApp Commerce &amp; AI Automation</div>
+          </div>
+        </div>
+      </div>
+    </footer>
+  </div> <!-- main-content -->
 </div> <!-- END layout-wrapper -->
+
+<div id="skToastStack" class="sk-toast-stack" aria-live="polite"></div>
 
 <!-- JAVASCRIPT -->
 <script src="<?= base_url('assets/aquiry/libs/jquery/jquery.min.js') ?>"></script>
@@ -47,7 +49,6 @@ document.querySelectorAll('.sk-datatable').forEach(t => {
   var csrfHash = hashMeta ? hashMeta.getAttribute('content') : '';
 
   function csrfToken() {
-    // Prefer meta (updated after AJAX). Cookie is HttpOnly so JS usually cannot read it.
     var meta = document.querySelector('meta[name="csrf-token"]');
     if (meta) {
       var fromMeta = meta.getAttribute('content') || '';

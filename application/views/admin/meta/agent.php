@@ -4,22 +4,20 @@ $rows = $rows ?? [];
 $platform_ready = !empty($platform_ready);
 $webhook = $webhook_uri ?? '';
 $page_title = 'Meta Business Agent';
+$page_subtitle = 'Connecting the agent does not turn on the WhatsApp catalog storefront icon (Meta hides it by default). Use Show catalog icon on a number if the bag/catalog icon is missing in WhatsApp.';
 $breadcrumb = [
     ['label' => 'WhatsApp', 'url' => site_url('admin/whatsapp')],
     'Meta Business Agent',
 ];
-$this->load->view('admin/partials/page_title', compact('page_title', 'breadcrumb'));
+$page_actions = '<a href="' . site_url('admin/meta') . '" class="btn btn-sm btn-light"><i class="mdi mdi-facebook me-1"></i>Meta connect</a>';
+$this->load->view('admin/partials/page_title', compact('page_title', 'page_subtitle', 'breadcrumb', 'page_actions'));
 ?>
-<div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
-  <p class="small text-muted mb-0">Connecting the agent does not turn on the WhatsApp catalog storefront icon (Meta hides it by default). Use <strong>Show catalog icon</strong> on a number if the bag/catalog icon is missing in WhatsApp.</p>
-  <a href="<?= site_url('admin/meta') ?>" class="btn btn-sm btn-light border"><i class="mdi mdi-facebook me-1"></i>Meta connect</a>
-</div>
 
 <div class="row g-3 mb-3">
   <div class="col-lg-8">
-    <div class="card sk-table-card shadow-sm">
+    <div class="card sk-table-card h-100 mb-0">
+      <div class="card-header"><h5 class="card-title mb-0"><i class="mdi mdi-cog-outline me-2 text-primary"></i>Platform Configuration (.env)</h5></div>
       <div class="card-body">
-        <h6 class="mb-2">Platform configuration (.env)</h6>
         <p class="small text-muted mb-3">
           Meta Business Agent is the primary WhatsApp responder. This app stays on
           <code>standby</code> / <code>messaging_handovers</code> and serves commerce connectors.
@@ -61,9 +59,9 @@ $this->load->view('admin/partials/page_title', compact('page_title', 'breadcrumb
     </div>
   </div>
   <div class="col-lg-4">
-    <div class="card sk-table-card shadow-sm h-100">
+    <div class="card sk-table-card h-100 mb-0">
+      <div class="card-header"><h5 class="card-title mb-0"><i class="mdi mdi-format-list-numbered me-2 text-primary"></i>Rollout Order</h5></div>
       <div class="card-body">
-        <h6 class="mb-2">Rollout order</h6>
         <ol class="small mb-0 ps-3">
           <li>Connect WhatsApp number</li>
           <li>Eligibility + onboard run automatically</li>
@@ -77,15 +75,15 @@ $this->load->view('admin/partials/page_title', compact('page_title', 'breadcrumb
   </div>
 </div>
 
-<div class="card sk-table-card shadow-sm">
-  <div class="card-body">
-    <h6 class="mb-3">WhatsApp numbers</h6>
+<div class="card sk-table-card">
+  <div class="card-header"><h5 class="card-title mb-0"><i class="mdi mdi-whatsapp me-2 text-primary"></i>WhatsApp Numbers</h5></div>
+  <div class="card-body p-0">
     <?php if (!$rows): ?>
-      <p class="text-muted mb-0">No active WhatsApp numbers yet. Connect one under Meta / My numbers.</p>
+      <div class="sk-empty-state"><i class="mdi mdi-whatsapp"></i>No active WhatsApp numbers yet. Connect one under Meta / My numbers.</div>
     <?php else: ?>
       <div class="table-responsive">
-        <table class="table table-sm align-middle">
-          <thead>
+        <table class="table table-sm table-hover align-middle mb-0">
+          <thead class="table-light">
             <tr>
               <th>Number</th>
               <th>Vendor</th>

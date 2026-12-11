@@ -15,17 +15,15 @@ $saleEndLocal = !empty($p['sale_end_at']) ? date('Y-m-d\TH:i', strtotime($p['sal
 ?>
 
 <?php
-$page_title = 'Edit Product';
+$page_title = $p['name'] ?? 'Edit Product';
+$page_subtitle = 'Update pricing, inventory, pack variants, gallery images, and search metadata.';
 $breadcrumb = [
     ['label' => 'Product List', 'url' => site_url('admin/products')],
     $p['name'],
 ];
-$this->load->view('admin/partials/page_title', compact('page_title', 'breadcrumb'));
+$page_actions = '<a href="' . site_url('admin/products') . '" class="btn btn-sm btn-light"><i class="mdi mdi-arrow-left me-1"></i>Back</a>';
+$this->load->view('admin/partials/page_title', compact('page_title', 'page_subtitle', 'breadcrumb', 'page_actions'));
 ?>
-<div class="d-flex justify-content-between align-items-center mb-3">
-  <h5 class="mb-0"><?= htmlspecialchars($p['name']) ?></h5>
-  <a href="<?= site_url('admin/products') ?>" class="btn btn-sm btn-light border"><i class="mdi mdi-arrow-left me-1"></i> Back</a>
-</div>
 
 <form action="<?= site_url('admin/products/update/'.$p['id']) ?>" method="POST" enctype="multipart/form-data">
   <?php /* First file input so PHP max_file_uploads cannot drop the main photo behind variant/color files. */ ?>
@@ -197,8 +195,8 @@ $this->load->view('admin/partials/page_title', compact('page_title', 'breadcrumb
                     <input type="hidden" name="color_variants[<?= $ci ?>][existing_image]" value="<?= htmlspecialchars($cv['image'] ?? '') ?>">
                   </div>
                   <?php if ($ci > 0): ?>
-                  <button type="button" class="btn btn-sm btn-outline-danger remove-color-row" style="flex:0 0 auto">
-                    <i class="bi bi-trash"></i>
+                  <button type="button" class="btn btn-sm btn-label-danger remove-color-row" style="flex:0 0 auto">
+                    <i class="mdi mdi-trash-can-outline"></i>
                   </button>
                   <?php endif; ?>
                 </div>
@@ -212,7 +210,7 @@ $this->load->view('admin/partials/page_title', compact('page_title', 'breadcrumb
                 <?php endif; ?>
               </div>
               <button type="button" class="btn btn-sm btn-outline-secondary mt-1" id="add-color-variant">
-                <i class="bi bi-plus-lg me-1"></i> Add Color
+                <i class="mdi mdi-plus me-1"></i> Add Color
               </button>
               <input type="hidden" name="color_variant_count" id="color_variant_count" value="<?= max(1, count($existingColors)) ?>">
             </div>
@@ -432,7 +430,7 @@ $this->load->view('admin/partials/page_title', compact('page_title', 'breadcrumb
                     class="position-absolute top-0 end-0 btn btn-danger btn-sm p-0 d-flex align-items-center justify-content-center"
                     style="width:20px;height:20px;border-radius:50%;font-size:10px;line-height:1;"
                     title="Remove image">
-                    <i class="bi bi-x"></i>
+                    <i class="mdi mdi-close"></i>
                   </button>
                 </div>
               <?php endforeach; ?>
@@ -448,7 +446,7 @@ $this->load->view('admin/partials/page_title', compact('page_title', 'breadcrumb
       <!-- Product variant summary (hidden legacy saree card) -->
       <div class="card border-0 bg-success bg-opacity-10 d-none">
         <div class="card-body py-3">
-          <p class="fw-semibold text-success mb-2 small"><i class="bi bi-check2-circle me-1"></i>Saree Details</p>
+          <p class="fw-semibold text-success mb-2 small"><i class="mdi mdi-check-circle-outline me-1"></i>Saree Details</p>
           <div class="small text-muted">
             <div><b>Type:</b> <?= $p['saree_type'] ?: '—' ?></div>
             <div><b>Fabric:</b> <?= $p['fabric'] ?: '—' ?></div>
@@ -462,10 +460,10 @@ $this->load->view('admin/partials/page_title', compact('page_title', 'breadcrumb
   </div>
 
   <div class="mt-3 d-flex gap-2 pb-4">
-    <button type="submit" class="btn btn-primary fw-semibold px-5 py-2">
+    <button type="submit" class="btn btn-primary fw-semibold px-4">
       <i class="mdi mdi-check me-1"></i> Update Product
     </button>
-    <a href="<?= site_url('admin/products') ?>" class="btn btn-light border py-2">Cancel</a>
+    <a href="<?= site_url('admin/products') ?>" class="btn btn-light">Cancel</a>
   </div>
 
 </form>

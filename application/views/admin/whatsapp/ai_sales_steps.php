@@ -19,16 +19,14 @@ if (!$steps && $canonical) {
     }
 }
 $page_title = 'AI Sales Steps';
+$page_subtitle = 'Database-driven WhatsApp sales workflow per shop. Configure the product label and step prompts without hardcoding industry logic.';
 $breadcrumb = [
     ['label' => 'WhatsApp', 'url' => site_url('admin/whatsapp')],
     'AI Sales Steps',
 ];
-$this->load->view('admin/partials/page_title', compact('page_title', 'breadcrumb'));
+$page_actions = '<a class="btn btn-light btn-sm" href="' . site_url('admin/whatsapp/payment-connect' . (!empty($is_super) && (int)($vendor_id ?? 0) > 0 ? '?vendor_id=' . (int)$vendor_id : '')) . '"><i class="mdi mdi-credit-card-outline me-1"></i>Payment connect</a>';
+$this->load->view('admin/partials/page_title', compact('page_title', 'page_subtitle', 'breadcrumb', 'page_actions'));
 ?>
-<div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
-  <small class="text-muted">Database-driven WhatsApp sales workflow per shop. Configure the product label and step prompts without hardcoding industry logic.</small>
-  <a class="btn btn-light border btn-sm" href="<?= site_url('admin/whatsapp/payment-connect' . (!empty($is_super) && (int)($vendor_id ?? 0) > 0 ? '?vendor_id='.(int)$vendor_id : '')) ?>"><i class="mdi mdi-credit-card-outline me-1"></i>Payment connect</a>
-</div>
 
 <?php if (empty($wf['ok']) && (int)($vendor_id ?? 0) > 0): ?>
 <div class="alert alert-warning">Workflow invalid or missing: <?= htmlspecialchars((string)($wf['error'] ?? 'unknown')) ?>. Fix steps below (confirm_order must come before payment).</div>
@@ -36,7 +34,7 @@ $this->load->view('admin/partials/page_title', compact('page_title', 'breadcrumb
 
 <div class="card sk-table-card">
   <div class="card-header">
-    <h5 class="card-title mb-0">Sales Conversation Pipeline</h5>
+    <h5 class="card-title mb-0"><i class="mdi mdi-robot-outline me-2 text-primary"></i>Sales Conversation Pipeline</h5>
   </div>
   <div class="card-body">
     <form method="post" action="<?= site_url('admin/whatsapp/ai-sales-steps') ?>">

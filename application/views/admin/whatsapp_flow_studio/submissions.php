@@ -1,17 +1,15 @@
 <?php
 $rows = $rows ?? [];
 $page_title = 'Flow Submissions';
+$page_subtitle = 'Completed WhatsApp Flow responses and data-exchange payloads received from customers.';
 $breadcrumb = [
     ['label' => 'WhatsApp', 'url' => site_url('admin/whatsapp')],
     ['label' => 'Flow Studio', 'url' => site_url('admin/whatsapp/flow-studio')],
     'Submissions',
 ];
-$this->load->view('admin/partials/page_title', compact('page_title', 'breadcrumb'));
+$page_actions = '<a class="btn btn-sm btn-light" href="' . site_url('admin/whatsapp/flow-studio') . '"><i class="mdi mdi-arrow-left me-1"></i>Back to Flows</a>';
+$this->load->view('admin/partials/page_title', compact('page_title', 'page_subtitle', 'breadcrumb', 'page_actions'));
 ?>
-<div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
-  <span class="text-muted small">Completed WhatsApp Flow responses and data-exchange payloads received from customers.</span>
-  <a class="btn btn-sm btn-light border" href="<?= site_url('admin/whatsapp/flow-studio') ?>">Back to Flows</a>
-</div>
 <div class="card sk-table-card">
   <div class="card-header">
     <h5 class="card-title mb-0">Flow Submissions</h5>

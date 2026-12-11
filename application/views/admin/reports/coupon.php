@@ -1,21 +1,26 @@
 <?php
 $currency = sk_currency_symbol($settings);
 $page_title = 'Coupon Usage Report';
+$page_subtitle = 'Track discount code redemptions, remaining limits, and order revenue impact.';
 $breadcrumb = [
     ['label' => 'Reports', 'url' => site_url('admin/reports')],
     'Coupon Usage',
 ];
-$this->load->view('admin/partials/page_title', compact('page_title', 'breadcrumb'));
+$this->load->view('admin/partials/page_title', compact('page_title', 'breadcrumb', 'page_subtitle'));
 ?>
 
-<form method="GET" class="d-flex gap-2 mb-3">
-  <input type="text" name="search" class="form-control form-control-sm" style="max-width:220px;"
-         placeholder="Search code…" value="<?= htmlspecialchars($search ?? '') ?>">
-  <button class="btn btn-sm btn-primary px-3">Search</button>
-  <?php if (!empty($search)): ?>
-    <a href="<?= site_url('admin/coupon-report') ?>" class="btn btn-sm btn-light border">Clear</a>
-  <?php endif; ?>
-</form>
+<div class="card sk-filter-card mb-3">
+  <div class="card-body">
+    <form method="GET" class="d-flex gap-2 align-items-center flex-wrap">
+      <input type="text" name="search" class="form-control form-control-sm" style="max-width:240px;"
+             placeholder="Search coupon code…" value="<?= htmlspecialchars($search ?? '') ?>">
+      <button class="btn btn-sm btn-primary px-3"><i class="mdi mdi-magnify me-1"></i>Search</button>
+      <?php if (!empty($search)): ?>
+        <a href="<?= site_url('admin/coupon-report') ?>" class="btn btn-sm btn-light">Clear</a>
+      <?php endif; ?>
+    </form>
+  </div>
+</div>
 
 <div class="row g-3 mb-3">
   <div class="col-6 col-md-4">

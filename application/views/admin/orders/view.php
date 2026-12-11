@@ -1,85 +1,83 @@
-<?php $currency = sk_currency_symbol($settings); ?>
+<?php $currency = sk_currency_symbol($settings);
 
-<?php
 $page_title = 'Order ' . ($order['order_number'] ?? '');
+$page_subtitle = !empty($order['created_at']) ? 'Placed on ' . date('d M Y, h:i A', strtotime($order['created_at'])) : 'Order fulfillment & payment details';
 $breadcrumb = [
     ['label' => 'Order List', 'url' => site_url('admin/orders')],
     $order['order_number'] ?? 'Overview',
 ];
-$this->load->view('admin/partials/page_title', compact('page_title', 'breadcrumb'));
+$page_actions = '<a href="' . site_url('admin/orders/invoice/'.$order['id']) . '" target="_blank" class="btn btn-sm btn-light"><i class="mdi mdi-printer-outline me-1"></i>Invoice</a>'
+    . '<button type="button" class="btn btn-sm btn-primary" id="btnSendInvoice" onclick="sendInvoice(' . (int)$order['id'] . ')"><i class="mdi mdi-email-outline me-1"></i>Email Invoice</button>'
+    . '<a href="' . site_url('admin/orders') . '" class="btn btn-sm btn-light"><i class="mdi mdi-arrow-left me-1"></i>Back</a>';
+$this->load->view('admin/partials/page_title', compact('page_title', 'page_subtitle', 'breadcrumb', 'page_actions'));
 ?>
-<div class="d-flex flex-wrap gap-2 justify-content-end mb-3">
-  <a href="<?= site_url('admin/orders/invoice/'.$order['id']) ?>" target="_blank" class="btn btn-sm btn-light border">
-    <i class="mdi mdi-printer me-1"></i> Invoice
-  </a>
-  <button type="button" class="btn btn-sm btn-primary" id="btnSendInvoice" onclick="sendInvoice(<?= (int)$order['id'] ?>)">
-    <i class="mdi mdi-email-outline me-1"></i> Email Invoice
-  </button>
-  <a href="<?= site_url('admin/orders') ?>" class="btn btn-sm btn-light border">
-    <i class="mdi mdi-arrow-left me-1"></i> Back
-  </a>
-</div>
 
 <div class="row g-3">
-  <!-- Order Items -->
+  <!-- Order Items & Payment -->
   <div class="col-lg-8">
     <div class="card sk-table-card mb-3">
-      <div class="card-header"><h5 class="card-title mb-0">Order Items</h5></div>
+      <div class="card-header">
+        <h5 class="card-title mb-0">Order Items</h5>
+        <span class="badge badge-label-secondary"><?= count($order['items'] ?? []) ?> items</span>
+      </div>
       <div class="card-body p-0">
         <div class="table-responsive">
           <table class="table mb-0 align-middle">
-            <thead class="table-light"><tr><th>Product</th><th>Price</th><th>Qty</th><th>Subtotal</th></tr></thead>
-          <tbody>
-            <?php foreach ($order['items'] as $item): ?>
-            <tr>
-              <td>
-                <?php if ($item['thumbnail']): ?>
-                  <img src="<?= base_url($item['thumbnail']) ?>" width="40" class="rounded me-2">
-                <?php endif; ?>
-                <?= htmlspecialchars($item['product_name']) ?>
-                <?php if ($item['product_sku']): ?>
-                  <small class="text-muted d-block">SKU: <?= $item['product_sku'] ?></small>
-                <?php endif; ?>
-              </td>
-              <td><?= $currency . number_format($item['price'],2) ?></td>
-              <td><?= $item['quantity'] ?></td>
-              <td><?= $currency . number_format($item['subtotal'],2) ?></td>
-            </tr>
-            <?php endforeach; ?>
-          </tbody>
-          <tfoot class="table-light">
-            <tr><td colspan="3" class="text-end fw-semibold">Subtotal</td><td><?= $currency . number_format($order['subtotal'],2) ?></td></tr>
-            <?php
-            $this->load->helper('sk_invoice');
-            $disc = sk_order_discount_breakdown($order, $settings ?? []);
-            if (($disc['promo'] ?? 0) > 0 || ($disc['affiliate'] ?? 0) > 0):
-              $promoAmt = (float)($disc['promo'] ?? 0) + (float)($disc['affiliate'] ?? 0);
-              $promoLabel = $disc['promo_code'] ?: ($disc['affiliate_promo'] ?? 'Promo');
-            ?>
-            <tr><td colspan="3" class="text-end text-success">Discount (<?= htmlspecialchars($promoLabel) ?>)</td><td class="text-success">-<?= $currency . number_format($promoAmt, 2) ?></td></tr>
-            <?php endif; ?>
-            <?php if (($disc['wallet'] ?? 0) > 0): ?>
-            <tr><td colspan="3" class="text-end text-success">Wallet payment discount<?= !empty($disc['wallet_percent']) ? ' (' . rtrim(rtrim(number_format((float)$disc['wallet_percent'], 2), '0'), '.') . '%)' : '' ?></td><td class="text-success">-<?= $currency . number_format($disc['wallet'], 2) ?></td></tr>
-            <?php endif; ?>
-            <tr><td colspan="3" class="text-end">Shipping</td><td><?= $currency . number_format($order['shipping'],2) ?></td></tr>
-            <tr><td colspan="3" class="text-end">Tax</td><td><?= $currency . number_format($order['tax'],2) ?></td></tr>
-            <tr><td colspan="3" class="text-end fw-bold fs-6">Total</td><td class="fw-bold fs-6"><?= $currency . number_format($order['total'],2) ?></td></tr>
-          </tfoot>
-        </table>
+            <thead><tr><th>Product</th><th>Price</th><th>Qty</th><th class="text-end">Subtotal</th></tr></thead>
+            <tbody>
+              <?php foreach ($order['items'] as $item): ?>
+              <tr>
+                <td>
+                  <div class="d-flex align-items-center gap-2">
+                    <?php if ($item['thumbnail']): ?>
+                      <img src="<?= base_url($item['thumbnail']) ?>" width="40" height="40" class="rounded border" style="object-fit:cover;">
+                    <?php endif; ?>
+                    <div>
+                      <div class="fw-medium"><?= htmlspecialchars($item['product_name']) ?></div>
+                      <?php if ($item['product_sku']): ?>
+                        <small class="text-muted">SKU: <code><?= htmlspecialchars($item['product_sku']) ?></code></small>
+                      <?php endif; ?>
+                    </div>
+                  </div>
+                </td>
+                <td><?= $currency . number_format($item['price'],2) ?></td>
+                <td><?= $item['quantity'] ?></td>
+                <td class="text-end fw-semibold"><?= $currency . number_format($item['subtotal'],2) ?></td>
+              </tr>
+              <?php endforeach; ?>
+            </tbody>
+            <tfoot class="border-top">
+              <tr><td colspan="3" class="text-end fw-semibold">Subtotal</td><td class="text-end"><?= $currency . number_format($order['subtotal'],2) ?></td></tr>
+              <?php
+              $this->load->helper('sk_invoice');
+              $disc = sk_order_discount_breakdown($order, $settings ?? []);
+              if (($disc['promo'] ?? 0) > 0 || ($disc['affiliate'] ?? 0) > 0):
+                $promoAmt = (float)($disc['promo'] ?? 0) + (float)($disc['affiliate'] ?? 0);
+                $promoLabel = $disc['promo_code'] ?: ($disc['affiliate_promo'] ?? 'Promo');
+              ?>
+              <tr><td colspan="3" class="text-end text-success">Discount (<?= htmlspecialchars($promoLabel) ?>)</td><td class="text-end text-success">-<?= $currency . number_format($promoAmt, 2) ?></td></tr>
+              <?php endif; ?>
+              <?php if (($disc['wallet'] ?? 0) > 0): ?>
+              <tr><td colspan="3" class="text-end text-success">Wallet payment discount<?= !empty($disc['wallet_percent']) ? ' (' . rtrim(rtrim(number_format((float)$disc['wallet_percent'], 2), '0'), '.') . '%)' : '' ?></td><td class="text-end text-success">-<?= $currency . number_format($disc['wallet'], 2) ?></td></tr>
+              <?php endif; ?>
+              <tr><td colspan="3" class="text-end text-muted">Shipping</td><td class="text-end"><?= $currency . number_format($order['shipping'],2) ?></td></tr>
+              <tr><td colspan="3" class="text-end text-muted">Tax</td><td class="text-end"><?= $currency . number_format($order['tax'],2) ?></td></tr>
+              <tr><td colspan="3" class="text-end fw-bold fs-6">Total</td><td class="text-end fw-bold fs-6 text-primary"><?= $currency . number_format($order['total'],2) ?></td></tr>
+            </tfoot>
+          </table>
         </div>
       </div>
     </div>
 
-    <!-- Payment Info -->
     <?php if ($order['payment']): $pay = $order['payment']; ?>
     <div class="card sk-table-card">
       <div class="card-header"><h5 class="card-title mb-0">Payment Details</h5></div>
       <div class="card-body">
-        <div class="row g-2">
-          <div class="col-6"><small class="text-muted d-block">Razorpay Order ID</small><?= $pay['razorpay_order_id'] ?? '-' ?></div>
-          <div class="col-6"><small class="text-muted d-block">Payment ID</small><?= $pay['razorpay_payment_id'] ?? '-' ?></div>
-          <div class="col-6"><small class="text-muted d-block">Amount</small><?= $currency . number_format($pay['amount'],2) ?></div>
-          <div class="col-6"><small class="text-muted d-block">Status</small>
+        <div class="row g-3">
+          <div class="col-sm-6"><small class="text-muted d-block mb-1">Razorpay Order ID</small><code class="small"><?= htmlspecialchars($pay['razorpay_order_id'] ?? '-') ?></code></div>
+          <div class="col-sm-6"><small class="text-muted d-block mb-1">Payment ID</small><code class="small"><?= htmlspecialchars($pay['razorpay_payment_id'] ?? '-') ?></code></div>
+          <div class="col-sm-6"><small class="text-muted d-block mb-1">Amount</small><span class="fw-semibold"><?= $currency . number_format($pay['amount'],2) ?></span></div>
+          <div class="col-sm-6"><small class="text-muted d-block mb-1">Status</small>
             <span class="badge <?= ($pay['status'] ?? '') === 'paid' ? 'badge-label-success' : (($pay['status'] ?? '') === 'failed' ? 'badge-label-danger' : 'badge-label-warning') ?>"><?= ucfirst($pay['status']) ?></span>
           </div>
         </div>
@@ -90,15 +88,13 @@ $this->load->view('admin/partials/page_title', compact('page_title', 'breadcrumb
 
   <!-- Right column -->
   <div class="col-lg-4">
-
-    <!-- Order Progress Stepper -->
     <?php
     $status_steps = [
-      ['key' => 'pending',    'label' => 'Order Placed',     'icon' => 'bi-receipt',       'time' => $order['created_at'] ?? null],
-      ['key' => 'confirmed',  'label' => 'Confirmed',        'icon' => 'bi-check2-circle', 'time' => $order['confirmed_at'] ?? null],
-      ['key' => 'processing', 'label' => 'Ready to Pick Up', 'icon' => 'bi-box-seam',      'time' => $order['processing_at'] ?? $order['jt_shipment_created_at'] ?? null],
-      ['key' => 'shipped',    'label' => 'Shipped',          'icon' => 'bi-truck',         'time' => $order['shipped_at'] ?? null],
-      ['key' => 'delivered',  'label' => 'Delivered',        'icon' => 'bi-house-check',   'time' => $order['delivered_at'] ?? null],
+      ['key' => 'pending',    'label' => 'Placed',     'icon' => 'mdi-receipt-text-outline', 'time' => $order['created_at'] ?? null],
+      ['key' => 'confirmed',  'label' => 'Confirmed',  'icon' => 'mdi-check-circle-outline', 'time' => $order['confirmed_at'] ?? null],
+      ['key' => 'processing', 'label' => 'Packing',    'icon' => 'mdi-package-variant',      'time' => $order['processing_at'] ?? $order['jt_shipment_created_at'] ?? null],
+      ['key' => 'shipped',    'label' => 'Shipped',    'icon' => 'mdi-truck-outline',        'time' => $order['shipped_at'] ?? null],
+      ['key' => 'delivered',  'label' => 'Delivered',  'icon' => 'mdi-home-outline',         'time' => $order['delivered_at'] ?? null],
     ];
     $step_keys   = array_column($status_steps, 'key');
     $progress_status = ($order['status'] === 'payment_attempt') ? 'pending' : $order['status'];
@@ -108,7 +104,7 @@ $this->load->view('admin/partials/page_title', compact('page_title', 'breadcrumb
     ?>
     <div class="card sk-table-card mb-3">
       <div class="card-header">
-        <h5 class="card-title mb-0"><i class="mdi mdi-timeline-check-outline me-1 text-primary"></i>Order Progress</h5>
+        <h5 class="card-title mb-0"><i class="mdi mdi-timeline-check-outline me-2 text-primary"></i>Order Progress</h5>
       </div>
       <div class="card-body py-3">
         <?php if ($is_terminal): ?>
@@ -117,7 +113,7 @@ $this->load->view('admin/partials/page_title', compact('page_title', 'breadcrumb
             <span class="fw-semibold"><?= $order['status']==='cancelled' ? 'Order Cancelled' : 'Return Requested' ?></span>
           </div>
         <?php elseif ($is_payment_attempt): ?>
-          <div class="alert alert-warning d-flex align-items-center gap-2 mb-2 py-2">
+          <div class="alert alert-warning d-flex align-items-center gap-2 mb-0 py-2">
             <i class="mdi mdi-cart-off fs-5"></i>
             <span class="fw-semibold">Abandoned — customer started checkout but did not complete payment</span>
           </div>
@@ -128,25 +124,25 @@ $this->load->view('admin/partials/page_title', compact('page_title', 'breadcrumb
               $active = ($current_idx !== false) && $i === $current_idx;
             ?>
               <div class="d-flex align-items-center <?= $i < count($status_steps) - 1 ? 'flex-grow-1' : '' ?>">
-                <div class="text-center" style="min-width:54px;">
+                <div class="text-center" style="min-width:50px;">
                   <div class="rounded-circle d-flex align-items-center justify-content-center mx-auto mb-1"
-                    style="width:38px;height:38px;
-                      background:<?= ($done||$active) ? 'var(--bs-primary)' : 'var(--bs-tertiary-bg)' ?>;
-                      color:<?= ($done||$active) ? '#fff' : 'var(--bs-secondary-color)' ?>;
-                      border:<?= $active ? '3px solid var(--bs-primary)' : ('2px solid '.($done ? 'var(--bs-primary)' : 'var(--bs-border-color)')) ?>;
-                      <?= $active ? 'box-shadow:0 0 0 4px rgba(var(--bs-primary-rgb),0.18);' : '' ?>
-                      font-size:<?= $active ? '16px' : '13px' ?>;">
-                    <i class="bi <?= $done ? 'bi-check-lg' : $step['icon'] ?>"></i>
+                    style="width:36px;height:36px;
+                      background:<?= ($done||$active) ? 'var(--sk-primary)' : 'var(--sk-surface-subtle)' ?>;
+                      color:<?= ($done||$active) ? '#fff' : 'var(--sk-text-muted)' ?>;
+                      border:2px solid <?= ($done||$active) ? 'var(--sk-primary)' : 'var(--sk-border)' ?>;
+                      <?= $active ? 'box-shadow:0 0 0 4px rgba(var(--bs-primary-rgb),0.16);' : '' ?>
+                      font-size:15px;">
+                    <i class="mdi <?= $done ? 'mdi-check' : $step['icon'] ?>"></i>
                   </div>
-                  <small style="display:block;font-size:10px;white-space:nowrap;color:<?= ($done||$active) ? 'var(--bs-body-color)' : 'var(--bs-secondary-color)' ?>;font-weight:<?= ($done||$active) ? 600 : 400 ?>;">
+                  <small style="display:block;font-size:10px;white-space:nowrap;color:<?= ($done||$active) ? 'var(--sk-text)' : 'var(--sk-text-muted)' ?>;font-weight:<?= ($done||$active) ? 600 : 400 ?>;">
                     <?= $step['label'] ?>
                   </small>
                   <?php if (!empty($step['time']) && ($done || $active)): ?>
-                  <small style="display:block;font-size:9px;color:var(--bs-secondary-color);margin-top:2px;"><?= htmlspecialchars(date('d M Y H:i', strtotime($step['time']))) ?></small>
+                  <small style="display:block;font-size:9px;color:var(--sk-text-muted);margin-top:2px;"><?= htmlspecialchars(date('d M H:i', strtotime($step['time']))) ?></small>
                   <?php endif; ?>
                 </div>
                 <?php if ($i < count($status_steps) - 1): ?>
-                  <div class="flex-grow-1" style="height:2px;margin-bottom:20px;background:<?= $done ? 'var(--bs-primary)' : 'var(--bs-border-color)' ?>;"></div>
+                  <div class="flex-grow-1" style="height:2px;margin-bottom:20px;background:<?= $done ? 'var(--sk-primary)' : 'var(--sk-border)' ?>;"></div>
                 <?php endif; ?>
               </div>
             <?php endforeach; ?>
@@ -199,37 +195,43 @@ $this->load->view('admin/partials/page_title', compact('page_title', 'breadcrumb
     <div class="card sk-table-card mb-3">
       <div class="card-header"><h5 class="card-title mb-0">Invoice &amp; Refund</h5></div>
       <div class="card-body">
-        <p class="mb-2 small">
-          Invoice:
+        <div class="d-flex justify-content-between py-1 small">
+          <span class="text-muted">Invoice</span>
           <span class="badge <?= $invoiceVoid ? 'badge-label-danger' : 'badge-label-success' ?>"><?= $invoiceVoid ? 'Void / inactive' : 'Active' ?></span>
-        </p>
+        </div>
         <?php if ($invoiceVoid && !empty($order['invoice_voided_at'])): ?>
         <p class="mb-2 small text-muted">Voided <?= htmlspecialchars(date('d M Y, h:i A', strtotime($order['invoice_voided_at']))) ?></p>
         <?php endif; ?>
-        <p class="mb-2 small">
-          Payment:
+        <div class="d-flex justify-content-between py-1 small mb-2">
+          <span class="text-muted">Payment</span>
           <span class="badge badge-label-secondary"><?= htmlspecialchars(ucfirst($payState)) ?></span>
-        </p>
+        </div>
         <?php if ($refundState !== ''): ?>
-        <p class="mb-2 small">
-          Razorpay refund:
-          <span class="badge badge-label-info"><?= htmlspecialchars(ucfirst($refundState)) ?></span>
-          <?php if (!empty($order['refund_amount'])): ?>
-            <?= $currency . number_format((float)$order['refund_amount'], 2) ?>
-          <?php endif; ?>
-        </p>
+        <div class="d-flex justify-content-between py-1 small mb-2">
+          <span class="text-muted">Razorpay refund</span>
+          <span>
+            <span class="badge badge-label-info"><?= htmlspecialchars(ucfirst($refundState)) ?></span>
+            <?php if (!empty($order['refund_amount'])): ?>
+              <?= $currency . number_format((float)$order['refund_amount'], 2) ?>
+            <?php endif; ?>
+          </span>
+        </div>
         <?php endif; ?>
         <?php if (!empty($order['shipping_detail'])): ?>
         <p class="mb-3 small text-muted">Delivery: <?= htmlspecialchars($order['shipping_detail']) ?></p>
         <?php endif; ?>
-        <?php if (!$invoiceVoid): ?>
-        <button type="button" class="btn btn-outline-danger w-100 mb-2" onclick="voidInvoice(<?= (int)$order['id'] ?>)">Void invoice</button>
-        <?php endif; ?>
-        <?php if ($canRefund): ?>
-        <button type="button" class="btn btn-light border w-100 mb-2" onclick="initiateRefund(<?= (int)$order['id'] ?>)">Initiate Razorpay refund</button>
-        <?php endif; ?>
+        <div class="d-grid gap-2">
+          <?php if (!$invoiceVoid): ?>
+          <button type="button" class="btn btn-outline-danger btn-sm" onclick="voidInvoice(<?= (int)$order['id'] ?>)">Void invoice</button>
+          <?php endif; ?>
+          <?php if ($canRefund): ?>
+          <button type="button" class="btn btn-light btn-sm" onclick="initiateRefund(<?= (int)$order['id'] ?>)">Initiate Razorpay refund</button>
+          <?php endif; ?>
+          <?php if (($order['status'] ?? '') !== 'cancelled'): ?>
+          <button type="button" class="btn btn-danger btn-sm" onclick="cancelOrder(<?= (int)$order['id'] ?>)">Cancel order</button>
+          <?php endif; ?>
+        </div>
         <?php if (($order['status'] ?? '') !== 'cancelled'): ?>
-        <button type="button" class="btn btn-danger w-100" onclick="cancelOrder(<?= (int)$order['id'] ?>)">Cancel order</button>
         <p class="small text-muted mt-2 mb-0">Cancel voids the invoice. A paid Razorpay order also starts the refund.</p>
         <?php endif; ?>
       </div>
@@ -240,7 +242,7 @@ $this->load->view('admin/partials/page_title', compact('page_title', 'breadcrumb
       <div class="card-header"><h5 class="card-title mb-0">Customer</h5></div>
       <div class="card-body">
         <p class="mb-1 fw-semibold"><?= htmlspecialchars($order['customer_name'] ?? '-') ?></p>
-        <p class="mb-1 text-muted small"><?= htmlspecialchars($order['customer_email'] ?? '-') ?></p>
+        <p class="mb-2 text-muted small"><?= htmlspecialchars($order['customer_email'] ?? '-') ?></p>
         <?php
           $src = strtolower(trim((string) ($order['order_source'] ?? 'unknown')));
           $srcBadge = $src === 'web' ? 'primary' : ($src === 'app' ? 'success' : 'secondary');
@@ -273,7 +275,7 @@ $this->load->view('admin/partials/page_title', compact('page_title', 'breadcrumb
 <div id="statusToast" class="position-fixed bottom-0 end-0 p-3" style="z-index:9999">
   <div class="toast align-items-center text-bg-success border-0" role="alert" data-bs-autohide="true" data-bs-delay="2000">
     <div class="d-flex">
-      <div class="toast-body fw-semibold"><i class="bi bi-check-circle me-2"></i>Order status updated!</div>
+      <div class="toast-body fw-semibold"><i class="mdi mdi-check-circle-outline me-2"></i>Order status updated!</div>
       <button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast"></button>
     </div>
   </div>
@@ -284,21 +286,25 @@ function sendInvoice(orderId) {
   var btn = document.getElementById('btnSendInvoice');
   if (btn) { btn.disabled = true; btn.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span>Sending…'; }
   $.post('<?= site_url('admin/orders/send_invoice') ?>/' + orderId, {}, function(res) {
-    if (btn) { btn.disabled = false; btn.innerHTML = '<i class="bi bi-envelope me-1"></i> Email Invoice'; }
-    alert(res.message || (res.success ? 'Invoice sent.' : 'Failed to send invoice.'));
-    if (res.success) location.reload();
+    if (btn) { btn.disabled = false; btn.innerHTML = '<i class="mdi mdi-email-outline me-1"></i>Email Invoice'; }
+    if (typeof skToast === 'function') skToast(res.message || (res.success ? 'Invoice sent.' : 'Failed to send invoice.'), res.success ? 'success' : 'error');
+    else alert(res.message || (res.success ? 'Invoice sent.' : 'Failed to send invoice.'));
+    if (res.success) setTimeout(function(){ location.reload(); }, 900);
   }, 'json').fail(function() {
-    if (btn) { btn.disabled = false; btn.innerHTML = '<i class="bi bi-envelope me-1"></i> Email Invoice'; }
-    alert('Network error. Please try again.');
+    if (btn) { btn.disabled = false; btn.innerHTML = '<i class="mdi mdi-email-outline me-1"></i>Email Invoice'; }
+    if (typeof skToast === 'function') skToast('Network error. Please try again.', 'error');
+    else alert('Network error. Please try again.');
   });
 }
 function postOrderAction(url, orderId, confirmText) {
   if (confirmText && !confirm(confirmText)) return;
   $.post(url + '/' + orderId, {}, function(res) {
-    alert(res.message || (res.success ? 'Saved.' : 'Could not update the order.'));
-    if (res.success) location.reload();
+    if (typeof skToast === 'function') skToast(res.message || (res.success ? 'Saved.' : 'Could not update the order.'), res.success ? 'success' : 'error');
+    else alert(res.message || (res.success ? 'Saved.' : 'Could not update the order.'));
+    if (res.success) setTimeout(function(){ location.reload(); }, 900);
   }, 'json').fail(function() {
-    alert('Network error. Please try again.');
+    if (typeof skToast === 'function') skToast('Network error. Please try again.', 'error');
+    else alert('Network error. Please try again.');
   });
 }
 function voidInvoice(orderId) {
@@ -310,10 +316,12 @@ function initiateRefund(orderId) {
 function cancelOrder(orderId) {
   if (!confirm('Cancel this order, void the invoice, and start a Razorpay refund if it was paid?')) return;
   $.post('<?= site_url('shopkart/orders/update_status') ?>/' + orderId, { status: 'cancelled' }, function(res) {
-    alert(res.message || (res.success ? 'Order cancelled.' : 'Could not cancel the order.'));
-    if (res.success) location.reload();
+    if (typeof skToast === 'function') skToast(res.message || (res.success ? 'Order cancelled.' : 'Could not cancel the order.'), res.success ? 'success' : 'error');
+    else alert(res.message || (res.success ? 'Order cancelled.' : 'Could not cancel the order.'));
+    if (res.success) setTimeout(function(){ location.reload(); }, 900);
   }, 'json').fail(function() {
-    alert('Network error. Please try again.');
+    if (typeof skToast === 'function') skToast('Network error. Please try again.', 'error');
+    else alert('Network error. Please try again.');
   });
 }
 function updateStatus(orderId) {
@@ -327,18 +335,20 @@ function updateStatus(orderId) {
     if (res.success) {
       var toastBody = document.querySelector('#statusToast .toast-body');
       if (toastBody) {
-        toastBody.innerHTML = '<i class="bi bi-check-circle me-2"></i>' + (res.message || 'Order status updated!');
+        toastBody.innerHTML = '<i class="mdi mdi-check-circle-outline me-2"></i>' + (res.message || 'Order status updated!');
       }
       var toast = new bootstrap.Toast(document.querySelector('#statusToast .toast'));
       toast.show();
       setTimeout(function() { location.reload(); }, 1800);
     } else {
       if (btn) { btn.disabled = false; btn.textContent = 'Update Status'; }
-      alert(res.message || 'Failed to update status.');
+      if (typeof skToast === 'function') skToast(res.message || 'Failed to update status.', 'error');
+      else alert(res.message || 'Failed to update status.');
     }
   }, 'json').fail(function() {
     if (btn) { btn.disabled = false; btn.textContent = 'Update Status'; }
-    alert('Network error. Please try again.');
+    if (typeof skToast === 'function') skToast('Network error. Please try again.', 'error');
+    else alert('Network error. Please try again.');
   });
 }
 </script>

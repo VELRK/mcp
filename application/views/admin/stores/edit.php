@@ -4,34 +4,31 @@ $holidays = $store['holiday_settings']['dates'] ?? [];
 $social = $store['social_links'] ?? [];
 $delivery = $store['delivery_settings'] ?? [];
 $page_title = $title ?? 'Store Settings';
+$page_subtitle = 'Configure storefront identity, tax & invoice branding, timings, WhatsApp Business details, and delivery rules.';
 $breadcrumb = [
     ['label' => 'My Store', 'url' => site_url('admin/dashboard')],
     'Store Settings',
 ];
-$this->load->view('admin/partials/page_title', compact('page_title', 'breadcrumb'));
+$backBtn = (empty($impersonating) && ($admin['role'] ?? '') === 'superadmin')
+    ? '<a href="' . site_url('admin/vendors/view/' . $vendor['id']) . '" class="btn btn-sm btn-light"><i class="mdi mdi-arrow-left me-1"></i>Back to Vendor</a>'
+    : '';
+$page_actions = $backBtn
+    . '<a href="' . site_url('admin/stores/razorpay/' . (int)($vendor['id'] ?? 0)) . '" class="btn btn-sm btn-label-primary"><i class="mdi mdi-credit-card-outline me-1"></i>Razorpay keys</a>'
+    . '<a href="' . site_url('admin/whatsapp/order-templates') . '" class="btn btn-sm btn-label-success"><i class="mdi mdi-whatsapp me-1"></i>Order templates</a>';
+$this->load->view('admin/partials/page_title', compact('page_title', 'page_subtitle', 'breadcrumb', 'page_actions'));
 ?>
-
-<?php if (empty($impersonating) && ($admin['role'] ?? '') === 'superadmin'): ?>
-<div class="d-flex justify-content-end mb-2">
-  <a href="<?= site_url('admin/vendors/view/'.$vendor['id']) ?>" class="btn btn-sm btn-light border"><i class="mdi mdi-arrow-left me-1"></i>Back to Vendor</a>
-</div>
-<?php endif; ?>
 
 <div class="alert alert-light border mb-3 d-flex flex-wrap align-items-center justify-content-between gap-2">
   <div class="small mb-0">
     <i class="mdi mdi-whatsapp text-success me-1"></i>
     Customer order status WhatsApp alerts are sent with this shop's Meta templates.
   </div>
-  <div class="d-flex flex-wrap gap-2">
-    <a href="<?= site_url('admin/stores/razorpay/'.(int)($vendor['id'] ?? 0)) ?>" class="btn btn-sm btn-label-primary">Razorpay keys</a>
-    <a href="<?= site_url('admin/whatsapp/order-templates') ?>" class="btn btn-sm btn-label-success">Order templates</a>
-  </div>
 </div>
 
 <form method="post" action="<?= site_url('admin/stores/update/'.$vendor['id']) ?>" enctype="multipart/form-data" class="row g-3">
   <div class="col-lg-8">
-    <div class="card shadow-sm mb-3">
-      <div class="card-header fw-semibold">Store Identity &amp; Invoice Details</div>
+    <div class="card sk-table-card mb-3">
+      <div class="card-header"><h5 class="card-title mb-0">Store Identity &amp; Invoice Details</h5></div>
       <div class="card-body row g-3">
         <div class="col-md-6">
           <label class="form-label">Store Name</label>
@@ -64,7 +61,7 @@ $this->load->view('admin/partials/page_title', compact('page_title', 'breadcrumb
         <div class="col-12">
           <label class="form-label">Description</label>
           <input type="hidden" name="description" id="storeDescription" value="<?= htmlspecialchars($store['description'] ?? '', ENT_QUOTES) ?>">
-          <div id="quill-store-description" style="min-height:140px;background:#fff;"></div>
+          <div id="quill-store-description" style="min-height:140px;"></div>
         </div>
         <div class="col-md-6">
           <label class="form-label">Logo</label>
@@ -79,8 +76,8 @@ $this->load->view('admin/partials/page_title', compact('page_title', 'breadcrumb
       </div>
     </div>
 
-    <div class="card shadow-sm mb-3">
-      <div class="card-header fw-semibold">Contact & Pickup</div>
+    <div class="card sk-table-card mb-3">
+      <div class="card-header"><h5 class="card-title mb-0">Contact &amp; Pickup</h5></div>
       <div class="card-body row g-3">
         <div class="col-md-6"><label class="form-label">Contact Email</label><input type="email" name="contact_email" class="form-control" value="<?= htmlspecialchars($store['contact_email'] ?? '') ?>"></div>
         <div class="col-md-6"><label class="form-label">Contact Phone</label><input type="text" name="contact_phone" class="form-control" value="<?= htmlspecialchars($store['contact_phone'] ?? '') ?>"></div>
@@ -92,10 +89,10 @@ $this->load->view('admin/partials/page_title', compact('page_title', 'breadcrumb
       </div>
     </div>
 
-    <div class="card shadow-sm mb-3">
-      <div class="card-header fw-semibold">Store Timings</div>
+    <div class="card sk-table-card mb-3">
+      <div class="card-header"><h5 class="card-title mb-0">Store Timings</h5></div>
       <div class="card-body p-0">
-        <table class="table table-sm mb-0">
+        <table class="table table-hover align-middle mb-0">
           <thead><tr><th>Day</th><th>Open</th><th>Close</th><th>Closed</th></tr></thead>
           <tbody>
             <?php foreach ($days as $day):
@@ -113,8 +110,8 @@ $this->load->view('admin/partials/page_title', compact('page_title', 'breadcrumb
       </div>
     </div>
 
-    <div class="card shadow-sm mb-3">
-      <div class="card-header fw-semibold">Holidays</div>
+    <div class="card sk-table-card mb-3">
+      <div class="card-header"><h5 class="card-title mb-0">Holidays</h5></div>
       <div class="card-body">
         <label class="form-label">Holiday dates (one per line, YYYY-MM-DD)</label>
         <textarea name="holiday_dates" class="form-control" rows="4"><?= htmlspecialchars(implode("\n", $holidays)) ?></textarea>
@@ -123,8 +120,8 @@ $this->load->view('admin/partials/page_title', compact('page_title', 'breadcrumb
   </div>
 
   <div class="col-lg-4">
-    <div class="card shadow-sm mb-3">
-      <div class="card-header fw-semibold">WhatsApp Business Account</div>
+    <div class="card sk-table-card mb-3">
+      <div class="card-header"><h5 class="card-title mb-0">WhatsApp Business Account</h5></div>
       <div class="card-body">
         <?php $wa_account = $this->Sk_Vendor_whatsapp_account_model->resolve_for_vendor((int)$vendor['id']); ?>
         <div class="mb-3">
@@ -146,16 +143,16 @@ $this->load->view('admin/partials/page_title', compact('page_title', 'breadcrumb
       </div>
     </div>
 
-    <div class="card shadow-sm mb-3">
-      <div class="card-header fw-semibold">SEO</div>
+    <div class="card sk-table-card mb-3">
+      <div class="card-header"><h5 class="card-title mb-0">SEO</h5></div>
       <div class="card-body">
         <div class="mb-3"><label class="form-label">Meta Title</label><input type="text" name="meta_title" class="form-control" value="<?= htmlspecialchars($store['meta_title'] ?? '') ?>"></div>
         <div class="mb-0"><label class="form-label">Meta Description</label><textarea name="meta_desc" class="form-control" rows="3"><?= htmlspecialchars($store['meta_desc'] ?? '') ?></textarea></div>
       </div>
     </div>
 
-    <div class="card shadow-sm mb-3">
-      <div class="card-header fw-semibold">Social Links</div>
+    <div class="card sk-table-card mb-3">
+      <div class="card-header"><h5 class="card-title mb-0">Social Links</h5></div>
       <div class="card-body">
         <?php foreach (['facebook','instagram','twitter','youtube','website'] as $net): ?>
         <div class="mb-2">
@@ -166,8 +163,8 @@ $this->load->view('admin/partials/page_title', compact('page_title', 'breadcrumb
       </div>
     </div>
 
-    <div class="card shadow-sm mb-3">
-      <div class="card-header fw-semibold">Delivery Settings</div>
+    <div class="card sk-table-card mb-3">
+      <div class="card-header"><h5 class="card-title mb-0">Delivery Settings</h5></div>
       <div class="card-body">
         <p class="small text-muted">Checkout uses these shop rules. Named state zones override tiers. Leave a rate blank to fall back (india → flat → platform).</p>
         <div class="mb-2"><label class="form-label small">Free shipping above (<?= htmlspecialchars(sk_currency_symbol($settings)) ?>)</label><input type="number" step="0.01" min="0" name="free_shipping_above" class="form-control form-control-sm" value="<?= htmlspecialchars((string)($delivery['free_shipping_above'] ?? '')) ?>"><div class="form-text">Order goods at or above this amount get free tier delivery (product fixed charges still apply).</div></div>

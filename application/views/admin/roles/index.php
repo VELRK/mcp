@@ -1,10 +1,11 @@
 <?php
 $page_title = 'Roles & Permissions';
+$page_subtitle = 'Manage role hierarchies, module access policies, and staff role assignments.';
 $breadcrumb = [
     ['label' => 'Admin', 'url' => site_url('admin/dashboard')],
     'Roles & Permissions',
 ];
-$this->load->view('admin/partials/page_title', compact('page_title', 'breadcrumb'));
+$this->load->view('admin/partials/page_title', compact('page_title', 'page_subtitle', 'breadcrumb'));
 ?>
 
 <div class="row g-3">

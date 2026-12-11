@@ -14,15 +14,14 @@ function opt($list, $val) {
 
 <?php
 $page_title = 'Create Product';
+$page_subtitle = 'Add a new product, configure pricing, pack variants, media, and SEO metadata.';
 $breadcrumb = [
     ['label' => 'Product List', 'url' => site_url('admin/products')],
     'Create Product',
 ];
-$this->load->view('admin/partials/page_title', compact('page_title', 'breadcrumb'));
+$page_actions = '<a href="' . site_url('admin/products') . '" class="btn btn-sm btn-light"><i class="mdi mdi-arrow-left me-1"></i>Back</a>';
+$this->load->view('admin/partials/page_title', compact('page_title', 'page_subtitle', 'breadcrumb', 'page_actions'));
 ?>
-<div class="d-flex justify-content-end mb-3">
-  <a href="<?= site_url('admin/products') ?>" class="btn btn-sm btn-light border"><i class="mdi mdi-arrow-left me-1"></i> Back</a>
-</div>
 
 <form action="<?= site_url('admin/products/store') ?>" method="POST" enctype="multipart/form-data">
 
@@ -185,7 +184,7 @@ $this->load->view('admin/partials/page_title', compact('page_title', 'breadcrumb
                 </div>
               </div>
               <button type="button" class="btn btn-sm btn-outline-secondary mt-1" id="add-color-variant">
-                <i class="bi bi-plus-lg me-1"></i> Add Color
+                <i class="mdi mdi-plus me-1"></i> Add Color
               </button>
               <input type="hidden" name="color_variant_count" id="color_variant_count" value="1">
             </div>
@@ -405,10 +404,10 @@ $this->load->view('admin/partials/page_title', compact('page_title', 'breadcrumb
   </div>
 
   <div class="mt-3 d-flex gap-2 pb-4">
-    <button type="submit" class="btn btn-primary fw-semibold px-5 py-2">
+    <button type="submit" class="btn btn-primary fw-semibold px-4">
       <i class="mdi mdi-check me-1"></i> Save Product
     </button>
-    <a href="<?= site_url('admin/products') ?>" class="btn btn-light border py-2">Cancel</a>
+    <a href="<?= site_url('admin/products') ?>" class="btn btn-light">Cancel</a>
   </div>
 
 </form>

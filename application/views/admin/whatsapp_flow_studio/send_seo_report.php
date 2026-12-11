@@ -2,20 +2,23 @@
 $flows = $flows ?? [];
 $ready = !empty($ready);
 $page_title = 'Send Flow';
+$page_subtitle = 'One-off Flow send. For bulk sends with customer auto-fill use Flow campaigns.';
 $breadcrumb = [
     ['label' => 'WhatsApp', 'url' => site_url('admin/whatsapp')],
     ['label' => 'Flow Studio', 'url' => site_url('admin/whatsapp/flow-studio')],
     'Send Flow',
 ];
-$this->load->view('admin/partials/page_title', compact('page_title', 'breadcrumb'));
+$page_actions = '<a class="btn btn-sm btn-label-primary" href="' . site_url('admin/whatsapp/flow-campaigns/add') . '"><i class="mdi mdi-send-outline me-1"></i>Flow campaign</a>'
+    . '<a class="btn btn-sm btn-light" href="' . site_url('admin/whatsapp/flow-studio') . '"><i class="mdi mdi-arrow-left me-1"></i>Back</a>';
+$this->load->view('admin/partials/page_title', compact('page_title', 'page_subtitle', 'breadcrumb', 'page_actions'));
 ?>
 <link rel="stylesheet" href="<?= base_url('assets/admin/css/whatsapp-cloud.css') ?>">
 <style>
-.sf-wrap{--sf-accent:#198754;--sf-line:var(--bs-border-color,#e4e6eb);--sf-muted:var(--bs-secondary-color,#65676b)}
-.sf-card{background:var(--bs-card-bg,#fff);border:1px solid var(--sf-line);border-radius:12px;padding:18px}
+.sf-wrap{--sf-accent:#059669;--sf-line:var(--bs-border-color,#e2e8f0);--sf-muted:var(--bs-secondary-color,#64748b)}
+.sf-card{background:var(--sk-surface,var(--bs-card-bg,#fff));border:1px solid var(--sf-line);border-radius:14px;padding:18px}
 .sf-phone{width:300px;max-width:100%;background:#111b21;border-radius:24px;padding:10px;margin:0 auto}
 .sf-phone-screen{background:#efeae2;border-radius:18px;overflow:hidden;min-height:420px}
-.sf-phone-head{background:#128c7e;color:#fff;padding:12px 14px;font-weight:700;font-size:.9rem}
+.sf-phone-head{background:#059669;color:#fff;padding:12px 14px;font-weight:700;font-size:.9rem}
 .sf-phone-body{padding:12px;display:flex;flex-direction:column;gap:8px}
 .sf-b{background:#fff;color:#111;border-radius:10px;padding:10px 12px;box-shadow:0 1px 1px rgba(0,0,0,.04)}
 .sf-b .t{font-size:.62rem;text-transform:uppercase;letter-spacing:.04em;color:#65676b;margin-bottom:3px}
@@ -31,13 +34,6 @@ $this->load->view('admin/partials/page_title', compact('page_title', 'breadcrumb
 </style>
 
 <div class="sf-wrap">
-  <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
-    <div class="small text-muted">One-off Flow send. For bulk sends with customer auto-fill use <a href="<?= site_url('admin/whatsapp/flow-campaigns') ?>">Flow campaigns</a>.</div>
-    <div class="d-flex gap-2">
-      <a class="btn btn-sm btn-label-primary" href="<?= site_url('admin/whatsapp/flow-campaigns/add') ?>">Flow campaign</a>
-      <a class="btn btn-sm btn-light border" href="<?= site_url('admin/whatsapp/flow-studio') ?>">Back</a>
-    </div>
-  </div>
   <?php if (!$ready): ?>
     <div class="alert alert-warning">Connect an active WhatsApp number before sending.</div>
   <?php endif; ?>
@@ -128,7 +124,7 @@ $this->load->view('admin/partials/page_title', compact('page_title', 'breadcrumb
       <div class="modal-footer">
         <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
         <button type="button" class="btn btn-success" id="sfConfirmSend">
-          <i class="bi bi-send me-1"></i> Confirm &amp; send
+          <i class="mdi mdi-send me-1"></i> Confirm &amp; send
         </button>
       </div>
     </div>

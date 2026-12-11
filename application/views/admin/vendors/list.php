@@ -7,28 +7,15 @@ $status_badges = [
   'inactive'  => 'badge-label-dark',
 ];
 $page_title = 'Vendors';
+$page_subtitle = (int)$counts['total'] . ' total · ' . (int)$counts['pending'] . ' pending · ' . (int)$counts['approved'] . ' approved';
 $breadcrumb = [
     ['label' => 'Admin', 'url' => site_url('admin/dashboard')],
     'Vendors',
 ];
-$this->load->view('admin/partials/page_title', compact('page_title', 'breadcrumb'));
+$page_actions = '<a href="' . site_url('admin/vendors/export?format=csv&' . http_build_query($filters)) . '" class="btn btn-light btn-sm"><i class="mdi mdi-download me-1"></i>Export CSV</a>'
+    . '<a href="' . site_url('admin/vendors/add') . '" class="btn btn-primary btn-sm"><i class="mdi mdi-plus me-1"></i>Add Vendor</a>';
+$this->load->view('admin/partials/page_title', compact('page_title', 'page_subtitle', 'breadcrumb', 'page_actions'));
 ?>
-
-<div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
-  <small class="text-muted">
-    <?= (int)$counts['total'] ?> total ·
-    <?= (int)$counts['pending'] ?> pending ·
-    <?= (int)$counts['approved'] ?> approved
-  </small>
-  <div class="d-flex gap-2">
-    <a href="<?= site_url('admin/vendors/export?format=csv&'.http_build_query($filters)) ?>" class="btn btn-light border btn-sm">
-      <i class="mdi mdi-download me-1"></i> Export CSV
-    </a>
-    <a href="<?= site_url('admin/vendors/add') ?>" class="btn btn-primary btn-sm fw-semibold">
-      <i class="mdi mdi-plus me-1"></i> Add Vendor
-    </a>
-  </div>
-</div>
 
 <?php
 $total_whatsapp_messages = 0;
@@ -48,33 +35,33 @@ foreach ($vendors as $v) {
 
 <div class="row g-3 mb-3">
   <div class="col-md-4">
-    <div class="card sk-stat-card shadow-sm h-100">
+    <div class="card sk-stat-card h-100 mb-0">
       <div class="card-body d-flex align-items-center gap-3">
-        <div class="sk-stat-icon bg-primary bg-opacity-10 text-primary"><i class="bi bi-whatsapp"></i></div>
+        <div class="sk-stat-icon bg-primary bg-opacity-10 text-primary"><i class="mdi mdi-whatsapp"></i></div>
         <div><div class="fs-4 fw-bold"><?= number_format($total_whatsapp_messages) ?></div><div class="text-muted small">WhatsApp AI messages</div></div>
       </div>
     </div>
   </div>
   <div class="col-md-4">
-    <div class="card sk-stat-card shadow-sm h-100">
+    <div class="card sk-stat-card h-100 mb-0">
       <div class="card-body d-flex align-items-center gap-3">
-        <div class="sk-stat-icon bg-success bg-opacity-10 text-success"><i class="bi bi-shop-window"></i></div>
+        <div class="sk-stat-icon bg-success bg-opacity-10 text-success"><i class="mdi mdi-storefront-outline"></i></div>
         <div><div class="fs-4 fw-bold"><?= number_format($active_shops) ?></div><div class="text-muted small">active shops</div></div>
       </div>
     </div>
   </div>
   <div class="col-md-4">
-    <div class="card sk-stat-card shadow-sm h-100">
+    <div class="card sk-stat-card h-100 mb-0">
       <div class="card-body d-flex align-items-center gap-3">
-        <div class="sk-stat-icon bg-warning bg-opacity-10 text-warning"><i class="bi bi-graph-up-arrow"></i></div>
+        <div class="sk-stat-icon bg-warning bg-opacity-10 text-warning"><i class="mdi mdi-chart-line"></i></div>
         <div><div class="fs-4 fw-bold"><?= number_format($last_wa_count) ?></div><div class="text-muted small">highest shop count</div></div>
       </div>
     </div>
   </div>
 </div>
 
-<div class="card sk-table-card shadow-sm mb-3">
-  <div class="card-body py-3">
+<div class="card sk-filter-card mb-3">
+  <div class="card-body">
     <form method="get" class="row g-2 align-items-end">
       <div class="col-md-5">
         <label class="form-label small mb-1">Search</label>

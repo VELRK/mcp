@@ -17,21 +17,18 @@ $metaTotals = is_array($meta['usage_totals'] ?? null) ? $meta['usage_totals'] : 
 $metaConv = is_array($meta['conversations'] ?? null) ? $meta['conversations'] : [];
 $usageRows = is_array($meta['usage'] ?? null) ? $meta['usage'] : [];
 $page_title = 'WhatsApp Billing & Usage';
+$page_subtitle = 'Meta Business Agent usage insights (messages, tokens, charges) plus the shop’s own message estimate.';
 $breadcrumb = [
     ['label' => 'WhatsApp', 'url' => site_url('admin/whatsapp')],
     'Billing & Usage',
 ];
-$this->load->view('admin/partials/page_title', compact('page_title', 'breadcrumb'));
+$page_actions = '<a class="btn btn-sm btn-light" href="' . site_url('admin/whatsapp/billing/export') . ($qs !== '' ? '?' . $qs : '') . '"><i class="mdi mdi-download me-1"></i>Download CSV</a>';
+$this->load->view('admin/partials/page_title', compact('page_title', 'page_subtitle', 'breadcrumb', 'page_actions'));
 ?>
-
-<div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
-  <small class="text-muted">Meta Business Agent usage insights (messages, tokens, charges) plus the shop’s own message estimate.</small>
-  <a class="btn btn-sm btn-light border" href="<?= site_url('admin/whatsapp/billing/export') . ($qs !== '' ? '?' . $qs : '') ?>"><i class="mdi mdi-download me-1"></i>Download CSV</a>
-</div>
 
 <div class="card sk-table-card mb-3">
   <div class="card-header d-flex justify-content-between align-items-center flex-wrap gap-2">
-    <h5 class="card-title mb-0">Meta Business Agent Usage</h5>
+    <h5 class="card-title mb-0"><i class="mdi mdi-chart-box-outline me-2 text-primary"></i>Meta Business Agent Usage</h5>
     <?php if (!empty($meta['ba_account_id'])): ?>
       <small class="text-muted">Billable account <code><?= htmlspecialchars((string)$meta['ba_account_id']) ?></code></small>
     <?php endif; ?>
@@ -176,7 +173,7 @@ $this->load->view('admin/partials/page_title', compact('page_title', 'breadcrumb
     <div class="text-muted small mb-3">Charges are in the Business Agent account currency from Meta. Empty rows mean no billable usage in the selected range.</div>
 
     <div class="table-responsive">
-      <table class="table table-sm mb-0">
+      <table class="table table-sm table-hover align-middle mb-0">
         <thead><tr><th>Tool</th><th>Conversations</th><th>Avg response ms</th><th>Success</th><th>Errors</th><th>Timeouts</th></tr></thead>
         <tbody>
         <?php if (empty($meta['tools'])): ?>
@@ -202,8 +199,8 @@ $this->load->view('admin/partials/page_title', compact('page_title', 'breadcrumb
   It is the shop’s own count. Meta’s charges are in the report above.
 </div>
 
-<div class="card shadow-sm mb-3">
-  <div class="card-body py-2">
+<div class="card sk-filter-card mb-3">
+  <div class="card-body">
     <form method="get" class="row g-2 align-items-end">
       <div class="col-md-3">
         <label class="form-label small mb-1">Period</label>
@@ -266,10 +263,11 @@ $this->load->view('admin/partials/page_title', compact('page_title', 'breadcrumb
 
 <div class="row g-3 mb-3">
   <div class="col-lg-6">
-    <div class="card shadow-sm h-100">
-      <div class="card-header">Monthly usage</div>
+    <div class="card sk-table-card h-100 mb-0">
+      <div class="card-header"><h5 class="card-title mb-0">Monthly Usage</h5></div>
       <div class="card-body p-0">
-        <table class="table table-sm mb-0">
+        <div class="table-responsive">
+        <table class="table table-sm table-hover align-middle mb-0">
           <thead><tr><th>Month</th><th>Outbound</th><th>Failed</th><th>Estimate</th><th>Meta invoice</th><th>Ad spend</th></tr></thead>
           <tbody>
           <?php if (!$monthly): ?>
@@ -286,14 +284,16 @@ $this->load->view('admin/partials/page_title', compact('page_title', 'breadcrumb
           <?php endforeach; endif; ?>
           </tbody>
         </table>
+        </div>
       </div>
     </div>
   </div>
   <div class="col-lg-6">
-    <div class="card shadow-sm h-100">
-      <div class="card-header">Templates</div>
+    <div class="card sk-table-card h-100 mb-0">
+      <div class="card-header"><h5 class="card-title mb-0">Templates</h5></div>
       <div class="card-body p-0">
-        <table class="table table-sm mb-0">
+        <div class="table-responsive">
+        <table class="table table-sm table-hover align-middle mb-0">
           <thead><tr><th>Template</th><th>Submitted</th><th>Failed</th><th>Estimate</th></tr></thead>
           <tbody>
           <?php if (!$templates): ?>
@@ -308,15 +308,17 @@ $this->load->view('admin/partials/page_title', compact('page_title', 'breadcrumb
           <?php endforeach; endif; ?>
           </tbody>
         </table>
+        </div>
       </div>
     </div>
   </div>
 </div>
 
-<div class="card shadow-sm mb-3">
-  <div class="card-header">WhatsApp campaigns</div>
+<div class="card sk-table-card mb-3">
+  <div class="card-header"><h5 class="card-title mb-0">WhatsApp Campaigns</h5></div>
   <div class="card-body p-0">
-    <table class="table table-sm mb-0">
+    <div class="table-responsive">
+    <table class="table table-sm table-hover align-middle mb-0">
       <thead><tr><th>Campaign</th><th>Template</th><th>Sent</th><th>Delivered</th><th>Read</th><th>Failed</th><th>Message estimate</th><th>Ad spend</th><th>Orders</th></tr></thead>
       <tbody>
       <?php if (!$campaigns): ?>
@@ -336,13 +338,15 @@ $this->load->view('admin/partials/page_title', compact('page_title', 'breadcrumb
       <?php endforeach; endif; ?>
       </tbody>
     </table>
+    </div>
   </div>
 </div>
 
-<div class="card shadow-sm">
-  <div class="card-header">Messages</div>
+<div class="card sk-table-card">
+  <div class="card-header"><h5 class="card-title mb-0">Messages</h5></div>
   <div class="card-body p-0">
-    <table class="table table-sm mb-0">
+    <div class="table-responsive">
+    <table class="table table-sm table-hover align-middle mb-0">
       <thead><tr><th>Time</th><th>Vendor</th><th>Phone</th><th>Direction</th><th>Template</th><th>Status</th><th>Billing</th></tr></thead>
       <tbody>
       <?php if (!$messages): ?>
@@ -360,6 +364,7 @@ $this->load->view('admin/partials/page_title', compact('page_title', 'breadcrumb
       <?php endforeach; endif; ?>
       </tbody>
     </table>
+    </div>
   </div>
   <?php if ($pages > 1): ?>
   <div class="card-footer d-flex gap-1 flex-wrap">

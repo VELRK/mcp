@@ -1,18 +1,13 @@
 <?php
 $page_title = 'Promo Codes';
+$page_subtitle = 'Create discount coupons for web checkout and WhatsApp automated sales.';
 $breadcrumb = [
     ['label' => 'Store', 'url' => site_url('admin/dashboard')],
     'Promo Codes',
 ];
-$this->load->view('admin/partials/page_title', compact('page_title', 'breadcrumb'));
+$page_actions = '<button class="btn btn-primary btn-sm" data-bs-toggle="modal" data-bs-target="#promoModal"><i class="mdi mdi-plus me-1"></i>Add Promo Code</button>';
+$this->load->view('admin/partials/page_title', compact('page_title', 'page_subtitle', 'breadcrumb', 'page_actions'));
 ?>
-
-<div class="d-flex justify-content-between align-items-center mb-3">
-  <span class="text-muted small">Create discount coupons for web checkout and WhatsApp automated sales.</span>
-  <button class="btn btn-primary btn-sm fw-semibold" data-bs-toggle="modal" data-bs-target="#promoModal">
-    <i class="mdi mdi-plus me-1"></i> Add Promo Code
-  </button>
-</div>
 
 <div class="card sk-table-card">
   <div class="card-header">
@@ -22,30 +17,30 @@ $this->load->view('admin/partials/page_title', compact('page_title', 'breadcrumb
   <div class="card-body">
     <div class="table-responsive">
       <table class="table table-hover align-middle mb-0 sk-datatable">
-        <thead class="table-light">
+        <thead>
           <tr><th>Code</th><th>Type</th><th>Value</th><th>Min Order</th><th>Usage</th><th>Expires</th><th>Status</th><th class="text-end">Actions</th></tr>
         </thead>
       <tbody>
         <?php foreach ($promos as $p): ?>
         <tr>
           <td>
-            <span class="badge bg-dark fs-6 font-monospace"><?= htmlspecialchars($p['code']) ?></span>
+            <code class="fw-bold fs-13"><?= htmlspecialchars($p['code']) ?></code>
             <?php if ($p['description']): ?>
-              <small class="text-muted d-block"><?= htmlspecialchars($p['description']) ?></small>
+              <small class="text-muted d-block mt-1"><?= htmlspecialchars($p['description']) ?></small>
             <?php endif; ?>
           </td>
           <td><?= ucfirst($p['type']) ?></td>
-          <td>
+          <td class="fw-semibold">
             <?= $p['type']==='percent' ? $p['value'].'%' : sk_currency_symbol($settings).number_format($p['value'],2) ?>
             <?php if ($p['max_discount']): ?>
-              <small class="text-muted d-block">Max <?= sk_currency_symbol($settings) ?><?= number_format($p['max_discount'],2) ?></small>
+              <small class="text-muted fw-normal d-block">Max <?= sk_currency_symbol($settings) ?><?= number_format($p['max_discount'],2) ?></small>
             <?php endif; ?>
           </td>
           <td><?= sk_currency_symbol($settings) ?><?= number_format($p['min_order'],2) ?></td>
           <td>
             <?= $p['usage_count'] ?><?= $p['usage_limit'] ? '/' . $p['usage_limit'] : '' ?>
           </td>
-          <td><?= $p['expires_at'] ? date('d M Y', strtotime($p['expires_at'])) : '<span class="text-muted">Never</span>' ?></td>
+          <td class="small"><?= $p['expires_at'] ? date('d M Y', strtotime($p['expires_at'])) : '<span class="text-muted">Never</span>' ?></td>
           <td>
             <span class="badge <?= $p['status'] ? 'badge-label-success' : 'badge-label-secondary' ?>">
               <?= $p['status'] ? 'Active' : 'Inactive' ?>
@@ -53,10 +48,10 @@ $this->load->view('admin/partials/page_title', compact('page_title', 'breadcrumb
           </td>
           <td class="text-end">
             <div class="sk-actions">
-              <button class="btn btn-sm btn-label-primary btn-icon" onclick='editPromo(<?= json_encode($p) ?>)' aria-label="Edit">
+              <button class="btn btn-sm btn-label-primary btn-icon" onclick='editPromo(<?= json_encode($p) ?>)' aria-label="Edit" title="Edit">
                 <i class="mdi mdi-pencil-outline"></i>
               </button>
-              <button class="btn btn-sm btn-label-danger btn-icon" aria-label="Delete"
+              <button class="btn btn-sm btn-label-danger btn-icon" aria-label="Delete" title="Delete"
                       onclick="skConfirmDelete('<?= site_url('admin/promo/delete/'.$p['id']) ?>','<?= htmlspecialchars($p['code']) ?>')">
                 <i class="mdi mdi-trash-can-outline"></i>
               </button>
@@ -75,15 +70,15 @@ $this->load->view('admin/partials/page_title', compact('page_title', 'breadcrumb
   <div class="modal-dialog modal-lg">
     <form class="modal-content sk-ajax-form" id="promoForm" action="<?= site_url('admin/promo/store') ?>" method="POST">
       <div class="modal-header">
-        <h5 class="modal-title fw-bold" id="promoModalTitle">Add Promo Code</h5>
+        <h5 class="modal-title fw-semibold" id="promoModalTitle">Add Promo Code</h5>
         <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
       </div>
       <div class="modal-body">
         <input type="hidden" name="id" id="promoId">
-        <div class="row g-2">
+        <div class="row g-3">
           <div class="col-md-6">
             <label class="form-label">Code <span class="text-danger">*</span></label>
-            <input type="text" name="code" id="promoCode" class="form-control text-uppercase" required placeholder="SAVE20">
+            <input type="text" name="code" id="promoCode" class="form-control text-uppercase font-monospace" required placeholder="SAVE20">
           </div>
           <div class="col-md-6">
             <label class="form-label">Description</label>
@@ -133,7 +128,7 @@ $this->load->view('admin/partials/page_title', compact('page_title', 'breadcrumb
         </div>
       </div>
       <div class="modal-footer">
-        <button type="button" class="btn btn-light border" data-bs-dismiss="modal">Cancel</button>
+        <button type="button" class="btn btn-light" data-bs-dismiss="modal">Cancel</button>
         <button type="submit" class="btn btn-primary fw-semibold">Save</button>
       </div>
     </form>

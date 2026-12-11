@@ -4,20 +4,17 @@ $report = $report ?? ['summary'=>[], 'breakdown'=>[], 'details'=>[]];
 $from = $from ?? null;
 $to = $to ?? null;
 $page_title = 'Vendor WhatsApp Report';
+$page_subtitle = 'Account: ' . ($account['display_phone'] ?: $account['phone_number_id']);
 $breadcrumb = [
     ['label' => 'Vendors', 'url' => site_url('admin/vendors')],
     ['label' => 'Vendor #' . (int)($account['vendor_id'] ?? 0), 'url' => site_url('admin/vendors/view/'.intval($account['vendor_id'] ?? 0))],
     'WhatsApp Report',
 ];
-$this->load->view('admin/partials/page_title', compact('page_title', 'breadcrumb'));
+$page_actions = '<a href="' . site_url('admin/vendors/view/' . intval($account['vendor_id'])) . '" class="btn btn-light btn-sm"><i class="mdi mdi-arrow-left me-1"></i>Back to vendor</a>';
+$this->load->view('admin/partials/page_title', compact('page_title', 'page_subtitle', 'breadcrumb', 'page_actions'));
 ?>
 
-<div class="d-flex align-items-center justify-content-between mb-3">
-  <div class="small text-muted">Account: <code><?= htmlspecialchars($account['display_phone'] ?: $account['phone_number_id']) ?></code></div>
-  <a href="<?= site_url('admin/vendors/view/'.intval($account['vendor_id'])) ?>" class="btn btn-light border btn-sm"><i class="mdi mdi-arrow-left me-1"></i>Back to vendor</a>
-</div>
-
-<div class="card mb-3">
+<div class="card sk-filter-card mb-3">
   <div class="card-body">
     <form class="row g-2 align-items-end" method="get">
       <div class="col-auto">
@@ -38,18 +35,18 @@ $this->load->view('admin/partials/page_title', compact('page_title', 'breadcrumb
   </div>
 </div>
 
-<div class="row">
+<div class="row g-3">
   <div class="col-lg-4">
-    <div class="card mb-3">
-      <div class="card-header">Summary</div>
+    <div class="card sk-table-card mb-3">
+      <div class="card-header"><h5 class="card-title mb-0">Summary</h5></div>
       <div class="card-body small">
-        <div>Messages sent: <strong><?= (int)($report['summary']['messages_sent'] ?? 0) ?></strong></div>
+        <div class="mb-1">Messages sent: <strong><?= (int)($report['summary']['messages_sent'] ?? 0) ?></strong></div>
         <div>Total spent: <strong><?= number_format((float)($report['summary']['total_spent'] ?? 0),4) .' '.htmlspecialchars($report['summary']['currency'] ?? '') ?></strong></div>
       </div>
     </div>
 
-    <div class="card">
-      <div class="card-header">Breakdown</div>
+    <div class="card sk-table-card">
+      <div class="card-header"><h5 class="card-title mb-0">Breakdown</h5></div>
       <div class="card-body small">
         <?php if (!empty($report['breakdown'])): ?>
           <ul class="list-unstyled mb-0">
@@ -65,12 +62,12 @@ $this->load->view('admin/partials/page_title', compact('page_title', 'breadcrumb
   </div>
 
   <div class="col-lg-8">
-    <div class="card">
-      <div class="card-header">Recent Messages (details)</div>
+    <div class="card sk-table-card">
+      <div class="card-header"><h5 class="card-title mb-0">Recent Messages</h5></div>
       <div class="card-body p-0">
         <?php if (!empty($report['details'])): ?>
         <div class="table-responsive">
-          <table class="table table-sm mb-0">
+          <table class="table table-hover align-middle mb-0">
             <thead>
               <tr>
                 <th>Sent At</th>

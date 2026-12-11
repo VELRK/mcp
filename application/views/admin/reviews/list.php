@@ -1,10 +1,11 @@
 <?php
 $page_title = 'Product Reviews';
+$page_subtitle = 'Moderate customer product ratings, written feedback, and media uploads.';
 $breadcrumb = [
     ['label' => 'Store', 'url' => site_url('admin/products')],
     'Reviews',
 ];
-$this->load->view('admin/partials/page_title', compact('page_title', 'breadcrumb'));
+$this->load->view('admin/partials/page_title', compact('page_title', 'page_subtitle', 'breadcrumb'));
 ?>
 
 <div id="alertBox" class="mt-2"></div>
@@ -30,12 +31,12 @@ $this->load->view('admin/partials/page_title', compact('page_title', 'breadcrumb
   <div class="card-body p-0">
     <div class="table-responsive">
       <table class="table table-hover align-middle mb-0">
-        <thead class="table-light">
+        <thead>
           <tr>
             <th style="width:40px">#</th>
             <th>Product</th>
             <th>Customer</th>
-            <th style="width:110px">Rating</th>
+            <th style="width:120px">Rating</th>
             <th>Review</th>
             <th style="width:120px">Date</th>
             <th class="text-end" style="width:140px">Actions</th>
@@ -52,9 +53,9 @@ $this->load->view('admin/partials/page_title', compact('page_title', 'breadcrumb
             </td>
             <td class="text-nowrap">
               <?php for ($s=1;$s<=5;$s++): ?>
-                <i class="mdi mdi-star<?= $s<=$r['rating']?' text-warning':'-outline text-muted' ?>" style="font-size:.85rem"></i>
+                <i class="mdi mdi-star<?= $s<=$r['rating']?' text-warning':'-outline text-muted' ?>" style="font-size:.9rem"></i>
               <?php endfor; ?>
-              <span class="small ms-1"><?= $r['rating'] ?>/5</span>
+              <span class="small ms-1 fw-medium"><?= $r['rating'] ?>/5</span>
             </td>
             <td class="small text-muted" style="max-width:280px">
               <?php if ($r['title']): ?><div class="fw-semibold text-body"><?= htmlspecialchars($r['title']) ?></div><?php endif; ?>
@@ -66,7 +67,7 @@ $this->load->view('admin/partials/page_title', compact('page_title', 'breadcrumb
                 <?php foreach ($r['media'] as $m): ?>
                   <?php if (($m['media_type'] ?? '') === 'image'): ?>
                     <a href="<?= base_url($m['file_path']) ?>" target="_blank" rel="noopener">
-                      <img src="<?= base_url($m['file_path']) ?>" alt="" style="width:40px;height:40px;object-fit:cover;border-radius:4px;border:1px solid var(--bs-border-color);">
+                      <img src="<?= base_url($m['file_path']) ?>" alt="" style="width:40px;height:40px;object-fit:cover;border-radius:6px;border:1px solid var(--sk-border);">
                     </a>
                   <?php else: ?>
                     <a href="<?= base_url($m['file_path']) ?>" target="_blank" rel="noopener" class="badge badge-label-secondary text-decoration-none">Video</a>

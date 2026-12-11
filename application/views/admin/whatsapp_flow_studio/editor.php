@@ -22,32 +22,37 @@ $statusCls = $status === 'PUBLISHED' ? 'fs-pill-live' : ($status === 'DEPRECATED
 <link rel="stylesheet" href="<?= base_url('assets/admin/css/whatsapp-cloud.css') ?>">
 <style>
 :root{
-  --fs-bg:#f0f2f5;--fs-panel:#fff;--fs-line:#e4e6eb;--fs-muted:#65676b;--fs-ink:#050505;
-  --fs-accent:#00a884;--fs-accent-dark:#008069;--fs-wa:#128c7e;--fs-soft:#e7f8f2;
+  --fs-bg:var(--sk-canvas, #f8fafc);--fs-panel:var(--sk-surface, #ffffff);--fs-panel-muted:var(--sk-surface-muted, #f1f5f9);
+  --fs-line:var(--sk-border, #e2e8f0);--fs-muted:var(--sk-text-muted, #64748b);--fs-ink:var(--sk-text, #0f172a);
+  --fs-accent:#059669;--fs-accent-dark:#047857;--fs-wa:#0f766e;--fs-soft:rgba(5,150,105,.12);
   --fs-danger:#e11d48;--fs-warn:#f59e0b;--fs-radius:12px;
+}
+[data-bs-theme="dark"] .fs-app{
+  --fs-bg:#090d16;--fs-panel:#111827;--fs-panel-muted:#1e293b;
+  --fs-line:rgba(148,163,184,.18);--fs-muted:#94a3b8;--fs-ink:#f8fafc;--fs-soft:rgba(16,185,129,.16);
 }
 .fs-app{margin:-4px -4px 0;background:var(--fs-bg);border-radius:14px;border:1px solid var(--fs-line);overflow:hidden}
 .fs-top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;padding:12px 16px;background:var(--fs-panel);border-bottom:1px solid var(--fs-line)}
 .fs-top-title{display:flex;align-items:center;gap:10px;min-width:0}
 .fs-top-title h1{font-size:1.05rem;margin:0;font-weight:700;color:var(--fs-ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .fs-pill{font-size:.72rem;font-weight:600;padding:3px 8px;border-radius:999px;letter-spacing:.02em}
-.fs-pill-draft{background:#eef0f2;color:#4b5563}
+.fs-pill-draft{background:var(--fs-panel-muted);color:var(--fs-muted)}
 .fs-pill-live{background:#d1fae5;color:#065f46}
 .fs-pill-bad{background:#fee2e2;color:#991b1b}
 .fs-top-actions{display:flex;flex-wrap:wrap;gap:8px}
-.fs-btn{border:1px solid var(--fs-line);background:#fff;color:var(--fs-ink);border-radius:8px;padding:7px 12px;font-size:.82rem;font-weight:600;text-decoration:none;cursor:pointer;display:inline-flex;align-items:center;gap:6px}
-.fs-btn:hover{background:#f7f8fa;color:var(--fs-ink);text-decoration:none}
+.fs-btn{border:1px solid var(--fs-line);background:var(--fs-panel);color:var(--fs-ink);border-radius:8px;padding:7px 12px;font-size:.82rem;font-weight:600;text-decoration:none;cursor:pointer;display:inline-flex;align-items:center;gap:6px}
+.fs-btn:hover{background:var(--fs-panel-muted);color:var(--fs-ink);text-decoration:none}
 .fs-btn-primary{background:var(--fs-accent);border-color:var(--fs-accent);color:#fff}
 .fs-btn-primary:hover{background:var(--fs-accent-dark);border-color:var(--fs-accent-dark);color:#fff}
 .fs-btn-ghost{background:transparent}
-.fs-meta-row{display:grid;grid-template-columns:2fr 1fr 1fr 2fr;gap:10px;padding:12px 16px;background:#fafbfc;border-bottom:1px solid var(--fs-line)}
+.fs-meta-row{display:grid;grid-template-columns:2fr 1fr 1fr 2fr;gap:10px;padding:12px 16px;background:var(--fs-panel-muted);border-bottom:1px solid var(--fs-line)}
 .fs-meta-row label{display:block;font-size:.7rem;font-weight:600;color:var(--fs-muted);margin-bottom:4px;text-transform:uppercase;letter-spacing:.04em}
 .fs-meta-row .form-control{border-radius:8px;border-color:var(--fs-line);font-size:.85rem}
-.fs-steps{display:flex;gap:8px;padding:10px 16px;background:#fff;border-bottom:1px solid var(--fs-line);flex-wrap:wrap}
-.fs-step-pill{display:inline-flex;align-items:center;gap:8px;padding:6px 12px;border-radius:999px;font-size:.75rem;font-weight:700;border:1px solid var(--fs-line);color:var(--fs-muted);background:#f7f8fa}
-.fs-step-pill.on{background:var(--fs-soft);border-color:#b6e7d8;color:var(--fs-accent-dark)}
-.fs-step-pill .n{width:20px;height:20px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;background:#fff;border:1px solid currentColor;font-size:.68rem}
-.fs-card-builder{display:grid;grid-template-columns:minmax(280px,360px) minmax(0,1fr);gap:18px;padding:16px;background:linear-gradient(135deg,#ecfdf5 0%,#f0fdf4 40%,#f8fafc 100%);border-bottom:1px solid var(--fs-line)}
+.fs-steps{display:flex;gap:8px;padding:10px 16px;background:var(--fs-panel);border-bottom:1px solid var(--fs-line);flex-wrap:wrap}
+.fs-step-pill{display:inline-flex;align-items:center;gap:8px;padding:6px 12px;border-radius:999px;font-size:.75rem;font-weight:700;border:1px solid var(--fs-line);color:var(--fs-muted);background:var(--fs-panel-muted)}
+.fs-step-pill.on{background:var(--fs-soft);border-color:var(--fs-accent);color:var(--fs-accent)}
+.fs-step-pill .n{width:20px;height:20px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;background:var(--fs-panel);border:1px solid currentColor;font-size:.68rem}
+.fs-card-builder{display:grid;grid-template-columns:minmax(280px,360px) minmax(0,1fr);gap:18px;padding:16px;background:var(--fs-panel-muted);border-bottom:1px solid var(--fs-line)}
 .fs-card-preview-wrap{display:flex;flex-direction:column;gap:8px}
 .fs-card-preview-label{font-size:.7rem;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--fs-muted)}
 .fs-wa-chat{background:#e5ddd5 url("data:image/svg+xml,%3Csvg width='60' height='60' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M0 0h60v60H0z' fill='none'/%3E%3Cpath d='M30 5c2 4 2 8 0 12s-2 8 0 12' stroke='%23d4ccc4' stroke-width='1' fill='none' opacity='.35'/%3E%3C/svg%3E");border-radius:16px;padding:16px 14px;min-height:210px;box-shadow:inset 0 0 0 1px rgba(0,0,0,.04)}
@@ -63,17 +68,17 @@ $statusCls = $status === 'PUBLISHED' ? 'fs-pill-live' : ($status === 'DEPRECATED
 .fs-card-edit{display:flex;flex-direction:column;gap:10px;min-width:0}
 .fs-card-edit h3{margin:0;font-size:1rem;font-weight:800;color:var(--fs-ink)}
 .fs-card-edit .lead{margin:0;font-size:.8rem;color:var(--fs-muted);line-height:1.45}
-.fs-toggle{display:inline-flex;align-items:center;gap:8px;font-size:.78rem;font-weight:600;color:#374151;cursor:pointer;user-select:none}
+.fs-toggle{display:inline-flex;align-items:center;gap:8px;font-size:.78rem;font-weight:600;color:var(--fs-ink);cursor:pointer;user-select:none}
 .fs-toggle input{accent-color:var(--fs-accent)}
 .fs-edit-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .fs-edit-grid .full{grid-column:1/-1}
 .fs-card-edit label.fs-lab{display:block;font-size:.7rem;font-weight:700;color:var(--fs-muted);margin-bottom:4px;letter-spacing:.04em;text-transform:uppercase}
-.fs-card-edit .form-control{border-radius:10px;border-color:var(--fs-line);font-size:.85rem;background:#fff}
-.fs-card-edit .form-control:disabled{background:#f3f4f6;color:#9ca3af}
+.fs-card-edit .form-control{border-radius:10px;border-color:var(--fs-line);font-size:.85rem;background:var(--fs-panel);color:var(--fs-ink)}
+.fs-card-edit .form-control:disabled{background:var(--fs-panel-muted);color:var(--fs-muted)}
 .fs-var-insert{display:flex;flex-wrap:wrap;gap:5px;margin-top:6px}
-.fs-var-insert button{border:1px dashed #b6e7d8;background:#fff;border-radius:999px;padding:3px 9px;font-size:.68rem;font-weight:600;color:var(--fs-accent-dark);cursor:pointer}
+.fs-var-insert button{border:1px dashed var(--fs-accent);background:var(--fs-panel);border-radius:999px;padding:3px 9px;font-size:.68rem;font-weight:600;color:var(--fs-accent);cursor:pointer}
 .fs-var-insert button:hover{background:var(--fs-soft)}
-.fs-screens-banner{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 16px;background:#fff;border-bottom:1px solid var(--fs-line)}
+.fs-screens-banner{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 16px;background:var(--fs-panel);border-bottom:1px solid var(--fs-line)}
 .fs-screens-banner strong{font-size:.82rem}
 .fs-screens-banner span{font-size:.72rem;color:var(--fs-muted)}
 .fs-body{display:grid;grid-template-columns:268px minmax(0,1fr) 320px;height:calc(100vh - 320px);min-height:480px}
@@ -83,27 +88,27 @@ $statusCls = $status === 'PUBLISHED' ? 'fs-pill-live' : ($status === 'DEPRECATED
 .fs-side-sec{padding:14px 12px 8px;border-bottom:1px solid var(--fs-line)}
 .fs-side-sec h6{margin:0 0 10px;font-size:.72rem;text-transform:uppercase;letter-spacing:.06em;color:var(--fs-muted);font-weight:700}
 .fs-side-sticky-head{position:sticky;top:0;z-index:2;background:var(--fs-panel);padding-top:12px;margin-top:-2px}
-.fs-search{width:100%;border:1px solid var(--fs-line);border-radius:8px;padding:7px 10px;font-size:.78rem;margin-bottom:8px}
+.fs-search{width:100%;border:1px solid var(--fs-line);background:var(--fs-panel);color:var(--fs-ink);border-radius:8px;padding:7px 10px;font-size:.78rem;margin-bottom:8px}
 .fs-chip-row{display:flex;flex-wrap:wrap;gap:5px}
-.fs-chip{border:1px solid var(--fs-line);background:#fff;border-radius:999px;padding:4px 9px;font-size:.68rem;font-weight:600;cursor:pointer;color:var(--fs-ink)}
-.fs-chip:hover,.fs-chip.active{border-color:var(--fs-accent);background:var(--fs-soft);color:var(--fs-accent-dark)}
+.fs-chip{border:1px solid var(--fs-line);background:var(--fs-panel);border-radius:999px;padding:4px 9px;font-size:.68rem;font-weight:600;cursor:pointer;color:var(--fs-ink)}
+.fs-chip:hover,.fs-chip.active{border-color:var(--fs-accent);background:var(--fs-soft);color:var(--fs-accent)}
 .fs-var-hint{font-size:.7rem;color:var(--fs-muted);line-height:1.35;margin:0 0 8px}
 .fs-screen-list{display:flex;flex-direction:column;gap:6px}
-.fs-screen-item{display:flex;align-items:center;gap:8px;padding:9px 10px;border:1px solid transparent;border-radius:10px;cursor:pointer;background:#f7f8fa;text-align:left;width:100%}
-.fs-screen-item:hover{background:#eef0f2}
-.fs-screen-item.active{background:var(--fs-soft);border-color:#b6e7d8;box-shadow:0 0 0 1px #b6e7d8}
-.fs-screen-item .fs-si-id{font-size:.68rem;color:var(--fs-muted);font-family:ui-monospace,Menlo,monospace}
+.fs-screen-item{display:flex;align-items:center;gap:8px;padding:9px 10px;border:1px solid transparent;border-radius:10px;cursor:pointer;background:var(--fs-panel-muted);text-align:left;width:100%}
+.fs-screen-item:hover{border-color:var(--fs-line)}
+.fs-screen-item.active{background:var(--fs-soft);border-color:var(--fs-accent);box-shadow:0 0 0 1px var(--fs-accent)}
+.fs-screen-item .fs-si-id{font-size:.68rem;color:var(--fs-muted);font-family:var(--sk-font-mono, ui-monospace, Menlo, monospace)}
 .fs-screen-item .fs-si-title{font-size:.85rem;font-weight:600;color:var(--fs-ink);line-height:1.2}
 .fs-screen-item .fs-si-meta{font-size:.68rem;color:var(--fs-muted)}
 .fs-comp-group{margin-bottom:10px}
 .fs-comp-group-title{font-size:.68rem;font-weight:700;color:var(--fs-muted);margin:8px 2px 6px;text-transform:uppercase;letter-spacing:.05em}
 .fs-comp-grid{display:grid;grid-template-columns:1fr 1fr;gap:6px}
-.fs-comp-btn{display:flex;flex-direction:column;align-items:flex-start;gap:2px;padding:8px 9px;border:1px solid var(--fs-line);border-radius:10px;background:#fff;cursor:pointer;text-align:left;transition:.12s ease}
+.fs-comp-btn{display:flex;flex-direction:column;align-items:flex-start;gap:2px;padding:8px 9px;border:1px solid var(--fs-line);border-radius:10px;background:var(--fs-panel);cursor:pointer;text-align:left;transition:.12s ease}
 .fs-comp-btn:hover{border-color:var(--fs-accent);background:var(--fs-soft)}
-.fs-comp-btn i{color:var(--fs-accent-dark);font-size:.95rem}
+.fs-comp-btn i{color:var(--fs-accent);font-size:.95rem}
 .fs-comp-btn span{font-size:.72rem;font-weight:600;color:var(--fs-ink);line-height:1.2}
-.fs-canvas-wrap{padding:18px 16px 28px;display:flex;flex-direction:column;align-items:center;gap:12px;background:linear-gradient(180deg,#e8ebf0 0%,#f0f2f5 40%)}
-.fs-canvas-toolbar{width:100%;max-width:380px;display:flex;justify-content:space-between;align-items:center;gap:8px;position:sticky;top:0;z-index:2;padding:8px 0;background:linear-gradient(180deg,#e8ebf0 70%,transparent)}
+.fs-canvas-wrap{padding:18px 16px 28px;display:flex;flex-direction:column;align-items:center;gap:12px;background:var(--fs-bg)}
+.fs-canvas-toolbar{width:100%;max-width:380px;display:flex;justify-content:space-between;align-items:center;gap:8px;position:sticky;top:0;z-index:2;padding:8px 0;background:var(--fs-bg)}
 .fs-canvas-toolbar .hint{font-size:.75rem;color:var(--fs-muted)}
 .fs-phone{width:min(100%,360px);background:#111b21;border-radius:28px;padding:10px;box-shadow:0 18px 50px rgba(15,23,42,.22);flex-shrink:0}
 .fs-phone-notch{width:110px;height:8px;background:#0b141a;border-radius:999px;margin:4px auto 10px}
@@ -142,7 +147,7 @@ $statusCls = $status === 'PUBLISHED' ? 'fs-pill-live' : ($status === 'DEPRECATED
 .fs-props-inner h6{margin:0 0 4px;font-size:.95rem;font-weight:700}
 .fs-props-inner .sub{font-size:.75rem;color:var(--fs-muted);margin-bottom:14px}
 .fs-field{margin-bottom:12px}
-.fs-field label{display:block;font-size:.75rem;font-weight:600;margin-bottom:4px;color:#374151}
+.fs-field label{display:block;font-size:.75rem;font-weight:600;margin-bottom:4px;color:var(--fs-ink)}
 .fs-field .form-control,.fs-field .form-select,.fs-field textarea{border-radius:8px;border-color:var(--fs-line);font-size:.85rem}
 .fs-field-help{font-size:.7rem;color:var(--fs-muted);margin-top:3px}
 .fs-prop-actions{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
@@ -163,7 +168,7 @@ $statusCls = $status === 'PUBLISHED' ? 'fs-pill-live' : ($status === 'DEPRECATED
 <div class="fs-app">
   <div class="fs-top">
     <div class="fs-top-title">
-      <a class="fs-btn fs-btn-ghost" href="<?= site_url('admin/whatsapp/flow-studio') ?>" title="All Flows"><i class="bi bi-arrow-left"></i></a>
+      <a class="fs-btn fs-btn-ghost" href="<?= site_url('admin/whatsapp/flow-studio') ?>" title="All Flows"><i class="mdi mdi-arrow-left"></i></a>
       <div style="min-width:0">
         <h1 id="fsTitleDisplay"><?= htmlspecialchars($row['name'] ?? 'Flow') ?></h1>
         <div class="small text-muted" style="font-size:.72rem">

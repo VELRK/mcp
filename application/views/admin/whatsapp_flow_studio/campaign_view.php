@@ -4,25 +4,19 @@ $flow = $flow ?? null;
 $st = strtolower((string)$c['status']);
 $autoSend = (string)$this->input->get('send') === '1' && !empty($ready);
 $page_title = $c['name'] ?? 'Flow Campaign';
+$page_subtitle = 'Flow: ' . ($c['flow_name'] ?? ($flow['name'] ?? '')) . ' · Created ' . ($c['created_at'] ?? '');
 $breadcrumb = [
     ['label' => 'WhatsApp', 'url' => site_url('admin/whatsapp')],
     ['label' => 'Flow Campaigns', 'url' => site_url('admin/whatsapp/flow-campaigns')],
     'Track',
 ];
-$this->load->view('admin/partials/page_title', compact('page_title', 'breadcrumb'));
+$fcSendBtn = ((int)$c['queued'] > 0)
+    ? '<button type="button" class="btn btn-sm btn-primary" id="fcSendBtn" ' . (empty($ready) ? 'disabled' : '') . '><i class="mdi mdi-send me-1"></i>Send remaining (' . (int)$c['queued'] . ')</button>'
+    : '';
+$page_actions = '<a class="btn btn-sm btn-light" href="' . site_url('admin/whatsapp/flow-campaigns') . '"><i class="mdi mdi-arrow-left me-1"></i>All Flow campaigns</a>' . $fcSendBtn;
+$this->load->view('admin/partials/page_title', compact('page_title', 'page_subtitle', 'breadcrumb', 'page_actions'));
 ?>
 <link rel="stylesheet" href="<?= base_url('assets/admin/css/whatsapp-cloud.css') ?>">
-<div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
-  <div class="small text-muted">Flow: <strong><?= htmlspecialchars($c['flow_name'] ?? ($flow['name'] ?? '')) ?></strong> · Created <?= htmlspecialchars($c['created_at'] ?? '') ?></div>
-  <div class="d-flex gap-2">
-    <a class="btn btn-sm btn-light border" href="<?= site_url('admin/whatsapp/flow-campaigns') ?>">All Flow campaigns</a>
-    <?php if ((int)$c['queued'] > 0): ?>
-      <button type="button" class="btn btn-sm btn-primary" id="fcSendBtn" <?= empty($ready) ? 'disabled' : '' ?>>
-        <i class="mdi mdi-send me-1"></i>Send remaining (<?= (int)$c['queued'] ?>)
-      </button>
-    <?php endif; ?>
-  </div>
-</div>
 
 <div class="row g-3 mb-3" id="fcCampStats">
   <div class="col-6 col-md"><div class="wa-stat"><div class="wa-stat-n" data-k="total"><?= (int)$c['total'] ?></div><div class="wa-stat-l">Recipients</div></div></div>

@@ -9,18 +9,20 @@ $oauth = htmlspecialchars((string)($oauth_url ?? '#'), ENT_QUOTES, 'UTF-8');
 $cfgAppId = (string)($cfg['app_id'] ?? '1775381900284261');
 $cfgConfigId = (string)($cfg['config_id'] ?? '1661379532355089');
 $page_title = 'Meta Connect';
+$page_subtitle = 'Configure Facebook App OAuth Redirect URI, webhook callbacks, and WhatsApp Embedded Signup credentials.';
 $breadcrumb = [
     ['label' => 'WhatsApp', 'url' => site_url('admin/whatsapp')],
     'Meta Connect',
 ];
-$this->load->view('admin/partials/page_title', compact('page_title', 'breadcrumb'));
+$page_actions = '<a href="' . site_url('admin/meta/agent') . '" class="btn btn-sm btn-light"><i class="mdi mdi-robot-outline me-1"></i>Business Agent</a>';
+$this->load->view('admin/partials/page_title', compact('page_title', 'page_subtitle', 'breadcrumb', 'page_actions'));
 ?>
 
 <div class="row g-3">
   <div class="col-lg-7">
-    <div class="card sk-table-card shadow-sm">
+    <div class="card sk-table-card">
+      <div class="card-header"><h5 class="card-title mb-0"><i class="mdi mdi-link-variant me-2 text-primary"></i>Paste These URLs in Meta Developer</h5></div>
       <div class="card-body">
-        <h6 class="mb-2">Paste these URLs in Meta Developer</h6>
         <p class="small text-muted mb-3">Facebook App → Facebook Login → Settings, and WhatsApp → Configuration.</p>
         <label class="form-label">Redirect URI</label>
         <div class="input-group mb-3">
@@ -92,10 +94,10 @@ $this->load->view('admin/partials/page_title', compact('page_title', 'breadcrumb
           <div id="fb-root"></div>
           <div class="d-flex flex-wrap gap-2 align-items-center mb-3">
             <button type="button" class="btn btn-primary" id="skMetaEmbedLoginBtn">
-              <i class="bi bi-facebook me-1"></i> Login with Facebook (Embedded Signup)
+              <i class="mdi mdi-facebook me-1"></i> Login with Facebook (Embedded Signup)
             </button>
             <a class="btn btn-outline-primary" href="<?= $oauth ?>">
-              <i class="bi bi-box-arrow-up-right me-1"></i> Continue with Facebook (redirect)
+              <i class="mdi mdi-open-in-new me-1"></i> Continue with Facebook (redirect)
             </a>
           </div>
           <pre class="small bg-body-tertiary border rounded p-2 mb-2" id="metaSessionLog" style="min-height:4.5rem;white-space:pre-wrap">Session logging response will appear here (WABA ID / Phone Number IDs)…</pre>

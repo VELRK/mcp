@@ -3,36 +3,23 @@ $currency = $currency ?? '₹';
 $show_amounts = !empty($show_amounts);
 $is_master = !empty($is_master);
 $page_title = 'SaaS Billing';
+$page_subtitle = 'Daily AI usage charges and current month rollup.';
 $breadcrumb = [
     ['label' => 'Admin', 'url' => site_url('admin/dashboard')],
     'SaaS Billing',
 ];
-$this->load->view('admin/partials/page_title', compact('page_title', 'breadcrumb'));
+$masterActions = $is_master
+    ? '<a href="' . site_url('admin/saas-billing/amounts') . '" class="btn btn-sm btn-light"><i class="mdi mdi-tag-outline me-1"></i>Client Amounts</a>'
+      . '<a href="' . site_url('admin/saas-billing/run_job') . '" class="btn btn-sm btn-primary" onclick="return confirm(\'Run morning bill job for yesterday (WhatsApp sync + rollup)?\');"><i class="mdi mdi-flash-outline me-1"></i>Run job</a>'
+    : '';
+$page_actions = '<a href="' . site_url('admin/saas-billing/requests') . '" class="btn btn-sm btn-light"><i class="mdi mdi-format-list-bulleted me-1"></i>AI Requests</a>'
+    . '<a href="' . site_url('admin/saas-billing/daily') . '" class="btn btn-sm btn-light"><i class="mdi mdi-calendar-month-outline me-1"></i>Daily Bills</a>'
+    . $masterActions;
+$this->load->view('admin/partials/page_title', compact('page_title', 'page_subtitle', 'breadcrumb', 'page_actions'));
 ?>
 
-<div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
-  <small class="text-muted">Daily AI usage charges &amp; current month rollup</small>
-  <div class="d-flex flex-wrap gap-2">
-    <a href="<?= site_url('admin/saas-billing/requests') ?>" class="btn btn-sm btn-light border">
-      <i class="mdi mdi-format-list-bulleted me-1"></i> AI Requests
-    </a>
-    <a href="<?= site_url('admin/saas-billing/daily') ?>" class="btn btn-sm btn-light border">
-      <i class="mdi mdi-calendar-month-outline me-1"></i> Daily Bills
-    </a>
-    <?php if ($is_master): ?>
-    <a href="<?= site_url('admin/saas-billing/amounts') ?>" class="btn btn-sm btn-light border">
-      <i class="mdi mdi-tag-outline me-1"></i> Client Amounts
-    </a>
-    <a href="<?= site_url('admin/saas-billing/run_job') ?>" class="btn btn-sm btn-primary"
-       onclick="return confirm('Run morning bill job for yesterday (WhatsApp sync + rollup)?');">
-      <i class="mdi mdi-flash-outline me-1"></i> Run job
-    </a>
-    <?php endif; ?>
-  </div>
-</div>
-
-<form method="get" class="card sk-table-card mb-3">
-  <div class="card-body py-3">
+<form method="get" class="card sk-filter-card mb-3">
+  <div class="card-body">
     <div class="row g-2 align-items-end">
       <div class="col-md-3">
         <label class="form-label small mb-1">Month</label>

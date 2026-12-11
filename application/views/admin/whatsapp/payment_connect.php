@@ -2,20 +2,18 @@
 $g = is_array($gateway ?? null) ? $gateway : [];
 $connected = !empty($g['is_connected']);
 $page_title = 'WhatsApp Payment Connect';
+$page_subtitle = 'Each shop uses its own Razorpay account for WhatsApp checkout and instant payment links. Secrets are encrypted and never shown after save.';
 $breadcrumb = [
     ['label' => 'WhatsApp', 'url' => site_url('admin/whatsapp')],
     'Payment Connect',
 ];
-$this->load->view('admin/partials/page_title', compact('page_title', 'breadcrumb'));
+$page_actions = '<a class="btn btn-light btn-sm" href="' . site_url('admin/whatsapp/ai-sales-steps' . (!empty($is_super) && (int)($vendor_id ?? 0) > 0 ? '?vendor_id=' . (int)$vendor_id : '')) . '"><i class="mdi mdi-robot-outline me-1"></i>AI sales steps</a>';
+$this->load->view('admin/partials/page_title', compact('page_title', 'page_subtitle', 'breadcrumb', 'page_actions'));
 ?>
-<div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
-  <small class="text-muted">Each shop uses its own Razorpay account for WhatsApp checkout and instant payment links. Secrets are encrypted and never shown after save.</small>
-  <a class="btn btn-light border btn-sm" href="<?= site_url('admin/whatsapp/ai-sales-steps' . (!empty($is_super) && (int)($vendor_id ?? 0) > 0 ? '?vendor_id='.(int)$vendor_id : '')) ?>"><i class="mdi mdi-robot-outline me-1"></i>AI sales steps</a>
-</div>
 
 <div class="card sk-table-card">
-  <div class="card-header">
-    <h5 class="card-title mb-0">Razorpay Gateway Credentials</h5>
+  <div class="card-header d-flex justify-content-between align-items-center flex-wrap gap-2">
+    <h5 class="card-title mb-0"><i class="mdi mdi-credit-card-check-outline me-2 text-primary"></i>Razorpay Gateway Credentials</h5>
     <span class="badge <?= $connected ? 'badge-label-success' : 'badge-label-warning' ?>"><?= $connected ? 'Connected' : 'Not Connected' ?></span>
   </div>
   <div class="card-body">

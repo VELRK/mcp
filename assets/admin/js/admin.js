@@ -1,4 +1,30 @@
-/* ShopKart Admin - Global JS */
+/* Talk AI Pilot Admin - Global JS */
+
+// Lightweight non-blocking toast feedback
+function skToast(message, type) {
+  if (!message) return;
+  type = type || 'success';
+  var stack = document.getElementById('skToastStack');
+  if (!stack) {
+    stack = document.createElement('div');
+    stack.id = 'skToastStack';
+    stack.className = 'sk-toast-stack';
+    document.body.appendChild(stack);
+  }
+  var icon = type === 'error'
+    ? 'mdi-alert-circle-outline text-danger'
+    : (type === 'info' ? 'mdi-information-outline text-info' : 'mdi-check-circle-outline text-success');
+  var item = document.createElement('div');
+  item.className = 'sk-toast-item is-' + type;
+  item.innerHTML = '<i class="mdi ' + icon + ' fs-18 lh-1"></i>'
+    + '<div class="flex-grow-1">' + String(message).replace(/</g, '&lt;') + '</div>';
+  stack.appendChild(item);
+  setTimeout(function() {
+    item.style.opacity = '0';
+    item.style.transition = 'opacity 0.2s ease';
+    setTimeout(function() { item.remove(); }, 220);
+  }, 3200);
+}
 
 // Remove stuck Bootstrap modal backdrops after close (double-open modals leave a gray overlay).
 function skCleanupModals() {
@@ -48,10 +74,10 @@ function skConfirmDelete(url, nameOrRowId) {
             location.reload();
           }
           if (res.message) {
-            alert(res.message);
+            skToast(res.message, 'success');
           }
         } else {
-          alert((res && res.message) ? res.message : 'Delete failed.');
+          skToast((res && res.message) ? res.message : 'Delete failed.', 'error');
         }
       },
       error: function(xhr) {
@@ -62,7 +88,7 @@ function skConfirmDelete(url, nameOrRowId) {
         } catch (e) {}
         if (xhr.status === 404) msg = 'Item not found or delete URL is invalid.';
         if (xhr.status === 403) msg = 'You do not have permission to delete this item.';
-        alert(msg);
+        skToast(msg, 'error');
       }
     });
   }
@@ -91,7 +117,7 @@ $(document).on('submit', '.sk-ajax-form', function(e) {
         $('.modal').modal('hide');
         location.reload();
       } else {
-        alert(res.message || 'An error occurred.');
+        skToast(res.message || 'An error occurred.', 'error');
       }
     }
   });
@@ -109,4 +135,16 @@ $(document).on('change', '.sk-img-preview-input', function() {
 $(document).on('input', '#product_name', function() {
   var slug = $(this).val().toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
   $('#product_slug').val(slug);
+});
+
+// Keyboard shortcut '/' focuses global topbar search when not typing in an input
+document.addEventListener('keydown', function(e) {
+  if (e.key !== '/' || e.ctrlKey || e.metaKey || e.altKey) return;
+  var tag = (document.activeElement && document.activeElement.tagName || '').toLowerCase();
+  if (tag === 'input' || tag === 'textarea' || tag === 'select' || (document.activeElement && document.activeElement.isContentEditable)) return;
+  var search = document.getElementById('skGlobalSearch');
+  if (search) {
+    e.preventDefault();
+    search.focus();
+  }
 });

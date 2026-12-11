@@ -13,22 +13,17 @@ $qs = http_build_query(array_filter([
 ], static function ($v) { return $v !== null && $v !== '' && $v !== 0; }));
 $pages = max(1, (int)ceil(($total ?: 0) / max(1, $limit)));
 $page_title = 'AI Requests';
+$page_subtitle = 'Usage detail by request code across API and WhatsApp channels.';
 $breadcrumb = [
     ['label' => 'SaaS Billing', 'url' => site_url('admin/saas-billing')],
     'AI Requests',
 ];
-$this->load->view('admin/partials/page_title', compact('page_title', 'breadcrumb'));
+$page_actions = '<a href="' . site_url('admin/saas-billing') . '" class="btn btn-sm btn-light"><i class="mdi mdi-arrow-left me-1"></i>Billing</a>';
+$this->load->view('admin/partials/page_title', compact('page_title', 'page_subtitle', 'breadcrumb', 'page_actions'));
 ?>
 
-<div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
-  <small class="text-muted">Usage detail by request code · vendors always have access</small>
-  <a href="<?= site_url('admin/saas-billing') ?>" class="btn btn-sm btn-light border">
-    <i class="mdi mdi-arrow-left me-1"></i> Billing
-  </a>
-</div>
-
-<form method="get" class="card sk-table-card mb-3">
-  <div class="card-body py-3">
+<form method="get" class="card sk-filter-card mb-3">
+  <div class="card-body">
     <div class="row g-2 align-items-end">
       <div class="col-md-2">
         <label class="form-label small mb-1">Search code</label>

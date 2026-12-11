@@ -1,35 +1,41 @@
 <?php
-$page_title = 'Chat';
+$page_title = 'WhatsApp Inbox';
+$page_subtitle = 'Live customer conversations, approved template replies, and Meta Business Agent handoff.';
 $breadcrumb = [
-    ['label' => 'Apps', 'url' => site_url('admin/whatsapp')],
-    'Chat',
+    ['label' => 'WhatsApp', 'url' => site_url('admin/whatsapp')],
+    'Inbox',
 ];
-$this->load->view('admin/partials/page_title', compact('page_title', 'breadcrumb'));
+$page_actions = '<a href="' . site_url('admin/whatsapp/templates') . '" class="btn btn-sm btn-light"><i class="mdi mdi-file-document-outline me-1"></i>Templates</a>'
+    . '<a href="' . site_url('admin/whatsapp/campaigns') . '" class="btn btn-sm btn-light"><i class="mdi mdi-bullhorn-outline me-1"></i>Campaigns</a>'
+    . '<a href="' . site_url('admin/meta/agent') . '" class="btn btn-sm btn-primary"><i class="mdi mdi-robot-outline me-1"></i>Meta Business Agent</a>';
+$this->load->view('admin/partials/page_title', compact('page_title', 'page_subtitle', 'breadcrumb', 'page_actions'));
 ?>
 
 <?php if (empty($ready)): ?>
-<div class="alert alert-warning">
-  Connect <strong>Meta WhatsApp Cloud API</strong> in Settings → WhatsApp Cloud.
-  Webhook URL: <code class="user-select-all"><?= htmlspecialchars($webhook_url) ?></code>
+<div class="alert alert-warning d-flex align-items-center gap-2">
+  <i class="mdi mdi-alert-outline fs-18"></i>
+  <div>
+    Connect <strong>Meta WhatsApp Cloud API</strong> in Settings &rarr; WhatsApp Cloud.
+    Webhook URL: <code class="user-select-all"><?= htmlspecialchars($webhook_url) ?></code>
+  </div>
 </div>
 <?php endif; ?>
-
-<div class="d-flex flex-wrap gap-2 justify-content-end mb-3">
-  <a href="<?= site_url('admin/whatsapp/templates') ?>" class="btn btn-sm btn-light">Templates</a>
-  <a href="<?= site_url('admin/whatsapp/campaigns') ?>" class="btn btn-sm btn-light">Campaigns</a>
-  <a href="<?= site_url('admin/meta/agent') ?>" class="btn btn-sm btn-success">Meta Business Agent</a>
-</div>
 
 <style>
 #waApp.main-chat-content { align-items: stretch; }
 #waApp .chat-area { min-width: 0; display: flex; }
+#waApp .chat-contact { width: 340px; flex-shrink: 0; }
+@media (max-width: 1199.98px) {
+  #waApp .chat-contact { width: 100%; }
+  #waApp .chat-contact > .chat-wrapper { height: 320px !important; min-height: 260px !important; }
+}
 #waApp .chat-area > .chat-wrapper,
 #waApp .chat-contact > .chat-wrapper {
   display: flex;
   flex-direction: column;
   width: 100%;
-  height: calc(100vh - 186px);
-  min-height: 420px;
+  height: calc(100vh - 205px);
+  min-height: 440px;
   overflow: hidden !important;
 }
 #waApp .chat-area .chat-conversation,
@@ -40,16 +46,24 @@ $this->load->view('admin/partials/page_title', compact('page_title', 'breadcrumb
   height: auto !important;
   overflow: auto;
 }
-#waApp #waComposer { flex: 0 0 auto; }
+#waApp .chat-conversation {
+  background: #efeae2 url("data:image/svg+xml,%3Csvg width='60' height='60' viewBox='0 0 60 60' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' fill-rule='evenodd'%3E%3Cg fill='%23cfc8be' fill-opacity='0.22'%3E%3Cpath d='M36 34v-4h-2v4h-4v2h4v4h2v-4h4v-2h-4zm0-30V0h-2v4h-4v2h4v4h2V6h4V4h-4zM6 34v-4H4v4H0v2h4v4h2v-4h4v-2H6zM6 4V0H4v4H0v2h4v4h2V6h4V4H6z'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E");
+}
+[data-bs-theme="dark"] #waApp .chat-conversation {
+  background-color: #0b141a;
+  background-image: none;
+}
+#waApp #waComposer { flex: 0 0 auto; background: var(--sk-surface); }
 #waApp #waSendBtn { position: relative; z-index: 2; flex: 0 0 auto; }
 #waApp #waBody { resize: none; max-height: 120px; }
 #waApp .wa-card {
   width: 280px;
   max-width: 100%;
   background: #fff;
-  border-radius: 8px;
+  color: #111b21;
+  border-radius: 10px;
   overflow: hidden;
-  box-shadow: 0 1px 0.5px rgba(11, 20, 26, .13);
+  box-shadow: 0 1px 2px rgba(11, 20, 26, .12);
   margin-bottom: 2px;
 }
 #waApp .chat-item { width: 100%; justify-content: flex-start; }
@@ -58,12 +72,14 @@ $this->load->view('admin/partials/page_title', compact('page_title', 'breadcrumb
 #waApp .chat-item-start .chat-bubble {
   background: #fff !important;
   color: #111b21 !important;
-  border-radius: 0 8px 8px 8px !important;
+  border-radius: 0 10px 10px 10px !important;
+  box-shadow: 0 1px 1px rgba(11, 20, 26, .08);
 }
 #waApp .chat-item-end .chat-bubble {
   background: #d9fdd3 !important;
   color: #111b21 !important;
-  border-radius: 8px 0 8px 8px !important;
+  border-radius: 10px 0 10px 10px !important;
+  box-shadow: 0 1px 1px rgba(11, 20, 26, .08);
 }
 #waApp .chat-item-end .wa-card { background: #d9fdd3; }
 #waApp .wa-quote {
@@ -134,50 +150,52 @@ $this->load->view('admin/partials/page_title', compact('page_title', 'breadcrumb
   text-align: center;
 }
 #waApp .wa-doc-name { font-weight: 600; word-break: break-word; }
+#waApp .rich-list-item.active { background: var(--sk-primary-soft); }
 </style>
-<div class="d-flex flex-wrap flex-xl-nowrap gap-xl-4 main-chat-content" id="waApp"
+
+<div class="d-flex flex-wrap flex-xl-nowrap gap-3 main-chat-content" id="waApp"
      data-conv-url="<?= site_url('admin/whatsapp/conversations') ?>"
      data-thread-url="<?= site_url('admin/whatsapp/thread') ?>"
      data-send-url="<?= site_url('admin/whatsapp/send') ?>"
      data-start-url="<?= site_url('admin/whatsapp/start') ?>"
      data-control-url="<?= site_url('admin/whatsapp/thread_control') ?>">
-  <div class="chat-contact flex-grow-0">
-    <div class="card chat-wrapper overflow-hidden">
-      <div class="d-flex gap-3 p-4">
-        <div class="app-search w-100">
-          <div class="position-relative">
-            <input type="search" id="waSearch" class="form-control" placeholder="Search Here..">
-            <i data-eva="search-outline" class="align-middle"></i>
-          </div>
+  <div class="chat-contact">
+    <div class="card chat-wrapper overflow-hidden mb-0">
+      <div class="d-flex gap-2 p-3 border-bottom">
+        <div class="position-relative flex-grow-1">
+          <i class="mdi mdi-magnify position-absolute top-50 translate-middle-y text-muted" style="left:10px;"></i>
+          <input type="search" id="waSearch" class="form-control form-control-sm ps-4" placeholder="Search conversations...">
         </div>
-        <div class="flex-shrink-0">
-          <button type="button" class="btn btn-outline-light btn-icon" data-bs-toggle="modal" data-bs-target="#waStartModal" aria-label="New chat">
-            <i class="mdi mdi-plus"></i>
-          </button>
-        </div>
+        <button type="button" class="btn btn-primary btn-sm btn-icon flex-shrink-0" data-bs-toggle="modal" data-bs-target="#waStartModal" aria-label="New chat" title="New chat">
+          <i class="mdi mdi-plus"></i>
+        </button>
       </div>
-      <h6 class="text-muted fw-normal mb-3 px-4 mt-1">Chats</h6>
+      <div class="px-3 py-2 border-bottom bg-body-tertiary d-flex justify-content-between align-items-center">
+        <span class="text-muted text-uppercase fw-bold" style="font-size:0.68rem;letter-spacing:0.06em;">Conversations</span>
+      </div>
       <div class="rich-list rounded-0 rich-list-action" id="waList"></div>
     </div>
   </div>
 
   <div class="w-100 chat-area">
-    <div class="card chat-wrapper overflow-hidden">
-      <div class="p-4 d-flex flex-wrap gap-2 align-items-center justify-content-between border-bottom" id="waHead">
-        <div class="d-flex align-items-end gap-3">
-          <div class="avatar-xs avatar avatar-circle bg-primary-subtle text-primary fw-semibold d-flex align-items-center justify-content-center" id="waHeadInitial">WA</div>
+    <div class="card chat-wrapper overflow-hidden mb-0">
+      <div class="px-3 py-3 d-flex flex-wrap gap-2 align-items-center justify-content-between border-bottom" id="waHead">
+        <div class="d-flex align-items-center gap-3">
+          <div class="avatar-sm avatar avatar-circle bg-primary-subtle text-primary fw-bold d-flex align-items-center justify-content-center" id="waHeadInitial">WA</div>
           <div>
             <span class="mb-0 text-body d-block lh-1 fw-semibold" id="waHeadName">Select a chat</span>
             <small class="text-muted" id="waHeadPhone"></small>
             <small class="d-block mt-1" id="waThreadOwner"></small>
           </div>
         </div>
-        <div class="d-flex flex-wrap gap-1" id="waControlBtns">
-          <button type="button" class="btn btn-sm btn-outline-success" id="waReleaseBtn" disabled>Release to AI</button>
+        <div class="d-flex flex-wrap gap-2" id="waControlBtns">
+          <button type="button" class="btn btn-sm btn-outline-success" id="waReleaseBtn" disabled>
+            <i class="mdi mdi-robot-outline me-1"></i>Release to AI
+          </button>
         </div>
       </div>
       <div class="chat-conversation">
-        <div class="p-4 h-100">
+        <div class="p-3 p-md-4 h-100">
           <div class="chat" id="waThread">
             <div class="text-center text-muted py-5 wa-thread-empty">Choose a conversation or start a new chat.</div>
           </div>
@@ -186,7 +204,7 @@ $this->load->view('admin/partials/page_title', compact('page_title', 'breadcrumb
       <form id="waComposer" enctype="multipart/form-data">
         <input type="hidden" name="conversation_id" id="waConvId" value="">
         <input type="hidden" name="type" id="waType" value="text">
-        <div class="px-4 pt-3">
+        <div class="px-3 pt-2 pb-1 border-top">
           <select id="waTemplate" class="form-select form-select-sm">
             <option value="">Send approved template…</option>
             <?php foreach (($templates ?? []) as $t): ?>
@@ -194,22 +212,22 @@ $this->load->view('admin/partials/page_title', compact('page_title', 'breadcrumb
             <?php endforeach; ?>
           </select>
         </div>
-        <div id="waMediaPreview" class="px-4 pt-2 d-none">
-          <div class="d-flex align-items-center gap-2 border rounded px-2 py-1 bg-body">
+        <div id="waMediaPreview" class="px-3 pt-2 d-none">
+          <div class="d-flex align-items-center gap-2 border rounded px-2 py-1 bg-body-tertiary">
             <img id="waMediaThumb" alt="" class="rounded d-none" style="width:36px;height:36px;object-fit:cover;">
             <span id="waMediaName" class="small text-truncate"></span>
             <button type="button" class="btn btn-sm btn-link text-danger p-0 ms-auto" id="waMediaClear">Remove</button>
           </div>
         </div>
-        <div class="px-4 py-3 bg-body-secondary border-top">
+        <div class="px-3 py-2 bg-body-tertiary border-top mt-2">
           <div class="d-flex align-items-end gap-2">
-            <label class="btn btn-light btn-icon mb-0 flex-shrink-0" title="Attach media" for="waMedia">
-              <i class="mdi mdi-paperclip fs-20"></i>
+            <label class="btn btn-light btn-sm btn-icon mb-0 flex-shrink-0" title="Attach media" for="waMedia" style="width:38px;height:38px;">
+              <i class="mdi mdi-paperclip fs-18"></i>
             </label>
             <input type="file" name="media" id="waMedia" class="d-none" accept="image/*,video/*,audio/*,.pdf,.doc,.docx,.xls,.xlsx,.txt">
             <textarea name="body" id="waBody" class="form-control" placeholder="Type a message..." rows="1"></textarea>
-            <button type="submit" class="btn btn-primary btn-icon" id="waSendBtn" <?= empty($ready) ? 'disabled' : '' ?> aria-label="Send" title="Send">
-              <i class="mdi mdi-send"></i>
+            <button type="submit" class="btn btn-primary btn-sm btn-icon flex-shrink-0" id="waSendBtn" <?= empty($ready) ? 'disabled' : '' ?> aria-label="Send" title="Send" style="width:38px;height:38px;">
+              <i class="mdi mdi-send fs-16"></i>
             </button>
           </div>
         </div>
@@ -222,16 +240,21 @@ $this->load->view('admin/partials/page_title', compact('page_title', 'breadcrumb
   <div class="modal-dialog">
     <form class="modal-content" id="waStartForm">
       <div class="modal-header">
-        <h6 class="modal-title">New chat</h6>
+        <h6 class="modal-title fw-semibold">Start New Chat</h6>
         <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
       </div>
       <div class="modal-body">
-        <label class="form-label">Phone (10-digit Indian mobile)</label>
-        <input type="text" name="phone" class="form-control" inputmode="numeric" placeholder="9876543210" required>
-        <label class="form-label mt-2">Name (optional)</label>
-        <input type="text" name="name" class="form-control">
+        <div class="mb-3">
+          <label class="form-label">Phone (10-digit Indian mobile)</label>
+          <input type="text" name="phone" class="form-control" inputmode="numeric" placeholder="9876543210" required>
+        </div>
+        <div>
+          <label class="form-label">Name (optional)</label>
+          <input type="text" name="name" class="form-control" placeholder="Customer name">
+        </div>
       </div>
       <div class="modal-footer">
+        <button type="button" class="btn btn-light" data-bs-dismiss="modal">Cancel</button>
         <button type="submit" class="btn btn-primary">Open chat</button>
       </div>
     </form>
@@ -305,18 +328,18 @@ $this->load->view('admin/partials/page_title', compact('page_title', 'breadcrumb
     var box = document.getElementById('waList');
     var target = box.querySelector('.simplebar-content') || box;
     if (!rows.length) {
-      target.innerHTML = '<div class="p-4 text-muted">No chats yet.</div>';
+      target.innerHTML = '<div class="p-4 text-muted text-center small">No chats yet.</div>';
       return;
     }
     target.innerHTML = rows.map(function (r) {
       var unread = Number(r.unread || 0);
-      return '<a href="#" class="rich-list-item px-4 border-bottom align-items-start' + (Number(r.id) === activeId ? ' active' : '') + '" data-id="' + r.id + '">'
+      return '<a href="#" class="rich-list-item px-3 py-2 border-bottom align-items-start' + (Number(r.id) === activeId ? ' active' : '') + '" data-id="' + r.id + '">'
         + '<div class="rich-list-prepend"><div class="avatar-xs avatar avatar-circle bg-primary-subtle text-primary fw-semibold d-flex align-items-center justify-content-center">'
         + esc(initials(r.name, r.phone)) + '</div></div>'
-        + '<div class="rich-list-content"><h6 class="rich-list-title">' + esc(r.name || r.phone) + '</h6>'
-        + '<span class="rich-list-subtitle">' + esc(r.last_message || '') + '</span></div>'
-        + '<div class="rich-list-append gap-1 flex-column align-items-end"><small class="text-muted">' + esc(clock(r.last_at)) + '</small>'
-        + (unread ? '<span class="badge badge-primary rounded-pill message-badge fs-11">' + unread + '</span>' : '')
+        + '<div class="rich-list-content"><h6 class="rich-list-title fs-13">' + esc(r.name || r.phone) + '</h6>'
+        + '<span class="rich-list-subtitle fs-12">' + esc(r.last_message || '') + '</span></div>'
+        + '<div class="rich-list-append gap-1 flex-column align-items-end"><small class="text-muted" style="font-size:11px;">' + esc(clock(r.last_at)) + '</small>'
+        + (unread ? '<span class="badge bg-primary rounded-pill fs-11">' + unread + '</span>' : '')
         + '</div></a>';
     }).join('');
     target.querySelectorAll('[data-id]').forEach(function (el) {

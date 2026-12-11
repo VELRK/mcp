@@ -1,14 +1,13 @@
 <?php
 $page_title = 'Permissions — ' . ($role['name'] ?? '');
+$page_subtitle = 'Configure module-level capabilities for this role.';
 $breadcrumb = [
     ['label' => 'Roles', 'url' => site_url('admin/roles')],
     $role['name'] ?? 'Permissions',
 ];
-$this->load->view('admin/partials/page_title', compact('page_title', 'breadcrumb'));
+$page_actions = '<a href="' . site_url('admin/roles') . '" class="btn btn-sm btn-light"><i class="mdi mdi-arrow-left me-1"></i>Back to Roles</a>';
+$this->load->view('admin/partials/page_title', compact('page_title', 'page_subtitle', 'breadcrumb', 'page_actions'));
 ?>
-<div class="d-flex justify-content-end mb-3">
-  <a href="<?= site_url('admin/roles') ?>" class="btn btn-sm btn-light border"><i class="mdi mdi-arrow-left me-1"></i>Back to Roles</a>
-</div>
 
 <form method="post" class="card sk-table-card">
   <div class="card-header"><h5 class="card-title mb-0">Module Capabilities</h5></div>

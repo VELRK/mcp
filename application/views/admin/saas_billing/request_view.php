@@ -3,20 +3,15 @@ $show_amounts = !empty($show_amounts);
 $currency = $currency ?? '₹';
 $row = $row ?? [];
 $page_title = 'AI Request Detail';
+$page_subtitle = 'Request code: ' . ($row['request_code'] ?? '');
 $breadcrumb = [
     ['label' => 'SaaS Billing', 'url' => site_url('admin/saas-billing')],
     ['label' => 'AI Requests', 'url' => site_url('admin/saas-billing/requests')],
     $row['request_code'] ?? 'Detail',
 ];
-$this->load->view('admin/partials/page_title', compact('page_title', 'breadcrumb'));
+$page_actions = '<a href="' . site_url('admin/saas-billing/requests') . '" class="btn btn-sm btn-light"><i class="mdi mdi-arrow-left me-1"></i>Back</a>';
+$this->load->view('admin/partials/page_title', compact('page_title', 'page_subtitle', 'breadcrumb', 'page_actions'));
 ?>
-
-<div class="d-flex justify-content-between align-items-center mb-3">
-  <code><?= htmlspecialchars($row['request_code'] ?? '') ?></code>
-  <a href="<?= site_url('admin/saas-billing/requests') ?>" class="btn btn-sm btn-light border">
-    <i class="mdi mdi-arrow-left me-1"></i> Back
-  </a>
-</div>
 
 <div class="row g-3">
   <div class="col-lg-7">

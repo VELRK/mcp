@@ -1,17 +1,13 @@
 <?php
 $page_title = 'SEO Manager';
+$page_subtitle = 'Manage global metadata, Open Graph tags, analytics scripts, and per-page SEO.';
 $breadcrumb = [
     ['label' => 'Admin', 'url' => site_url('admin/dashboard')],
     'SEO Manager',
 ];
-$this->load->view('admin/partials/page_title', compact('page_title', 'breadcrumb'));
+$page_actions = '<a href="' . site_url('admin/settings') . '#tab-seo" class="btn btn-light btn-sm"><i class="mdi mdi-cog-outline me-1"></i>Global Settings</a>';
+$this->load->view('admin/partials/page_title', compact('page_title', 'page_subtitle', 'breadcrumb', 'page_actions'));
 ?>
-<div class="d-flex align-items-center justify-content-between flex-wrap gap-2 mb-3">
-  <span class="text-muted small">Manage global metadata, Open Graph tags, analytics scripts, and per-page SEO.</span>
-  <a href="<?= site_url('admin/settings') ?>#tab-seo" class="btn btn-light border btn-sm">
-    <i class="mdi mdi-cog-outline me-1"></i> Global Settings
-  </a>
-</div>
 
 <?php if (!$pages): ?>
 <div class="alert alert-warning mt-3">
@@ -21,36 +17,36 @@ $this->load->view('admin/partials/page_title', compact('page_title', 'breadcrumb
 </div>
 <?php else: ?>
 
-<div class="row g-3 mt-1 mb-4">
+<div class="row g-3 mb-3">
   <div class="col-6 col-md-3">
-    <div class="card shadow-sm"><div class="card-body py-3">
+    <div class="card sk-stat-card h-100 mb-0"><div class="card-body py-3">
       <div class="text-muted small">Site Pages</div>
-      <div class="fs-4 fw-bold"><?= (int)$audit['pages'] ?></div>
+      <div class="fs-4 fw-bold mt-1"><?= (int)$audit['pages'] ?></div>
     </div></div>
   </div>
   <div class="col-6 col-md-3">
-    <div class="card shadow-sm border-warning"><div class="card-body py-3">
+    <div class="card sk-stat-card h-100 mb-0"><div class="card-body py-3">
       <div class="text-muted small">Pages missing SEO</div>
-      <div class="fs-4 fw-bold text-warning"><?= (int)$audit['pages_missing'] ?></div>
+      <div class="fs-4 fw-bold text-warning mt-1"><?= (int)$audit['pages_missing'] ?></div>
     </div></div>
   </div>
   <div class="col-6 col-md-3">
-    <div class="card shadow-sm border-danger"><div class="card-body py-3">
+    <div class="card sk-stat-card h-100 mb-0"><div class="card-body py-3">
       <div class="text-muted small">Products missing SEO</div>
-      <div class="fs-4 fw-bold text-danger"><?= (int)$audit['products_missing'] ?></div>
+      <div class="fs-4 fw-bold text-danger mt-1"><?= (int)$audit['products_missing'] ?></div>
     </div></div>
   </div>
   <div class="col-6 col-md-3">
-    <div class="card shadow-sm border-info"><div class="card-body py-3">
+    <div class="card sk-stat-card h-100 mb-0"><div class="card-body py-3">
       <div class="text-muted small">Blogs missing SEO</div>
-      <div class="fs-4 fw-bold text-info"><?= (int)$audit['blogs_missing'] ?></div>
+      <div class="fs-4 fw-bold text-info mt-1"><?= (int)$audit['blogs_missing'] ?></div>
     </div></div>
   </div>
 </div>
 
 <!-- Global SEO -->
-<div class="card sk-table-card shadow-sm mb-4">
-  <div class="card-header fw-semibold"><i class="bi bi-globe me-1"></i> Global SEO & Scripts</div>
+<div class="card sk-table-card mb-3">
+  <div class="card-header"><h5 class="card-title mb-0"><i class="mdi mdi-web me-2 text-primary"></i>Global SEO &amp; Scripts</h5></div>
   <div class="card-body">
     <form method="post" action="<?= site_url('admin/seo/update_global') ?>" enctype="multipart/form-data">
       <div class="row g-3">
@@ -128,19 +124,19 @@ $this->load->view('admin/partials/page_title', compact('page_title', 'breadcrumb
 <!-- Products & Blogs quick links -->
 <div class="row g-3">
   <div class="col-lg-6">
-    <div class="card sk-table-card shadow-sm">
+    <div class="card sk-table-card">
       <div class="card-header d-flex justify-content-between align-items-center">
-        <span class="fw-semibold"><i class="bi bi-box-seam me-1"></i> Product SEO</span>
-        <a href="<?= site_url('admin/products') ?>" class="btn btn-sm btn-outline-secondary">All Products</a>
+        <h5 class="card-title mb-0"><i class="mdi mdi-package-variant-closed me-2 text-primary"></i>Product SEO</h5>
+        <a href="<?= site_url('admin/products') ?>" class="btn btn-sm btn-light">All Products</a>
       </div>
       <div class="card-body p-0">
-        <table class="table table-sm mb-0">
+        <table class="table table-hover align-middle mb-0">
           <tbody>
             <?php foreach ($products as $pr): ?>
             <tr>
               <td><?= htmlspecialchars(mb_strimwidth($pr['name'], 0, 40, '…')) ?></td>
               <td><?= empty($pr['meta_title']) ? '<span class="badge badge-label-warning">Missing</span>' : '<span class="badge badge-label-success">OK</span>' ?></td>
-              <td class="text-end"><a href="<?= site_url('admin/products/edit/'.$pr['id']) ?>#seo" class="btn btn-xs btn-link btn-sm">Edit</a></td>
+              <td class="text-end"><a href="<?= site_url('admin/products/edit/'.$pr['id']) ?>#seo" class="btn btn-sm btn-label-primary">Edit</a></td>
             </tr>
             <?php endforeach; ?>
           </tbody>
@@ -149,13 +145,13 @@ $this->load->view('admin/partials/page_title', compact('page_title', 'breadcrumb
     </div>
   </div>
   <div class="col-lg-6">
-    <div class="card sk-table-card shadow-sm">
+    <div class="card sk-table-card">
       <div class="card-header d-flex justify-content-between align-items-center">
-        <span class="fw-semibold"><i class="bi bi-journal-richtext me-1"></i> Blog SEO</span>
-        <a href="<?= site_url('admin/blogs') ?>" class="btn btn-sm btn-outline-secondary">All Blogs</a>
+        <h5 class="card-title mb-0"><i class="mdi mdi-post-outline me-2 text-primary"></i>Blog SEO</h5>
+        <a href="<?= site_url('admin/blogs') ?>" class="btn btn-sm btn-light">All Blogs</a>
       </div>
       <div class="card-body p-0">
-        <table class="table table-sm mb-0">
+        <table class="table table-hover align-middle mb-0">
           <tbody>
             <?php if (empty($blogs)): ?>
             <tr><td class="text-muted p-3">No published blogs yet.</td></tr>
@@ -163,7 +159,7 @@ $this->load->view('admin/partials/page_title', compact('page_title', 'breadcrumb
             <tr>
               <td><?= htmlspecialchars(mb_strimwidth($b['title'], 0, 40, '…')) ?></td>
               <td><?= empty($b['meta_title']) ? '<span class="badge badge-label-warning">Missing</span>' : '<span class="badge badge-label-success">OK</span>' ?></td>
-              <td class="text-end"><a href="<?= site_url('admin/blogs') ?>" class="btn btn-xs btn-link btn-sm" onclick="sessionStorage.setItem('editBlogId','<?= $b['id'] ?>')">Edit</a></td>
+              <td class="text-end"><a href="<?= site_url('admin/blogs') ?>" class="btn btn-sm btn-label-primary" onclick="sessionStorage.setItem('editBlogId','<?= $b['id'] ?>')">Edit</a></td>
             </tr>
             <?php endforeach; endif; ?>
           </tbody>

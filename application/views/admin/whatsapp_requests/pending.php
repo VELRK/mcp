@@ -9,29 +9,15 @@ $configId = (string)($cfg['config_id'] ?? '1661379532355089');
 $hasSecret = !empty($cfg['app_secret']);
 $selected = (int)($selected_request_id ?? 0);
 $page_title = 'WhatsApp Numbers & Requests';
+$page_subtitle = 'Reconnect signs in WhatsApp. Sign in catalog updates Commerce Manager for that number only. Coexistence is separate: use it for a new Cloud API number or an existing WhatsApp Business app number.';
 $breadcrumb = [
     ['label' => 'WhatsApp', 'url' => site_url('admin/whatsapp')],
     'Vendor Numbers',
 ];
-$this->load->view('admin/partials/page_title', compact('page_title', 'breadcrumb'));
+$page_actions = '<a href="' . site_url('admin/whatsapp/templates') . '" class="btn btn-sm btn-label-primary"><i class="mdi mdi-file-document-outline me-1"></i>Templates</a>'
+    . '<a href="' . site_url('admin/meta') . '" class="btn btn-sm btn-light"><i class="mdi mdi-facebook me-1"></i>Meta app</a>';
+$this->load->view('admin/partials/page_title', compact('page_title', 'page_subtitle', 'breadcrumb', 'page_actions'));
 ?>
-<div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
-  <div class="small text-muted">
-    Reconnect signs in WhatsApp. Sign in catalog updates Commerce Manager for that number only.
-    Coexistence is separate: use it for a new Cloud API number or an existing WhatsApp Business app number.
-    <?php if ($pending_count > 0): ?>
-      <span class="badge badge-label-danger ms-1"><?= $pending_count ?> pending</span>
-    <?php endif; ?>
-  </div>
-  <div class="d-flex flex-wrap gap-2">
-    <a href="<?= site_url('admin/whatsapp/templates') ?>" class="btn btn-sm btn-label-primary">
-      <i class="mdi mdi-file-document-outline me-1"></i> Templates
-    </a>
-    <a href="<?= site_url('admin/meta') ?>" class="btn btn-sm btn-light border">
-      <i class="mdi mdi-facebook me-1"></i> Meta app
-    </a>
-  </div>
-</div>
 
 <?php if ($appId === '' || !$hasSecret): ?>
   <div class="alert alert-warning">
@@ -84,7 +70,7 @@ $this->load->view('admin/partials/page_title', compact('page_title', 'breadcrumb
                           data-vendor-id="<?= (int)$r['vendor_id'] ?>"
                           data-vendor-name="<?= htmlspecialchars($r['vendor_name'] ?? '', ENT_QUOTES) ?>"
                           <?= ($appId === '' || !$hasSecret) ? 'disabled' : '' ?>>
-                    <i class="bi bi-facebook me-1"></i> Embed Login
+                    <i class="mdi mdi-facebook me-1"></i> Embed Login
                   </button>
                   <button type="button"
                           class="btn btn-sm btn-outline-success wa-coex-btn"
@@ -94,7 +80,7 @@ $this->load->view('admin/partials/page_title', compact('page_title', 'breadcrumb
                           data-vendor-id="<?= (int)$r['vendor_id'] ?>"
                           data-vendor-name="<?= htmlspecialchars($r['vendor_name'] ?? '', ENT_QUOTES) ?>"
                           <?= ($appId === '' || !$hasSecret) ? 'disabled' : '' ?>>
-                    <i class="bi bi-whatsapp me-1"></i> Coexistence
+                    <i class="mdi mdi-whatsapp me-1"></i> Coexistence
                   </button>
                   <form method="post" action="<?= site_url('admin/whatsapp_requests/reject/'.$r['id']) ?>" class="d-inline">
                     <button class="btn btn-sm btn-outline-danger" type="submit" onclick="return confirm('Reject this request?');">Reject</button>
@@ -156,7 +142,7 @@ $this->load->view('admin/partials/page_title', compact('page_title', 'breadcrumb
                           data-vendor-id="<?= (int)$a['vendor_id'] ?>"
                           data-vendor-name="<?= htmlspecialchars($a['vendor_name'] ?? '', ENT_QUOTES) ?>"
                           <?= ($appId === '' || !$hasSecret) ? 'disabled' : '' ?>>
-                    <i class="bi bi-facebook me-1"></i> Reconnect
+                    <i class="mdi mdi-facebook me-1"></i> Reconnect
                   </button>
                   <button type="button"
                           class="btn btn-sm btn-outline-success wa-coex-btn"
@@ -166,18 +152,18 @@ $this->load->view('admin/partials/page_title', compact('page_title', 'breadcrumb
                           data-vendor-id="<?= (int)$a['vendor_id'] ?>"
                           data-vendor-name="<?= htmlspecialchars($a['vendor_name'] ?? '', ENT_QUOTES) ?>"
                           <?= ($appId === '' || !$hasSecret) ? 'disabled' : '' ?>>
-                    <i class="bi bi-whatsapp me-1"></i> Coexistence
+                    <i class="mdi mdi-whatsapp me-1"></i> Coexistence
                   </button>
                   <button type="button"
                           class="btn btn-sm btn-outline-primary wa-catalog-btn"
                           data-account-id="<?= (int)$a['id'] ?>"
                           data-vendor-name="<?= htmlspecialchars(($a['vendor_name'] ?? '') . ' ' . ($a['display_phone'] ?? ''), ENT_QUOTES) ?>"
                           <?= ($appId === '' || !$hasSecret) ? 'disabled' : '' ?>>
-                    <i class="bi bi-shop me-1"></i> Sign in catalog
+                    <i class="mdi mdi-store-outline me-1"></i> Sign in catalog
                   </button>
                   <a class="btn btn-sm btn-success"
                      href="<?= site_url('admin/whatsapp/templates?vendor_id='.(int)$a['vendor_id']) ?>">
-                    <i class="bi bi-file-earmark-plus me-1"></i> Templates
+                    <i class="mdi mdi-file-plus-outline me-1"></i> Templates
                   </a>
                   <form method="post" action="<?= site_url('admin/whatsapp_requests/set_account_status/'.(int)$a['id']) ?>" class="d-inline">
                     <input type="hidden" name="status" value="inactive">
@@ -234,7 +220,7 @@ $this->load->view('admin/partials/page_title', compact('page_title', 'breadcrumb
                           data-vendor-id="<?= (int)$a['vendor_id'] ?>"
                           data-vendor-name="<?= htmlspecialchars($a['vendor_name'] ?? '', ENT_QUOTES) ?>"
                           <?= ($appId === '' || !$hasSecret) ? 'disabled' : '' ?>>
-                    <i class="bi bi-facebook me-1"></i> Reconnect Embed Login
+                    <i class="mdi mdi-facebook me-1"></i> Reconnect Embed Login
                   </button>
                   <button type="button"
                           class="btn btn-sm btn-outline-success wa-coex-btn"
@@ -244,7 +230,7 @@ $this->load->view('admin/partials/page_title', compact('page_title', 'breadcrumb
                           data-vendor-id="<?= (int)$a['vendor_id'] ?>"
                           data-vendor-name="<?= htmlspecialchars($a['vendor_name'] ?? '', ENT_QUOTES) ?>"
                           <?= ($appId === '' || !$hasSecret) ? 'disabled' : '' ?>>
-                    <i class="bi bi-whatsapp me-1"></i> Coexistence
+                    <i class="mdi mdi-whatsapp me-1"></i> Coexistence
                   </button>
                   <form method="post" action="<?= site_url('admin/whatsapp_requests/set_account_status/'.(int)$a['id']) ?>" class="d-inline">
                     <input type="hidden" name="status" value="active">

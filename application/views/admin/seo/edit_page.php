@@ -1,16 +1,15 @@
 <?php
 $page_title = ($page['page_label'] ?? 'Page') . ' — SEO';
+$page_subtitle = 'Configure metadata, Open Graph social preview, and custom scripts for this route.';
 $breadcrumb = [
     ['label' => 'SEO Manager', 'url' => site_url('admin/seo')],
     $page['page_label'] ?? 'Edit Page',
 ];
-$this->load->view('admin/partials/page_title', compact('page_title', 'breadcrumb'));
+$page_actions = '<a href="' . site_url('admin/seo') . '" class="btn btn-sm btn-light"><i class="mdi mdi-arrow-left me-1"></i>Back to SEO Manager</a>';
+$this->load->view('admin/partials/page_title', compact('page_title', 'page_subtitle', 'breadcrumb', 'page_actions'));
 ?>
-<div class="d-flex justify-content-end mb-3">
-  <a href="<?= site_url('admin/seo') ?>" class="btn btn-sm btn-light border"><i class="mdi mdi-arrow-left me-1"></i>Back to SEO Manager</a>
-</div>
 
-<form method="post" action="<?= site_url('admin/seo/update_page/'.$page['id']) ?>" enctype="multipart/form-data" class="mt-3">
+<form method="post" action="<?= site_url('admin/seo/update_page/'.$page['id']) ?>" enctype="multipart/form-data">
   <div class="row g-3">
     <div class="col-lg-8">
       <div class="card sk-table-card shadow-sm mb-3">

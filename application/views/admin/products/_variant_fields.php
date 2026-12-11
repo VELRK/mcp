@@ -8,13 +8,14 @@ if (!empty($product_variants[0])) {
 }
 $rows = !empty($product_variants) ? $product_variants : [];
 ?>
-<div class="card sk-table-card mb-3" style="border-left:4px solid var(--bs-primary);">
+<div class="card mb-3" style="border-left:3px solid var(--sk-primary);">
   <div class="card-header">
-    <h5 class="card-title mb-0"><i class="mdi mdi-package-variant-closed me-1 text-primary"></i> Unit &amp; Variants</h5>
+    <h5 class="card-title"><i class="mdi mdi-package-variant-closed me-2 text-primary"></i>Unit &amp; Pack Variants</h5>
+    <span class="badge badge-label-secondary">Optional</span>
   </div>
   <div class="card-body">
     <p class="small text-muted mb-3">
-      Optional. Leave this empty to sell one product at the main price. Add a row only for a real pack size. A filled variant price replaces the main price; a blank variant price keeps the main price.
+      Leave empty to sell one product at the main price. Add rows only for pack sizes. A filled variant price overrides the main price; blank keeps the main price.
     </p>
 
     <div class="row g-2 mb-3">
@@ -34,11 +35,11 @@ $rows = !empty($product_variants) ? $product_variants : [];
         <input type="text" inputmode="decimal" id="default_unit_value" class="form-control" value="<?= htmlspecialchars((string)$default_unit_value) ?>" placeholder="e.g. 1, 500">
       </div>
       <div class="col-md-5 d-flex align-items-end gap-2">
-        <button type="button" class="btn btn-outline-secondary btn-sm" id="apply-default-unit">
-          <i class="bi bi-arrow-down-circle me-1"></i> Apply to new row
+        <button type="button" class="btn btn-light btn-sm" id="apply-default-unit">
+          <i class="mdi mdi-arrow-down-circle-outline me-1"></i>Apply to last row
         </button>
         <button type="button" class="btn btn-outline-success btn-sm" id="add-variant-row">
-          <i class="bi bi-plus-lg me-1"></i> Add Variant
+          <i class="mdi mdi-plus me-1"></i>Add Variant
         </button>
       </div>
     </div>
@@ -105,7 +106,7 @@ $rows = !empty($product_variants) ? $product_variants : [];
             <input type="hidden" name="product_variants[<?= $vi ?>][is_default]" class="variant-is-default" value="<?= !empty($vr['is_default']) ? '1' : '0' ?>">
           </div>
           <div class="col-md-1 text-end">
-            <button type="button" class="btn btn-sm btn-outline-danger remove-variant-row" title="Remove"><i class="bi bi-x-lg"></i></button>
+            <button type="button" class="btn btn-sm btn-label-danger btn-icon remove-variant-row" title="Remove"><i class="mdi mdi-close"></i></button>
           </div>
         </div>
       </div>
@@ -181,7 +182,7 @@ $rows = !empty($product_variants) ? $product_variants : [];
         <div class="col-md-1"><label class="form-label small">Stock</label><input type="text" inputmode="numeric" name="product_variants[${idx}][stock]" class="form-control form-control-sm variant-stock" placeholder="Main"></div>
         <div class="col-md-1"><label class="form-label small">SKU</label><input type="text" name="product_variants[${idx}][sku]" class="form-control form-control-sm"></div>
         <div class="col-md-1"><div class="form-check mt-4"><input class="form-check-input variant-default" type="radio" name="variant_default" value="${idx}"><label class="form-check-label small">Def</label></div><input type="hidden" name="product_variants[${idx}][is_default]" class="variant-is-default" value="0"></div>
-        <div class="col-md-1 text-end"><button type="button" class="btn btn-sm btn-outline-danger remove-variant-row"><i class="bi bi-x-lg"></i></button></div>
+        <div class="col-md-1 text-end"><button type="button" class="btn btn-sm btn-label-danger btn-icon remove-variant-row" title="Remove"><i class="mdi mdi-close"></i></button></div>
       </div>`;
     document.getElementById('variant-rows-list').appendChild(wrap);
     document.getElementById('variant_row_count').value = idx + 1;

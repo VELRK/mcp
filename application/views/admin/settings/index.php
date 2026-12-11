@@ -1,13 +1,13 @@
 <?php
 $page_title = 'Platform Settings';
+$page_subtitle = 'Store, WhatsApp Cloud messaging, payments, email, SMS OTP, and platform configuration.';
 $breadcrumb = [
     ['label' => 'Admin', 'url' => site_url('admin/dashboard')],
     'Settings',
 ];
-$this->load->view('admin/partials/page_title', compact('page_title', 'breadcrumb'));
+$this->load->view('admin/partials/page_title', compact('page_title', 'page_subtitle', 'breadcrumb'));
 ?>
 <div class="sk-settings">
-  <p class="text-muted small mb-3">Store, WhatsApp Cloud messaging, payments, and platform configuration.</p>
 
 <form action="<?= site_url('admin/settings/update') ?>" method="POST" enctype="multipart/form-data" class="sk-settings-form">
   <input type="hidden" name="settings_tab" id="settingsTabInput" value="general">
@@ -43,48 +43,48 @@ $this->load->view('admin/partials/page_title', compact('page_title', 'breadcrumb
       <ul class="nav sk-settings-nav flex-column" id="settingsTabs" role="tablist">
         <li class="nav-item">
           <button type="button" class="nav-link active" data-bs-toggle="tab" data-bs-target="#tab-general" role="tab">
-            <i class="bi bi-building"></i><span>General</span>
+            <i class="mdi mdi-domain"></i><span>General</span>
           </button>
         </li>
         <?php if (empty($vendor_logged_in)): ?>
         <li class="nav-item">
           <button type="button" class="nav-link" data-bs-toggle="tab" data-bs-target="#tab-whatsapp" role="tab">
-            <i class="bi bi-whatsapp"></i><span>Order WhatsApp</span>
+            <i class="mdi mdi-whatsapp"></i><span>Order WhatsApp</span>
           </button>
         </li>
         <li class="nav-item">
           <button type="button" class="nav-link" data-bs-toggle="tab" data-bs-target="#tab-wacloud" role="tab">
-            <i class="bi bi-cloud"></i><span>WhatsApp Cloud</span>
+            <i class="mdi mdi-cloud-outline"></i><span>WhatsApp Cloud</span>
           </button>
         </li>
         <li class="nav-item">
           <button type="button" class="nav-link" data-bs-toggle="tab" data-bs-target="#tab-invoice" role="tab">
-            <i class="bi bi-receipt"></i><span>Invoice</span>
+            <i class="mdi mdi-receipt-text-outline"></i><span>Invoice</span>
           </button>
         </li>
         <li class="nav-item">
           <button type="button" class="nav-link" data-bs-toggle="tab" data-bs-target="#tab-payment" role="tab">
-            <i class="bi bi-credit-card"></i><span>Payment</span>
+            <i class="mdi mdi-credit-card-outline"></i><span>Payment</span>
           </button>
         </li>
         <li class="nav-item">
           <button type="button" class="nav-link" data-bs-toggle="tab" data-bs-target="#tab-email" role="tab">
-            <i class="bi bi-envelope"></i><span>Email</span>
+            <i class="mdi mdi-email-outline"></i><span>Email</span>
           </button>
         </li>
         <li class="nav-item">
           <button type="button" class="nav-link" data-bs-toggle="tab" data-bs-target="#tab-sms" role="tab">
-            <i class="bi bi-phone"></i><span>SMS OTP</span>
+            <i class="mdi mdi-cellphone"></i><span>SMS OTP</span>
           </button>
         </li>
         <li class="nav-item">
           <button type="button" class="nav-link" data-bs-toggle="tab" data-bs-target="#tab-seo" role="tab">
-            <i class="bi bi-search"></i><span>SEO</span>
+            <i class="mdi mdi-magnify"></i><span>SEO</span>
           </button>
         </li>
         <li class="nav-item">
           <button type="button" class="nav-link" data-bs-toggle="tab" data-bs-target="#tab-sql" role="tab">
-            <i class="bi bi-database"></i><span>SQL</span>
+            <i class="mdi mdi-database-outline"></i><span>SQL</span>
           </button>
         </li>
         <?php endif; ?>
@@ -190,7 +190,7 @@ $this->load->view('admin/partials/page_title', compact('page_title', 'breadcrumb
                     <label class="form-check-label" for="waToggle">Enable Floating WhatsApp Button</label>
                   </div>
                   <div class="input-group input-group-sm">
-                    <span class="input-group-text"><i class="bi bi-whatsapp"></i></span>
+                    <span class="input-group-text"><i class="mdi mdi-whatsapp"></i></span>
                     <input type="text" name="whatsapp_number" class="form-control" 
                       value="<?= htmlspecialchars($settings['whatsapp_number'] ?? '') ?>"
                       placeholder="e.g. 919876543210">
@@ -206,7 +206,7 @@ $this->load->view('admin/partials/page_title', compact('page_title', 'breadcrumb
                       foreach ($ownerPhones as $i => $op):
                     ?>
                     <div class="input-group input-group-sm mb-2 wa-owner-phone-row">
-                      <span class="input-group-text"><i class="bi bi-whatsapp text-success"></i></span>
+                      <span class="input-group-text"><i class="mdi mdi-whatsapp text-success"></i></span>
                       <input type="text" name="wa_owner_phones[]" class="form-control" <?= $i === 0 ? 'required' : '' ?>
                              value="<?= htmlspecialchars((string)$op) ?>"
                              placeholder="e.g. 919876543210" inputmode="numeric" autocomplete="tel">
@@ -215,7 +215,7 @@ $this->load->view('admin/partials/page_title', compact('page_title', 'breadcrumb
                     <?php endforeach; ?>
                   </div>
                   <button type="button" class="btn btn-sm btn-outline-success" id="waOwnerAddBtn">
-                    <i class="bi bi-plus-lg me-1"></i>Add another owner number
+                    <i class="mdi mdi-plus me-1"></i>Add another owner number
                   </button>
                   <div class="form-text small text-muted mt-2">Country code + mobile, no + (example 919876543210). First number is primary.</div>
                 </div>
@@ -468,7 +468,7 @@ $this->load->view('admin/partials/page_title', compact('page_title', 'breadcrumb
             </div>
             <div class="col-12">
               <button type="submit" formaction="<?= site_url('admin/settings/test_smtp') ?>" formmethod="post" class="btn btn-outline-primary btn-sm">
-                <i class="bi bi-envelope-check me-1"></i> Send SMTP test email
+                <i class="mdi mdi-email-check-outline me-1"></i> Send SMTP test email
               </button>
             </div>
           </div>
@@ -573,7 +573,7 @@ $this->load->view('admin/partials/page_title', compact('page_title', 'breadcrumb
                 <i class="mdi mdi-shield-lock-outline me-1"></i>Save iSMS credentials
               </button>
               <button type="submit" formaction="<?= site_url('admin/settings/test_isms') ?>" formmethod="post" class="btn btn-outline-primary btn-sm ms-2">
-                <i class="bi bi-plug me-1"></i>Test iSMS connection
+                <i class="mdi mdi-connection me-1"></i>Test iSMS connection
               </button>
               <span class="text-muted small ms-2">Save credentials first, then test balance (~4,921 credits expected).</span>
             </div>
@@ -603,7 +603,7 @@ $this->load->view('admin/partials/page_title', compact('page_title', 'breadcrumb
             </div>
             <div class="col-12">
               <button type="button" id="runSqlBtn" class="btn btn-outline-primary btn-sm">
-                <i class="bi bi-play-circle me-1"></i> Run SQL
+                <i class="mdi mdi-play-circle-outline me-1"></i> Run SQL
               </button>
             </div>
           </div>
@@ -703,7 +703,7 @@ $this->load->view('admin/partials/page_title', compact('page_title', 'breadcrumb
   <div class="sk-settings-savebar">
     <span class="text-muted small d-none d-md-inline">Scroll freely — save stays here</span>
     <button type="submit" class="btn btn-primary fw-semibold px-4">
-      <i class="bi bi-check-lg me-1"></i> Save Settings
+      <i class="mdi mdi-check me-1"></i> Save Settings
     </button>
   </div>
 
@@ -728,7 +728,7 @@ window.addEventListener('load', function () {
     ownerAddBtn.addEventListener('click', function () {
       var row = document.createElement('div');
       row.className = 'input-group input-group-sm mb-2 wa-owner-phone-row';
-      row.innerHTML = '<span class="input-group-text"><i class="bi bi-whatsapp text-success"></i></span>'
+      row.innerHTML = '<span class="input-group-text"><i class="mdi mdi-whatsapp text-success"></i></span>'
         + '<input type="text" name="wa_owner_phones[]" class="form-control" placeholder="e.g. 919876543210" inputmode="numeric" autocomplete="tel">'
         + '<button type="button" class="btn btn-outline-danger wa-owner-remove" title="Remove">&times;</button>';
       ownerList.appendChild(row);
@@ -851,7 +851,7 @@ window.addEventListener('load', function () {
       })
       .finally(function () {
         sqlBtn.disabled = false;
-        sqlBtn.innerHTML = '<i class="bi bi-play-circle me-1"></i> Run SQL';
+        sqlBtn.innerHTML = '<i class="mdi mdi-play-circle-outline me-1"></i> Run SQL';
       });
     });
   }

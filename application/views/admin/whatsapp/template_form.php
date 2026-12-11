@@ -30,17 +30,15 @@ $mediaExt = strtolower(pathinfo(parse_url($mediaUrlAbs, PHP_URL_PATH) ?: $mediaU
 </style>
 <?php
 $page_title = $row ? 'Edit Template' : 'New Template';
+$page_subtitle = 'Create or update a Meta WhatsApp template and map customer variables.';
 $breadcrumb = [
     ['label' => 'WhatsApp', 'url' => site_url('admin/whatsapp')],
     ['label' => 'Templates', 'url' => site_url('admin/whatsapp/templates' . (!empty($vendor_id) ? '?vendor_id='.(int)$vendor_id : ''))],
     $page_title,
 ];
-$this->load->view('admin/partials/page_title', compact('page_title', 'breadcrumb'));
+$page_actions = '<a class="btn btn-sm btn-light" href="' . site_url('admin/whatsapp/templates') . (!empty($vendor_id) ? '?vendor_id='.(int)$vendor_id : '') . '"><i class="mdi mdi-arrow-left me-1"></i>Back to Templates</a>';
+$this->load->view('admin/partials/page_title', compact('page_title', 'page_subtitle', 'breadcrumb', 'page_actions'));
 ?>
-<div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
-  <span class="text-muted small">Create or update a Meta WhatsApp template and map customer variables.</span>
-  <a class="btn btn-sm btn-light border" href="<?= site_url('admin/whatsapp/templates') ?><?= !empty($vendor_id) ? '?vendor_id='.(int)$vendor_id : '' ?>">Back to Templates</a>
-</div>
 
 <form class="card sk-table-card" method="post" enctype="multipart/form-data"
       action="<?= site_url($id ? 'admin/whatsapp/templates/save/'.$id : 'admin/whatsapp/templates/save') ?>">
@@ -96,7 +94,7 @@ $this->load->view('admin/partials/page_title', compact('page_title', 'breadcrumb
               <video src="<?= htmlspecialchars($mediaUrlAbs) ?>" controls playsinline id="tplPrevVideo"></video>
             <?php else: ?>
               <div class="wa-tpl-doc" id="tplPrevDoc">
-                <i class="bi bi-file-earmark-pdf"></i>
+                <i class="mdi mdi-file-pdf-box"></i>
                 <div>
                   <div class="fw-semibold">Current header file</div>
                   <a href="<?= htmlspecialchars($mediaUrlAbs) ?>" target="_blank" rel="noopener">Open / download</a>
@@ -206,7 +204,7 @@ $this->load->view('admin/partials/page_title', compact('page_title', 'breadcrumb
     } else if (k === 'video') {
       preview.innerHTML = '<video src="' + url.replace(/"/g, '&quot;') + '" controls playsinline></video>' + cap;
     } else {
-      preview.innerHTML = '<div class="wa-tpl-doc"><i class="bi bi-file-earmark-pdf"></i><div>'
+      preview.innerHTML = '<div class="wa-tpl-doc"><i class="mdi mdi-file-pdf-box"></i><div>'
         + '<div class="fw-semibold">' + (fromFile ? 'Selected PDF' : 'Current header file') + '</div>'
         + '<a href="' + url.replace(/"/g, '&quot;') + '" target="_blank" rel="noopener">Open / download</a>'
         + '</div></div>' + cap;

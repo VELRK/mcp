@@ -1,16 +1,13 @@
 <?php
 $page_title = 'Order & Shop Templates';
+$page_subtitle = 'Order, payment, invoice, refund, support, and WhatsApp enrollment messages sent via Meta API.';
 $breadcrumb = [
     ['label' => 'WhatsApp', 'url' => site_url('admin/whatsapp')],
     'Order Templates',
 ];
-$this->load->view('admin/partials/page_title', compact('page_title', 'breadcrumb'));
+$page_actions = '<a class="btn btn-sm btn-light" href="' . site_url('admin/whatsapp/templates') . (!empty($vendor_id) ? '?vendor_id='.(int)$vendor_id : '') . '"><i class="mdi mdi-file-document-outline me-1"></i>All Templates</a>';
+$this->load->view('admin/partials/page_title', compact('page_title', 'page_subtitle', 'breadcrumb', 'page_actions'));
 ?>
-
-<div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
-  <div class="small text-muted">Order, payment, invoice, refund, support, and WhatsApp enrollment messages sent via Meta API to customers, shop owners, or platform admins.</div>
-  <a class="btn btn-sm btn-light border" href="<?= site_url('admin/whatsapp/templates') ?><?= !empty($vendor_id) ? '?vendor_id='.(int)$vendor_id : '' ?>">All Templates</a>
-</div>
 
 <?php if (empty($vendor_id)): ?>
 <div class="card sk-table-card">

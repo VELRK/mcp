@@ -13,17 +13,15 @@ $fromCustomerFields = ['client_name', 'name', 'first_name', 'last_name', 'email'
 <link rel="stylesheet" href="<?= base_url('assets/admin/css/whatsapp-cloud.css') ?>">
 <?php
 $page_title = 'New WhatsApp Campaign';
+$page_subtitle = 'Choose an approved template, map any campaign-wide values, and pick your audience.';
 $breadcrumb = [
     ['label' => 'WhatsApp', 'url' => site_url('admin/whatsapp')],
     ['label' => 'Campaigns', 'url' => site_url('admin/whatsapp/campaigns')],
     'New Campaign',
 ];
-$this->load->view('admin/partials/page_title', compact('page_title', 'breadcrumb'));
+$page_actions = '<a class="btn btn-sm btn-light" href="' . site_url('admin/whatsapp/campaigns') . '"><i class="mdi mdi-arrow-left me-1"></i>All campaigns</a>';
+$this->load->view('admin/partials/page_title', compact('page_title', 'page_subtitle', 'breadcrumb', 'page_actions'));
 ?>
-<div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
-  <span class="text-muted small">Choose an approved template, map any campaign-wide values, and pick your audience.</span>
-  <a class="btn btn-sm btn-light border" href="<?= site_url('admin/whatsapp/campaigns') ?>">All campaigns</a>
-</div>
 
 <?php if (empty($ready)): ?>
 <div class="alert alert-warning">Connect Meta Cloud API before sending. You can still save a draft audience.</div>

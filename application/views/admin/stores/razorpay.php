@@ -3,20 +3,18 @@ $g = is_array($gateway ?? null) ? $gateway : [];
 $connected = !empty($g['is_connected']);
 $vendorId = (int)($vendor_id ?? 0);
 $page_title = 'Store Razorpay';
+$page_subtitle = 'This shop’s checkout uses its own Key ID, Key Secret, and Account ID.';
 $breadcrumb = [
     ['label' => 'My Store', 'url' => site_url('admin/stores/edit/'.$vendorId)],
     'Razorpay',
 ];
-$this->load->view('admin/partials/page_title', compact('page_title', 'breadcrumb'));
+$page_actions = '<a class="btn btn-light btn-sm" href="' . site_url('admin/stores/edit/' . $vendorId) . '"><i class="mdi mdi-storefront-outline me-1"></i>Store settings</a>';
+$this->load->view('admin/partials/page_title', compact('page_title', 'page_subtitle', 'breadcrumb', 'page_actions'));
 ?>
-<div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
-  <small class="text-muted">This shop’s checkout uses its own Key ID, Key Secret, and Account ID.</small>
-  <a class="btn btn-light border btn-sm" href="<?= site_url('admin/stores/edit/'.$vendorId) ?>">Store settings</a>
-</div>
 
 <div class="card sk-table-card">
-  <div class="card-header">
-    <h5 class="card-title mb-0">Razorpay Keys</h5>
+  <div class="card-header d-flex justify-content-between align-items-center">
+    <h5 class="card-title mb-0"><i class="mdi mdi-credit-card-outline me-2 text-primary"></i>Razorpay Keys</h5>
     <span class="badge <?= $connected ? 'badge-label-success' : 'badge-label-warning' ?>"><?= $connected ? 'Connected' : 'Not Connected' ?></span>
   </div>
   <div class="card-body">

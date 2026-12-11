@@ -13,21 +13,15 @@ $pendingReqs = array_values(array_filter($requests, static function ($r) {
     return ($r['status'] ?? '') === 'pending';
 }));
 $page_title = 'Connect WhatsApp';
+$page_subtitle = 'Request a WhatsApp number — marketplace admin connects it with Embed Login — then create templates for your store.';
 $breadcrumb = [
     ['label' => 'WhatsApp', 'url' => site_url('admin/whatsapp')],
     'Connect Number',
 ];
-$this->load->view('admin/partials/page_title', compact('page_title', 'breadcrumb'));
+$page_actions = '<a href="' . site_url('admin/whatsapp/templates?vendor_id=' . $vendorId) . '" class="btn btn-sm btn-label-primary"><i class="mdi mdi-file-document-outline me-1"></i>Templates</a>'
+    . '<a href="' . site_url('admin/whatsapp') . '" class="btn btn-sm btn-light"><i class="mdi mdi-message-text-outline me-1"></i>Inbox</a>';
+$this->load->view('admin/partials/page_title', compact('page_title', 'page_subtitle', 'breadcrumb', 'page_actions'));
 ?>
-<div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
-  <div class="small text-muted">
-    Request a WhatsApp number → marketplace admin connects it with Embed Login → then create templates for your store.
-  </div>
-  <div class="d-flex flex-wrap gap-2">
-    <a href="<?= site_url('admin/whatsapp/templates?vendor_id='.$vendorId) ?>" class="btn btn-sm btn-label-primary">Templates</a>
-    <a href="<?= site_url('admin/whatsapp') ?>" class="btn btn-sm btn-light border">Inbox</a>
-  </div>
-</div>
 
 <div class="card sk-table-card mb-3">
   <div class="card-header"><h5 class="card-title mb-0">Request a WhatsApp Number</h5></div>
@@ -47,7 +41,7 @@ $this->load->view('admin/partials/page_title', compact('page_title', 'breadcrumb
       </div>
       <div class="col-md-3">
         <button class="btn btn-primary btn-sm w-100" type="submit">
-          <i class="bi bi-send me-1"></i> Submit to admin
+          <i class="mdi mdi-send me-1"></i> Submit to admin
         </button>
       </div>
     </form>

@@ -2,19 +2,14 @@
 $currency = $currency ?? '₹';
 $vendor_names = $vendor_names ?? [];
 $page_title = 'Client Amounts';
+$page_subtitle = 'Global defaults and per-vendor overrides (master admin only).';
 $breadcrumb = [
     ['label' => 'SaaS Billing', 'url' => site_url('admin/saas-billing')],
     'Client Amounts',
 ];
-$this->load->view('admin/partials/page_title', compact('page_title', 'breadcrumb'));
+$page_actions = '<a href="' . site_url('admin/saas-billing') . '" class="btn btn-sm btn-light"><i class="mdi mdi-arrow-left me-1"></i>Billing</a>';
+$this->load->view('admin/partials/page_title', compact('page_title', 'page_subtitle', 'breadcrumb', 'page_actions'));
 ?>
-
-<div class="d-flex justify-content-between align-items-center mb-3">
-  <small class="text-muted">Global defaults &amp; per-vendor overrides · master admin only</small>
-  <a href="<?= site_url('admin/saas-billing') ?>" class="btn btn-sm btn-light border">
-    <i class="mdi mdi-arrow-left me-1"></i> Billing
-  </a>
-</div>
 
 <div class="row g-3">
   <div class="col-lg-5">

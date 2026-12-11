@@ -1,28 +1,23 @@
 <?php
 $page_title = 'Brands';
+$page_subtitle = 'Manage product brands displayed across your storefront and catalog.';
 $breadcrumb = [
     ['label' => 'Store', 'url' => site_url('admin/products')],
     'Brands',
 ];
-$this->load->view('admin/partials/page_title', compact('page_title', 'breadcrumb'));
+$page_actions = '<button class="btn btn-primary btn-sm" data-bs-toggle="modal" data-bs-target="#brandModal" onclick="openAddBrand()"><i class="mdi mdi-plus me-1"></i>Add Brand</button>';
+$this->load->view('admin/partials/page_title', compact('page_title', 'page_subtitle', 'breadcrumb', 'page_actions'));
 ?>
-
-<div class="d-flex justify-content-between align-items-center mb-3">
-  <span class="text-muted small">Manage product brands displayed across your storefront and catalog.</span>
-  <button class="btn btn-primary btn-sm" data-bs-toggle="modal" data-bs-target="#brandModal" onclick="openAddBrand()">
-    <i class="mdi mdi-plus me-1"></i> Add Brand
-  </button>
-</div>
 
 <div class="card sk-table-card">
   <div class="card-header">
-    <h5 class="card-title mb-0">Brand List</h5>
+    <h5 class="card-title mb-0">Brand Directory</h5>
     <span class="badge badge-label-secondary"><?= count($brands ?? []) ?> brands</span>
   </div>
   <div class="card-body p-0">
     <div class="table-responsive">
       <table class="table table-hover align-middle mb-0" id="brandsTable">
-        <thead class="table-light">
+        <thead>
           <tr>
             <th>#</th>
             <th>Logo</th>
@@ -40,13 +35,13 @@ $this->load->view('admin/partials/page_title', compact('page_title', 'breadcrumb
               <?php if ($b['logo']): ?>
                 <img src="<?= base_url($b['logo']) ?>" height="36" class="rounded border" style="object-fit:contain;">
               <?php else: ?>
-                <div class="bg-body-tertiary rounded d-flex align-items-center justify-content-center" style="width:36px;height:36px;">
+                <div class="bg-body-tertiary border rounded d-flex align-items-center justify-content-center" style="width:36px;height:36px;">
                   <i class="mdi mdi-storefront-outline text-muted"></i>
                 </div>
               <?php endif; ?>
             </td>
             <td class="fw-semibold"><?= htmlspecialchars($b['name']) ?></td>
-            <td><code class="text-muted small"><?= htmlspecialchars($b['slug']) ?></code></td>
+            <td><code class="small"><?= htmlspecialchars($b['slug']) ?></code></td>
             <td>
               <span class="badge <?= $b['status'] ? 'badge-label-success' : 'badge-label-secondary' ?>">
                 <?= $b['status'] ? 'Active' : 'Inactive' ?>
@@ -54,11 +49,11 @@ $this->load->view('admin/partials/page_title', compact('page_title', 'breadcrumb
             </td>
             <td class="text-end">
               <div class="sk-actions">
-                <button class="btn btn-sm btn-label-primary btn-icon" aria-label="Edit"
+                <button class="btn btn-sm btn-label-primary btn-icon" aria-label="Edit" title="Edit"
                   onclick="editBrand(<?= $b['id'] ?>, '<?= htmlspecialchars(addslashes($b['name'])) ?>', <?= $b['status'] ?>)">
                   <i class="mdi mdi-pencil-outline"></i>
                 </button>
-                <button class="btn btn-sm btn-label-danger btn-icon" aria-label="Delete"
+                <button class="btn btn-sm btn-label-danger btn-icon" aria-label="Delete" title="Delete"
                   onclick="skConfirmDelete('<?= site_url('admin/brands/delete/'.$b['id']) ?>', 'row-<?= $b['id'] ?>')">
                   <i class="mdi mdi-trash-can-outline"></i>
                 </button>
@@ -79,7 +74,7 @@ $this->load->view('admin/partials/page_title', compact('page_title', 'breadcrumb
 <div class="modal fade" id="brandModal" tabindex="-1">
   <div class="modal-dialog">
     <div class="modal-content">
-      <div class="modal-header border-0">
+      <div class="modal-header">
         <h5 class="modal-title fw-semibold" id="brandModalTitle">Add Brand</h5>
         <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
       </div>
@@ -98,12 +93,12 @@ $this->load->view('admin/partials/page_title', compact('page_title', 'breadcrumb
             </select>
           </div>
           <div class="mb-3">
-            <label class="form-label">Logo <small class="text-muted">(optional, PNG/JPG)</small></label>
+            <label class="form-label">Logo <small class="text-muted fw-normal">(optional, PNG/JPG)</small></label>
             <input type="file" name="logo" class="form-control form-control-sm" accept="image/*">
           </div>
         </div>
-        <div class="modal-footer border-0">
-          <button type="button" class="btn btn-light border" data-bs-dismiss="modal">Cancel</button>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-light" data-bs-dismiss="modal">Cancel</button>
           <button type="submit" class="btn btn-primary fw-semibold px-4">Save Brand</button>
         </div>
       </form>
@@ -147,7 +142,8 @@ document.getElementById('brandForm').addEventListener('submit', function(e) {
         bootstrap.Modal.getInstance(document.getElementById('brandModal')).hide();
         location.reload();
       } else {
-        alert(data.message || 'Error saving brand');
+        if (typeof skToast === 'function') skToast(data.message || 'Error saving brand', 'error');
+        else alert(data.message || 'Error saving brand');
       }
     });
 });

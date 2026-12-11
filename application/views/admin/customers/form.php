@@ -6,30 +6,25 @@ $action = $isEdit
     ? site_url('admin/customers/update/' . (int)$c['id'])
     : site_url('admin/customers/store');
 $page_title = $isEdit ? 'Edit Customer' : 'Add Customer';
+$page_subtitle = $isEdit ? 'Update customer profile, contact information, and default address.' : 'Create a new customer record for your store.';
 $breadcrumb = [
     ['label' => 'Customers', 'url' => site_url('admin/customers')],
     $page_title,
 ];
-$this->load->view('admin/partials/page_title', compact('page_title', 'breadcrumb'));
+$page_actions = '';
+if ($isEdit) {
+    $page_actions .= '<a href="' . site_url('admin/customers/view/'.$c['id']) . '" class="btn btn-sm btn-label-primary"><i class="mdi mdi-eye-outline me-1"></i>View</a>';
+}
+$page_actions .= '<a href="' . site_url('admin/customers') . '" class="btn btn-sm btn-light"><i class="mdi mdi-arrow-left me-1"></i>Back</a>';
+$this->load->view('admin/partials/page_title', compact('page_title', 'page_subtitle', 'breadcrumb', 'page_actions'));
 ?>
-
-<div class="d-flex justify-content-end align-items-center flex-wrap gap-2 mb-3">
-  <?php if ($isEdit): ?>
-  <a href="<?= site_url('admin/customers/view/'.$c['id']) ?>" class="btn btn-sm btn-label-primary">
-    <i class="mdi mdi-eye-outline me-1"></i> View
-  </a>
-  <?php endif; ?>
-  <a href="<?= site_url('admin/customers') ?>" class="btn btn-sm btn-light border">
-    <i class="mdi mdi-arrow-left me-1"></i> Back
-  </a>
-</div>
 
 <?php if (!empty($form_error)): ?>
 <div class="alert alert-danger mb-3 py-2"><?= htmlspecialchars((string)$form_error) ?></div>
 <?php endif; ?>
 
 <?php if (!$isEdit && !empty($vendor_id)): ?>
-<div class="alert alert-light border mb-3 py-2">
+<div class="alert alert-light border mb-3 py-2 small">
   This customer will be saved to your shop
   <strong><?= htmlspecialchars((string)(($vendor_name ?? '') !== '' ? $vendor_name : ('Shop #' . (int)$vendor_id))) ?></strong>
   from the <code>vendors</code> table (<code>vendors.id = <?= (int)$vendor_id ?></code>).
@@ -37,12 +32,15 @@ $this->load->view('admin/partials/page_title', compact('page_title', 'breadcrumb
 </div>
 <?php endif; ?>
 
-<form method="post" action="<?= $action ?>" class="card sk-table-card shadow-sm">
+<form method="post" action="<?= $action ?>" class="card sk-table-card">
   <?php if (!empty($a['id'])): ?>
   <input type="hidden" name="address_id" value="<?= (int)$a['id'] ?>">
   <?php endif; ?>
+  <div class="card-header">
+    <h5 class="card-title mb-0">Customer Information</h5>
+  </div>
   <div class="card-body">
-    <h6 class="fw-semibold mb-3">Basic details</h6>
+    <h6 class="fw-semibold mb-3 text-muted text-uppercase small">Basic Details</h6>
     <div class="row g-3 mb-4">
       <div class="col-md-6">
         <label class="form-label">Full Name <span class="text-danger">*</span></label>
@@ -86,7 +84,8 @@ $this->load->view('admin/partials/page_title', compact('page_title', 'breadcrumb
       <?php endif; ?>
     </div>
 
-    <h6 class="fw-semibold mb-3">Address <span class="text-muted fw-normal">(optional)</span></h6>
+    <hr class="my-4">
+    <h6 class="fw-semibold mb-3 text-muted text-uppercase small">Address <span class="fw-normal text-lowercase">(optional)</span></h6>
     <div class="row g-3">
       <div class="col-md-6">
         <label class="form-label">Company name</label>
@@ -140,8 +139,8 @@ $this->load->view('admin/partials/page_title', compact('page_title', 'breadcrumb
   </div>
   <div class="card-footer d-flex gap-2">
     <button type="submit" class="btn btn-primary fw-semibold px-4">
-      <i class="mdi mdi-check me-1"></i> <?= $isEdit ? 'Save Customer' : 'Create Customer' ?>
+      <i class="mdi mdi-check me-1"></i><?= $isEdit ? 'Save Customer' : 'Create Customer' ?>
     </button>
-    <a href="<?= site_url($isEdit ? 'admin/customers/view/'.$c['id'] : 'admin/customers') ?>" class="btn btn-light border">Cancel</a>
+    <a href="<?= site_url($isEdit ? 'admin/customers/view/'.$c['id'] : 'admin/customers') ?>" class="btn btn-light">Cancel</a>
   </div>
 </form>

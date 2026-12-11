@@ -2,17 +2,15 @@
 $req = $request ?? null;
 if (!$req) { show_404(); }
 $page_title = 'Approve WhatsApp Request #' . (int)$req['id'];
+$page_subtitle = 'Vendor ID: #' . (int)$req['vendor_id'];
 $breadcrumb = [
     ['label' => 'WhatsApp', 'url' => site_url('admin/whatsapp')],
     ['label' => 'Vendor Numbers', 'url' => site_url('admin/whatsapp_requests/pending')],
     'Approve #' . (int)$req['id'],
 ];
-$this->load->view('admin/partials/page_title', compact('page_title', 'breadcrumb'));
+$page_actions = '<a href="' . site_url('admin/whatsapp_requests/pending') . '" class="btn btn-sm btn-light"><i class="mdi mdi-arrow-left me-1"></i>Back to requests</a>';
+$this->load->view('admin/partials/page_title', compact('page_title', 'page_subtitle', 'breadcrumb', 'page_actions'));
 ?>
-<div class="d-flex align-items-center justify-content-between mb-3">
-  <span class="small text-muted">Vendor ID: <strong>#<?= (int)$req['vendor_id'] ?></strong></span>
-  <a href="<?= site_url('admin/whatsapp_requests/pending') ?>" class="btn btn-sm btn-light border">Back to requests</a>
-</div>
 
 <div class="card sk-table-card">
   <div class="card-header"><h5 class="card-title mb-0">WhatsApp Cloud Connection Details</h5></div>

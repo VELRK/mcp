@@ -7,14 +7,13 @@ $qs = http_build_query(array_filter([
     'to'     => $to ?: null,
 ], fn($v) => $v !== null && $v !== ''));
 $page_title = 'WhatsApp Delivery Report';
+$page_subtitle = 'Meta template deliveries for order created, updated, cancelled, and delivered notifications.';
 $breadcrumb = [
     ['label' => 'WhatsApp', 'url' => site_url('admin/whatsapp')],
     'Delivery Report',
 ];
-$this->load->view('admin/partials/page_title', compact('page_title', 'breadcrumb'));
+$this->load->view('admin/partials/page_title', compact('page_title', 'page_subtitle', 'breadcrumb'));
 ?>
-
-<p class="small text-muted mb-3">Meta template deliveries for order created, updated, cancelled, and delivered notifications.</p>
 
 <div class="row g-3 mb-3">
   <div class="col-6 col-md-3">
@@ -49,8 +48,8 @@ $this->load->view('admin/partials/page_title', compact('page_title', 'breadcrumb
   </div>
 </div>
 
-<div class="card sk-table-card mb-3">
-  <div class="card-body py-3">
+<div class="card sk-filter-card mb-3">
+  <div class="card-body">
     <form method="get" class="row g-2 align-items-end">
       <div class="col-md-2">
         <label class="form-label small mb-1">Status</label>

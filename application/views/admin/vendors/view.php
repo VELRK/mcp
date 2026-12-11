@@ -43,8 +43,8 @@ $this->load->view('admin/partials/page_title', compact('page_title', 'breadcrumb
 
 <div class="row g-3">
   <div class="col-lg-8">
-    <div class="card shadow-sm mb-3">
-      <div class="card-header fw-semibold">Vendor Details</div>
+    <div class="card sk-table-card mb-3">
+      <div class="card-header"><h5 class="card-title mb-0">Vendor Details</h5></div>
       <div class="card-body row g-3">
         <div class="col-md-6"><small class="text-muted d-block">Owner</small><?= htmlspecialchars($vendor['owner_name']) ?></div>
         <div class="col-md-6"><small class="text-muted d-block">Email</small><?= htmlspecialchars($vendor['email']) ?></div>
@@ -65,8 +65,8 @@ $this->load->view('admin/partials/page_title', compact('page_title', 'breadcrumb
       </div>
     </div>
 
-    <div class="card shadow-sm mb-3">
-      <div class="card-header fw-semibold">Store</div>
+    <div class="card sk-table-card mb-3">
+      <div class="card-header"><h5 class="card-title mb-0">Store</h5></div>
       <div class="card-body row g-3">
         <div class="col-md-6"><small class="text-muted d-block">Store Name</small><?= htmlspecialchars($store['store_name'] ?? '—') ?></div>
         <div class="col-md-6"><small class="text-muted d-block">Tax ID</small><?= htmlspecialchars($store['gst_vat'] ?? '—') ?></div>
@@ -80,11 +80,11 @@ $this->load->view('admin/partials/page_title', compact('page_title', 'breadcrumb
   </div>
 
   <div class="col-lg-4">
-    <div class="card shadow-sm mb-3">
-      <div class="card-header fw-semibold d-flex justify-content-between align-items-center">
-        <span><i class="bi bi-whatsapp text-success me-1"></i>WhatsApp Numbers</span>
-        <span class="badge bg-secondary"><?= count($wa_accounts ?? []) ?></span>
-      </div>
+    <div class="card sk-table-card mb-3">
+  <div class="card-header d-flex justify-content-between align-items-center">
+    <h5 class="card-title mb-0"><i class="mdi mdi-whatsapp text-success me-2"></i>WhatsApp Numbers</h5>
+    <span class="badge badge-label-secondary"><?= count($wa_accounts ?? []) ?></span>
+  </div>
       <div class="card-body">
         <?php
         $wa_accounts = $wa_accounts ?? [];
@@ -122,20 +122,20 @@ $this->load->view('admin/partials/page_title', compact('page_title', 'breadcrumb
                           data-account-id="<?= (int)$acc['id'] ?>"
                           data-vendor-id="<?= (int)$vendor['id'] ?>"
                           <?= ($appId === '' || !$hasSecret) ? 'disabled' : '' ?>>
-                    <i class="bi bi-facebook me-1"></i>Reconnect
+                    <i class="mdi mdi-facebook me-1"></i>Reconnect
                   </button>
                   <button type="button" class="btn btn-outline-success btn-sm wa-vendor-coex-btn"
                           title="Coexistence for this existing number"
                           data-account-id="<?= (int)$acc['id'] ?>"
                           data-vendor-id="<?= (int)$vendor['id'] ?>"
                           <?= ($appId === '' || !$hasSecret) ? 'disabled' : '' ?>>
-                    <i class="bi bi-whatsapp me-1"></i>Coexistence
+                    <i class="mdi mdi-whatsapp me-1"></i>Coexistence
                   </button>
                   <button type="button" class="btn btn-outline-primary btn-sm wa-vendor-catalog-btn"
                           data-account-id="<?= (int)$acc['id'] ?>"
                           data-label="<?= htmlspecialchars(trim(($acc['display_phone'] ?: 'this number')), ENT_QUOTES) ?>"
                           <?= ($appId === '' || !$hasSecret) ? 'disabled' : '' ?>>
-                    <i class="bi bi-shop me-1"></i>Sign in catalog
+                    <i class="mdi mdi-store-outline me-1"></i>Sign in catalog
                   </button>
                   <a href="<?= site_url('admin/whatsapp/templates?vendor_id='.(int)$vendor['id']) ?>" class="btn btn-success btn-sm">Templates</a>
                   <a href="<?= site_url('admin/meta/agent?vendor_id='.(int)$vendor['id']) ?>" class="btn btn-outline-success btn-sm">Meta Agent</a>
@@ -155,14 +155,14 @@ $this->load->view('admin/partials/page_title', compact('page_title', 'breadcrumb
                           data-account-id="<?= (int)$acc['id'] ?>"
                           data-vendor-id="<?= (int)$vendor['id'] ?>"
                           <?= ($appId === '' || !$hasSecret) ? 'disabled' : '' ?>>
-                    <i class="bi bi-facebook me-1"></i>Reconnect
+                    <i class="mdi mdi-facebook me-1"></i>Reconnect
                   </button>
                   <button type="button" class="btn btn-outline-success btn-sm wa-vendor-coex-btn"
                           title="Coexistence for this existing number"
                           data-account-id="<?= (int)$acc['id'] ?>"
                           data-vendor-id="<?= (int)$vendor['id'] ?>"
                           <?= ($appId === '' || !$hasSecret) ? 'disabled' : '' ?>>
-                    <i class="bi bi-whatsapp me-1"></i>Coexistence
+                    <i class="mdi mdi-whatsapp me-1"></i>Coexistence
                   </button>
                   <form method="post" action="<?= site_url('admin/whatsapp_requests/set_account_status/'.(int)$acc['id']) ?>" class="d-inline">
                     <input type="hidden" name="status" value="active">
@@ -181,14 +181,14 @@ $this->load->view('admin/partials/page_title', compact('page_title', 'breadcrumb
                   data-account-id="0"
                   data-vendor-id="<?= (int)$vendor['id'] ?>"
                   <?= ($appId === '' || !$hasSecret) ? 'disabled' : '' ?>>
-            <i class="bi bi-facebook me-1"></i> Embed Login (connect number)
+            <i class="mdi mdi-facebook me-1"></i> Embed Login (connect number)
           </button>
           <button type="button" class="btn btn-outline-success btn-sm wa-vendor-coex-btn"
                   title="Coexistence for a new number or an existing WhatsApp Business app number"
                   data-account-id="0"
                   data-vendor-id="<?= (int)$vendor['id'] ?>"
                   <?= ($appId === '' || !$hasSecret) ? 'disabled' : '' ?>>
-            <i class="bi bi-whatsapp me-1"></i> Coexistence (new or existing number)
+            <i class="mdi mdi-whatsapp me-1"></i> Coexistence (new or existing number)
           </button>
           <a href="<?= site_url('admin/whatsapp_requests/pending') ?>" class="btn btn-outline-secondary btn-sm">All WA requests</a>
         </div>
@@ -499,4 +499,4 @@ function skVendorWaLaunchCoexistence(btn) {
   </div>
 </div>
 
-<a href="<?= site_url('admin/vendors') ?>" class="btn btn-link ps-0 mt-2"><i class="bi bi-arrow-left me-1"></i>Back to vendors</a>
+<a href="<?= site_url('admin/vendors') ?>" class="btn btn-light btn-sm mt-2"><i class="mdi mdi-arrow-left me-1"></i>Back to vendors</a>

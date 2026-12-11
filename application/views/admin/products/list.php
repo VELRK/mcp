@@ -2,27 +2,33 @@
 $currency = sk_currency_symbol($settings);
 $f = $filters ?? [];
 $show_vendor_col = !empty($show_vendor_col);
-?>
+$waCfg = $wa_cloud_cfg ?? [];
+$waAppId = trim((string)($waCfg['app_id'] ?? ''));
+$waApiVer = trim((string)($waCfg['api_version'] ?? 'v21.0'));
+$waHasSecret = !empty($waCfg['app_secret']);
+$waCatAcc = $wa_catalog_account ?? null;
+$waCatAccountId = (int)($waCatAcc['account_id'] ?? 0);
 
-<?php
-$page_title = 'Product List';
+$page_title = 'Products';
+$page_subtitle = 'Manage your catalog, pricing, pack variants, stock levels, and Meta Commerce sync.';
 $breadcrumb = [
     ['label' => 'Store', 'url' => site_url('admin/products')],
-    'Product List',
+    'Products',
 ];
-$this->load->view('admin/partials/page_title', compact('page_title', 'breadcrumb'));
+$page_actions = '<a href="' . site_url('shopkart/products/add') . '" class="btn btn-sm btn-primary"><i class="mdi mdi-plus me-1"></i>Add Product</a>';
+$this->load->view('admin/partials/page_title', compact('page_title', 'page_subtitle', 'breadcrumb', 'page_actions'));
 ?>
 
-<!-- Filters (auto AJAX) -->
-<div class="card sk-table-card shadow-sm mb-3">
-  <div class="card-body py-2">
-    <form class="d-flex flex-nowrap align-items-end gap-2 overflow-x-auto pb-1" id="productFilterForm" onsubmit="return false;">
-      <div style="min-width:150px;flex:1 1 150px;">
+<!-- Filters -->
+<div class="card sk-filter-card">
+  <div class="card-body">
+    <form class="row g-2 align-items-end" id="productFilterForm" onsubmit="return false;">
+      <div class="col-12 col-md-4 col-xl-3">
         <label class="form-label small mb-1">Search</label>
-        <input type="text" name="search" id="filterSearch" class="form-control form-control-sm" placeholder="Name or SKU..."
+        <input type="text" name="search" id="filterSearch" class="form-control form-control-sm" placeholder="Product name or SKU..."
                value="<?= htmlspecialchars($f['search'] ?? '') ?>">
       </div>
-      <div style="min-width:130px;flex:0 0 130px;">
+      <div class="col-6 col-md-4 col-xl-2">
         <label class="form-label small mb-1">Category</label>
         <select name="category_id" id="filterCategoryId" class="form-select form-select-sm sk-product-filter">
           <option value="">All categories</option>
@@ -33,7 +39,7 @@ $this->load->view('admin/partials/page_title', compact('page_title', 'breadcrumb
           <?php endforeach; ?>
         </select>
       </div>
-      <div style="min-width:130px;flex:0 0 130px;">
+      <div class="col-6 col-md-4 col-xl-2">
         <label class="form-label small mb-1">Subcategory</label>
         <select name="subcategory_id" id="filterSubcategoryId" class="form-select form-select-sm sk-product-filter">
           <option value="">All subcategories</option>
@@ -45,27 +51,27 @@ $this->load->view('admin/partials/page_title', compact('page_title', 'breadcrumb
           <?php endforeach; ?>
         </select>
       </div>
-      <div style="min-width:110px;flex:0 0 110px;">
+      <div class="col-6 col-md-3 col-xl-1">
         <label class="form-label small mb-1">Status</label>
         <select name="status" class="form-select form-select-sm sk-product-filter">
-          <option value="">All status</option>
+          <option value="">All</option>
           <?php foreach (['active', 'inactive', 'draft'] as $st): ?>
             <option value="<?= $st ?>" <?= ($f['status'] ?? '') === $st ? 'selected' : '' ?>><?= ucfirst($st) ?></option>
           <?php endforeach; ?>
         </select>
       </div>
-      <div style="min-width:80px;flex:0 0 80px;">
+      <div class="col-3 col-md-2 col-xl-1">
         <label class="form-label small mb-1">Min <?= htmlspecialchars($currency) ?></label>
         <input type="number" name="min_price" class="form-control form-control-sm sk-product-filter-delay" step="0.01" min="0"
                value="<?= htmlspecialchars((string)($f['min_price'] ?? '')) ?>" placeholder="0">
       </div>
-      <div style="min-width:80px;flex:0 0 80px;">
+      <div class="col-3 col-md-2 col-xl-1">
         <label class="form-label small mb-1">Max <?= htmlspecialchars($currency) ?></label>
         <input type="number" name="max_price" class="form-control form-control-sm sk-product-filter-delay" step="0.01" min="0"
                value="<?= htmlspecialchars((string)($f['max_price'] ?? '')) ?>" placeholder="Any">
       </div>
       <?php if (!empty($vendors)): ?>
-      <div style="min-width:130px;flex:0 0 130px;">
+      <div class="col-6 col-md-3 col-xl-2">
         <label class="form-label small mb-1">Vendor</label>
         <select name="vendor_id" class="form-select form-select-sm sk-product-filter">
           <option value="">All vendors</option>
@@ -75,58 +81,59 @@ $this->load->view('admin/partials/page_title', compact('page_title', 'breadcrumb
         </select>
       </div>
       <?php endif; ?>
-      <div class="d-flex align-items-center gap-2 flex-shrink-0 pb-1">
+      <div class="col-12 col-xl-auto d-flex align-items-center gap-2 ms-xl-auto pt-1">
         <div class="form-check mb-0">
           <input class="form-check-input sk-product-filter" type="checkbox" name="low_stock" value="1" id="lowStockCheck"
                  <?= !empty($f['low_stock']) ? 'checked' : '' ?>>
           <label class="form-check-label small text-nowrap" for="lowStockCheck">Low stock</label>
         </div>
-        <button type="button" class="btn btn-sm btn-outline-secondary text-nowrap" id="productFilterReset">Reset</button>
-        <span id="productFilterLoading" class="small text-muted d-none text-nowrap"><span class="spinner-border spinner-border-sm"></span></span>
+        <button type="button" class="btn btn-sm btn-light" id="productFilterReset">Reset</button>
+        <span id="productFilterLoading" class="small text-muted d-none"><span class="spinner-border spinner-border-sm"></span></span>
       </div>
     </form>
   </div>
 </div>
 
-<div class="card" id="productListCard">
-  <div class="card-header d-flex justify-content-between align-items-center gap-2">
-    <h5 class="card-title mb-0">Product List</h5>
+<!-- Catalog Table & Meta Sync Toolbar -->
+<div class="card sk-table-card" id="productListCard">
+  <div class="card-header">
+    <div class="d-flex align-items-center gap-2">
+      <h5 class="card-title mb-0">Product Catalog</h5>
+      <span class="badge badge-label-secondary"><?= (int)($total ?? 0) ?> items</span>
+    </div>
     <div class="d-flex align-items-center gap-2 flex-wrap">
-      <button type="button" id="bulkDeleteProductsBtn" class="btn btn-sm btn-outline-danger d-none"
+      <button type="button" id="bulkDeleteProductsBtn" class="btn btn-sm btn-label-danger d-none"
               data-url="<?= site_url('shopkart/products/bulk_delete') ?>">
         <i class="mdi mdi-trash-can-outline me-1"></i>Delete selected (<span id="bulkDeleteCount">0</span>)
       </button>
-      <?php
-        $waCfg = $wa_cloud_cfg ?? [];
-        $waAppId = trim((string)($waCfg['app_id'] ?? ''));
-        $waApiVer = trim((string)($waCfg['api_version'] ?? 'v21.0'));
-        $waHasSecret = !empty($waCfg['app_secret']);
-        $waCatAcc = $wa_catalog_account ?? null;
-        $waCatAccountId = (int)($waCatAcc['account_id'] ?? 0);
-      ?>
-      <input type="text" id="syncCatalogIdInput" class="form-control form-control-sm" style="width:160px"
-             placeholder="Meta Catalog ID" title="Optional: paste Catalog ID from Commerce Manager if Sync cannot create one"
-             autocomplete="off">
-      <button type="button" id="connectCatalogButton"
-         class="btn btn-sm btn-outline-primary"
-         data-exchange-url="<?= site_url('admin/whatsapp_requests/catalog_exchange') ?>"
-         data-account-id="<?= $waCatAccountId ?>"
-         data-accounts="<?= htmlspecialchars(json_encode($wa_catalog_by_vendor ?? new stdClass()), ENT_QUOTES, 'UTF-8') ?>"
-         <?= ($waAppId === '' || !$waHasSecret) ? 'disabled title="WhatsApp Cloud app id/secret missing in settings"' : '' ?>>
-        <i class="mdi mdi-facebook me-1"></i>Connect Catalog
-      </button>
-      <button type="button" id="syncCatalogButton"
-         data-url="<?= site_url('shopkart/products/sync_catalog' . (!empty($vendor_id) ? '?vendor_id=' . rawurlencode((string)$vendor_id) : '')) ?>"
-         class="btn btn-sm btn-outline-success"><i class="mdi mdi-cloud-sync me-1"></i>Sync Catalog</button>
-      <a href="<?= site_url('shopkart/products/add') ?>" class="btn btn-sm btn-primary"><i class="mdi mdi-plus me-1"></i>Add Product</a>
+      <div class="input-group input-group-sm" style="width:auto;">
+        <input type="text" id="syncCatalogIdInput" class="form-control form-control-sm font-monospace" style="width:155px"
+               placeholder="Meta Catalog ID" title="Optional: paste Catalog ID from Commerce Manager if Sync cannot create one"
+               autocomplete="off">
+        <button type="button" id="connectCatalogButton"
+           class="btn btn-sm btn-outline-primary"
+           data-exchange-url="<?= site_url('admin/whatsapp_requests/catalog_exchange') ?>"
+           data-account-id="<?= $waCatAccountId ?>"
+           data-accounts="<?= htmlspecialchars(json_encode($wa_catalog_by_vendor ?? new stdClass()), ENT_QUOTES, 'UTF-8') ?>"
+           <?= ($waAppId === '' || !$waHasSecret) ? 'disabled title="WhatsApp Cloud app id/secret missing in settings"' : '' ?>>
+          <i class="mdi mdi-facebook me-1"></i>Connect Catalog
+        </button>
+        <button type="button" id="syncCatalogButton"
+           data-url="<?= site_url('shopkart/products/sync_catalog' . (!empty($vendor_id) ? '?vendor_id=' . rawurlencode((string)$vendor_id) : '')) ?>"
+           class="btn btn-sm btn-outline-success">
+          <i class="mdi mdi-cloud-sync-outline me-1"></i>Sync
+        </button>
+      </div>
     </div>
   </div>
-  <div class="card-body">
-    <div id="catalogSyncResult" class="alert d-none" role="alert" aria-live="polite"></div>
-    <p class="small text-muted mb-2"><strong>Connect Catalog</strong> signs in with Facebook as a Business Admin and auto-creates/links the Meta catalog, then syncs products. <strong>Sync Catalog</strong> only updates products (use Catalog ID if the catalog already exists).</p>
+  <div class="card-body p-0">
+    <div id="catalogSyncResult" class="alert d-none mx-3 mt-3 mb-0" role="alert" aria-live="polite"></div>
+    <div class="px-3 py-2 border-bottom small text-muted bg-body-tertiary">
+      <strong>Connect Catalog</strong> links a Meta Commerce catalog as Business Admin and syncs products. <strong>Sync</strong> updates existing catalog items.
+    </div>
     <div class="table-responsive text-nowrap">
-      <table class="table align-middle mb-0">
-        <thead class="table-light">
+      <table class="table table-hover align-middle mb-0">
+        <thead>
           <tr>
             <th style="width:36px;">
               <input type="checkbox" class="form-check-input" id="productSelectAll" aria-label="Select all products on this page">
@@ -346,9 +353,11 @@ $this->load->view('admin/partials/page_title', compact('page_title', 'breadcrumb
           if (!document.querySelector('#productListBody tr')) {
             loadProducts(currentPage);
           }
+          if (typeof skToast === 'function') skToast('Selected products deleted.');
         })
         .catch(function(err) {
-          alert(err.message || 'Bulk delete failed.');
+          if (typeof skToast === 'function') skToast(err.message || 'Bulk delete failed.', 'error');
+          else alert(err.message || 'Bulk delete failed.');
         })
         .finally(function() {
           bulkBtn.disabled = false;
@@ -371,13 +380,13 @@ $this->load->view('admin/partials/page_title', compact('page_title', 'breadcrumb
       var originalHtml = syncButton.innerHTML;
       syncButton.disabled = true;
       syncButton.innerHTML = '<span class="spinner-border spinner-border-sm me-1" aria-hidden="true"></span>Syncing...';
-      syncResult.className = 'alert alert-info';
+      syncResult.className = 'alert alert-info mx-3 mt-3 mb-0';
       syncResult.textContent = 'Syncing products to the Meta catalog...';
       var url = syncButton.dataset.url.split('?')[0];
       var vendorSel = document.querySelector('#productFilterForm [name="vendor_id"]');
       if (vendorSel) {
         if (!vendorSel.value) {
-          syncResult.className = 'alert alert-danger';
+          syncResult.className = 'alert alert-danger mx-3 mt-3 mb-0';
           syncResult.textContent = 'Select a vendor before syncing the catalog.';
           syncButton.disabled = false;
           syncButton.innerHTML = originalHtml;
@@ -406,11 +415,11 @@ $this->load->view('admin/partials/page_title', compact('page_title', 'breadcrumb
           });
         })
         .then(function(payload) {
-          syncResult.className = 'alert alert-success';
+          syncResult.className = 'alert alert-success mx-3 mt-3 mb-0';
           syncResult.textContent = payload.message;
         })
         .catch(function(error) {
-          syncResult.className = 'alert alert-danger';
+          syncResult.className = 'alert alert-danger mx-3 mt-3 mb-0';
           syncResult.textContent = error.message || 'Meta catalog sync failed.';
         })
         .finally(function() {
@@ -437,31 +446,30 @@ $this->load->view('admin/partials/page_title', compact('page_title', 'breadcrumb
       var accountId = resolveCatalogAccountId();
       var vendorSel = document.querySelector('#productFilterForm [name="vendor_id"]');
       if (vendorSel && !vendorSel.value) {
-        syncResult.className = 'alert alert-danger';
+        syncResult.className = 'alert alert-danger mx-3 mt-3 mb-0';
         syncResult.textContent = 'Select a vendor before connecting the catalog.';
         return;
       }
       if (!accountId) {
-        syncResult.className = 'alert alert-danger';
+        syncResult.className = 'alert alert-danger mx-3 mt-3 mb-0';
         syncResult.textContent = 'No active WhatsApp number found for this shop. Connect WhatsApp first, then Connect Catalog.';
         return;
       }
       if (!window.FB) {
-        syncResult.className = 'alert alert-warning';
+        syncResult.className = 'alert alert-warning mx-3 mt-3 mb-0';
         syncResult.textContent = 'Facebook SDK still loading… try again in a moment.';
         return;
       }
-      syncResult.className = 'alert alert-info';
+      syncResult.className = 'alert alert-info mx-3 mt-3 mb-0';
       syncResult.textContent = 'Opening Facebook… sign in as a Business Admin with catalog access.';
       FB.login(function(response) {
         var auth = response && response.authResponse ? response.authResponse : {};
-        // Prefer accessToken: FB.login(code) often fails server exchange (redirect_uri mismatch).
         if (!auth.accessToken && !auth.code) {
-          syncResult.className = 'alert alert-danger';
+          syncResult.className = 'alert alert-danger mx-3 mt-3 mb-0';
           syncResult.textContent = 'Catalog connect was cancelled or Facebook did not return a token.';
           return;
         }
-        syncResult.className = 'alert alert-info';
+        syncResult.className = 'alert alert-info mx-3 mt-3 mb-0';
         syncResult.textContent = 'Creating/linking catalog and syncing products…';
         connectButton.disabled = true;
         var body = new URLSearchParams();
@@ -483,7 +491,7 @@ $this->load->view('admin/partials/page_title', compact('page_title', 'breadcrumb
             csrfHashMeta.setAttribute('content', res.csrf_hash);
           }
           if (res && res.ok) {
-            syncResult.className = 'alert alert-success';
+            syncResult.className = 'alert alert-success mx-3 mt-3 mb-0';
             syncResult.textContent = res.message || 'Catalog connected and products synced.';
             if (res.catalog_id) {
               var catInput = document.getElementById('syncCatalogIdInput');
@@ -491,10 +499,10 @@ $this->load->view('admin/partials/page_title', compact('page_title', 'breadcrumb
             }
             return;
           }
-          syncResult.className = 'alert alert-danger';
+          syncResult.className = 'alert alert-danger mx-3 mt-3 mb-0';
           syncResult.textContent = (res && (res.message || res.error)) ? (res.message || res.error) : 'Catalog connect failed.';
         }).catch(function() {
-          syncResult.className = 'alert alert-danger';
+          syncResult.className = 'alert alert-danger mx-3 mt-3 mb-0';
           syncResult.textContent = 'Network error during catalog connect.';
         }).finally(function() {
           connectButton.disabled = false;

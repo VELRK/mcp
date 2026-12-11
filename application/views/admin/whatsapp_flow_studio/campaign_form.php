@@ -16,17 +16,15 @@ $campaignWideKeys = $campaign_wide_keys ?? sk_wa_flow_campaign_wide_keys();
 </style>
 <?php
 $page_title = 'New Flow Campaign';
+$page_subtitle = 'Preview the Flow opening message and choose your customer audience.';
 $breadcrumb = [
     ['label' => 'WhatsApp', 'url' => site_url('admin/whatsapp')],
     ['label' => 'Flow Campaigns', 'url' => site_url('admin/whatsapp/flow-campaigns')],
     'New Flow Campaign',
 ];
-$this->load->view('admin/partials/page_title', compact('page_title', 'breadcrumb'));
+$page_actions = '<a class="btn btn-sm btn-light" href="' . site_url('admin/whatsapp/flow-campaigns') . '"><i class="mdi mdi-arrow-left me-1"></i>All Flow campaigns</a>';
+$this->load->view('admin/partials/page_title', compact('page_title', 'page_subtitle', 'breadcrumb', 'page_actions'));
 ?>
-<div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
-  <span class="text-muted small">Preview the Flow opening message and choose your customer audience.</span>
-  <a class="btn btn-sm btn-light border" href="<?= site_url('admin/whatsapp/flow-campaigns') ?>">All Flow campaigns</a>
-</div>
 
 <?php if (empty($ready)): ?>
 <div class="alert alert-warning">Connect Meta Cloud API before sending. You can still save a draft audience.</div>

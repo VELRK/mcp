@@ -3,16 +3,14 @@ $is_edit = !empty($vendor);
 $action  = $is_edit ? site_url('admin/vendors/update/'.$vendor['id']) : site_url('admin/vendors/store');
 $store   = $vendor['store'] ?? [];
 $page_title = $is_edit ? 'Edit Vendor' : 'Add Vendor';
+$page_subtitle = $is_edit ? 'Update vendor profile, store details, tax registration, and approval status.' : 'Onboard a new vendor and configure initial store settings.';
 $breadcrumb = [
     ['label' => 'Vendors', 'url' => site_url('admin/vendors')],
     $page_title,
 ];
-$this->load->view('admin/partials/page_title', compact('page_title', 'breadcrumb'));
+$page_actions = '<a href="' . site_url('admin/vendors') . '" class="btn btn-light btn-sm"><i class="mdi mdi-arrow-left me-1"></i>Back to list</a>';
+$this->load->view('admin/partials/page_title', compact('page_title', 'page_subtitle', 'breadcrumb', 'page_actions'));
 ?>
-
-<div class="d-flex justify-content-end mb-3">
-  <a href="<?= site_url('admin/vendors') ?>" class="btn btn-light border btn-sm"><i class="mdi mdi-arrow-left me-1"></i>Back to list</a>
-</div>
 
 <form method="post" action="<?= $action ?>" class="card sk-table-card">
   <div class="card-header"><h5 class="card-title mb-0">Vendor Profile</h5></div>
