@@ -16,7 +16,7 @@ $fcSendBtn = ((int)$c['queued'] > 0)
 $page_actions = '<a class="btn btn-sm btn-light" href="' . site_url('admin/whatsapp/flow-campaigns') . '"><i class="mdi mdi-arrow-left me-1"></i>All Flow campaigns</a>' . $fcSendBtn;
 $this->load->view('admin/partials/page_title', compact('page_title', 'page_subtitle', 'breadcrumb', 'page_actions'));
 ?>
-<link rel="stylesheet" href="<?= base_url('assets/admin/css/whatsapp-cloud.css') ?>">
+<link rel="stylesheet" href="<?= base_url('assets/admin/css/whatsapp-cloud.css?v=' . (@filemtime(FCPATH . 'assets/admin/css/whatsapp-cloud.css') ?: '20261211')) ?>">
 
 <div class="row g-3 mb-3" id="fcCampStats">
   <div class="col-6 col-md"><div class="wa-stat"><div class="wa-stat-n" data-k="total"><?= (int)$c['total'] ?></div><div class="wa-stat-l">Recipients</div></div></div>

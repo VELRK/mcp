@@ -12,7 +12,7 @@ $page_actions = '<a class="btn btn-sm btn-label-primary" href="' . site_url('adm
     . '<a class="btn btn-sm btn-light" href="' . site_url('admin/whatsapp/flow-studio') . '"><i class="mdi mdi-arrow-left me-1"></i>Back</a>';
 $this->load->view('admin/partials/page_title', compact('page_title', 'page_subtitle', 'breadcrumb', 'page_actions'));
 ?>
-<link rel="stylesheet" href="<?= base_url('assets/admin/css/whatsapp-cloud.css') ?>">
+<link rel="stylesheet" href="<?= base_url('assets/admin/css/whatsapp-cloud.css?v=' . (@filemtime(FCPATH . 'assets/admin/css/whatsapp-cloud.css') ?: '20261211')) ?>">
 <style>
 .sf-wrap{--sf-accent:#059669;--sf-line:var(--bs-border-color,#e2e8f0);--sf-muted:var(--bs-secondary-color,#64748b)}
 .sf-card{background:var(--sk-surface,var(--bs-card-bg,#fff));border:1px solid var(--sf-line);border-radius:14px;padding:18px}

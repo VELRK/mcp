@@ -1031,11 +1031,13 @@ small, .small {
   align-items: center;
   padding: 2rem 1.5rem;
   background: var(--sk-surface);
+  border-right: 1px solid var(--sk-border);
+  min-width: 0;
 }
 
 .sk-auth-card {
   width: 100%;
-  max-width: 400px;
+  max-width: 420px;
 }
 
 .sk-auth-brand-pane {

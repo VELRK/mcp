@@ -19,7 +19,7 @@ $customerFieldsJson = json_encode($customerFields, JSON_UNESCAPED_UNICODE | JSON
 $status = strtoupper((string)($row['meta_status'] ?? 'DRAFT'));
 $statusCls = $status === 'PUBLISHED' ? 'fs-pill-live' : ($status === 'DEPRECATED' || $status === 'BLOCKED' ? 'fs-pill-bad' : 'fs-pill-draft');
 ?>
-<link rel="stylesheet" href="<?= base_url('assets/admin/css/whatsapp-cloud.css') ?>">
+<link rel="stylesheet" href="<?= base_url('assets/admin/css/whatsapp-cloud.css?v=' . (@filemtime(FCPATH . 'assets/admin/css/whatsapp-cloud.css') ?: '20261211')) ?>">
 <style>
 :root{
   --fs-bg:var(--sk-canvas, #f8fafc);--fs-panel:var(--sk-surface, #ffffff);--fs-panel-muted:var(--sk-surface-muted, #f1f5f9);

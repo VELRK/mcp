@@ -5,7 +5,7 @@ $selected = (int)($selected_flow_id ?? 0);
 $fromCustomerKeys = $from_customer_keys ?? sk_wa_flow_campaign_from_customer_keys();
 $campaignWideKeys = $campaign_wide_keys ?? sk_wa_flow_campaign_wide_keys();
 ?>
-<link rel="stylesheet" href="<?= base_url('assets/admin/css/whatsapp-cloud.css') ?>">
+<link rel="stylesheet" href="<?= base_url('assets/admin/css/whatsapp-cloud.css?v=' . (@filemtime(FCPATH . 'assets/admin/css/whatsapp-cloud.css') ?: '20261211')) ?>">
 <style>
 .fc-phone{width:280px;max-width:100%;border:1px solid var(--bs-border-color,#e4e6eb);border-radius:18px;overflow:hidden;background:#efeae2;margin:0 auto}
 .fc-phone .hd{background:#075e54;color:#fff;padding:10px 12px;font-size:.85rem;font-weight:600}

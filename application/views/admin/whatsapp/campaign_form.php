@@ -10,7 +10,7 @@ $fromCustomerFields = ['client_name', 'name', 'first_name', 'last_name', 'email'
     'company', 'address_line1', 'address_line2', 'city', 'state', 'pincode', 'country', 'full_address',
     'last_order_number', 'last_order_total', 'last_order_status', 'order_number', 'order_status', 'order_total'];
 ?>
-<link rel="stylesheet" href="<?= base_url('assets/admin/css/whatsapp-cloud.css') ?>">
+<link rel="stylesheet" href="<?= base_url('assets/admin/css/whatsapp-cloud.css?v=' . (@filemtime(FCPATH . 'assets/admin/css/whatsapp-cloud.css') ?: '20261211')) ?>">
 <?php
 $page_title = 'New WhatsApp Campaign';
 $page_subtitle = 'Choose an approved template, map any campaign-wide values, and pick your audience.';

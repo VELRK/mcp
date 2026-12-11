@@ -14,7 +14,7 @@ $page_actions = '<form method="post" action="' . site_url('admin/whatsapp/flow-s
     . '<a href="' . site_url('admin/whatsapp/flow-studio/create') . '" class="btn btn-sm btn-primary"><i class="mdi mdi-plus me-1"></i>New Flow</a>';
 $this->load->view('admin/partials/page_title', compact('page_title', 'page_subtitle', 'breadcrumb', 'page_actions'));
 ?>
-<link rel="stylesheet" href="<?= base_url('assets/admin/css/whatsapp-cloud.css') ?>">
+<link rel="stylesheet" href="<?= base_url('assets/admin/css/whatsapp-cloud.css?v=' . (@filemtime(FCPATH . 'assets/admin/css/whatsapp-cloud.css') ?: '20261211')) ?>">
 <style>
 .fs-home{--fs-accent:#059669;--fs-line:var(--bs-border-color,#e2e8f0);--fs-muted:var(--bs-secondary-color,#64748b)}
 .fs-home .fs-tip{background:rgba(var(--bs-primary-rgb),.08);border:1px solid rgba(var(--bs-primary-rgb),.22);border-radius:12px;padding:12px 14px;font-size:.85rem;margin-bottom:14px;color:var(--bs-primary-text-emphasis)}

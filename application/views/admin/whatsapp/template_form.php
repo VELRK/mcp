@@ -46,7 +46,7 @@ $sampleValues = [
     'custom_2' => 'Priority Support',
 ];
 ?>
-<link rel="stylesheet" href="<?= base_url('assets/admin/css/whatsapp-cloud.css') ?>">
+<link rel="stylesheet" href="<?= base_url('assets/admin/css/whatsapp-cloud.css?v=' . (@filemtime(FCPATH . 'assets/admin/css/whatsapp-cloud.css') ?: '20261211')) ?>">
 <?php
 $page_title = $row ? 'Edit WhatsApp Template' : 'Create WhatsApp Template';
 $page_subtitle = 'Design your Meta-compliant WhatsApp template on the left and preview the live customer message on the right.';
