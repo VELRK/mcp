@@ -130,4 +130,52 @@ final class WhatsappFlowTemplateTest extends TestCase
             }
         }
     }
+
+    public function testMultiScreenFlowGeneratesStaticAndEndpointJsonCleanly(): void
+    {
+        require_once APPPATH . 'helpers/sk_wa_flow_studio_helper.php';
+        $builder = [
+            'version' => '7.0',
+            'screens' => [
+                [
+                    'id' => 'SCREEN_ONE',
+                    'title' => 'Step 1',
+                    'layout' => ['type' => 'SingleColumnLayout', 'children' => [
+                        ['type' => 'TextInput', 'name' => 'full_name', 'label' => 'Name', 'required' => true],
+                        ['type' => 'Footer', 'label' => 'Next', 'on-click-action' => ['name' => 'navigate', 'next' => ['type' => 'screen', 'name' => 'SCREEN_TWO'], 'payload' => new \stdClass()]],
+                    ]],
+                ],
+                [
+                    'id' => 'SCREEN_TWO',
+                    'title' => 'Step 2',
+                    'layout' => ['type' => 'SingleColumnLayout', 'children' => [
+                        ['type' => 'TextInput', 'name' => 'email', 'label' => 'Email', 'required' => false],
+                        ['type' => 'Footer', 'label' => 'Next', 'on-click-action' => ['name' => 'navigate', 'next' => ['type' => 'screen', 'name' => 'SCREEN_THREE'], 'payload' => new \stdClass()]],
+                    ]],
+                ],
+                [
+                    'id' => 'SCREEN_THREE',
+                    'title' => 'Step 3',
+                    'terminal' => true,
+                    'layout' => ['type' => 'SingleColumnLayout', 'children' => [
+                        ['type' => 'TextArea', 'name' => 'notes', 'label' => 'Notes', 'required' => false],
+                        ['type' => 'Footer', 'label' => 'Submit', 'on-click-action' => ['name' => 'complete', 'payload' => new \stdClass()]],
+                    ]],
+                ],
+            ],
+        ];
+
+        $staticRes = sk_wa_flow_studio_generate_json($builder);
+        $this->assertTrue($staticRes['ok']);
+        $this->assertArrayNotHasKey('data_api_version', $staticRes['json']);
+        $this->assertCount(3, $staticRes['json']['screens']);
+        $this->assertSame(['SCREEN_TWO'], $staticRes['json']['routing_model']['SCREEN_ONE']);
+        $this->assertSame(['SCREEN_THREE'], $staticRes['json']['routing_model']['SCREEN_TWO']);
+        $this->assertTrue($staticRes['json']['screens'][2]['terminal']);
+
+        $builder['data_api_version'] = '3.0';
+        $apiRes = sk_wa_flow_studio_generate_json($builder);
+        $this->assertTrue($apiRes['ok']);
+        $this->assertSame('3.0', $apiRes['json']['data_api_version']);
+    }
 }

@@ -120,6 +120,9 @@ class Whatsapp_flow_studio extends Sk_Base {
         $builder['version'] = (string)($this->input->post('flow_json_version', TRUE) ?: ($builder['version'] ?? '7.0'));
         $davPost = trim((string)$this->input->post('data_api_version', TRUE));
         $endpoint = trim((string)$this->input->post('endpoint_uri', TRUE));
+        if ($endpoint !== '' && $davPost === '') {
+            $davPost = '3.0';
+        }
         if ($davPost !== '') {
             $builder['data_api_version'] = $davPost;
         } else {
@@ -369,6 +372,9 @@ class Whatsapp_flow_studio extends Sk_Base {
             $builder['version'] = (string)($this->input->post('flow_json_version', TRUE) ?: ($builder['version'] ?? '7.0'));
             $davPost = trim((string)$this->input->post('data_api_version', TRUE));
             $endpoint = trim((string)$this->input->post('endpoint_uri', TRUE));
+            if ($endpoint !== '' && $davPost === '') {
+                $davPost = '3.0';
+            }
             if ($davPost !== '') {
                 $builder['data_api_version'] = $davPost;
                 if ($endpoint === '') {
@@ -472,6 +478,17 @@ class Whatsapp_flow_studio extends Sk_Base {
 
         if (empty($row['meta_flow_id'])) {
             return $this->_publish_result($wantsJson, $id, false, 'Meta did not return a Flow ID.', []);
+        }
+
+        // Ensure existing Meta Flow carries current endpoint_uri when data-exchange is enabled
+        if ($needsEndpoint && !empty($row['meta_flow_id']) && trim((string)($row['endpoint_uri'] ?? '')) !== '') {
+            $epCfg = sk_wa_cloud_config($settings, $ownerVid > 0 ? $ownerVid : null);
+            $epToken = trim((string)($epCfg['access_token'] ?? ''));
+            if ($epToken !== '') {
+                sk_wa_meta_graph('POST', (string)$row['meta_flow_id'], [], json_encode([
+                    'endpoint_uri' => (string)$row['endpoint_uri'],
+                ], JSON_UNESCAPED_SLASHES), $epToken, $settings);
+            }
         }
 
         // Always upload current Flow JSON before publish (fixes reused drafts with stale/invalid JSON).
@@ -1238,27 +1255,33 @@ class Whatsapp_flow_studio extends Sk_Base {
                 $clean[$k] = is_scalar($v) ? trim((string)$v) : '';
             }
         }
+        $channel = trim((string)($this->input->post('channel', TRUE) ?: 'template'));
         $this->load->library('Whatsapp_cloud', $settings);
-        $sent = sk_wa_flow_studio_send_message($this->whatsapp_cloud, $row, $phone, $clean, $settings);
+        $sent = sk_wa_flow_studio_send_message($this->whatsapp_cloud, $row, $phone, $clean, $settings, $channel);
         if (empty($sent['ok'])) {
             return $this->json([
                 'ok'            => false,
                 'error'         => (string)($sent['error'] ?? 'Send failed.'),
-                'channel'       => (string)($sent['channel'] ?? 'template'),
+                'channel'       => (string)($sent['channel'] ?? $channel),
                 'template_name' => (string)($sent['template_name'] ?? ''),
+                'raw'           => $sent['raw'] ?? null,
             ], 422);
         }
         $tplName = trim((string)($sent['template_name'] ?? ''));
+        $usedChannel = (string)($sent['channel'] ?? 'template');
         return $this->json([
             'ok'            => true,
-            'message'       => $tplName !== ''
-                ? ('Sent as template "' . $tplName . '" to ' . $phone . '.')
-                : ('Flow template sent to ' . $phone . '.'),
+            'message'       => $usedChannel === 'interactive'
+                ? ('Sent standalone interactive Flow directly to ' . $phone . '.')
+                : ($tplName !== ''
+                    ? ('Sent as template "' . $tplName . '" to ' . $phone . '.')
+                    : ('Flow template sent to ' . $phone . '.')),
             'phone'         => $phone,
             'data'          => $sent['data'] ?? $clean,
-            'channel'       => 'template',
+            'channel'       => $usedChannel,
             'template_name' => $tplName,
             'wamid'         => (string)($sent['wamid'] ?? ''),
+            'raw'           => $sent['raw'] ?? null,
         ]);
     }
 

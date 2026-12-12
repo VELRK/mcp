@@ -266,9 +266,13 @@ $this->load->view('admin/partials/wa_manager_shell', compact('wm_title', 'wm_sub
         <input type="text" name="flow_json_version" class="form-control form-control-sm" value="<?= htmlspecialchars($row['flow_json_version'] ?? '7.0') ?>">
       </div>
       <div>
-        <label>Data endpoint (only if data API used)</label>
-        <input type="url" name="endpoint_uri" class="form-control form-control-sm" value="<?= htmlspecialchars($row['endpoint_uri'] ?? '') ?>" placeholder="Leave empty for static Flows (SEO)">
-        <input type="hidden" name="data_api_version" value="<?= htmlspecialchars($row['data_api_version'] ?? '') ?>">
+        <label>Data endpoint (optional — leave empty for static Flows)</label>
+        <div class="d-flex gap-1 align-items-center">
+          <input type="url" name="endpoint_uri" id="fsEndpointUri" class="form-control form-control-sm" value="<?= htmlspecialchars($row['endpoint_uri'] ?? '') ?>" placeholder="Leave empty for static multi-screen Flows">
+          <button type="button" class="btn btn-sm btn-outline-secondary text-nowrap" id="fsFillEndpoint" title="Attach Flow Studio API endpoint (v3.0)">API</button>
+          <button type="button" class="btn btn-sm btn-outline-secondary text-nowrap" id="fsClearEndpoint" title="Use static mode (no endpoint)">Static</button>
+        </div>
+        <input type="hidden" name="data_api_version" id="fsDataApiVersion" value="<?= htmlspecialchars($row['data_api_version'] ?? '') ?>">
       </div>
     </div>
     <?php
@@ -566,7 +570,8 @@ $this->load->view('admin/partials/wa_manager_shell', compact('wm_title', 'wm_sub
       <main class="fs-canvas-wrap">
         <div class="fs-canvas-toolbar">
           <div class="hint" id="fsCanvasHint">Step 2 — edit this screen (opens after chat card button).</div>
-          <div class="d-flex gap-2">
+          <div class="d-flex gap-2 align-items-center">
+            <button type="button" class="fs-btn" id="fsPreviewModeBtn" title="Test Next &amp; Back navigation between screens"><i class="bi bi-play-fill"></i> Test flow</button>
             <button type="button" class="fs-btn" id="fsDupScreen" title="Duplicate screen"><i class="bi bi-copy"></i></button>
             <button type="button" class="fs-btn" id="fsDelScreen" title="Delete screen" style="color:var(--fs-danger)"><i class="bi bi-trash"></i></button>
           </div>
@@ -575,10 +580,10 @@ $this->load->view('admin/partials/wa_manager_shell', compact('wm_title', 'wm_sub
           <div class="fs-phone-notch"></div>
           <div class="fs-phone-screen">
             <div class="fs-phone-header">
-              <i class="bi bi-arrow-left back"></i>
+              <i class="bi bi-arrow-left back" id="fsPhoneBack" role="button" title="Back to previous screen" style="cursor:pointer"></i>
               <div class="titles">
                 <strong id="fsPhoneTitle">Start</strong>
-                <small>WhatsApp Flow preview</small>
+                <small id="fsPhoneSub">WhatsApp Flow preview</small>
               </div>
             </div>
             <div class="fs-phone-body" id="fsPhoneBody"></div>
@@ -688,7 +693,10 @@ $this->load->view('admin/partials/wa_manager_shell', compact('wm_title', 'wm_sub
   var state = {
     builder: null,
     screenIdx: 0,
-    compIdx: -1
+    compIdx: -1,
+    previewRun: false,
+    navHistory: [],
+    previewInputs: {}
   };
   var historyStack = [];
   var historyIdx = -1;
@@ -1144,16 +1152,92 @@ $this->load->view('admin/partials/wa_manager_shell', compact('wm_title', 'wm_sub
     return '<div class="fs-block-type">' + esc(t) + '</div>';
   }
 
-  function renderPhone() {
+    var studioEndpointUrl = <?= json_encode(site_url('shopkart-api/whatsapp/flow/studio')) ?>;
+    var elEp = document.getElementById('fsEndpointUri');
+    var elDav = document.getElementById('fsDataApiVersion');
+    function syncEndpointDav() {
+      if (!elEp || !elDav) return;
+      var hasEp = elEp.value.trim() !== '';
+      elDav.value = hasEp ? '3.0' : '';
+      if (state.builder) {
+        if (hasEp) state.builder.data_api_version = '3.0';
+        else delete state.builder.data_api_version;
+      }
+    }
+    if (elEp) elEp.addEventListener('change', syncEndpointDav);
+    var btnFillEp = document.getElementById('fsFillEndpoint');
+    if (btnFillEp && elEp) btnFillEp.addEventListener('click', function () {
+      elEp.value = studioEndpointUrl;
+      syncEndpointDav();
+      syncHidden();
+      toast('API endpoint enabled (v3.0)');
+    });
+    var btnClearEp = document.getElementById('fsClearEndpoint');
+    if (btnClearEp && elEp) btnClearEp.addEventListener('click', function () {
+      elEp.value = '';
+      syncEndpointDav();
+      syncHidden();
+      toast('Switched to static mode (no API endpoint)');
+    });
+
+    function navigateByScreenId(targetId, pushCurrent) {
+      var idx = state.builder.screens.findIndex(function (s) { return s.id === targetId; });
+      if (idx < 0) {
+        toast('Target screen "' + targetId + '" not found');
+        return;
+      }
+      if (pushCurrent) state.navHistory.push(state.screenIdx);
+      state.screenIdx = idx;
+      state.compIdx = -1;
+      renderAll();
+    }
+
+    var elPhoneBack = document.getElementById('fsPhoneBack');
+    if (elPhoneBack) elPhoneBack.addEventListener('click', function () {
+      if (state.navHistory.length > 0) {
+        state.screenIdx = state.navHistory.pop();
+        state.compIdx = -1;
+        renderAll();
+        toast('Back');
+      } else if (state.screenIdx > 0) {
+        state.screenIdx--;
+        state.compIdx = -1;
+        renderAll();
+        toast('Previous screen');
+      } else {
+        toast('Already on first screen');
+      }
+    });
+
+    var previewBtn = document.getElementById('fsPreviewModeBtn');
+    if (previewBtn) previewBtn.addEventListener('click', function () {
+      state.previewRun = !state.previewRun;
+      state.navHistory = [];
+      previewBtn.classList.toggle('fs-btn-primary', state.previewRun);
+      previewBtn.innerHTML = state.previewRun
+        ? '<i class="bi bi-stop-fill"></i> Exit test'
+        : '<i class="bi bi-play-fill"></i> Test flow';
+      renderAll();
+    });
+
+    function renderPhone() {
     var screen = currentScreen();
     elPhoneBody.innerHTML = '';
+    var elPhoneSub = document.getElementById('fsPhoneSub');
+    if (elPhoneSub) {
+      elPhoneSub.textContent = state.previewRun
+        ? ('Interactive test (' + (state.screenIdx + 1) + '/' + (state.builder.screens.length || 1) + ')')
+        : 'WhatsApp Flow preview';
+    }
     if (!screen) {
       elPhoneTitle.textContent = '—';
       elPhoneBody.innerHTML = '<div class="fs-empty">No screens yet.</div>';
       return;
     }
     elPhoneTitle.textContent = screen.title || screen.id;
-    elHint.textContent = 'Editing “' + (screen.title || screen.id) + '” · click a block to edit';
+    elHint.textContent = state.previewRun
+      ? 'Interactive Test Mode — fill inputs, click Next/Complete, or tap ← Back'
+      : ('Editing “' + (screen.title || screen.id) + '” · click a block to edit');
     var kids = childrenOf(screen);
     if (!kids.length) {
       elPhoneBody.innerHTML = '<div class="fs-empty">Empty screen.<br>Pick a content type on the left.</div>';
@@ -1161,12 +1245,43 @@ $this->load->view('admin/partials/wa_manager_shell', compact('wm_title', 'wm_sub
     }
     kids.forEach(function (c, i) {
       var div = document.createElement('div');
-      div.className = 'fs-block' + (c.type === 'Footer' ? ' footer-block' : '') + (i === state.compIdx ? ' selected' : '');
-      div.draggable = true;
+      div.className = 'fs-block' + (c.type === 'Footer' ? ' footer-block' : '') + (!state.previewRun && i === state.compIdx ? ' selected' : '');
+      div.draggable = !state.previewRun;
       div.dataset.idx = String(i);
-      div.innerHTML = '<span class="wa-mgr-drag-handle" title="Drag to reorder">⋮⋮</span>' + previewHtml(c);
+      if (state.previewRun && (c.type === 'TextInput' || c.type === 'TextArea') && c.name) {
+        var curVal = state.previewInputs[c.name] || '';
+        div.innerHTML = '<div class="fs-block-field"><label>' + esc(c.label || c.name) + (c.required ? ' *' : '') + '</label>'
+          + '<input type="text" class="form-control form-control-sm fs-run-inp" data-name="' + esc(c.name) + '" value="' + esc(curVal) + '" placeholder="' + esc(c['helper-text'] || 'Enter ' + (c.label || c.name)) + '"></div>';
+        var runInp = div.querySelector('.fs-run-inp');
+        if (runInp) runInp.addEventListener('input', function () {
+          state.previewInputs[c.name] = runInp.value;
+        });
+      } else {
+        div.innerHTML = (state.previewRun ? '' : '<span class="wa-mgr-drag-handle" title="Drag to reorder">⋮⋮</span>') + previewHtml(c);
+      }
       div.addEventListener('click', function (e) {
         e.stopPropagation();
+        if (state.previewRun && c.type === 'Footer') {
+          var act = c['on-click-action'] || {};
+          if (act.name === 'navigate' && act.next && act.next.name) {
+            navigateByScreenId(act.next.name, true);
+          } else if (act.name === 'data_exchange') {
+            var target = (act.payload && act.payload.next_screen) || '';
+            if (target) {
+              navigateByScreenId(target, true);
+              toast('API data_exchange -> ' + target);
+            } else if (state.screenIdx + 1 < state.builder.screens.length) {
+              navigateByScreenId(state.builder.screens[state.screenIdx + 1].id, true);
+              toast('API data_exchange -> next screen');
+            } else {
+              toast('Flow complete: ' + JSON.stringify(state.previewInputs));
+            }
+          } else if (act.name === 'complete') {
+            toast('Flow completed! Inputs: ' + JSON.stringify(state.previewInputs));
+          }
+          return;
+        }
+        if (state.previewRun) return;
         state.compIdx = i;
         renderAll();
       });
@@ -1336,13 +1451,14 @@ $this->load->view('admin/partials/wa_manager_shell', compact('wm_title', 'wm_sub
       html += field('When tapped', '<select class="form-select form-select-sm" id="propAction">'
         + '<option value="complete"' + (actName === 'complete' ? ' selected' : '') + '>Complete flow</option>'
         + '<option value="navigate"' + (actName === 'navigate' ? ' selected' : '') + '>Go to another screen</option>'
+        + '<option value="data_exchange"' + (actName === 'data_exchange' ? ' selected' : '') + '>API data exchange</option>'
         + '<option value="open_url"' + (actName === 'open_url' ? ' selected' : '') + '>Open URL</option>'
         + '</select>');
-      var nextId = (act.next && act.next.name) ? act.next.name : '';
+      var nextId = (act.next && act.next.name) ? act.next.name : ((act.payload && act.payload.next_screen) ? act.payload.next_screen : '');
       var screenOpts = state.builder.screens.map(function (s) {
         return '<option value="' + esc(s.id) + '"' + (s.id === nextId ? ' selected' : '') + '>' + esc(s.title || s.id) + '</option>';
       }).join('');
-      html += '<div class="fs-field" id="propNavWrap" style="' + (actName === 'navigate' ? '' : 'display:none') + '"><label>Next screen</label>'
+      html += '<div class="fs-field" id="propNavWrap" style="' + ((actName === 'navigate' || actName === 'data_exchange') ? '' : 'display:none') + '"><label>Next screen</label>'
         + '<select class="form-select form-select-sm" id="propNext">' + screenOpts + '</select></div>';
       html += '<div class="fs-field" id="propUrlWrap" style="' + (actName === 'open_url' ? '' : 'display:none') + '"><label>URL</label>'
         + '<input type="text" class="form-control form-control-sm" id="propUrl" value="' + esc(act.url || '') + '">'
@@ -1520,6 +1636,9 @@ $this->load->view('admin/partials/wa_manager_shell', compact('wm_title', 'wm_sub
         c['on-click-action'] = { name: 'complete', payload: {} };
       } else if (actName === 'navigate') {
         c['on-click-action'] = { name: 'navigate', next: { type: 'screen', name: get('propNext') || 'START' }, payload: {} };
+      } else if (actName === 'data_exchange') {
+        var dxNext = get('propNext') || '';
+        c['on-click-action'] = { name: 'data_exchange', payload: dxNext ? { next_screen: dxNext } : {} };
       } else {
         c['on-click-action'] = { name: 'open_url', url: get('propUrl') || 'https://example.com' };
       }
@@ -1536,7 +1655,7 @@ $this->load->view('admin/partials/wa_manager_shell', compact('wm_title', 'wm_sub
       if (['propScreenTitle','propScreenId','propTerminal'].indexOf(node.id) >= 0) return;
       node.addEventListener('input', function () {
         if (node.id === 'propAction') {
-          document.getElementById('propNavWrap').style.display = node.value === 'navigate' ? '' : 'none';
+          document.getElementById('propNavWrap').style.display = (node.value === 'navigate' || node.value === 'data_exchange') ? '' : 'none';
           document.getElementById('propUrlWrap').style.display = node.value === 'open_url' ? '' : 'none';
         }
         applyCompFromForm();
@@ -1603,72 +1722,7 @@ $this->load->view('admin/partials/wa_manager_shell', compact('wm_title', 'wm_sub
   }
 
   function renderAll() {
-    function populateFlowTemplates(list, selectedId) {
-    var sel = document.getElementById('fsReengTemplate');
-    if (!sel || !Array.isArray(list)) return;
-    var keep = selectedId ? String(selectedId) : sel.value;
-    sel.innerHTML = '<option value="0">— Select APPROVED template with Flow button —</option>';
-    list.forEach(function (t) {
-      var opt = document.createElement('option');
-      opt.value = String(t.id);
-      opt.textContent = t.label || (t.name + ' · ' + (t.status || ''));
-      if (t.status !== 'APPROVED') opt.setAttribute('data-pending', '1');
-      if (String(t.id) === keep) opt.selected = true;
-      sel.appendChild(opt);
-    });
-  }
-
-  var createFlowTplBtn = document.getElementById('fsCreateFlowTpl');
-  if (createFlowTplBtn) createFlowTplBtn.addEventListener('click', function () {
-    var catEl = document.getElementById('fsFlowTplCat');
-    var fd = new FormData();
-    fd.append('category', catEl ? catEl.value : 'UTILITY');
-    createFlowTplBtn.disabled = true;
-    var oldHtml = createFlowTplBtn.innerHTML;
-    createFlowTplBtn.innerHTML = '<span class="spinner-border spinner-border-sm"></span> Submitting…';
-    fetch(createFlowTplUrl, {
-      method: 'POST',
-      body: fd,
-      credentials: 'same-origin',
-      headers: { 'X-Requested-With': 'XMLHttpRequest', 'Accept': 'application/json' }
-    }).then(function (r) { return r.json(); }).then(function (j) {
-      if (j.templates) populateFlowTemplates(j.templates, j.template_id);
-      if (j.ok) {
-        showBanner(true, 'Flow template submitted (' + (j.status || 'PENDING') + ')', [j.message || ('Created template ' + (j.template_name || ''))]);
-        toast('Template submitted');
-      } else {
-        showBanner(false, 'Create Flow template failed', [j.error || j.message || 'Unknown error']);
-      }
-    }).catch(function (e) {
-      showBanner(false, 'Create Flow template failed', [e.message || String(e)]);
-    }).finally(function () {
-      createFlowTplBtn.disabled = false;
-      createFlowTplBtn.innerHTML = oldHtml;
-    });
-  });
-
-  var syncFlowTplBtn = document.getElementById('fsSyncFlowTpl');
-  if (syncFlowTplBtn) syncFlowTplBtn.addEventListener('click', function () {
-    syncFlowTplBtn.disabled = true;
-    fetch(syncFlowTplUrl, {
-      method: 'POST',
-      credentials: 'same-origin',
-      headers: { 'X-Requested-With': 'XMLHttpRequest', 'Accept': 'application/json' }
-    }).then(function (r) { return r.json(); }).then(function (j) {
-      if (j.templates) populateFlowTemplates(j.templates, j.reengagement_template_id || 0);
-      if (j.ok) {
-        toast(j.message || 'Templates refreshed');
-      } else {
-        showBanner(false, 'Refresh failed', [j.error || 'Could not refresh templates']);
-      }
-    }).catch(function (e) {
-      showBanner(false, 'Refresh failed', [e.message || String(e)]);
-    }).finally(function () {
-      syncFlowTplBtn.disabled = false;
-    });
-  });
-
-  ensureBuilder();
+    ensureBuilder();
     syncHidden();
     renderScreenList();
     renderPhone();

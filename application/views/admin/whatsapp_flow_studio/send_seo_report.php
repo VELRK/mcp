@@ -107,6 +107,14 @@ $this->load->view('admin/partials/page_title', compact('page_title', 'page_subti
               <div class="form-text">Fills name, phone, address fields used in this Flow.</div>
             </div>
             <div class="mb-3">
+              <label class="form-label">Delivery mode</label>
+              <select class="form-select" id="sfSendChannel">
+                <option value="template">Approved Template (works inside &amp; outside 24h window)</option>
+                <option value="interactive">Standalone Interactive Flow (no template — 24h window only)</option>
+              </select>
+              <div class="form-text">Approved Template delivers 24/7; Standalone Interactive sends directly without a template to test 24h-window rules.</div>
+            </div>
+            <div class="mb-3">
               <label class="form-label">Customer WhatsApp number</label>
               <input type="text" class="form-control" id="sfPhone" placeholder="e.g. 60123456789" required>
             </div>
@@ -461,8 +469,10 @@ $this->load->view('admin/partials/page_title', compact('page_title', 'page_subti
     var old = btn.innerHTML;
     btn.innerHTML = 'Sending…';
     var fd = new FormData();
+    var chEl = document.getElementById('sfSendChannel');
     fd.append('flow_id', String(state.flowId));
     fd.append('phone', phone);
+    fd.append('channel', chEl ? chEl.value : 'template');
     fd.append('ajax', '1');
     Object.keys(data).forEach(function (k) {
       fd.append('data[' + k + ']', data[k]);
@@ -476,9 +486,14 @@ $this->load->view('admin/partials/page_title', compact('page_title', 'page_subti
       .then(function (r) { return r.json(); })
       .then(function (j) {
         if (j.ok) {
-          showAlert(true, j.message || 'Sent');
+          var detail = j.wamid ? (' (wamid: ' + j.wamid + ')') : '';
+          showAlert(true, (j.message || 'Sent') + detail);
         } else {
-          showAlert(false, j.error || 'Send failed');
+          var extra = '';
+          if (j.raw && j.raw.error && j.raw.error.code) {
+            extra = ' [Meta #' + j.raw.error.code + (j.raw.error.error_subcode ? ('/' + j.raw.error.error_subcode) : '') + ']';
+          }
+          showAlert(false, (j.error || 'Send failed') + extra);
         }
       })
       .catch(function (e) {

@@ -47,38 +47,75 @@ class Sk_Whatsapp_flow extends Sk_Base_Api {
             $this->_plain(421, json_encode(['error' => (string)($decoded['error'] ?? 'decryption failed')]));
         }
         $data = is_array($decoded['data'] ?? null) ? $decoded['data'] : [];
-        $action = (string)($data['action'] ?? '');
-        $token = (string)($data['flow_token'] ?? '');
-        $screen = (string)($data['screen'] ?? '');
+        $action = strtoupper(trim((string)($data['action'] ?? '')));
+        $token = trim((string)($data['flow_token'] ?? ''));
+        $screen = trim((string)($data['screen'] ?? ''));
+        $innerData = is_array($data['data'] ?? null) ? $data['data'] : [];
         $vendorId = 0;
-        if (preg_match('/(?:^|:)v(\d+)(?:$|:)/', $token, $m)) {
+        $contactPhone = '';
+        if (preg_match('/^(?:fs|tpl)\|(\d+)\|(\d+)/', $token, $m)) {
+            $vendorId = (int)$m[1];
+            $contactPhone = (string)$m[2];
+        } elseif (preg_match('/(?:^|:)v(\d+)(?:$|:)/', $token, $m)) {
             $vendorId = (int)$m[1];
         }
         $this->Sk_Wa_Flow_studio_model->add_submission([
             'vendor_id'     => $vendorId,
-            'contact_phone' => substr((string)($data['flow_token'] ?? ''), 0, 32),
+            'contact_phone' => substr($contactPhone !== '' ? $contactPhone : $token, 0, 32),
             'flow_token'    => substr($token, 0, 255),
             'payload_json'  => json_encode($data, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES),
-            'status'        => $action === 'ping' ? 'ping' : 'received',
+            'status'        => strtolower($action) === 'ping' ? 'ping' : 'received',
         ]);
+        $ver = (string)($data['version'] ?? '3.0');
         // Meta health check before publish: must return data.status = active
-        if ($action === 'ping') {
+        if ($action === 'PING') {
             $response = [
-                'version' => (string)($data['version'] ?? '3.0'),
+                'version' => $ver,
                 'data'    => ['status' => 'active'],
             ];
-        } elseif ($action === 'data_exchange' || $action === '') {
+        } elseif ($action === 'INIT') {
             $response = [
-                'version' => '3.0',
-                'screen'  => $screen !== '' ? $screen : 'SUCCESS',
+                'version' => $ver,
+                'screen'  => $screen !== '' ? $screen : 'SCREEN_ONE',
                 'data'    => [
                     'error_message' => '',
                     'ack'           => '1',
                 ],
             ];
+        } elseif ($action === 'BACK') {
+            $prev = trim((string)($innerData['prev_screen'] ?? ''));
+            $response = [
+                'version' => $ver,
+                'screen'  => $prev !== '' ? $prev : ($screen !== '' ? $screen : 'SCREEN_ONE'),
+                'data'    => [
+                    'error_message' => '',
+                ],
+            ];
+        } elseif ($action === 'DATA_EXCHANGE' || $action === '') {
+            $nextScreen = trim((string)($innerData['next_screen'] ?? ''));
+            if ($nextScreen === 'COMPLETE' || !empty($innerData['terminal']) || $nextScreen === '') {
+                $response = [
+                    'version' => $ver,
+                    'screen'  => 'SUCCESS',
+                    'data'    => [
+                        'extension_message_response' => [
+                            'params' => array_merge(
+                                $token !== '' ? ['flow_token' => $token] : [],
+                                $innerData
+                            ),
+                        ],
+                    ],
+                ];
+            } else {
+                $response = [
+                    'version' => $ver,
+                    'screen'  => $nextScreen,
+                    'data'    => array_merge(['error_message' => '', 'ack' => '1'], $innerData),
+                ];
+            }
         } else {
             $response = [
-                'version' => (string)($data['version'] ?? '3.0'),
+                'version' => $ver,
                 'data'    => ['status' => 'active'],
             ];
         }

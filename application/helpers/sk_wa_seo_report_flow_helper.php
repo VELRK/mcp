@@ -712,21 +712,26 @@ function sk_wa_flow_studio_prepare_send_data(array $flowRow, array $payloadData)
 }
 
 /**
- * Flow Studio send: always via linked APPROVED template with FLOW button.
+ * Flow Studio send: uses linked APPROVED template (for 24h+ delivery), or sends a
+ * standalone interactive Flow message directly when $channel === 'interactive' (24h window only).
  *
  * @param object $waCloud
  * @param array<string,mixed> $flowRow
  * @param array<string,string> $payloadData
  */
-function sk_wa_flow_studio_send_message($waCloud, array $flowRow, string $peer, array $payloadData, array $settings = []): array {
+function sk_wa_flow_studio_send_message($waCloud, array $flowRow, string $peer, array $payloadData, array $settings = [], string $channel = 'auto'): array {
     $CI =& get_instance();
     $CI->load->helper(['sk_wa_flow_studio', 'sk_whatsapp', 'sk_whatsapp_cloud']);
+    $channel = strtolower(trim($channel));
+    if (!in_array($channel, ['auto', 'template', 'interactive'], true)) {
+        $channel = 'auto';
+    }
     $metaId = trim((string)($flowRow['meta_flow_id'] ?? ''));
     if ($metaId === '') {
-        return ['ok' => false, 'error' => 'This Flow is not on Meta yet. Publish it first.', 'channel' => 'template'];
+        return ['ok' => false, 'error' => 'This Flow is not on Meta yet. Publish it first.', 'channel' => $channel === 'interactive' ? 'interactive' : 'template'];
     }
     $status = strtoupper((string)($flowRow['meta_status'] ?? ''));
-    if ($status !== 'PUBLISHED') {
+    if ($status !== 'PUBLISHED' && $channel !== 'interactive') {
         return [
             'ok'      => false,
             'error'   => 'Publish the Flow on Meta before sending. Sends use the linked APPROVED template with a Flow button.',
@@ -736,9 +741,95 @@ function sk_wa_flow_studio_send_message($waCloud, array $flowRow, string $peer, 
 
     $prepared = sk_wa_flow_studio_prepare_send_data($flowRow, $payloadData);
     if (empty($prepared['ok'])) {
-        return ['ok' => false, 'error' => (string)($prepared['error'] ?? 'Invalid send data.'), 'channel' => 'template'];
+        return ['ok' => false, 'error' => (string)($prepared['error'] ?? 'Invalid send data.'), 'channel' => $channel === 'interactive' ? 'interactive' : 'template'];
     }
     $data = $prepared['data'];
+    $vendorId = (int)($flowRow['vendor_id'] ?? 0);
+    $preview = sk_wa_flow_studio_send_preview($flowRow);
+    $allowedFieldKeys = array_keys(is_array($preview['fields'] ?? null) ? $preview['fields'] : []);
+    $flowActionData = [];
+    foreach ($allowedFieldKeys as $fk) {
+        if (array_key_exists($fk, $data) && trim((string)$data[$fk]) !== '') {
+            $flowActionData[$fk] = (string)$data[$fk];
+        }
+    }
+    $flowToken = 'fs|' . $vendorId . '|' . (preg_replace('/\D+/', '', $peer) ?: '0') . '|' . substr(md5($metaId . microtime(true) . json_encode($data)), 0, 12);
+
+    if ($channel === 'interactive') {
+        $entry = sk_wa_flow_studio_entry_message($flowRow, $data);
+        $screen = trim((string)($entry['screen'] ?? ($preview['screen'] ?? 'START'))) ?: 'START';
+        $actionParams = [
+            'flow_message_version' => '3',
+            'flow_token'           => $flowToken,
+            'flow_id'              => $metaId,
+            'flow_cta'             => (string)($entry['cta'] ?? 'Open'),
+            'flow_action'          => 'navigate',
+            'mode'                 => $status === 'PUBLISHED' ? 'published' : 'draft',
+            'flow_action_payload'  => $flowActionData
+                ? ['screen' => $screen, 'data' => $flowActionData]
+                : ['screen' => $screen],
+        ];
+        $interactive = [
+            'type'   => 'flow',
+            'body'   => ['text' => trim((string)($entry['body'] ?? '')) !== '' ? (string)$entry['body'] : 'Please tap below to open the form.'],
+            'action' => [
+                'name'       => 'flow',
+                'parameters' => $actionParams,
+            ],
+        ];
+        $headerPayload = sk_wa_flow_studio_entry_header_payload($entry);
+        if ($headerPayload) {
+            if (in_array($headerPayload['type'] ?? '', ['image', 'video', 'document'], true)) {
+                $htype = (string)$headerPayload['type'];
+                $hlink = (string)($headerPayload[$htype]['link'] ?? '');
+                if ($hlink !== '') {
+                    static $entryMediaCache = [];
+                    $mimeGuess = $htype === 'document' ? 'application/pdf' : ($htype === 'video' ? 'video/mp4' : 'image/jpeg');
+                    $up = sk_wa_cloud_upload_media_for_meta($waCloud, $hlink, $mimeGuess, $entryMediaCache);
+                    if (!empty($up['id'])) {
+                        unset($headerPayload[$htype]['link']);
+                        $headerPayload[$htype]['id'] = (string)$up['id'];
+                    }
+                }
+            }
+            $interactive['header'] = $headerPayload;
+        }
+        if (empty($entry['omit_footer']) && trim((string)($entry['footer'] ?? '')) !== '') {
+            $interactive['footer'] = ['text' => (string)$entry['footer']];
+        }
+        $res = $waCloud->send_interactive($peer, $interactive);
+        $wamid = (string)($res['data']['messages'][0]['id'] ?? '');
+        if (!empty($res['success'])) {
+            if (isset($CI->Sk_Wa_Flow_studio_model)) {
+                $CI->Sk_Wa_Flow_studio_model->add_submission([
+                    'vendor_id'     => $vendorId,
+                    'flow_id'       => (int)($flowRow['id'] ?? 0) ?: null,
+                    'meta_flow_id'  => $metaId,
+                    'contact_phone' => preg_replace('/\D+/', '', $peer) ?? '',
+                    'flow_token'    => $flowToken,
+                    'payload_json'  => json_encode(['channel' => 'interactive', 'data' => $data], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES),
+                    'status'        => 'sent',
+                ]);
+            }
+            return [
+                'ok'            => true,
+                'error'         => '',
+                'data'          => $data,
+                'wamid'         => $wamid,
+                'raw'           => $res['data'] ?? null,
+                'channel'       => 'interactive',
+                'template_name' => '',
+                'template_id'   => 0,
+            ];
+        }
+        return [
+            'ok'            => false,
+            'error'         => (string)($res['message'] ?? 'Standalone interactive Flow send failed.'),
+            'raw'           => $res['raw'] ?? ($res['data'] ?? null),
+            'channel'       => 'interactive',
+            'template_name' => '',
+        ];
+    }
 
     $resolved = sk_wa_flow_resolve_reengagement_template($flowRow);
     if (empty($resolved['ok']) || empty($resolved['template'])) {
