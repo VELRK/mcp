@@ -125,6 +125,37 @@ class Sk_Whatsapp_flow extends Sk_Base_Api {
         $this->_plain(200, $encrypted);
     }
 
+    /**
+     * Encrypted Meta Flow Data Exchange endpoint for Dream Villa Makers (5-screen Coimbatore discovery & enquiry Flow).
+     * POST shopkart-api/whatsapp/flow/dvm
+     */
+    public function dvm(): void {
+        $this->load->helper(['sk_wa_address_flow', 'sk_wa_dvm_flow', 'sk_wa_flow_tracking']);
+        $raw = (string)file_get_contents('php://input');
+        $body = json_decode($raw, true);
+        if (!is_array($body)) {
+            $this->_plain(400, 'Invalid request payload.');
+        }
+
+        $dec = sk_wa_flow_decrypt_request($body);
+        if (empty($dec['ok'])) {
+            $this->_plain(421, (string)($dec['error'] ?? 'Decrypt failed.'));
+        }
+
+        $data = is_array($dec['data'] ?? null) ? $dec['data'] : [];
+        $response = sk_wa_dvm_flow_handle($data, true);
+        $json = json_encode($response, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+        if ($json === false) {
+            $this->_plain(500, 'Response encode failed.');
+        }
+
+        $encrypted = sk_wa_flow_encrypt_response($json, (string)$dec['aes'], (string)$dec['iv']);
+        if ($encrypted === '') {
+            $this->_plain(500, 'Response encrypt failed.');
+        }
+        $this->_plain(200, $encrypted);
+    }
+
     private function _plain(int $status, string $body): void {
         while (ob_get_level() > 0) {
             @ob_end_clean();

@@ -1774,12 +1774,13 @@ class Sk_Whatsapp_webhook extends Sk_Base_Api {
 
         // Complete Flow Campaign / Flow Studio response tracking (with correlation + idempotency)
         $isDuplicate = false;
+        $tracked = [];
+        $inboundWamid = trim((string)($normalized['id'] ?? $raw['id'] ?? ''));
+        $contextWamid = trim((string)($normalized['context']['id'] ?? $raw['context']['id'] ?? ''));
+        $ts = trim((string)($normalized['timestamp'] ?? $raw['timestamp'] ?? ''));
+        $submittedAt = ctype_digit($ts) ? date('Y-m-d H:i:s', (int)$ts) : date('Y-m-d H:i:s');
         try {
             $this->load->model('Sk_Flow_tracking_model');
-            $inboundWamid = trim((string)($normalized['id'] ?? $raw['id'] ?? ''));
-            $contextWamid = trim((string)($normalized['context']['id'] ?? $raw['context']['id'] ?? ''));
-            $ts = trim((string)($normalized['timestamp'] ?? $raw['timestamp'] ?? ''));
-            $submittedAt = ctype_digit($ts) ? date('Y-m-d H:i:s', (int)$ts) : date('Y-m-d H:i:s');
             $tracked = $this->Sk_Flow_tracking_model->record_webhook_submission([
                 'tenant_id'        => $vendorId,
                 'phone_number_id'  => $phoneNumberId,
@@ -1796,8 +1797,44 @@ class Sk_Whatsapp_webhook extends Sk_Base_Api {
         } catch (Throwable $e) {
             log_message('error', 'Flow nfm_reply tracking store: ' . $e->getMessage());
         }
+
+        // Sync Dream Villa Makers property enquiry correlation (campaign/template/flow/wamid/wa_phone)
+        $dvmSynced = null;
+        try {
+            if (!empty($payload['enquiry_ref']) || (!empty($payload['project_id']) && !empty($payload['location_id']))) {
+                $this->load->helper('sk_wa_dvm_flow');
+                $flowToken = trim((string)($payload['flow_token'] ?? ''));
+                $corr = sk_wa_dvm_resolve_correlation_context($flowToken, [
+                    'tenant_id'   => (int)($tracked['tenant_id'] ?? $vendorId),
+                    'campaign_id' => (int)($tracked['campaign_id'] ?? 0),
+                    'flow_id'     => (int)($tracked['flow_id'] ?? 0),
+                    'wa_phone'    => $peer,
+                ]);
+                $dvmSynced = sk_wa_dvm_sync_enquiry_from_webhook($payload, [
+                    'tenant_id'     => $corr['tenant_id'],
+                    'campaign_id'   => $corr['campaign_id'],
+                    'template_id'   => $corr['template_id'],
+                    'flow_id'       => $corr['flow_id'],
+                    'meta_flow_id'  => $corr['meta_flow_id'],
+                    'inbound_wamid' => $inboundWamid,
+                    'submission_id' => (int)($tracked['submission_id'] ?? 0),
+                    'peer'          => $peer,
+                    'submitted_at'  => $submittedAt,
+                ]);
+            }
+        } catch (Throwable $e) {
+            log_message('error', 'DVM Flow nfm_reply sync: ' . $e->getMessage());
+        }
+
         if (!$isDuplicate) {
-            $waCloud->send_text($peer, "Thank you! Your response has been received by {$shopName}.");
+            if (is_array($dvmSynced) && !empty($dvmSynced['ok']) && !empty($dvmSynced['enquiry_ref'])) {
+                $waCloud->send_text(
+                    $peer,
+                    "Thank you! Your Dream Villa Makers property enquiry ({$dvmSynced['enquiry_ref']}) has been received. Our Coimbatore property advisor will contact you shortly."
+                );
+            } else {
+                $waCloud->send_text($peer, "Thank you! Your response has been received by {$shopName}.");
+            }
         }
     }
 

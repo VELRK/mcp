@@ -2055,4 +2055,148 @@ class Whatsapp_flow_studio extends Sk_Base {
         }
         exit;
     }
+
+    /** Seed or update the Dream Villa Makers 5-screen Coimbatore property discovery Flow. */
+    public function seed_dvm_flow() {
+        $vid = $this->_vid();
+        if ($vid < 1) {
+            $this->session->set_flashdata('error', 'Select a vendor / shop context first.');
+            redirect('admin/whatsapp/flow-studio');
+            return;
+        }
+        $this->load->helper('sk_wa_dvm_flow');
+        $doMeta = strtoupper((string)$this->input->server('REQUEST_METHOD')) === 'POST'
+            && (string)$this->input->post('release_meta', TRUE) === '1';
+        $res = sk_wa_dvm_flow_ensure($vid, $doMeta, true);
+        if ($res['ok'] && !$doMeta) {
+            $res['text'] .= ' Open the Flow and click Publish to release it on Meta.';
+        }
+        $this->session->set_flashdata($res['ok'] ? 'success' : 'error', $res['text']);
+        if (!empty($res['flow_id'])) {
+            redirect('admin/whatsapp/flow-studio/edit/' . (int)$res['flow_id']);
+            return;
+        }
+        redirect('admin/whatsapp/flow-studio');
+    }
+
+    /** Build DVM property enquiry filter params from GET query string. */
+    private function _build_dvm_enquiry_filters(int $scopeVid): array {
+        $filters = [
+            'search'         => trim((string)$this->input->get('search', TRUE)),
+            'location_id'    => trim((string)$this->input->get('location_id', TRUE)),
+            'enquiry_status' => strtoupper(trim((string)$this->input->get('enquiry_status', TRUE))),
+            'date_from'      => trim((string)$this->input->get('date_from', TRUE)),
+            'date_to'        => trim((string)$this->input->get('date_to', TRUE)),
+            'page'           => max(1, (int)$this->input->get('page')),
+            'per_page'       => max(10, min(100, (int)($this->input->get('per_page') ?: 25))),
+        ];
+        if ($scopeVid === 0 && $this->input->get('tenant_id') !== null && $this->input->get('tenant_id') !== '') {
+            $filters['tenant_id'] = (int)$this->input->get('tenant_id');
+        }
+        return $filters;
+    }
+
+    /** Dream Villa Makers Coimbatore Property Enquiries listing & management page. */
+    public function dvm_enquiries() {
+        $this->require_flow_permission('flow_responses.view');
+        $this->load->helper('sk_wa_dvm_flow');
+        $scopeVid = $this->_scope_vid();
+        $filters = $this->_build_dvm_enquiry_filters($scopeVid);
+        $result = sk_wa_dvm_list_enquiries($scopeVid, $filters, (int)$filters['page'], (int)$filters['per_page']);
+        $settings = $this->Sk_Admin_model->get_settings();
+        $cfgVid = $scopeVid > 0 ? $scopeVid : null;
+
+        $data['title'] = 'Dream Villa Makers — Property Enquiries';
+        $data['result'] = $result;
+        $data['filters'] = $filters;
+        $data['locations'] = sk_wa_dvm_location_options();
+        $data['statuses'] = sk_wa_dvm_enquiry_statuses();
+        $data['vendors'] = $this->_vendors_for_filter($scopeVid);
+        $data['is_super_view'] = ($scopeVid === 0);
+        $data['vendor_id'] = $scopeVid;
+        $data['cfg'] = sk_wa_cloud_config($settings, $cfgVid);
+        $data['ready'] = sk_wa_cloud_is_ready($settings, $cfgVid);
+        $data['can_edit'] = $this->has_flow_permission('flow_campaigns.edit');
+        $data['can_export'] = $this->has_flow_permission('flow_responses.export');
+        $this->render('whatsapp_flow_studio/dvm_enquiries', $data);
+    }
+
+    /** AJAX POST: Update a DVM enquiry lead status within tenant boundary. */
+    public function dvm_enquiry_status($id = 0) {
+        $this->require_flow_permission('flow_campaigns.edit', true);
+        if (strtoupper((string)$this->input->server('REQUEST_METHOD')) !== 'POST') {
+            return $this->json(['ok' => false, 'error' => 'Method not allowed.'], 405);
+        }
+        $this->load->helper('sk_wa_dvm_flow');
+        $scopeVid = $this->_scope_vid();
+        $status = strtoupper(trim((string)$this->input->post('enquiry_status', TRUE)));
+        $res = sk_wa_dvm_update_enquiry_status((int)$id, $status, $scopeVid);
+        return $this->json($res, !empty($res['ok']) ? 200 : 422);
+    }
+
+    /** Export filtered Dream Villa Makers property enquiries as CSV or Excel (.xls). */
+    public function export_dvm_enquiries() {
+        $this->require_flow_permission('flow_responses.export');
+        $this->load->helper('sk_wa_dvm_flow');
+        $scopeVid = $this->_scope_vid();
+        $filters = $this->_build_dvm_enquiry_filters($scopeVid);
+        $format = strtolower(trim((string)$this->input->get('format', TRUE)));
+        $res = sk_wa_dvm_list_enquiries($scopeVid, $filters, 1, 5000);
+        $rows = (array)($res['rows'] ?? []);
+
+        $headers = [
+            'Enquiry Ref', 'Tenant', 'Customer Name', 'Mobile Number', 'WhatsApp Phone', 'Email',
+            'Location', 'Project', 'Plot Size', 'Budget', 'Purchase Purpose', 'Status',
+            'Campaign', 'Flow', 'Meta Flow ID', 'Inbound WAMID', 'Submitted At',
+        ];
+        $exportRows = [];
+        foreach ($rows as $r) {
+            $exportRows[] = [
+                (string)($r['enquiry_ref'] ?? ''),
+                (string)($r['tenant_name'] ?? ('Tenant #' . (int)($r['tenant_id'] ?? 0))),
+                (string)($r['customer_name'] ?? ''),
+                (string)($r['mobile_number'] ?? ''),
+                (string)($r['wa_phone'] ?? ''),
+                (string)($r['email'] ?? ''),
+                (string)($r['selected_location'] ?? ''),
+                (string)($r['selected_project'] ?? ''),
+                (string)($r['preferred_plot_size'] ?? ''),
+                (string)($r['budget'] ?? ''),
+                (string)($r['purchase_purpose'] ?? ''),
+                (string)($r['enquiry_status'] ?? 'NEW'),
+                (string)($r['campaign_name'] ?? ''),
+                (string)($r['flow_name'] ?? ''),
+                (string)($r['meta_flow_id'] ?? ''),
+                (string)($r['wamid'] ?? ''),
+                (string)($r['submitted_at'] ?? ''),
+            ];
+        }
+
+        while (ob_get_level() > 0) {
+            @ob_end_clean();
+        }
+        $stamp = date('Ymd_His');
+        if ($format === 'excel' || $format === 'xls' || $format === 'xlsx') {
+            $xml = sk_wa_flow_build_excel_xml($headers, $exportRows, 'DVM Enquiries');
+            header('Content-Type: application/vnd.ms-excel; charset=utf-8');
+            header('Content-Disposition: attachment; filename="dvm_enquiries_' . $stamp . '.xls"');
+            header('Cache-Control: no-store, no-cache, must-revalidate');
+            echo $xml;
+            exit;
+        }
+
+        header('Content-Type: text/csv; charset=utf-8');
+        header('Content-Disposition: attachment; filename="dvm_enquiries_' . $stamp . '.csv"');
+        header('Cache-Control: no-store, no-cache, must-revalidate');
+        echo "\xEF\xBB\xBF";
+        $out = fopen('php://output', 'w');
+        if ($out) {
+            fputcsv($out, $headers);
+            foreach ($exportRows as $er) {
+                fputcsv($out, array_map('sk_wa_flow_csv_safe', $er));
+            }
+            fclose($out);
+        }
+        exit;
+    }
 }

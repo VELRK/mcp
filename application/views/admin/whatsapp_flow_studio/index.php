@@ -67,7 +67,9 @@ $this->load->view('admin/partials/page_title', compact('page_title', 'page_subti
 
 $wm_title = 'Flow Workspace';
 $wm_subtitle = 'Draft locally, then publish to Meta. Published Flows can be sent from campaigns and template FLOW buttons.';
-$wm_actions = '<a href="' . site_url('admin/whatsapp/flow-campaigns') . '" class="wa-mgr-btn">Flow campaigns</a>'
+$wm_actions = '<a href="' . site_url('admin/whatsapp/dvm-enquiries') . '" class="wa-mgr-btn"><i class="mdi mdi-home-city-outline"></i> DVM Enquiries</a>'
+    . '<a href="' . site_url('admin/whatsapp/flow-studio/seed-dvm-flow') . '" class="wa-mgr-btn"><i class="mdi mdi-playlist-plus"></i> Seed DVM Flow</a>'
+    . '<a href="' . site_url('admin/whatsapp/flow-campaigns') . '" class="wa-mgr-btn">Flow campaigns</a>'
     . '<a href="' . site_url('admin/whatsapp/flow-studio/submissions') . '" class="wa-mgr-btn">Submissions</a>'
     . '<a href="' . site_url('admin/whatsapp/flow-studio/sync') . '" class="wa-mgr-btn"><i class="mdi mdi-sync"></i> Sync Meta</a>'
     . '<a href="' . site_url('admin/whatsapp/flow-studio/create') . '" class="wa-mgr-btn wa-mgr-btn-primary"><i class="mdi mdi-plus"></i> Create flow</a>';
