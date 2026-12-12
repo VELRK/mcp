@@ -24,12 +24,13 @@ $this->load->view('admin/partials/page_title', compact('page_title', 'page_subti
             <th>Phone</th>
             <th>Flow</th>
             <th>Status</th>
+            <th>Payload</th>
             <th>When</th>
           </tr>
         </thead>
         <tbody>
           <?php if (empty($rows)): ?>
-          <tr><td colspan="5" class="sk-empty-state"><i class="mdi mdi-inbox-outline"></i>No submissions yet. Data-exchange completions will appear here.</td></tr>
+          <tr><td colspan="6" class="sk-empty-state"><i class="mdi mdi-inbox-outline"></i>No submissions yet. Data-exchange completions will appear here.</td></tr>
           <?php endif; ?>
           <?php foreach ($rows as $r): ?>
           <tr>
@@ -37,6 +38,7 @@ $this->load->view('admin/partials/page_title', compact('page_title', 'page_subti
             <td class="fw-medium"><?= htmlspecialchars($r['contact_phone'] ?? '') ?></td>
             <td class="small"><code><?= (int)($r['flow_id'] ?? 0) ?></code> · <?= htmlspecialchars($r['meta_flow_id'] ?? '') ?></td>
             <td><span class="badge badge-label-info"><?= htmlspecialchars($r['status'] ?? 'received') ?></span></td>
+            <td class="small text-muted" style="max-width:340px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;" title="<?= htmlspecialchars($r['payload_json'] ?? '') ?>"><?= htmlspecialchars(substr((string)($r['payload_json'] ?? ''), 0, 120)) ?></td>
             <td class="small text-muted"><?= htmlspecialchars($r['created_at'] ?? '') ?></td>
           </tr>
           <?php endforeach; ?>

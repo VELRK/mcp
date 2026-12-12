@@ -1384,6 +1384,9 @@ function sk_wa_flow_studio_fix_empty_objects($node, ?string $parentKey = null) {
     $out = [];
     foreach ($node as $k => $v) {
         $key = is_string($k) ? $k : null;
+        if ($key === 'helper-text' && is_string($v) && trim($v) === '') {
+            continue;
+        }
         if ($key === 'routing_model' && is_array($v)) {
             $rm = [];
             foreach ($v as $sid => $targets) {

@@ -1618,9 +1618,15 @@ $this->load->view('admin/partials/wa_manager_shell', compact('wm_title', 'wm_sub
     }
     if (t === 'TextInput') {
       c['input-type'] = get('propInputType') || 'text';
-      c['helper-text'] = get('propHelper') || '';
+      var h = (get('propHelper') || '').trim();
+      if (h !== '') c['helper-text'] = h;
+      else delete c['helper-text'];
     }
-    if (t === 'TextArea') c['helper-text'] = get('propHelper') || '';
+    if (t === 'TextArea') {
+      var ha = (get('propHelper') || '').trim();
+      if (ha !== '') c['helper-text'] = ha;
+      else delete c['helper-text'];
+    }
     if (t === 'CalendarPicker') c.mode = get('propMode') || 'single';
     if (['Dropdown','RadioButtonsGroup','CheckboxGroup','ChipsSelector'].indexOf(t) >= 0) {
       c['data-source'] = textToOptions(get('propOptions'));

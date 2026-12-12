@@ -141,7 +141,7 @@ final class WhatsappFlowTemplateTest extends TestCase
                     'id' => 'SCREEN_ONE',
                     'title' => 'Step 1',
                     'layout' => ['type' => 'SingleColumnLayout', 'children' => [
-                        ['type' => 'TextInput', 'name' => 'full_name', 'label' => 'Name', 'required' => true],
+                        ['type' => 'TextInput', 'name' => 'full_name', 'label' => 'Name', 'helper-text' => '', 'required' => true],
                         ['type' => 'Footer', 'label' => 'Next', 'on-click-action' => ['name' => 'navigate', 'next' => ['type' => 'screen', 'name' => 'SCREEN_TWO'], 'payload' => new \stdClass()]],
                     ]],
                 ],
@@ -167,6 +167,7 @@ final class WhatsappFlowTemplateTest extends TestCase
 
         $staticRes = sk_wa_flow_studio_generate_json($builder);
         $this->assertTrue($staticRes['ok']);
+        $this->assertArrayNotHasKey('helper-text', $staticRes['json']['screens'][0]['layout']['children'][0]);
         $this->assertArrayNotHasKey('data_api_version', $staticRes['json']);
         $this->assertCount(3, $staticRes['json']['screens']);
         $this->assertSame(['SCREEN_TWO'], $staticRes['json']['routing_model']['SCREEN_ONE']);
