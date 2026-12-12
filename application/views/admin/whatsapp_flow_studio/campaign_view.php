@@ -2,7 +2,7 @@
 $c = $campaign;
 $flow = $flow ?? null;
 $st = strtolower((string)$c['status']);
-$autoSend = (string)$this->input->get('send') === '1' && !empty($ready);
+$autoSend = (string)$this->input->get('send') === '1' && !empty($ready) && (int)($c['queued'] ?? 0) > 0;
 $page_title = $c['name'] ?? 'Flow Campaign';
 $page_subtitle = 'Flow: ' . ($c['flow_name'] ?? ($flow['name'] ?? '')) . ' · Created ' . ($c['created_at'] ?? '');
 $breadcrumb = [
@@ -155,8 +155,11 @@ $this->load->view('admin/partials/page_title', compact('page_title', 'page_subti
         applyCampaign(j.campaign);
         if (j.done) {
           if (msg) msg.textContent = 'Done. Sent ' + (j.ok || 0) + ', failed ' + (j.failed || 0) + '.';
-          setTimeout(function () { location.reload(); }, 800);
+          setTimeout(function () { location.href = location.pathname; }, 800);
           return;
+        }
+        if (window.history && history.replaceState && location.search.indexOf('send=1') !== -1) {
+          history.replaceState(null, '', location.pathname);
         }
         if (msg) msg.textContent = 'Batch ok=' + (j.ok || 0) + ' fail=' + (j.failed || 0) + ' — continuing…';
         setTimeout(tickSend, 400);

@@ -1047,6 +1047,26 @@ class Whatsapp_flow_studio extends Sk_Base {
         if (!@move_uploaded_file($_FILES['media']['tmp_name'], $dest)) {
             return $this->json(['ok' => false, 'error' => 'Could not save file on server.']);
         }
+        // Convert WebP or mislabeled WebP uploads to real JPEG so Meta WhatsApp accepts the header (#131053).
+        if ($kind === 'image' && function_exists('getimagesize') && function_exists('imagecreatefromwebp') && function_exists('imagejpeg')) {
+            $imgInfo = @getimagesize($dest);
+            $realMime = is_array($imgInfo) && !empty($imgInfo['mime']) ? strtolower((string)$imgInfo['mime']) : '';
+            if ($realMime === 'image/webp' || $ext === 'webp') {
+                $im = @imagecreatefromwebp($dest);
+                if ($im) {
+                    $jpgFile = $safe . '_' . date('YmdHis') . '.jpg';
+                    $jpgDest = $dir . $jpgFile;
+                    if (@imagejpeg($im, $jpgDest, 90) && is_file($jpgDest)) {
+                        if ($jpgDest !== $dest) {
+                            @unlink($dest);
+                        }
+                        $file = $jpgFile;
+                        $dest = $jpgDest;
+                    }
+                    @imagedestroy($im);
+                }
+            }
+        }
         $rel = 'assets/uploads/wa_flow_entry/' . $vid . '/' . $file;
         $url = base_url($rel);
         if (stripos($url, 'https://') !== 0) {

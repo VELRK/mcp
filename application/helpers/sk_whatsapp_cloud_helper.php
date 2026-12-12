@@ -990,10 +990,13 @@ function sk_wa_cloud_template_header_handle(string $filePath, array $cfg): array
 
 function sk_wa_cloud_local_media_path(string $url): string {
     $path = (string)(parse_url($url, PHP_URL_PATH) ?: '');
-    if (!preg_match('#/assets/uploads/whatsapp/([A-Za-z0-9._-]+)$#', $path, $m)) {
+    if (strpos($path, '..') !== false) {
         return '';
     }
-    $file = FCPATH . 'assets/uploads/whatsapp/' . $m[1];
+    if (!preg_match('#/(assets/uploads/[A-Za-z0-9._/-]+)$#', $path, $m)) {
+        return '';
+    }
+    $file = FCPATH . $m[1];
     return is_file($file) ? $file : '';
 }
 
@@ -2084,7 +2087,37 @@ function sk_wa_cloud_upload_media_for_meta($waCloud, string $mediaUrl, string $m
         return ['success' => false, 'message' => 'Could not resolve media file for Meta upload.'];
     }
 
-    $up = $waCloud->upload_media($local, $mime);
+    $tmpConvert = '';
+    $uploadMime = $mime;
+    if (stripos($uploadMime, 'image/') === 0 && function_exists('getimagesize')) {
+        $info = @getimagesize($local);
+        $realMime = is_array($info) && !empty($info['mime']) ? strtolower((string)$info['mime']) : '';
+        if ($realMime !== '') {
+            $uploadMime = $realMime;
+        }
+        // Meta WhatsApp headers only allow image/jpeg and image/png (reject image/webp #131053).
+        if ($uploadMime === 'image/webp' || $uploadMime === 'image/gif') {
+            $im = null;
+            if ($uploadMime === 'image/webp' && function_exists('imagecreatefromwebp')) {
+                $im = @imagecreatefromwebp($local);
+            } elseif ($uploadMime === 'image/gif' && function_exists('imagecreatefromgif')) {
+                $im = @imagecreatefromgif($local);
+            }
+            if ($im) {
+                $tmpConvert = rtrim(sys_get_temp_dir(), DIRECTORY_SEPARATOR) . DIRECTORY_SEPARATOR . 'wa_jpg_' . md5($local . microtime()) . '.jpg';
+                if (@imagejpeg($im, $tmpConvert, 90) && is_file($tmpConvert) && filesize($tmpConvert) > 100) {
+                    $local = $tmpConvert;
+                    $uploadMime = 'image/jpeg';
+                }
+                @imagedestroy($im);
+            }
+        }
+    }
+
+    $up = $waCloud->upload_media($local, $uploadMime);
+    if ($tmpConvert !== '' && is_file($tmpConvert)) {
+        @unlink($tmpConvert);
+    }
     if ($tmpCreated !== '' && is_file($tmpCreated)) {
         @unlink($tmpCreated);
     }

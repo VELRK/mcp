@@ -437,6 +437,13 @@ final class MultiTenantIsolationTest extends TestCase
 
         $inboxViewSrc = file_get_contents(APPPATH . 'views/admin/whatsapp/inbox.php');
         $this->assertStringContainsString('m.error_text', $inboxViewSrc);
+
+        $fcViewSrc = file_get_contents(APPPATH . 'views/admin/whatsapp_flow_studio/campaign_view.php');
+        $this->assertStringContainsString("(int)(\$c['queued'] ?? 0) > 0", $fcViewSrc);
+        $this->assertStringNotContainsString('location.reload()', $fcViewSrc);
+
+        $waCloudHelper = file_get_contents(APPPATH . 'helpers/sk_whatsapp_cloud_helper.php');
+        $this->assertStringContainsString("image/webp", $waCloudHelper);
     }
 }
 

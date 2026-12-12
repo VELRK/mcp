@@ -603,8 +603,25 @@ function sk_wa_flow_studio_send_message($waCloud, array $flowRow, string $peer, 
         ],
     ];
     // Header/footer are optional on interactive FLOW messages (text | image | video | document).
+    // Upload header media directly to Meta (avoids CDN WebP auto-conversion causing Meta #131053).
     $headerPayload = sk_wa_flow_studio_entry_header_payload($entry);
     if (is_array($headerPayload)) {
+        $hType = strtolower((string)($headerPayload['type'] ?? ''));
+        $hUrl = trim((string)($entry['header_media_url'] ?? ''));
+        if (in_array($hType, ['image', 'video', 'document'], true) && $hUrl !== '' && function_exists('sk_wa_cloud_upload_media_for_meta')) {
+            $mime = 'application/pdf';
+            if ($hType === 'image') {
+                $mime = preg_match('/\.png(\?|$)/i', $hUrl) ? 'image/png' : 'image/jpeg';
+            } elseif ($hType === 'video') {
+                $mime = 'video/mp4';
+            }
+            static $flowMediaCache = [];
+            $up = sk_wa_cloud_upload_media_for_meta($waCloud, $hUrl, $mime, $flowMediaCache);
+            if (!empty($up['success']) && !empty($up['id'])) {
+                unset($headerPayload[$hType]['link']);
+                $headerPayload[$hType]['id'] = (string)$up['id'];
+            }
+        }
         $interactive['header'] = $headerPayload;
     }
     if ($entry['footer'] !== '' && empty($entry['omit_footer'])) {
