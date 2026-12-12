@@ -22,7 +22,14 @@ $this->load->view('admin/partials/page_title', compact('page_title', 'page_subti
   <div class="col-6 col-md"><div class="wa-stat"><div class="wa-stat-n" data-k="total"><?= (int)$c['total'] ?></div><div class="wa-stat-l">Recipients</div></div></div>
   <div class="col-6 col-md"><div class="wa-stat"><div class="wa-stat-n" data-k="queued"><?= (int)$c['queued'] ?></div><div class="wa-stat-l">Queued</div></div></div>
   <div class="col-6 col-md"><div class="wa-stat ok"><div class="wa-stat-n" data-k="sent"><?= (int)$c['sent'] ?></div><div class="wa-stat-l">Sent</div></div></div>
+  <div class="col-6 col-md"><div class="wa-stat ok"><div class="wa-stat-n" data-k="delivered"><?= (int)($c['delivered'] ?? 0) ?></div><div class="wa-stat-l">Delivered</div></div></div>
+  <div class="col-6 col-md"><div class="wa-stat ok"><div class="wa-stat-n" data-k="read_count"><?= (int)($c['read_count'] ?? 0) ?></div><div class="wa-stat-l">Read</div></div></div>
   <div class="col-6 col-md"><div class="wa-stat bad"><div class="wa-stat-n" data-k="failed"><?= (int)$c['failed'] ?></div><div class="wa-stat-l">Failed</div></div></div>
+</div>
+
+<div class="alert alert-info py-2 small mb-3">
+  <i class="mdi mdi-information-outline me-1"></i>
+  <strong>Meta 24-hour delivery note:</strong> Flow messages use interactive WhatsApp messages, so Meta only delivers them when the customer has messaged your number in the last 24 hours. If a customer hasn't replied recently, Meta rejects delivery asynchronously as <em>Re-engagement message</em>; send an approved <strong>Template</strong> to re-open the chat first.
 </div>
 
 <p id="fcSendMsg" class="small text-muted" <?= $autoSend ? '' : 'style="display:none"' ?>>Sending in batches… keep this page open.</p>

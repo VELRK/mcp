@@ -431,6 +431,12 @@ final class MultiTenantIsolationTest extends TestCase
 
         $themeCss = file_get_contents(__DIR__ . '/../../assets/admin/css/admin-theme.css');
         $this->assertStringContainsString('.main-content > .footer', $themeCss);
+
+        $flowModelSrc = file_get_contents(APPPATH . 'models/Sk_Wa_Flow_studio_model.php');
+        $this->assertStringContainsString('function update_campaign_recipient_by_wamid', $flowModelSrc);
+
+        $inboxViewSrc = file_get_contents(APPPATH . 'views/admin/whatsapp/inbox.php');
+        $this->assertStringContainsString('m.error_text', $inboxViewSrc);
     }
 }
 

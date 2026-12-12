@@ -227,6 +227,26 @@ class Sk_Wa_Flow_studio_model extends CI_Model {
         $this->db->where('id', $id)->update('wa_flow_campaign_recipients', $data);
     }
 
+    public function update_campaign_recipient_by_wamid(string $wamid, string $status, string $error = ''): void {
+        if ($wamid === '' || !$this->db->table_exists('wa_flow_campaign_recipients')) {
+            return;
+        }
+        $row = $this->db->where('wamid', $wamid)->get('wa_flow_campaign_recipients')->row_array();
+        if (!$row) {
+            return;
+        }
+        $allowed = ['sent', 'delivered', 'read', 'failed'];
+        if (!in_array($status, $allowed, true)) {
+            return;
+        }
+        $upd = ['status' => $status, 'updated_at' => date('Y-m-d H:i:s')];
+        if ($error !== '') {
+            $upd['error_text'] = $error;
+        }
+        $this->db->where('id', (int)$row['id'])->update('wa_flow_campaign_recipients', $upd);
+        $this->recount_flow_campaign((int)$row['campaign_id']);
+    }
+
     public function mark_flow_campaign_sending(int $id): void {
         $this->db->where('id', $id)->update('wa_flow_campaigns', [
             'status'     => 'sending',

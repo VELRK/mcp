@@ -357,11 +357,14 @@ $this->load->view('admin/partials/page_title', compact('page_title', 'page_subti
   function waTick(m) {
     if (String(m.direction || '') !== 'out') return '';
     var status = String(m.status || '');
-    if (status === 'read') return ' <span class="wa-tick wa-tick-read">✓✓</span>';
-    if (status === 'delivered') return ' <span class="wa-tick">✓✓</span>';
-    if (status === 'failed') return ' <span class="wa-tick wa-tick-fail">!</span>';
+    if (status === 'read') return ' <span class="wa-tick wa-tick-read" title="Read">✓✓</span>';
+    if (status === 'delivered') return ' <span class="wa-tick" title="Delivered">✓✓</span>';
+    if (status === 'failed') {
+      var err = String(m.error_text || 'Failed');
+      return ' <span class="wa-tick wa-tick-fail" title="' + esc(err) + '">!</span>';
+    }
     if (status === 'received') return '';
-    return ' <span class="wa-tick">✓</span>';
+    return ' <span class="wa-tick" title="Sent">✓</span>';
   }
   function waQuote(view) {
     if (!view || !view.quote) return '';
@@ -451,9 +454,18 @@ $this->load->view('admin/partials/page_title', compact('page_title', 'page_subti
       var skipText = media && (label === '' || label.toLowerCase() === type || type === 'document');
       inner = waQuote(view) + media + (skipText ? '' : (label ? '<p class="chat-bubble">' + waFmt(label) + '</p>' : ''));
     }
+    var failNote = '';
+    if (end && String(m.status || '') === 'failed') {
+      var errTxt = String(m.error_text || 'Message failed to deliver.');
+      if (errTxt.toLowerCase().indexOf('re-engagement') !== -1) {
+        errTxt += ' (24h window closed — send an approved Template or wait for customer reply)';
+      }
+      failNote = '<div class="small text-danger mt-1" style="font-size:11px;max-width:300px;text-align:right;">! ' + esc(errTxt) + '</div>';
+    }
     return '<div class="chat-item ' + (end ? 'chat-item-end' : 'chat-item-start') + '" data-mid="' + m.id + '">'
       + '<div class="chat-content">' + inner
       + '<span class="chat-time text-muted fs-12">' + esc(clock(m.created_at)) + waTick(m) + '</span>'
+      + failNote
       + '</div></div>';
   }
   function renderThread(payload, append) {

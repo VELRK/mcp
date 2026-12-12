@@ -373,6 +373,15 @@ class Sk_Whatsapp_cloud_model extends CI_Model {
         }
         $this->db->where('wamid', $wamid)->update('wa_cloud_messages', $upd);
         $this->update_campaign_recipient_by_wamid($wamid, $status, $error);
+        $CI =& get_instance();
+        if ($CI && isset($CI->load) && $this->db->table_exists('wa_flow_campaign_recipients')) {
+            if (!isset($CI->Sk_Wa_Flow_studio_model)) {
+                $CI->load->model('Sk_Wa_Flow_studio_model');
+            }
+            if (isset($CI->Sk_Wa_Flow_studio_model) && method_exists($CI->Sk_Wa_Flow_studio_model, 'update_campaign_recipient_by_wamid')) {
+                $CI->Sk_Wa_Flow_studio_model->update_campaign_recipient_by_wamid($wamid, $status, $error);
+            }
+        }
     }
 
     public function update_message_media(int $id, string $mediaUrl, string $mediaId = '', string $type = ''): void {
