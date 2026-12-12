@@ -4,7 +4,7 @@ $tpl = $template ?? null;
 $map = sk_wa_cloud_decode_variable_map($tpl['variable_map'] ?? $c['variable_map'] ?? '');
 $modules = $modules ?? sk_wa_cloud_customer_modules();
 $st = strtolower((string)$c['status']);
-$autoSend = (string)$this->input->get('send') === '1' && !empty($ready);
+$autoSend = (string)$this->input->get('send') === '1' && !empty($ready) && (int)($c['queued'] ?? 0) > 0;
 $page_title = $c['name'] ?? 'Campaign Tracking';
 $page_subtitle = 'Template: ' . ($c['template_name'] ?? '') . ' · Created ' . $c['created_at'];
 $breadcrumb = [
