@@ -163,6 +163,9 @@ $this->load->view('admin/partials/page_title', compact('page_title', 'page_subti
           setTimeout(function () { location.href = location.pathname; }, 1200);
           return;
         }
+        if (window.history && history.replaceState && location.search.indexOf('send=1') !== -1) {
+          history.replaceState(null, '', location.pathname);
+        }
         if (msg) msg.textContent = 'Sent this batch. ' + data.remaining + ' remaining…';
         setTimeout(sendBatch, 400);
       })
