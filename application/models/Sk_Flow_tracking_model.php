@@ -128,15 +128,23 @@ class Sk_Flow_tracking_model extends CI_Model {
     }
 
     /**
-     * Find flow_campaigns row by either flow_campaigns.id OR legacy_campaign_id, strictly tenant-scoped.
+     * Find flow_campaigns row by legacy_campaign_id (default for URLs) or exact primary key fc.id, strictly tenant-scoped.
      */
-    public function get_campaign(int $id, int $tenantId = 0): ?array {
-        $this->db->select('fc.*, f.meta_status, f.slug AS flow_slug');
-        $this->db->from('flow_campaigns fc');
-        $this->db->join('wa_flows f', 'f.id = fc.flow_id', 'left');
-        $this->db->group_start()->where('fc.id', $id)->or_where('fc.legacy_campaign_id', $id)->group_end();
-        $this->_apply_tenant($tenantId, 'fc.tenant_id');
-        $row = $this->db->get()->row_array();
+    public function get_campaign(int $id, int $tenantId = 0, bool $preferLegacy = true): ?array {
+        $lookup = function (string $col) use ($id, $tenantId): ?array {
+            $this->db->select('fc.*, f.meta_status, f.slug AS flow_slug');
+            $this->db->from('flow_campaigns fc');
+            $this->db->join('wa_flows f', 'f.id = fc.flow_id', 'left');
+            $this->db->where($col, $id);
+            $this->_apply_tenant($tenantId, 'fc.tenant_id');
+            $row = $this->db->get()->row_array();
+            return $row ?: null;
+        };
+        if ($preferLegacy) {
+            $row = $lookup('fc.legacy_campaign_id') ?: $lookup('fc.id');
+        } else {
+            $row = $lookup('fc.id') ?: $lookup('fc.legacy_campaign_id');
+        }
         if ($row) {
             return $row;
         }
@@ -153,7 +161,7 @@ class Sk_Flow_tracking_model extends CI_Model {
             if ($leg) {
                 $fcId = $this->upsert_from_legacy_campaign($leg);
                 if ($fcId > 0) {
-                    return $this->get_campaign($fcId, $tenantId);
+                    return $lookup('fc.id');
                 }
             }
         }
@@ -441,7 +449,7 @@ class Sk_Flow_tracking_model extends CI_Model {
                     $campaignMsg = $q->get('flow_campaign_messages')->row_array();
                 }
                 if (!$campaignMsg && $parsedToken['campaign_id'] > 0) {
-                    $campaign = $this->get_campaign((int)$parsedToken['campaign_id'], $tenantId);
+                    $campaign = $this->get_campaign((int)$parsedToken['campaign_id'], $tenantId, false);
                 }
                 if ((int)$parsedToken['flow_id'] > 0) {
                     $flowId = (int)$parsedToken['flow_id'];
@@ -493,7 +501,7 @@ class Sk_Flow_tracking_model extends CI_Model {
         if ($campaignMsg) {
             $tenantId = $tenantId > 0 ? $tenantId : (int)($campaignMsg['tenant_id'] ?? 0);
             if (!$campaign && !empty($campaignMsg['campaign_id'])) {
-                $campaign = $this->get_campaign((int)$campaignMsg['campaign_id'], $tenantId);
+                $campaign = $this->get_campaign((int)$campaignMsg['campaign_id'], $tenantId, false);
             }
             $flowId = $flowId > 0 ? $flowId : (int)($campaignMsg['flow_id'] ?? 0);
             $campaignSource = (string)($campaignMsg['campaign_source'] ?? 'flow_campaign');
@@ -864,7 +872,7 @@ class Sk_Flow_tracking_model extends CI_Model {
 
     /** Full single-response detail view with screens, answers & conversation history (strictly tenant-scoped). */
     public function get_response_detail(int $submissionId, int $tenantId = 0): ?array {
-        $this->db->select('fs.*, fc.name AS campaign_name, fc.campaign_code, fc.delivery_mode AS camp_delivery_mode, fc.template_name AS camp_template_name, fc.status AS campaign_status, f.name AS current_flow_name, v.business_name AS tenant_name');
+        $this->db->select('fs.*, fc.name AS campaign_name, fc.campaign_code, fc.legacy_campaign_id, fc.delivery_mode AS camp_delivery_mode, fc.template_name AS camp_template_name, fc.status AS campaign_status, f.name AS current_flow_name, v.business_name AS tenant_name');
         $this->db->from('flow_submissions fs');
         $this->db->join('flow_campaigns fc', 'fc.id = fs.campaign_id', 'left');
         $this->db->join('wa_flows f', 'f.id = fs.flow_id', 'left');
@@ -933,7 +941,7 @@ class Sk_Flow_tracking_model extends CI_Model {
         }
         $cid = (int)$camp['id'];
         $this->recalculate_campaign_stats($cid);
-        $camp = $this->get_campaign($cid, $tenantId) ?: $camp;
+        $camp = $this->get_campaign($cid, $tenantId, false) ?: $camp;
 
         $sent = (int)($camp['sent_count'] ?? 0);
         $delivered = (int)($camp['delivered_count'] ?? 0);

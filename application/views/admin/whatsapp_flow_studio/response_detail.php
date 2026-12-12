@@ -12,7 +12,8 @@ $breadcrumb = [
 ];
 $page_actions = '<a href="' . site_url('admin/whatsapp/flow-responses') . '" class="btn btn-sm btn-light"><i class="mdi mdi-arrow-left me-1"></i>Back to Responses</a>';
 if (!empty($s['campaign_id'])) {
-    $page_actions .= '<a href="' . site_url('admin/whatsapp/flow-campaigns/view/' . (int)$s['campaign_id']) . '" class="btn btn-sm btn-outline-primary"><i class="mdi mdi-chart-bar me-1"></i>Campaign Report</a>';
+    $campViewId = (int)(!empty($s['legacy_campaign_id']) ? $s['legacy_campaign_id'] : $s['campaign_id']);
+    $page_actions .= '<a href="' . site_url('admin/whatsapp/flow-campaigns/view/' . $campViewId) . '" class="btn btn-sm btn-outline-primary"><i class="mdi mdi-chart-bar me-1"></i>Campaign Report</a>';
 }
 $this->load->view('admin/partials/page_title', compact('page_title', 'page_subtitle', 'breadcrumb', 'page_actions'));
 ?>

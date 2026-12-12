@@ -122,6 +122,12 @@ final class FlowCampaignTrackingTest extends TestCase
         $this->assertNotNull($fc2);
         $this->assertNull($m->get_campaign(4, 101), 'Tenant 101 must NOT read Tenant 202 campaign');
 
+        // Even if fc.id collides with an earlier legacy_campaign_id, preferLegacy=true resolves legacy_campaign_id accurately
+        $this->pdo->exec("INSERT INTO flow_campaigns (id, legacy_campaign_id, campaign_code, tenant_id, flow_id, name, status, created_at, updated_at) VALUES (99, 98, 'CMP-COLLIDE-98', 101, 10, 'Legacy 98', 'scheduled', '2026-12-12 00:00:00', '2026-12-12 00:00:00'), (98, 97, 'CMP-COLLIDE-97', 101, 10, 'Legacy 97', 'failed', '2026-12-12 00:00:00', '2026-12-12 00:00:00')");
+        $resolved98 = $m->get_campaign(98, 101);
+        $this->assertSame('CMP-COLLIDE-98', $resolved98['campaign_code']);
+        $this->assertSame('scheduled', $resolved98['status']);
+
         $tok1 = sk_wa_flow_build_correlation_token(101, (int)$fc1['id'], 10, '919800000001');
         $msgId1 = $m->record_outbound_message([
             'campaign_id'    => (int)$fc1['id'],
