@@ -32,7 +32,7 @@ $this->load->view('admin/partials/page_title', compact('page_title', 'page_subti
         </div>
         <div class="col-md-4">
           <label class="form-label mb-1">Address</label>
-          <textarea name="site_address" id="site_address" class="form-control" rows="2" placeholder="Company address"><?= htmlspecialchars($settings['site_address'] ?? '') ?></textarea>
+          <textarea name="site_address" id="site_address" class="form-control" rows="3" placeholder="Company address"><?= htmlspecialchars($settings['site_address'] ?? '') ?></textarea>
         </div>
       </div>
     </div>
@@ -104,30 +104,30 @@ $this->load->view('admin/partials/page_title', compact('page_title', 'page_subti
             </div>
           </div>
           <div class="row g-3">
-            <div class="col-md-6">
-              <label class="form-label text-nowrap">Site Name</label>
+            <div class="col-md-4">
+              <label class="form-label">Site Name</label>
               <input type="text" name="site_name" class="form-control" value="<?= htmlspecialchars($settings['site_name'] ?? 'Talk AI Pilot') ?>">
             </div>
-            <div class="col-md-3">
-              <label class="form-label text-nowrap">Currency Symbol</label>
+            <div class="col-md-4">
+              <label class="form-label">Currency Symbol</label>
               <input type="text" name="currency_symbol" class="form-control" value="<?= htmlspecialchars(sk_currency_symbol($settings)) ?>">
               <div class="form-text">One store currency. Used on prices, invoices, and Razorpay.</div>
             </div>
-            <div class="col-md-3">
-              <label class="form-label text-nowrap">Currency Code</label>
+            <div class="col-md-4">
+              <label class="form-label">Currency Code</label>
               <input type="text" name="currency_code" class="form-control" value="<?= htmlspecialchars(sk_currency_code($settings)) ?>" maxlength="3">
               <div class="form-text">ISO 4217 from this setting only (e.g. INR). No other picker.</div>
             </div>
             <div class="col-md-4">
-              <label class="form-label text-nowrap">Tax Rate (%)</label>
+              <label class="form-label">Tax Rate (%)</label>
               <input type="number" name="tax_rate" class="form-control" step="0.01" value="<?= $settings['tax_rate'] ?? '18' ?>">
             </div>
             <div class="col-md-4">
-              <label class="form-label text-nowrap">Shipping Charge (<?= htmlspecialchars(sk_currency_symbol($settings)) ?>)</label>
+              <label class="form-label">Shipping Charge (<?= htmlspecialchars(sk_currency_symbol($settings)) ?>)</label>
               <input type="number" name="shipping_charge" class="form-control" value="<?= $settings['shipping_charge'] ?? '50' ?>">
             </div>
             <div class="col-md-4">
-              <label class="form-label text-nowrap">Free Shipping Above (<?= htmlspecialchars(sk_currency_symbol($settings)) ?>)</label>
+              <label class="form-label">Free Shipping Above (<?= htmlspecialchars(sk_currency_symbol($settings)) ?>)</label>
               <input type="number" name="free_shipping_above" class="form-control" value="<?= $settings['free_shipping_above'] ?? '999' ?>">
             </div>
             <div class="col-12">

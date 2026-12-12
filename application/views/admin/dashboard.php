@@ -197,11 +197,15 @@ $this->load->view('admin/partials/page_title', compact('page_title', 'page_subti
           </div>
 
           <div class="dash-week">
-            <div class="d-flex justify-content-between align-items-center mb-2">
+            <div class="d-flex justify-content-between align-items-center mb-1">
               <span class="text-muted small">Orders last 7 days</span>
               <span class="fw-semibold"><?= number_format((int)$weekOrders) ?></span>
             </div>
-            <div id="weeklyOrdersChart" class="apex-charts" dir="ltr"></div>
+            <?php if ((int)$weekOrders > 0): ?>
+              <div id="weeklyOrdersChart" class="apex-charts" dir="ltr"></div>
+            <?php else: ?>
+              <div class="text-muted small py-2">No orders recorded in the last 7 days.</div>
+            <?php endif; ?>
           </div>
 
           <div class="d-grid gap-2 mt-auto">

@@ -104,13 +104,13 @@
 .wa-mgr-btn {
   display: inline-flex;
   align-items: center;
-  gap: 0.35rem;
+  gap: 0.3rem;
   border: 1px solid var(--wm-border);
   background: var(--wm-panel);
   color: var(--wm-text);
   border-radius: 6px;
-  padding: 0.4rem 0.75rem;
-  font-size: 0.8125rem;
+  padding: 0.34rem 0.62rem;
+  font-size: 0.78rem;
   font-weight: 600;
   text-decoration: none;
   cursor: pointer;
@@ -211,22 +211,22 @@
 .wa-mgr-table {
   width: 100%;
   margin: 0;
-  font-size: 0.85rem;
+  font-size: 0.8125rem;
   background: var(--wm-panel);
 }
 .wa-mgr-table thead th {
   background: var(--wm-panel-muted);
   border-bottom: 1px solid var(--wm-border-soft);
   color: var(--wm-muted);
-  font-size: 0.7rem;
+  font-size: 0.68rem;
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.04em;
-  padding: 0.65rem 0.72rem;
+  padding: 0.58rem 0.58rem;
   white-space: nowrap;
 }
 .wa-mgr-table td {
-  padding: 0.68rem 0.72rem;
+  padding: 0.62rem 0.58rem;
   border-bottom: 1px solid var(--wm-border-soft);
   vertical-align: middle;
   color: var(--wm-text);

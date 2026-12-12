@@ -175,7 +175,7 @@ $this->load->view('admin/partials/page_title', compact('page_title', 'page_subti
 <?php
 $labels = array_column($by_day, 'date');
 $revs   = array_map('floatval', array_column($by_day, 'revenue'));
-$statusChartLabels = array_map(static function ($r) { return ucfirst((string)($r['status'] ?? '')); }, $by_status);
+$statusChartLabels = array_map(static function ($r) { return ucwords(str_replace('_', ' ', (string)($r['status'] ?? ''))); }, $by_status);
 $statusChartSeries = array_map(static function ($r) { return (int)($r['count'] ?? 0); }, $by_status);
 ?>
 <script src="<?= base_url('assets/aquiry/libs/apexcharts/apexcharts.min.js') ?>"></script>
