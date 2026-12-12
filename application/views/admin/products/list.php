@@ -131,7 +131,7 @@ $this->load->view('admin/partials/page_title', compact('page_title', 'page_subti
     <div class="px-3 py-2 border-bottom small text-muted bg-body-tertiary">
       <strong>Connect Catalog</strong> links a Meta Commerce catalog as Business Admin and syncs products. <strong>Sync</strong> updates existing catalog items.
     </div>
-    <div class="table-responsive text-nowrap">
+    <div class="table-responsive">
       <table class="table table-hover align-middle mb-0">
         <thead>
           <tr>

@@ -99,7 +99,7 @@ $this->load->view('admin/partials/page_title', compact('page_title', 'page_subti
     <span class="badge badge-label-secondary"><?= number_format((int)$total) ?> records</span>
   </div>
   <div class="card-body p-0">
-    <div class="table-responsive text-nowrap">
+    <div class="table-responsive">
       <table class="table table-hover align-middle mb-0">
         <thead>
           <tr>

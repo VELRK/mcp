@@ -39,12 +39,16 @@ $cssVer = @filemtime(FCPATH . 'assets/admin/css/wa-manager.css') ?: time();
   </div>
 
   <?php if ($wm_cfg || $wm_vendor_id > 0 || $wm_sync !== null): ?>
+  <?php
+    $wmPhoneId = trim((string)($wm_cfg['phone_number_id'] ?? ''));
+    $wmWabaId  = trim((string)($wm_cfg['waba_id'] ?? ''));
+  ?>
   <div class="wa-mgr-ctx">
     <?php if ($wm_vendor_id > 0): ?>
       <span>Shop <strong>#<?= $wm_vendor_id ?></strong></span>
     <?php endif; ?>
-    <span>Phone ID <code><?= htmlspecialchars((string)($wm_cfg['phone_number_id'] ?? '—')) ?></code></span>
-    <span>WABA <code><?= htmlspecialchars((string)($wm_cfg['waba_id'] ?? '—')) ?></code></span>
+    <span>Phone ID <code><?= htmlspecialchars($wmPhoneId !== '' ? $wmPhoneId : '—') ?></code></span>
+    <span>WABA <code><?= htmlspecialchars($wmWabaId !== '' ? $wmWabaId : '—') ?></code></span>
     <?php if ($wm_ready): ?>
       <span class="is-ok">Connected</span>
     <?php else: ?>

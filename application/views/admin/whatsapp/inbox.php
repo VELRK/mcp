@@ -23,9 +23,9 @@ $this->load->view('admin/partials/page_title', compact('page_title', 'page_subti
 
 <style>
 #waApp.main-chat-content { align-items: stretch; }
-#waApp .chat-area { min-width: 0; display: flex; }
-#waApp .chat-contact { width: 340px; flex-shrink: 0; }
-@media (max-width: 1199.98px) {
+#waApp .chat-area { min-width: 0; display: flex; flex: 1 1 0%; }
+#waApp .chat-contact { width: 305px; flex-shrink: 0; }
+@media (max-width: 991.98px) {
   #waApp .chat-contact { width: 100%; }
   #waApp .chat-contact > .chat-wrapper { height: 320px !important; min-height: 260px !important; }
 }
@@ -153,7 +153,7 @@ $this->load->view('admin/partials/page_title', compact('page_title', 'page_subti
 #waApp .rich-list-item.active { background: var(--sk-primary-soft); }
 </style>
 
-<div class="d-flex flex-wrap flex-xl-nowrap gap-3 main-chat-content" id="waApp"
+<div class="d-flex flex-wrap flex-lg-nowrap gap-3 main-chat-content" id="waApp"
      data-conv-url="<?= site_url('admin/whatsapp/conversations') ?>"
      data-thread-url="<?= site_url('admin/whatsapp/thread') ?>"
      data-send-url="<?= site_url('admin/whatsapp/send') ?>"
@@ -163,8 +163,8 @@ $this->load->view('admin/partials/page_title', compact('page_title', 'page_subti
     <div class="card chat-wrapper overflow-hidden mb-0">
       <div class="d-flex gap-2 p-3 border-bottom">
         <div class="position-relative flex-grow-1">
-          <i class="mdi mdi-magnify position-absolute top-50 translate-middle-y text-muted" style="left:10px;"></i>
-          <input type="search" id="waSearch" class="form-control form-control-sm ps-4" placeholder="Search conversations...">
+          <i class="mdi mdi-magnify position-absolute top-50 translate-middle-y text-muted" style="left:11px;pointer-events:none;z-index:2;"></i>
+          <input type="search" id="waSearch" class="form-control form-control-sm" style="padding-left:2.2rem !important;" placeholder="Search conversations...">
         </div>
         <button type="button" class="btn btn-primary btn-sm btn-icon flex-shrink-0" data-bs-toggle="modal" data-bs-target="#waStartModal" aria-label="New chat" title="New chat">
           <i class="mdi mdi-plus"></i>

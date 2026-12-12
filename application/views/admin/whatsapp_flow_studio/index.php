@@ -65,7 +65,7 @@ $breadcrumb = [
 ];
 $this->load->view('admin/partials/page_title', compact('page_title', 'page_subtitle', 'breadcrumb'));
 
-$wm_title = 'Message flows';
+$wm_title = 'Flow Workspace';
 $wm_subtitle = 'Draft locally, then publish to Meta. Published Flows can be sent from campaigns and template FLOW buttons.';
 $wm_actions = '<a href="' . site_url('admin/whatsapp/flow-campaigns') . '" class="wa-mgr-btn">Flow campaigns</a>'
     . '<a href="' . site_url('admin/whatsapp/flow-studio/submissions') . '" class="wa-mgr-btn">Submissions</a>'

@@ -24,7 +24,7 @@ $breadcrumb = [
 ];
 $this->load->view('admin/partials/page_title', compact('page_title', 'page_subtitle', 'breadcrumb'));
 
-$wm_title = 'Message templates';
+$wm_title = 'Template Workspace';
 $wm_subtitle = 'Local drafts stay private until you submit them to Meta for approval.';
 $wm_actions = '<a href="' . site_url('admin/whatsapp/campaigns') . '" class="wa-mgr-btn">Campaigns</a>'
     . '<a href="' . site_url('admin/whatsapp/templates' . $vq) . '" class="wa-mgr-btn"><i class="mdi mdi-refresh"></i> Refresh status</a>'
@@ -109,7 +109,7 @@ $this->load->view('admin/partials/wa_manager_shell', compact('wm_title', 'wm_sub
             <td>
               <a class="wa-mgr-name" href="<?= site_url('admin/whatsapp/templates/edit/' . $t['id'] . $vq) ?>"><?= htmlspecialchars($t['name']) ?></a>
               <?php if (!empty($t['body_text'])): ?>
-                <div class="small text-muted text-truncate" style="max-width:420px"><?= htmlspecialchars(function_exists('mb_substr') ? mb_substr($t['body_text'], 0, 110) : substr($t['body_text'], 0, 110)) ?></div>
+                <div class="small text-muted text-truncate" style="max-width:250px"><?= htmlspecialchars(function_exists('mb_substr') ? mb_substr($t['body_text'], 0, 110) : substr($t['body_text'], 0, 110)) ?></div>
               <?php endif; ?>
               <div class="small text-muted mt-1 text-uppercase"><?= htmlspecialchars($t['kind'] ?? 'text') ?></div>
             </td>

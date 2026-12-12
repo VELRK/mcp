@@ -26,6 +26,25 @@
 }
 .wa-mgr a { color: var(--wm-blue); }
 .wa-mgr a:hover { color: var(--wm-blue-hover); }
+.wa-mgr a.wa-mgr-btn { color: var(--wm-text); }
+.wa-mgr a.wa-mgr-btn:hover { color: var(--wm-text); }
+.wa-mgr a.wa-mgr-btn-primary,
+.wa-mgr .wa-mgr-btn-primary {
+  background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+  border-color: #059669;
+  color: #ffffff !important;
+  box-shadow: 0 3px 10px rgba(5, 150, 105, 0.22);
+}
+.wa-mgr a.wa-mgr-btn-primary:hover,
+.wa-mgr .wa-mgr-btn-primary:hover {
+  background: linear-gradient(135deg, #059669 0%, #047857 100%);
+  border-color: #047857;
+  color: #ffffff !important;
+}
+.wa-mgr a.wa-mgr-btn-danger,
+.wa-mgr .wa-mgr-btn-danger {
+  color: var(--wm-danger) !important;
+}
 
 .wa-mgr-bar {
   display: flex;
@@ -105,13 +124,13 @@
 .wa-mgr-btn-primary {
   background: linear-gradient(135deg, #10b981 0%, #059669 100%);
   border-color: #059669;
-  color: #fff;
+  color: #ffffff !important;
   box-shadow: 0 3px 10px rgba(5, 150, 105, 0.22);
 }
 .wa-mgr-btn-primary:hover {
   background: linear-gradient(135deg, #059669 0%, #047857 100%);
   border-color: #047857;
-  color: #fff;
+  color: #ffffff !important;
 }
 .wa-mgr-btn-danger {
   background: #fff;
@@ -199,15 +218,15 @@
   background: var(--wm-panel-muted);
   border-bottom: 1px solid var(--wm-border-soft);
   color: var(--wm-muted);
-  font-size: 0.72rem;
+  font-size: 0.7rem;
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.04em;
-  padding: 0.65rem 1rem;
+  padding: 0.65rem 0.72rem;
   white-space: nowrap;
 }
 .wa-mgr-table td {
-  padding: 0.75rem 1rem;
+  padding: 0.68rem 0.72rem;
   border-bottom: 1px solid var(--wm-border-soft);
   vertical-align: middle;
   color: var(--wm-text);

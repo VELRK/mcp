@@ -97,9 +97,9 @@ $this->load->view('admin/partials/page_title', compact('page_title', 'page_subti
           <?php $pct = $totalCount > 0 ? round(($bs['count'] / $totalCount) * 100) : 0; ?>
           <?php $color = $statusColors[$bs['status']] ?? 'secondary'; ?>
           <li class="list-group-item px-3 py-2">
-            <div class="d-flex justify-content-between align-items-center mb-1">
-              <span class="badge badge-label-<?= $color ?>"><?= ucfirst($bs['status']) ?></span>
-              <span class="fw-semibold"><?= number_format($bs['count']) ?> <small class="text-muted fw-normal">(<?= $pct ?>%)</small></span>
+            <div class="d-flex justify-content-between align-items-center gap-2 mb-1">
+              <span class="badge badge-label-<?= $color ?>"><?= htmlspecialchars(ucwords(str_replace('_', ' ', (string)$bs['status']))) ?></span>
+              <span class="fw-semibold text-nowrap"><?= number_format($bs['count']) ?> <small class="text-muted fw-normal">(<?= $pct ?>%)</small></span>
             </div>
             <div class="progress" style="height:5px;">
               <div class="progress-bar bg-<?= $color ?>" style="width:<?= $pct ?>%"></div>

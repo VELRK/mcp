@@ -121,7 +121,7 @@ $this->load->view('admin/partials/page_title', compact('page_title', 'page_subti
         ],
     ];
     foreach ($statCards as $card): ?>
-    <div class="col-sm-6 col-xl-3">
+    <div class="col-sm-6 col-lg-3">
       <div class="card sk-stat-card dash-kpi h-100 mb-0">
         <div class="card-body">
           <div class="d-flex align-items-start justify-content-between gap-2 mb-3">
@@ -174,7 +174,7 @@ $this->load->view('admin/partials/page_title', compact('page_title', 'page_subti
             <?= htmlspecialchars($wa['mcp_label'] ?? 'Closed') ?>
           </span>
         </div>
-        <div class="card-body d-flex flex-column gap-3">
+        <div class="card-body d-flex flex-column gap-2">
           <div class="row g-2">
             <div class="col-4">
               <a href="<?= site_url('admin/whatsapp') ?>" class="dash-metric">
