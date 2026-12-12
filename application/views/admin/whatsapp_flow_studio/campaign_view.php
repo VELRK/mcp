@@ -27,9 +27,11 @@ $this->load->view('admin/partials/page_title', compact('page_title', 'page_subti
   <div class="col-6 col-md"><div class="wa-stat bad"><div class="wa-stat-n" data-k="failed"><?= (int)$c['failed'] ?></div><div class="wa-stat-l">Failed</div></div></div>
 </div>
 
-<div class="alert alert-info py-2 small mb-3">
-  <i class="mdi mdi-information-outline me-1"></i>
-  <strong>Meta 24-hour delivery note:</strong> Flow messages use interactive WhatsApp messages, so Meta only delivers them when the customer has messaged your number in the last 24 hours. If a customer hasn't replied recently, Meta rejects delivery asynchronously as <em>Re-engagement message</em>; send an approved <strong>Template</strong> to re-open the chat first.
+<div class="alert alert-info py-2 small mb-3 d-flex align-items-start gap-2">
+  <i class="mdi mdi-information-outline fs-16 mt-1"></i>
+  <div>
+    <strong>Meta 24-hour delivery note:</strong> Flow messages use interactive WhatsApp messages, so Meta only delivers them when the customer has messaged your number in the last 24 hours. If a customer hasn't replied recently, Meta rejects delivery asynchronously as <em>Re-engagement message</em>; send an approved <strong>Template</strong> to re-open the chat first.
+  </div>
 </div>
 
 <p id="fcSendMsg" class="small text-muted" <?= $autoSend ? '' : 'style="display:none"' ?>>Sending in batches… keep this page open.</p>
