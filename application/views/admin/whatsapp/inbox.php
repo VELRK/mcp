@@ -158,7 +158,9 @@ $this->load->view('admin/partials/page_title', compact('page_title', 'page_subti
      data-thread-url="<?= site_url('admin/whatsapp/thread') ?>"
      data-send-url="<?= site_url('admin/whatsapp/send') ?>"
      data-start-url="<?= site_url('admin/whatsapp/start') ?>"
-     data-control-url="<?= site_url('admin/whatsapp/thread_control') ?>">
+     data-control-url="<?= site_url('admin/whatsapp/thread_control') ?>"
+     data-flow-send-url="<?= site_url('admin/whatsapp/flow-studio/send-one') ?>"
+     data-window-url="<?= site_url('admin/whatsapp/flow-studio/window-check') ?>">
   <div class="chat-contact">
     <div class="card chat-wrapper overflow-hidden mb-0">
       <div class="d-flex gap-2 p-3 border-bottom">
@@ -189,10 +191,17 @@ $this->load->view('admin/partials/page_title', compact('page_title', 'page_subti
           </div>
         </div>
         <div class="d-flex flex-wrap gap-2" id="waControlBtns">
+          <button type="button" class="btn btn-sm btn-outline-primary" id="waWindowBtn" disabled>
+            <i class="mdi mdi-clock-check-outline me-1"></i>24h Window &amp; Flow Check
+          </button>
           <button type="button" class="btn btn-sm btn-outline-success" id="waReleaseBtn" disabled>
             <i class="mdi mdi-robot-outline me-1"></i>Release to AI
           </button>
         </div>
+      </div>
+      <div class="px-3 py-2 border-bottom bg-body-tertiary d-none align-items-center justify-content-between flex-wrap gap-2 small" id="waWindowBar">
+        <div id="waWindowBarSummary"></div>
+        <button type="button" class="btn btn-sm btn-light border" id="waWindowInspectLink">Inspect Details &amp; Test</button>
       </div>
       <div class="chat-conversation">
         <div class="p-3 p-md-4 h-100">
@@ -261,6 +270,69 @@ $this->load->view('admin/partials/page_title', compact('page_title', 'page_subti
   </div>
 </div>
 
+<div class="modal fade" id="waWindowModal" tabindex="-1">
+  <div class="modal-dialog modal-lg">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h6 class="modal-title fw-semibold"><i class="mdi mdi-clock-check-outline me-1"></i>24-Hour Customer Service Window &amp; Flow Eligibility</h6>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body">
+        <div class="row g-2 mb-3 small" id="waWinDetails">
+          <div class="col-md-6"><div class="border rounded p-2 h-100"><div class="text-muted">Customer Number</div><div class="fw-semibold" id="waWinPhone">—</div></div></div>
+          <div class="col-md-6"><div class="border rounded p-2 h-100"><div class="text-muted">Current Window Status</div><div class="fw-semibold" id="waWinStatus">—</div></div></div>
+          <div class="col-md-6"><div class="border rounded p-2 h-100"><div class="text-muted">Last Incoming Message Time</div><div class="fw-semibold" id="waWinLastIn">—</div></div></div>
+          <div class="col-md-6"><div class="border rounded p-2 h-100"><div class="text-muted">24-Hour Window Expiry Time</div><div class="fw-semibold" id="waWinExpires">—</div></div></div>
+          <div class="col-md-6"><div class="border rounded p-2 h-100"><div class="text-muted">Available Sending Methods</div><ul class="mb-0 ps-3 mt-1" id="waWinMethods"></ul></div></div>
+          <div class="col-md-6"><div class="border rounded p-2 h-100"><div class="text-muted">Template Approval Status</div><div class="mt-1" id="waWinTplStatus">—</div></div></div>
+        </div>
+
+        <div class="border rounded p-3 bg-light mb-3">
+          <div class="row g-2 align-items-end">
+            <div class="col-md-6">
+              <label class="form-label small fw-semibold mb-1">Test 1 — Published Flow (Standalone without template)</label>
+              <select id="waWinFlowSelect" class="form-select form-select-sm">
+                <option value="">— Select published Flow —</option>
+                <?php foreach (($flows ?? []) as $fl): if (empty($fl['meta_flow_id'])) continue; ?>
+                  <option value="<?= (int)$fl['id'] ?>"><?= htmlspecialchars((string)$fl['name']) ?> (<?= htmlspecialchars((string)$fl['meta_status']) ?> · <?= htmlspecialchars((string)$fl['meta_flow_id']) ?>)</option>
+                <?php endforeach; ?>
+              </select>
+            </div>
+            <div class="col-md-6">
+              <button type="button" class="btn btn-sm btn-outline-primary w-100" id="waWinTestStandaloneBtn">
+                <i class="mdi mdi-sitemap me-1"></i>Test Standalone Flow (No Template)
+              </button>
+            </div>
+            <div class="col-md-6 mt-2">
+              <label class="form-label small fw-semibold mb-1">Test 2 — Approved Template (for 24h+ or Flow button)</label>
+              <select id="waWinTplSelect" class="form-select form-select-sm">
+                <option value="">— Select template —</option>
+                <?php foreach (($templates ?? []) as $t): ?>
+                  <option value="<?= (int)$t['id'] ?>"><?= htmlspecialchars((string)$t['name']) ?> · <?= htmlspecialchars((string)$t['status']) ?> (<?= htmlspecialchars((string)$t['kind']) ?>)</option>
+                <?php endforeach; ?>
+              </select>
+            </div>
+            <div class="col-md-6 mt-2">
+              <button type="button" class="btn btn-sm btn-outline-success w-100" id="waWinTestTemplateBtn">
+                <i class="mdi mdi-file-check-outline me-1"></i>Test Approved Template Send
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <div class="small">
+          <div class="mb-2"><strong>Exact Failure Reason (if any):</strong> <span id="waWinFailReason" class="text-danger">None</span></div>
+          <div><strong>Actual Meta Cloud API Response:</strong></div>
+          <pre id="waWinApiResp" class="bg-dark text-light p-2 rounded small mb-0 mt-1" style="max-height:220px;overflow:auto;white-space:pre-wrap">Select a test above or inspect webhook status.</pre>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-light" data-bs-dismiss="modal">Close</button>
+      </div>
+    </div>
+  </div>
+</div>
+
 <script>
 (function () {
   var app = document.getElementById('waApp');
@@ -270,8 +342,11 @@ $this->load->view('admin/partials/page_title', compact('page_title', 'page_subti
   var sendUrl = app.dataset.sendUrl;
   var startUrl = app.dataset.startUrl;
   var controlUrl = app.dataset.controlUrl;
+  var flowSendUrl = app.dataset.flowSendUrl;
+  var windowUrl = app.dataset.windowUrl;
   var activeId = 0;
   var lastMsgId = 0;
+  var currentWindow = null;
 
   function setThreadOwner(owner) {
     var el = document.getElementById('waThreadOwner');
@@ -457,10 +532,14 @@ $this->load->view('admin/partials/page_title', compact('page_title', 'page_subti
     var failNote = '';
     if (end && String(m.status || '') === 'failed') {
       var errTxt = String(m.error_text || 'Message failed to deliver.');
-      if (errTxt.toLowerCase().indexOf('re-engagement') !== -1) {
-        errTxt += ' (24h window closed — send an approved Template or wait for customer reply)';
+      if (errTxt.toLowerCase().indexOf('re-engagement') !== -1 && currentWindow) {
+        if (currentWindow.window_open) {
+          errTxt += ' (Window currently open until ' + (currentWindow.window_expires_display || '') + ' — check message timestamp)';
+        } else {
+          errTxt += ' (Last incoming: ' + (currentWindow.last_inbound_display || 'None') + '; Window expired: ' + (currentWindow.window_expires_display || 'N/A') + ' — send an approved Template)';
+        }
       }
-      failNote = '<div class="small text-danger mt-1" style="font-size:11px;max-width:300px;text-align:right;">! ' + esc(errTxt) + '</div>';
+      failNote = '<div class="small text-danger mt-1" style="font-size:11px;max-width:320px;text-align:right;">! ' + esc(errTxt) + '</div>';
     }
     return '<div class="chat-item ' + (end ? 'chat-item-end' : 'chat-item-start') + '" data-mid="' + m.id + '">'
       + '<div class="chat-content">' + inner
@@ -468,7 +547,68 @@ $this->load->view('admin/partials/page_title', compact('page_title', 'page_subti
       + failNote
       + '</div></div>';
   }
+  function renderWindowState(w) {
+    currentWindow = w || null;
+    var bar = document.getElementById('waWindowBar');
+    var sum = document.getElementById('waWindowBarSummary');
+    var wbtn = document.getElementById('waWindowBtn');
+    if (wbtn) wbtn.disabled = !activeId;
+    if (!w) {
+      if (bar) { bar.classList.add('d-none'); bar.classList.remove('d-flex'); }
+      return;
+    }
+    if (bar && sum) {
+      var isOpen = !!w.window_open;
+      var badge = isOpen
+        ? '<span class="badge bg-success-subtle text-success me-2">24h Window OPEN (' + esc(w.remaining_human || '') + ' left)</span>'
+        : '<span class="badge bg-danger-subtle text-danger me-2">24h Window CLOSED</span>';
+      var tSummary = w.template_summary || {};
+      sum.innerHTML = badge
+        + '<span class="text-muted">Last reply: <strong>' + esc(w.last_inbound_display || 'None') + '</strong> · '
+        + 'Expires: <strong>' + esc(w.window_expires_display || 'N/A') + '</strong> · '
+        + 'Approved Templates: <strong>' + Number(tSummary.approved_count || 0) + '</strong> (Flow templates approved: <strong>' + Number(tSummary.flow_approved_count || 0) + '</strong>)</span>';
+      bar.classList.remove('d-none');
+      bar.classList.add('d-flex');
+    }
+    var pEl = document.getElementById('waWinPhone');
+    if (pEl) pEl.textContent = w.customer_phone || '—';
+    var sEl = document.getElementById('waWinStatus');
+    if (sEl) sEl.innerHTML = w.window_open
+      ? '<span class="badge bg-success-subtle text-success">' + esc(w.status_label || 'OPEN') + '</span>'
+      : '<span class="badge bg-danger-subtle text-danger">' + esc(w.status_label || 'CLOSED') + '</span>';
+    var lEl = document.getElementById('waWinLastIn');
+    if (lEl) lEl.textContent = w.last_inbound_display || 'None recorded';
+    var eEl = document.getElementById('waWinExpires');
+    if (eEl) eEl.textContent = w.window_expires_display || 'N/A';
+    var mEl = document.getElementById('waWinMethods');
+    if (mEl) {
+      mEl.innerHTML = (w.available_methods || []).map(function (m) {
+        return '<li>' + esc(m) + '</li>';
+      }).join('') || '<li>—</li>';
+    }
+    var tEl = document.getElementById('waWinTplStatus');
+    if (tEl) {
+      var ts = w.template_summary || {};
+      var ft = (ts.flow_templates || []).map(function (f) {
+        return '<div><code>' + esc(f.name) + '</code> — <span class="badge ' + (f.status === 'APPROVED' ? 'bg-success-subtle text-success' : 'bg-warning-subtle text-warning') + '">' + esc(f.status) + '</span></div>';
+      }).join('');
+      tEl.innerHTML = '<div>Approved total: <strong>' + Number(ts.approved_count || 0) + '</strong> · Pending: <strong>' + Number(ts.pending_count || 0) + '</strong> · Approved Flow-button templates: <strong>' + Number(ts.flow_approved_count || 0) + '</strong></div>'
+        + (ft || '<div class="text-muted">No FLOW-button templates configured yet.</div>');
+    }
+    var fEl = document.getElementById('waWinFailReason');
+    if (fEl) {
+      if (w.last_failure && w.last_failure.error_text) {
+        fEl.textContent = w.last_failure.error_text + ' (wamid: ' + (w.last_failure.wamid || '—') + ' @ ' + (w.last_failure.created_at || '') + ')';
+      } else if (!w.window_open) {
+        fEl.textContent = w.reason || '24h window closed';
+      } else {
+        fEl.textContent = 'None (24h window open)';
+      }
+    }
+  }
+
   function renderThread(payload, append) {
+    if (payload.window_status) renderWindowState(payload.window_status);
     var thread = document.getElementById('waThread');
     var msgs = payload.messages || [];
     if (!append) {
@@ -617,6 +757,89 @@ $this->load->view('admin/partials/page_title', compact('page_title', 'page_subti
         openThread(Number(d.conversation.id));
       });
   });
+  function openWindowModal() {
+    if (!activeId) return;
+    if (currentWindow) renderWindowState(currentWindow);
+    var m = document.getElementById('waWindowModal');
+    if (m && window.bootstrap) bootstrap.Modal.getOrCreateInstance(m).show();
+  }
+  var winBtn = document.getElementById('waWindowBtn');
+  var winLink = document.getElementById('waWindowInspectLink');
+  if (winBtn) winBtn.addEventListener('click', openWindowModal);
+  if (winLink) winLink.addEventListener('click', openWindowModal);
+
+  var testStandaloneBtn = document.getElementById('waWinTestStandaloneBtn');
+  if (testStandaloneBtn) testStandaloneBtn.addEventListener('click', function () {
+    if (!activeId || !currentWindow) return;
+    var flowId = document.getElementById('waWinFlowSelect').value;
+    if (!flowId) { alert('Select a published Flow first.'); return; }
+    var respEl = document.getElementById('waWinApiResp');
+    var failEl = document.getElementById('waWinFailReason');
+    respEl.textContent = 'Calling Meta Cloud API (standalone interactive Flow without template)…';
+    testStandaloneBtn.disabled = true;
+    var fd = new FormData();
+    fd.append('flow_id', flowId);
+    fd.append('phone', currentWindow.customer_phone || '');
+    fd.append('channel', 'interactive');
+    fd.append('ajax', '1');
+    fetch(flowSendUrl, { method: 'POST', body: fd, credentials: 'same-origin', headers: { 'X-Requested-With': 'XMLHttpRequest', 'Accept': 'application/json' } })
+      .then(function (r) { return r.json(); })
+      .then(function (d) {
+        respEl.textContent = JSON.stringify(d, null, 2);
+        if (!d.ok) {
+          failEl.textContent = d.error || 'Failed';
+        } else {
+          failEl.textContent = 'Accepted synchronously by Meta (checking webhook status in 4s…)';
+          setTimeout(function () {
+            fetch(threadUrl + '/' + activeId, { headers: { 'Accept': 'application/json' } })
+              .then(function (r) { return r.json(); })
+              .then(function (td) {
+                if (td && td.window_status) {
+                  renderWindowState(td.window_status);
+                  if (td.window_status.last_failure) {
+                    failEl.textContent = 'Webhook status failed: ' + td.window_status.last_failure.error_text + ' (wamid: ' + td.window_status.last_failure.wamid + ')';
+                  }
+                }
+                if (td && td.success) renderThread(td, false);
+              });
+          }, 4000);
+        }
+      })
+      .catch(function (e) { respEl.textContent = e.message || 'Request failed'; })
+      .finally(function () { testStandaloneBtn.disabled = false; });
+  });
+
+  var testTplBtn = document.getElementById('waWinTestTemplateBtn');
+  if (testTplBtn) testTplBtn.addEventListener('click', function () {
+    if (!activeId) return;
+    var tplId = document.getElementById('waWinTplSelect').value;
+    if (!tplId) { alert('Select a template first.'); return; }
+    var respEl = document.getElementById('waWinApiResp');
+    var failEl = document.getElementById('waWinFailReason');
+    respEl.textContent = 'Calling Meta Cloud API (approved template)…';
+    testTplBtn.disabled = true;
+    var fd = new FormData();
+    fd.append('conversation_id', String(activeId));
+    fd.append('type', 'template');
+    fd.append('template_id', tplId);
+    fetch(sendUrl, { method: 'POST', body: fd, credentials: 'same-origin', headers: { 'X-Requested-With': 'XMLHttpRequest', 'Accept': 'application/json' } })
+      .then(function (r) { return r.json(); })
+      .then(function (d) {
+        respEl.textContent = JSON.stringify(d, null, 2);
+        if (!d.success) failEl.textContent = d.message || 'Template send failed';
+        else {
+          failEl.textContent = 'None (template sent — checking webhook status in 3s…)';
+          setTimeout(function () {
+            fetch(threadUrl + '/' + activeId, { headers: { 'Accept': 'application/json' } })
+              .then(function (r) { return r.json(); })
+              .then(function (td) { if (td && td.success) renderThread(td, false); });
+          }, 3000);
+        }
+      })
+      .catch(function (e) { respEl.textContent = e.message || 'Request failed'; })
+      .finally(function () { testTplBtn.disabled = false; });
+  });
+
   loadList();
   setInterval(poll, 5000);
 })();

@@ -2538,3 +2538,247 @@ function sk_wa_cloud_create_template_from_flow(int $vendorId, array $flowRow, st
         'text'          => (string)($submitted['text'] ?? 'Template submitted.'),
     ];
 }
+
+/**
+ * Pure deterministic 24-hour WhatsApp customer service window evaluator.
+ *
+ * @return array{
+ *   last_inbound_at:?string,
+ *   last_inbound_display:string,
+ *   window_expires_at:?string,
+ *   window_expires_display:string,
+ *   window_open:bool,
+ *   status:string,
+ *   status_label:string,
+ *   seconds_remaining:int,
+ *   remaining_human:string,
+ *   available_methods:list<string>,
+ *   reason:string
+ * }
+ */
+function sk_wa_cloud_evaluate_24h_window(?string $lastInboundRaw, ?int $nowTs = null, string $outTz = 'Asia/Kolkata'): array {
+    $nowTs = $nowTs ?? time();
+    $lastInboundRaw = $lastInboundRaw !== null ? trim($lastInboundRaw) : '';
+    if ($lastInboundRaw === '' || $lastInboundRaw === '0000-00-00 00:00:00') {
+        return [
+            'last_inbound_at'        => null,
+            'last_inbound_display'   => 'None recorded',
+            'window_expires_at'      => null,
+            'window_expires_display' => 'N/A (awaiting first customer message)',
+            'window_open'            => false,
+            'status'                 => 'no_inbound',
+            'status_label'           => 'CLOSED (No incoming message)',
+            'seconds_remaining'      => 0,
+            'remaining_human'        => '0m',
+            'available_methods'      => [
+                'Approved WhatsApp Template (24/7 — required when no customer reply exists)',
+                'Approved Template with Flow Button (opens Flow outside 24h window)',
+            ],
+            'reason' => 'No incoming customer WhatsApp message has been recorded in webhook logs. Meta blocks free-form/standalone Flow messages until the customer replies, so an APPROVED template is required.',
+        ];
+    }
+
+    $appTzName = function_exists('sk_app_timezone') ? sk_app_timezone() : (date_default_timezone_get() ?: 'UTC');
+    try {
+        $srcTz = new DateTimeZone($appTzName);
+        $dstTz = new DateTimeZone($outTz !== '' ? $outTz : $appTzName);
+        if (preg_match('/[Zz]|[+\-]\d{2}:?\d{2}$/', $lastInboundRaw)) {
+            $dtIn = new DateTimeImmutable($lastInboundRaw);
+        } else {
+            $dtIn = DateTimeImmutable::createFromFormat('Y-m-d H:i:s', $lastInboundRaw, $srcTz)
+                ?: DateTimeImmutable::createFromFormat('Y-m-d', $lastInboundRaw, $srcTz)
+                ?: new DateTimeImmutable($lastInboundRaw, $srcTz);
+        }
+        $inTs = $dtIn->getTimestamp();
+        $expTs = $inTs + 86400;
+        $dtExp = (new DateTimeImmutable('@' . $expTs))->setTimezone($dstTz);
+        $dtInOut = $dtIn->setTimezone($dstTz);
+        $inDisp = $dtInOut->format('Y-m-d H:i:s') . ' IST';
+        $expDisp = $dtExp->format('Y-m-d H:i:s') . ' IST';
+        $inIso = $dtInOut->format('Y-m-d H:i:s');
+        $expIso = $dtExp->format('Y-m-d H:i:s');
+    } catch (Throwable $e) {
+        $inTs = strtotime($lastInboundRaw) ?: 0;
+        if ($inTs < 1) {
+            return sk_wa_cloud_evaluate_24h_window(null, $nowTs, $outTz);
+        }
+        $expTs = $inTs + 86400;
+        $inIso = date('Y-m-d H:i:s', $inTs);
+        $expIso = date('Y-m-d H:i:s', $expTs);
+        $inDisp = $inIso;
+        $expDisp = $expIso;
+    }
+
+    $rem = max(0, $expTs - $nowTs);
+    $open = ($inTs > 0 && $nowTs <= $expTs);
+    $hrs = intdiv($rem, 3600);
+    $mins = intdiv($rem % 3600, 60);
+    $remHuman = $open ? ($hrs . 'h ' . $mins . 'm') : '0m (Expired)';
+
+    if ($open) {
+        return [
+            'last_inbound_at'        => $inIso,
+            'last_inbound_display'   => $inDisp,
+            'window_expires_at'      => $expIso,
+            'window_expires_display' => $expDisp,
+            'window_open'            => true,
+            'status'                 => 'open',
+            'status_label'           => 'OPEN (' . $remHuman . ' remaining)',
+            'seconds_remaining'      => $rem,
+            'remaining_human'        => $remHuman,
+            'available_methods'      => [
+                'Standalone Interactive Flow (NO template required — 24h window open)',
+                'Free-form Text / Media / Interactive Messages',
+                'Approved WhatsApp Template (optional inside 24h)',
+            ],
+            'reason' => '24-hour customer service window is OPEN until ' . $expDisp . '. Direct standalone WhatsApp Flow messages are permitted by Meta without requiring an approved template.',
+        ];
+    }
+
+    return [
+        'last_inbound_at'        => $inIso,
+        'last_inbound_display'   => $inDisp,
+        'window_expires_at'      => $expIso,
+        'window_expires_display' => $expDisp,
+        'window_open'            => false,
+        'status'                 => 'closed',
+        'status_label'           => 'CLOSED (Expired ' . $expDisp . ')',
+        'seconds_remaining'      => 0,
+        'remaining_human'        => $remHuman,
+        'available_methods'      => [
+            'Approved WhatsApp Template (24/7 — required after window expiry)',
+            'Approved Template with Flow Button (opens Flow outside 24h window)',
+        ],
+        'reason' => '24-hour customer service window expired at ' . $expDisp . ' (last customer reply: ' . $inDisp . '). Meta rejects non-template Flow messages outside 24h with #131047 (Re-engagement message).',
+    ];
+}
+
+/**
+ * Inspect actual DB webhook timestamps & tenant template readiness for a phone number.
+ *
+ * @return array<string,mixed>
+ */
+function sk_wa_cloud_customer_window_status(string $phone, int $vendorId = 0, ?int $nowTs = null, string $metaFlowId = ''): array {
+    $CI =& get_instance();
+    $normPhone = sk_wa_cloud_normalize_phone($phone);
+    if (!$CI || !isset($CI->db) || $normPhone === '') {
+        $eval = sk_wa_cloud_evaluate_24h_window(null, $nowTs);
+        $eval['customer_phone'] = $normPhone;
+        $eval['conversation_id'] = 0;
+        $eval['template_summary'] = ['approved_count' => 0, 'pending_count' => 0, 'rejected_count' => 0, 'flow_approved_count' => 0, 'flow_templates' => []];
+        $eval['last_failure'] = null;
+        return $eval;
+    }
+
+    $conv = null;
+    if ($CI->db->table_exists('wa_cloud_conversations')) {
+        $q = $CI->db->where('phone', $normPhone);
+        if ($vendorId > 0 && $CI->db->field_exists('vendor_id', 'wa_cloud_conversations')) {
+            $q->where('vendor_id', $vendorId);
+        }
+        $conv = $q->order_by('id', 'DESC')->limit(1)->get('wa_cloud_conversations')->row_array();
+    }
+
+    $convId = $conv ? (int)$conv['id'] : 0;
+    $lastInboundRaw = '';
+    if ($convId > 0 && $CI->db->table_exists('wa_cloud_messages')) {
+        $inRow = $CI->db->select('created_at')
+            ->where('conversation_id', $convId)
+            ->where('direction', 'in')
+            ->order_by('created_at', 'DESC')
+            ->order_by('id', 'DESC')
+            ->limit(1)
+            ->get('wa_cloud_messages')
+            ->row_array();
+        if ($inRow && !empty($inRow['created_at'])) {
+            $lastInboundRaw = (string)$inRow['created_at'];
+        }
+    }
+    if ($lastInboundRaw === '' && $conv && !empty($conv['last_inbound_at'])) {
+        $lastInboundRaw = (string)$conv['last_inbound_at'];
+    }
+
+    $eval = sk_wa_cloud_evaluate_24h_window($lastInboundRaw !== '' ? $lastInboundRaw : null, $nowTs);
+    $eval['customer_phone'] = $normPhone;
+    $eval['customer_name'] = $conv ? (string)($conv['name'] ?? '') : '';
+    $eval['conversation_id'] = $convId;
+
+    // Template approval summary for this tenant
+    $tplSummary = [
+        'approved_count'      => 0,
+        'pending_count'       => 0,
+        'rejected_count'      => 0,
+        'flow_approved_count' => 0,
+        'flow_templates'      => [],
+        'approved_templates'  => [],
+    ];
+    if ($CI->db->table_exists('wa_cloud_templates')) {
+        $tq = $CI->db->from('wa_cloud_templates');
+        if ($vendorId > 0 && $CI->db->field_exists('vendor_id', 'wa_cloud_templates')) {
+            $tq->where('vendor_id', $vendorId);
+        }
+        $tplRows = $tq->order_by('name', 'ASC')->get()->result_array();
+        foreach ($tplRows as $tr) {
+            $st = strtoupper(trim((string)($tr['status'] ?? 'DRAFT')));
+            if ($st === 'APPROVED') {
+                $tplSummary['approved_count']++;
+                $tplSummary['approved_templates'][] = [
+                    'id'       => (int)$tr['id'],
+                    'name'     => (string)$tr['name'],
+                    'language' => (string)($tr['language'] ?? 'en'),
+                    'category' => (string)($tr['category'] ?? 'UTILITY'),
+                    'kind'     => (string)($tr['kind'] ?? 'text'),
+                    'status'   => $st,
+                ];
+            } elseif ($st === 'PENDING') {
+                $tplSummary['pending_count']++;
+            } elseif (in_array($st, ['REJECTED', 'FAILED'], true)) {
+                $tplSummary['rejected_count']++;
+            }
+            $btns = sk_wa_cloud_decode_buttons($tr['buttons_json'] ?? ($tr['meta_payload'] ?? ''));
+            foreach ($btns as $b) {
+                if (strtoupper((string)($b['type'] ?? '')) === 'FLOW') {
+                    $bid = trim((string)($b['flow_id'] ?? ''));
+                    $match = ($metaFlowId !== '' && $bid !== '' && $bid === $metaFlowId);
+                    if ($st === 'APPROVED') {
+                        $tplSummary['flow_approved_count']++;
+                    }
+                    $tplSummary['flow_templates'][] = [
+                        'id'         => (int)$tr['id'],
+                        'name'       => (string)$tr['name'],
+                        'language'   => (string)($tr['language'] ?? 'en'),
+                        'status'     => $st,
+                        'flow_id'    => $bid,
+                        'flow_match' => $match,
+                    ];
+                    break;
+                }
+            }
+        }
+    }
+    $eval['template_summary'] = $tplSummary;
+
+    // Last failed outbound message on this conversation (exact webhook/send failure reason)
+    $lastFailure = null;
+    if ($convId > 0 && $CI->db->table_exists('wa_cloud_messages')) {
+        $fRow = $CI->db->select('id, type, wamid, body, status, error_text, created_at')
+            ->where('conversation_id', $convId)
+            ->where('direction', 'out')
+            ->where('status', 'failed')
+            ->order_by('id', 'DESC')
+            ->limit(1)
+            ->get('wa_cloud_messages')
+            ->row_array();
+        if ($fRow) {
+            $lastFailure = [
+                'message_id' => (int)$fRow['id'],
+                'type'       => (string)($fRow['type'] ?? ''),
+                'wamid'      => (string)($fRow['wamid'] ?? ''),
+                'error_text' => (string)($fRow['error_text'] ?? 'Send failed'),
+                'created_at' => function_exists('sk_shift_datetime') ? sk_shift_datetime((string)$fRow['created_at'], 'Asia/Kolkata') : (string)$fRow['created_at'],
+            ];
+        }
+    }
+    $eval['last_failure'] = $lastFailure;
+    return $eval;
+}

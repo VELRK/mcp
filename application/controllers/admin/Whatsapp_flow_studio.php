@@ -1321,6 +1321,7 @@ class Whatsapp_flow_studio extends Sk_Base {
                 'channel'       => (string)($sent['channel'] ?? $channel),
                 'template_name' => (string)($sent['template_name'] ?? ''),
                 'raw'           => $sent['raw'] ?? null,
+                'window'        => $sent['window'] ?? null,
             ], 422);
         }
         $tplName = trim((string)($sent['template_name'] ?? ''));
@@ -1338,7 +1339,30 @@ class Whatsapp_flow_studio extends Sk_Base {
             'template_name' => $tplName,
             'wamid'         => (string)($sent['wamid'] ?? ''),
             'raw'           => $sent['raw'] ?? null,
+            'window'        => $sent['window'] ?? null,
         ]);
+    }
+
+    /** AJAX: inspect exact 24h customer service window & template eligibility for a phone. */
+    public function window_check() {
+        $vid = $this->_vid();
+        $phoneRaw = trim((string)$this->input->get('phone', TRUE));
+        $flowId = (int)$this->input->get('flow_id');
+        $metaFlowId = '';
+        if ($flowId > 0) {
+            $flowRow = $this->Sk_Wa_Flow_studio_model->get($flowId, $vid > 0 ? $vid : 0);
+            if ($flowRow) {
+                $metaFlowId = trim((string)($flowRow['meta_flow_id'] ?? ''));
+            }
+        }
+        $this->load->helper(['sk_whatsapp', 'sk_whatsapp_cloud']);
+        $settings = $this->Sk_Admin_model->get_settings();
+        if ($vid > 0) {
+            $settings['vendor_id'] = $vid;
+        }
+        $normPhone = sk_whatsapp_normalize_phone($phoneRaw, $settings);
+        $status = sk_wa_cloud_customer_window_status($normPhone, max(0, $vid), null, $metaFlowId);
+        return $this->json(['ok' => true, 'window' => $status]);
     }
 
     /** Audience vendor scope — same rules as Customers / template campaigns. */

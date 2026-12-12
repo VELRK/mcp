@@ -179,4 +179,30 @@ final class WhatsappFlowTemplateTest extends TestCase
         $this->assertTrue($apiRes['ok']);
         $this->assertSame('3.0', $apiRes['json']['data_api_version']);
     }
+
+    public function testEvaluate24hWindowOpenClosedAndMissing(): void
+    {
+        $nowTs = strtotime('2026-12-12 15:00:00 UTC');
+
+        // 1. No incoming message -> closed
+        $none = sk_wa_cloud_evaluate_24h_window(null, $nowTs);
+        $this->assertFalse($none['window_open']);
+        $this->assertSame('no_inbound', $none['status']);
+
+        // 2. Inbound 2 hours before now -> OPEN with 22h 0m left
+        $inOpen = gmdate('Y-m-d H:i:s', $nowTs - 7200) . '+00:00';
+        $open = sk_wa_cloud_evaluate_24h_window($inOpen, $nowTs);
+        $this->assertTrue($open['window_open']);
+        $this->assertSame('open', $open['status']);
+        $this->assertSame('22h 0m', $open['remaining_human']);
+        $this->assertStringContainsString('Standalone Interactive Flow', implode(' | ', $open['available_methods']));
+
+        // 3. Inbound 7 days before now -> CLOSED with exact expiry +24h
+        $inOld = '2026-12-05 11:24:53+05:30';
+        $closed = sk_wa_cloud_evaluate_24h_window($inOld, $nowTs);
+        $this->assertFalse($closed['window_open']);
+        $this->assertSame('closed', $closed['status']);
+        $this->assertSame('2026-12-06 11:24:53', $closed['window_expires_at']);
+        $this->assertStringContainsString('#131047', $closed['reason']);
+    }
 }

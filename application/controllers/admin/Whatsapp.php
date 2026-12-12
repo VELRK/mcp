@@ -21,6 +21,8 @@ class Whatsapp extends Sk_Base {
         $data['ready'] = sk_wa_cloud_is_ready($this->Sk_Admin_model->get_settings());
         // Inbox dropdown must only list this shop's templates (vendors.id).
         $data['templates'] = $this->Sk_Whatsapp_cloud_model->list_templates($vid > 0 ? $vid : null);
+        $this->load->model('Sk_Wa_Flow_studio_model');
+        $data['flows'] = $this->Sk_Wa_Flow_studio_model->list_flows($vid > 0 ? $vid : 0);
         $data['webhook_url'] = site_url('shopkart-api/whatsapp/webhook');
         $this->render('whatsapp/inbox', $data);
     }
@@ -65,11 +67,16 @@ class Whatsapp extends Sk_Base {
             }
         }
         unset($msg);
+        $winStatus = sk_wa_cloud_customer_window_status(
+            (string)($conv['phone'] ?? ''),
+            (int)($conv['vendor_id'] ?? $vid)
+        );
         return $this->json([
-            'success' => true,
-            'conversation' => $conv,
-            'messages' => $msgs,
-            'thread_owner' => (string)($conv['thread_owner'] ?? 'meta_agent'),
+            'success'       => true,
+            'conversation'  => $conv,
+            'messages'      => $msgs,
+            'thread_owner'  => (string)($conv['thread_owner'] ?? 'meta_agent'),
+            'window_status' => $winStatus,
         ]);
     }
 

@@ -109,15 +109,20 @@ $this->load->view('admin/partials/page_title', compact('page_title', 'page_subti
             <div class="mb-3">
               <label class="form-label">Delivery mode</label>
               <select class="form-select" id="sfSendChannel">
-                <option value="template">Approved Template (works inside &amp; outside 24h window)</option>
-                <option value="interactive">Standalone Interactive Flow (no template — 24h window only)</option>
+                <option value="auto">Auto (Standalone Flow if 24h open; Approved Template if closed)</option>
+                <option value="interactive">Standalone Interactive Flow (no template — live Meta API test)</option>
+                <option value="template">Approved Flow Template (works inside &amp; outside 24h window)</option>
               </select>
-              <div class="form-text">Approved Template delivers 24/7; Standalone Interactive sends directly without a template to test 24h-window rules.</div>
+              <div class="form-text">Auto allows standalone Flows without a template when the 24h window is open, and enforces templates once expired.</div>
             </div>
             <div class="mb-3">
               <label class="form-label">Customer WhatsApp number</label>
-              <input type="text" class="form-control" id="sfPhone" placeholder="e.g. 60123456789" required>
+              <div class="input-group">
+                <input type="text" class="form-control" id="sfPhone" placeholder="e.g. 918489738799" required>
+                <button type="button" class="btn btn-outline-secondary" id="sfCheckWindowBtn">Check 24h Window</button>
+              </div>
             </div>
+            <div id="sfWindowBox" class="border rounded p-2 mb-3 bg-light small d-none"></div>
             <div class="sf-field-grid" id="sfFields"></div>
             <div id="sfPdfBox" class="mt-3 d-none">
               <label class="form-label fw-semibold">PDF report</label>
@@ -126,6 +131,7 @@ $this->load->view('admin/partials/page_title', compact('page_title', 'page_subti
               <div class="mt-2 small text-muted" id="sfPdfStatus"></div>
             </div>
             <div id="sfAlert" class="alert mt-3 d-none mb-0"></div>
+            <pre id="sfApiResp" class="bg-dark text-light p-2 rounded small mt-2 d-none mb-0" style="max-height:180px;overflow:auto;white-space:pre-wrap"></pre>
           </div>
         </div>
       </div>
@@ -144,6 +150,7 @@ $this->load->view('admin/partials/page_title', compact('page_title', 'page_subti
   var previewUrl = <?= json_encode(site_url('admin/whatsapp/flow-studio/send-preview')) ?>;
   var uploadUrl = <?= json_encode(site_url('admin/whatsapp/flow-studio/send-upload-pdf')) ?>;
   var sendUrl = <?= json_encode(site_url('admin/whatsapp/flow-studio/send-one')) ?>;
+  var windowCheckUrl = <?= json_encode(site_url('admin/whatsapp/flow-studio/window-check')) ?>;
   var custSearchUrl = <?= json_encode(site_url('admin/whatsapp/flow-studio/send-customers')) ?>;
   var custLoadUrl = <?= json_encode(site_url('admin/whatsapp/flow-studio/send-customer')) ?>;
   var select = document.getElementById('sfFlowSelect');
@@ -448,6 +455,42 @@ $this->load->view('admin/partials/page_title', compact('page_title', 'page_subti
       });
   });
 
+  function checkWindowForPhone() {
+    var phoneEl = document.getElementById('sfPhone');
+    var box = document.getElementById('sfWindowBox');
+    if (!phoneEl || !box) return;
+    var p = phoneEl.value.trim();
+    if (p.replace(/\D+/g, '').length < 8) {
+      box.classList.add('d-none');
+      return;
+    }
+    fetch(windowCheckUrl + '?phone=' + encodeURIComponent(p) + '&flow_id=' + encodeURIComponent(state.flowId || 0), {
+      headers: { 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest' }
+    })
+      .then(function (r) { return r.json(); })
+      .then(function (j) {
+        if (!j || !j.ok || !j.window) return;
+        var w = j.window;
+        var ts = w.template_summary || {};
+        var badge = w.window_open
+          ? '<span class="badge bg-success-subtle text-success">' + esc(w.status_label || 'OPEN') + '</span>'
+          : '<span class="badge bg-danger-subtle text-danger">' + esc(w.status_label || 'CLOSED') + '</span>';
+        var failHtml = (w.last_failure && w.last_failure.error_text)
+          ? '<div class="text-danger mt-1"><strong>Last Failure:</strong> ' + esc(w.last_failure.error_text) + '</div>'
+          : '';
+        box.innerHTML = '<div class="d-flex justify-content-between align-items-center mb-1"><strong>24h Window (' + esc(w.customer_phone) + ')</strong>' + badge + '</div>'
+          + '<div><strong>Last Incoming:</strong> ' + esc(w.last_inbound_display || 'None') + ' · <strong>Expires:</strong> ' + esc(w.window_expires_display || 'N/A') + '</div>'
+          + '<div><strong>Methods:</strong> ' + esc((w.available_methods || []).join(' | ')) + '</div>'
+          + '<div><strong>Templates:</strong> Approved ' + Number(ts.approved_count || 0) + ' · Flow-button Approved ' + Number(ts.flow_approved_count || 0) + '</div>'
+          + failHtml;
+        box.classList.remove('d-none');
+      }).catch(function () {});
+  }
+  var sfPhoneEl = document.getElementById('sfPhone');
+  var sfWinBtn = document.getElementById('sfCheckWindowBtn');
+  if (sfPhoneEl) sfPhoneEl.addEventListener('change', checkWindowForPhone);
+  if (sfWinBtn) sfWinBtn.addEventListener('click', checkWindowForPhone);
+
   document.getElementById('sfConfirmSend').addEventListener('click', function () {
     var phone = document.getElementById('sfPhone').value.trim();
     if (!phone) {
@@ -485,6 +528,11 @@ $this->load->view('admin/partials/page_title', compact('page_title', 'page_subti
     })
       .then(function (r) { return r.json(); })
       .then(function (j) {
+        var apiEl = document.getElementById('sfApiResp');
+        if (apiEl) {
+          apiEl.textContent = JSON.stringify(j, null, 2);
+          apiEl.classList.remove('d-none');
+        }
         if (j.ok) {
           var detail = j.wamid ? (' (wamid: ' + j.wamid + ')') : '';
           showAlert(true, (j.message || 'Sent') + detail);
@@ -495,6 +543,7 @@ $this->load->view('admin/partials/page_title', compact('page_title', 'page_subti
           }
           showAlert(false, (j.error || 'Send failed') + extra);
         }
+        if (j.window) checkWindowForPhone();
       })
       .catch(function (e) {
         showAlert(false, e.message || 'Send failed');

@@ -799,6 +799,24 @@ function sk_wa_flow_studio_send_message($waCloud, array $flowRow, string $peer, 
         }
     }
     $flowToken = sk_wa_flow_build_correlation_token($vendorId, $campId, $flowId, $peer, $legRecId);
+    $windowStatus = sk_wa_cloud_customer_window_status($peer, $vendorId, null, $metaId);
+
+    if ($channel === 'auto') {
+        $autoResolved = sk_wa_flow_resolve_reengagement_template($flowRow);
+        if (!empty($windowStatus['window_open']) && empty($autoResolved['ok'])) {
+            // 24h window is OPEN and no approved template is needed — allow direct standalone Flow!
+            $channel = 'interactive';
+        } elseif (!empty($autoResolved['ok'])) {
+            $channel = 'template';
+        } else {
+            return [
+                'ok'      => false,
+                'error'   => (string)($windowStatus['reason'] ?? '24-hour window is closed and no APPROVED Flow template is linked.'),
+                'channel' => 'template',
+                'window'  => $windowStatus,
+            ];
+        }
+    }
 
     if ($channel === 'interactive') {
         $entry = sk_wa_flow_studio_entry_message($flowRow, $data);
@@ -876,6 +894,7 @@ function sk_wa_flow_studio_send_message($waCloud, array $flowRow, string $peer, 
                 'channel'       => 'interactive',
                 'template_name' => '',
                 'template_id'   => 0,
+                'window'        => $windowStatus,
             ];
         }
         return [
@@ -884,6 +903,7 @@ function sk_wa_flow_studio_send_message($waCloud, array $flowRow, string $peer, 
             'raw'           => $res['raw'] ?? ($res['data'] ?? null),
             'channel'       => 'interactive',
             'template_name' => '',
+            'window'        => $windowStatus,
         ];
     }
 
@@ -1011,13 +1031,16 @@ function sk_wa_flow_studio_send_message($waCloud, array $flowRow, string $peer, 
             'channel'       => 'template',
             'template_name' => $tplName,
             'template_id'   => (int)($template['id'] ?? 0),
+            'window'        => $windowStatus,
         ];
     }
     return [
         'ok'            => false,
         'error'         => (string)($res['message'] ?? 'Send Flow template failed.'),
+        'raw'           => $res['raw'] ?? ($res['data'] ?? null),
         'channel'       => 'template',
         'template_name' => $tplName,
+        'window'        => $windowStatus,
     ];
 }
 
