@@ -605,7 +605,18 @@ class Whatsapp extends Sk_Base {
     public function campaigns() {
         $vid = $this->_resolve_ops_vendor_id();
         $data['title'] = 'WhatsApp Campaigns';
-        $data['campaigns'] = $this->Sk_Whatsapp_cloud_model->list_campaigns($vid);
+        $campaigns = $this->Sk_Whatsapp_cloud_model->list_campaigns($vid);
+        $responseCounts = [];
+        try {
+            $this->load->model('Sk_Flow_tracking_model');
+            $this->Sk_Flow_tracking_model->sync_broadcast_flow_campaigns($vid);
+            $ids = array_map(static fn($c) => (int)($c['id'] ?? 0), $campaigns);
+            $responseCounts = $this->Sk_Flow_tracking_model->get_broadcast_campaign_response_counts($ids, $vid);
+        } catch (Throwable $e) {
+            log_message('error', 'Broadcast campaign responses count: ' . $e->getMessage());
+        }
+        $data['campaigns'] = $campaigns;
+        $data['response_counts'] = $responseCounts;
         $data['ready'] = sk_wa_cloud_is_ready($this->Sk_Admin_model->get_settings(), $vid > 0 ? $vid : null);
         $this->render('whatsapp/campaigns', $data);
     }
@@ -855,10 +866,23 @@ class Whatsapp extends Sk_Base {
             show_404();
         }
         $status = trim((string)$this->input->get('status', TRUE));
+        $tpl = $this->Sk_Whatsapp_cloud_model->get_template((int)$campaign['template_id'], $vid);
+        $flowResp = ['flow_campaign_id' => 0, 'count' => 0, 'responses' => [], 'by_wamid' => [], 'by_phone' => []];
+        try {
+            $this->load->model('Sk_Flow_tracking_model');
+            if ($tpl) {
+                $this->Sk_Flow_tracking_model->sync_from_broadcast_campaign($campaign, $tpl);
+            }
+            $this->Sk_Flow_tracking_model->sync_broadcast_flow_campaigns($vid);
+            $flowResp = $this->Sk_Flow_tracking_model->list_campaign_responses_for_broadcast((int)$id, $vid);
+        } catch (Throwable $e) {
+            log_message('error', 'Broadcast campaign view responses: ' . $e->getMessage());
+        }
         $data['title'] = 'Campaign tracking';
         $data['campaign'] = $campaign;
-        $data['template'] = $this->Sk_Whatsapp_cloud_model->get_template((int)$campaign['template_id'], $vid);
+        $data['template'] = $tpl;
         $data['recipients'] = $this->Sk_Whatsapp_cloud_model->list_recipients((int)$id, 300, 0, $status);
+        $data['flow_responses'] = $flowResp;
         $data['filter_status'] = $status;
         $data['modules'] = sk_wa_cloud_customer_modules();
         $data['ready'] = sk_wa_cloud_is_ready($this->Sk_Admin_model->get_settings(), $vid > 0 ? $vid : null);
@@ -1028,6 +1052,21 @@ class Whatsapp extends Sk_Base {
                     continue;
                 }
             }
+            $flowMeta = ['has_flow' => false, 'flow_id' => 0, 'flow_name' => '', 'meta_flow_id' => ''];
+            $fcId = 0;
+            try {
+                $this->load->helper('sk_wa_flow_tracking');
+                $this->load->model('Sk_Flow_tracking_model');
+                $flowMeta = $this->Sk_Flow_tracking_model->extract_flow_meta_from_template($tpl, $vid);
+                if (!empty($flowMeta['has_flow'])) {
+                    $fcId = $this->Sk_Flow_tracking_model->sync_from_broadcast_campaign($campaign, $tpl);
+                    if ($fcId > 0) {
+                        $ctx['_wa_flow_token'] = sk_wa_flow_build_correlation_token($vid, $fcId, (int)$flowMeta['flow_id'], (string)$row['phone'], 0);
+                    }
+                }
+            } catch (Throwable $e) {
+                log_message('error', 'Broadcast campaign flow prep: ' . $e->getMessage());
+            }
             $built = sk_wa_cloud_send_components($tpl, $ctx);
             $result = $this->whatsapp_cloud->send_template(
                 (string)$row['phone'],
@@ -1040,6 +1079,29 @@ class Whatsapp extends Sk_Base {
                 $wamid = (string)$result['data']['messages'][0]['id'];
             }
             $ok = !empty($result['success']);
+            if (!empty($flowMeta['has_flow']) && $fcId > 0 && isset($this->Sk_Flow_tracking_model)) {
+                try {
+                    $this->Sk_Flow_tracking_model->record_outbound_message([
+                        'campaign_id'     => $fcId,
+                        'tenant_id'       => $vid,
+                        'flow_id'         => (int)$flowMeta['flow_id'],
+                        'meta_flow_id'    => $flowMeta['meta_flow_id'],
+                        'user_id'         => !empty($row['user_id']) ? (int)$row['user_id'] : null,
+                        'customer_name'   => (string)($row['name'] ?? ''),
+                        'customer_phone'  => (string)$row['phone'],
+                        'wamid'           => $wamid,
+                        'flow_token'      => (string)($ctx['_wa_flow_token'] ?? ''),
+                        'delivery_mode'   => 'template',
+                        'template_id'     => (int)$tpl['id'],
+                        'template_name'   => (string)$tpl['name'],
+                        'campaign_source' => 'broadcast_campaign',
+                        'status'          => $ok ? 'sent' : 'failed',
+                        'error_text'      => $ok ? '' : ($result['message'] ?? 'Send failed'),
+                    ]);
+                } catch (Throwable $e) {
+                    log_message('error', 'Broadcast campaign flow record: ' . $e->getMessage());
+                }
+            }
             $this->Sk_Whatsapp_cloud_model->update_recipient((int)$row['id'], [
                 'status'         => $ok ? 'sent' : 'failed',
                 'wamid'          => $wamid ?: null,
@@ -1082,9 +1144,17 @@ class Whatsapp extends Sk_Base {
     }
 
     public function campaign_stats($id = 0) {
-        $campaign = $this->Sk_Whatsapp_cloud_model->get_campaign((int)$id, $this->_resolve_ops_vendor_id());
+        $vid = $this->_resolve_ops_vendor_id();
+        $campaign = $this->Sk_Whatsapp_cloud_model->get_campaign((int)$id, $vid);
         if (!$campaign) {
             return $this->json(['success' => false, 'message' => 'Campaign not found.'], 404);
+        }
+        try {
+            $this->load->model('Sk_Flow_tracking_model');
+            $counts = $this->Sk_Flow_tracking_model->get_broadcast_campaign_response_counts([(int)$id], $vid);
+            $campaign['responses'] = (int)($counts[(int)$id] ?? 0);
+        } catch (Throwable $e) {
+            $campaign['responses'] = 0;
         }
         return $this->json([
             'success'    => true,

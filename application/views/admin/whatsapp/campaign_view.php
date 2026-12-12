@@ -12,10 +12,19 @@ $breadcrumb = [
     ['label' => 'Campaigns', 'url' => site_url('admin/whatsapp/campaigns')],
     'Track',
 ];
+$flowResp = $flow_responses ?? ['flow_campaign_id' => 0, 'count' => 0, 'responses' => [], 'by_wamid' => [], 'by_phone' => []];
+$respCount = (int)($flowResp['count'] ?? 0);
+$respRows = is_array($flowResp['responses'] ?? null) ? $flowResp['responses'] : [];
+$respByWamid = is_array($flowResp['by_wamid'] ?? null) ? $flowResp['by_wamid'] : [];
+$respByPhone = is_array($flowResp['by_phone'] ?? null) ? $flowResp['by_phone'] : [];
+$flowCampId = (int)($flowResp['flow_campaign_id'] ?? 0);
 $sendActionBtn = ((int)$c['queued'] > 0)
     ? '<button type="button" class="btn btn-sm btn-primary" id="waSendBtn" ' . (empty($ready) ? 'disabled' : '') . '><i class="mdi mdi-send me-1"></i>Send remaining (' . (int)$c['queued'] . ')</button>'
     : '';
-$page_actions = '<a class="btn btn-sm btn-light" href="' . site_url('admin/whatsapp/campaigns') . '"><i class="mdi mdi-arrow-left me-1"></i>All campaigns</a>' . $sendActionBtn;
+$respBtn = $flowCampId > 0
+    ? '<a class="btn btn-sm btn-outline-success" href="' . site_url('admin/whatsapp/flow-responses?campaign_id=' . $flowCampId) . '"><i class="mdi mdi-clipboard-check-outline me-1"></i>Flow Responses (' . $respCount . ')</a>'
+    : '';
+$page_actions = '<a class="btn btn-sm btn-light" href="' . site_url('admin/whatsapp/campaigns') . '"><i class="mdi mdi-arrow-left me-1"></i>All campaigns</a>' . $respBtn . $sendActionBtn;
 $this->load->view('admin/partials/page_title', compact('page_title', 'page_subtitle', 'breadcrumb', 'page_actions'));
 ?>
 <link rel="stylesheet" href="<?= base_url('assets/admin/css/whatsapp-cloud.css?v=' . (@filemtime(FCPATH . 'assets/admin/css/whatsapp-cloud.css') ?: '20261211')) ?>">
@@ -27,6 +36,7 @@ $this->load->view('admin/partials/page_title', compact('page_title', 'page_subti
   <div class="col-6 col-md"><div class="wa-stat ok"><div class="wa-stat-n" data-k="delivered"><?= (int)$c['delivered'] ?></div><div class="wa-stat-l">Delivered</div></div></div>
   <div class="col-6 col-md"><div class="wa-stat ok"><div class="wa-stat-n" data-k="read_count"><?= (int)($c['read_count'] ?? 0) ?></div><div class="wa-stat-l">Read</div></div></div>
   <div class="col-6 col-md"><div class="wa-stat bad"><div class="wa-stat-n" data-k="failed"><?= (int)$c['failed'] ?></div><div class="wa-stat-l">Failed</div></div></div>
+  <div class="col-6 col-md"><div class="wa-stat ok"><div class="wa-stat-n" data-k="responses"><?= $respCount ?></div><div class="wa-stat-l">Responses</div></div></div>
 </div>
 
 <div class="alert alert-light border mb-3">
@@ -66,12 +76,17 @@ $this->load->view('admin/partials/page_title', compact('page_title', 'page_subti
           <th>Phone</th>
           <th>Status</th>
           <th>Variables</th>
+          <th>Flow Response</th>
           <th>Error</th>
           <th>Sent</th>
         </tr>
       </thead>
       <tbody>
-        <?php foreach (($recipients ?? []) as $r): ?>
+        <?php foreach (($recipients ?? []) as $r):
+          $rWamid = trim((string)($r['wamid'] ?? ''));
+          $rPhone = preg_replace('/\D+/', '', (string)($r['phone'] ?? '')) ?? '';
+          $rResp = ($rWamid !== '' && isset($respByWamid[$rWamid])) ? $respByWamid[$rWamid] : (($rPhone !== '' && isset($respByPhone[$rPhone])) ? $respByPhone[$rPhone] : null);
+        ?>
         <tr data-id="<?= (int)$r['id'] ?>">
           <td><?= htmlspecialchars($r['name'] ?: '—') ?></td>
           <td><?= htmlspecialchars($r['phone']) ?></td>
@@ -90,16 +105,84 @@ $this->load->view('admin/partials/page_title', compact('page_title', 'page_subti
               }
             ?>
           </td>
+          <td class="small">
+            <?php if ($rResp): ?>
+              <span class="badge badge-label-success me-1">Completed</span>
+              <?php if (!empty($rResp['dvm_enquiry']['enquiry_ref'])): ?>
+                <span class="fw-semibold text-success"><?= htmlspecialchars((string)$rResp['dvm_enquiry']['enquiry_ref']) ?></span>
+              <?php endif; ?>
+              <div><a href="<?= site_url('admin/whatsapp/flow-responses/view/' . (int)$rResp['id']) ?>" class="small">View Response</a></div>
+            <?php else: ?>
+              <span class="text-muted">—</span>
+            <?php endif; ?>
+          </td>
           <td class="small text-danger"><?= htmlspecialchars($r['error_text'] ?? '') ?></td>
           <td class="small"><?= htmlspecialchars($r['sent_at'] ?? '') ?></td>
         </tr>
         <?php endforeach; ?>
         <?php if (empty($recipients)): ?>
-        <tr><td colspan="6" class="text-muted p-4">No recipients in this filter.</td></tr>
+        <tr><td colspan="7" class="text-muted p-4">No recipients in this filter.</td></tr>
         <?php endif; ?>
       </tbody>
     </table>
     </div>
+  </div>
+</div>
+
+<div class="card sk-table-card mt-3" id="waCampResponses">
+  <div class="card-header d-flex flex-wrap gap-2 align-items-center justify-content-between">
+    <h5 class="card-title mb-0"><i class="mdi mdi-clipboard-text-outline text-success me-1"></i>Flow &amp; Enquiry Responses (<?= $respCount ?>)</h5>
+    <div class="d-flex gap-2">
+      <?php if ($flowCampId > 0): ?>
+        <a href="<?= site_url('admin/whatsapp/flow-responses/export?campaign_id=' . $flowCampId . '&format=csv') ?>" class="btn btn-sm btn-outline-success"><i class="mdi mdi-download me-1"></i>Export CSV</a>
+        <a href="<?= site_url('admin/whatsapp/flow-responses?campaign_id=' . $flowCampId) ?>" class="btn btn-sm btn-light border">Open Full Response Log</a>
+      <?php endif; ?>
+      <a href="<?= site_url('admin/whatsapp/dvm-enquiries') ?>" class="btn btn-sm btn-light border">DVM Enquiries</a>
+    </div>
+  </div>
+  <div class="card-body p-0">
+    <?php if (empty($respRows)): ?>
+      <div class="p-4 text-center text-muted small">No customer Flow submissions have been received for this campaign yet.</div>
+    <?php else: ?>
+      <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+          <thead class="table-light">
+            <tr>
+              <th>Submission ID</th>
+              <th>Customer</th>
+              <th>WhatsApp Number</th>
+              <th>Submitted Answers Summary</th>
+              <th>Submitted At</th>
+              <th class="text-end">Action</th>
+            </tr>
+          </thead>
+          <tbody>
+            <?php foreach ($respRows as $rr): ?>
+              <tr>
+                <td>
+                  <code><?= htmlspecialchars((string)($rr['submission_uid'] ?? '')) ?></code>
+                  <?php if (!empty($rr['dvm_enquiry']['enquiry_ref'])): ?>
+                    <div class="small fw-semibold text-success"><?= htmlspecialchars((string)$rr['dvm_enquiry']['enquiry_ref']) ?></div>
+                  <?php endif; ?>
+                </td>
+                <td><?= htmlspecialchars((string)($rr['customer_name'] ?: ($rr['dvm_enquiry']['customer_name'] ?? '—'))) ?></td>
+                <td><code><?= htmlspecialchars((string)($rr['customer_phone'] ?? '')) ?></code></td>
+                <td class="small">
+                  <?php if (!empty($rr['dvm_enquiry'])): ?>
+                    <div class="fw-medium"><?= htmlspecialchars((string)($rr['dvm_enquiry']['selected_project'] ?? '')) ?> (<?= htmlspecialchars((string)($rr['dvm_enquiry']['selected_location'] ?? '')) ?>)</div>
+                  <?php endif; ?>
+                  <div class="text-muted"><?= htmlspecialchars((string)($rr['summary'] ?: 'Completed')) ?></div>
+                </td>
+                <td class="small text-muted"><?= htmlspecialchars((string)($rr['submitted_at'] ?? '')) ?></td>
+                <td class="text-end">
+                  <a href="<?= site_url('admin/whatsapp/flow-responses/view/' . (int)$rr['id']) ?>" class="btn btn-sm btn-label-primary">Inspect</a>
+                </td>
+              </tr>
+            <?php endforeach; ?>
+          </tbody>
+        </table>
+      </div>
+    <?php endif; ?>
   </div>
 </div>
 <script>

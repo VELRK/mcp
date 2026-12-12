@@ -230,4 +230,30 @@ final class DvmFlowHelperTest extends TestCase
         $actionDx = $builtDx['components'][1]['parameters'][0]['action'];
         $this->assertArrayNotHasKey('flow_action_data', $actionDx);
     }
+
+    public function testBroadcastCampaignFlowAndResponseTrackingWired(): void
+    {
+        $trackingModel = (string)file_get_contents(APPPATH . 'models/Sk_Flow_tracking_model.php');
+        $this->assertStringContainsString('function sync_from_broadcast_campaign(', $trackingModel);
+        $this->assertStringContainsString('function sync_broadcast_flow_campaigns(', $trackingModel);
+        $this->assertStringContainsString('function list_campaign_responses_for_broadcast(', $trackingModel);
+        $this->assertStringContainsString('function get_broadcast_campaign_response_counts(', $trackingModel);
+        $this->assertStringContainsString('WA-CMP-', $trackingModel);
+        $this->assertStringContainsString('wa_cloud_campaign_recipients', $trackingModel);
+
+        $waCtrl = (string)file_get_contents(APPPATH . 'controllers/admin/Whatsapp.php');
+        $this->assertStringContainsString('get_broadcast_campaign_response_counts', $waCtrl);
+        $this->assertStringContainsString('list_campaign_responses_for_broadcast', $waCtrl);
+        $this->assertStringContainsString('sync_from_broadcast_campaign', $waCtrl);
+
+        $campView = (string)file_get_contents(APPPATH . 'views/admin/whatsapp/campaign_view.php');
+        $this->assertStringContainsString('waCampResponses', $campView);
+        $this->assertStringContainsString('admin/whatsapp/flow-responses/view/', $campView);
+
+        $campList = (string)file_get_contents(APPPATH . 'views/admin/whatsapp/campaigns.php');
+        $this->assertStringContainsString('<th>Responses</th>', $campList);
+
+        $respDetail = (string)file_get_contents(APPPATH . 'views/admin/whatsapp_flow_studio/response_detail.php');
+        $this->assertStringContainsString('WA-CMP-', $respDetail);
+    }
 }

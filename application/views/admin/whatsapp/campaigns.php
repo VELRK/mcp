@@ -35,14 +35,16 @@ $this->load->view('admin/partials/page_title', compact('page_title', 'page_subti
             <th>Delivered</th>
             <th>Read</th>
             <th>Failed</th>
+            <th>Responses</th>
             <th class="text-end">Action</th>
           </tr>
         </thead>
         <tbody>
           <?php if (empty($campaigns)): ?>
-          <tr><td colspan="9" class="sk-empty-state"><i class="mdi mdi-bullhorn-outline"></i>No campaigns yet. Map customer details on an approved template, then launch a campaign.</td></tr>
+          <tr><td colspan="10" class="sk-empty-state"><i class="mdi mdi-bullhorn-outline"></i>No campaigns yet. Map customer details on an approved template, then launch a campaign.</td></tr>
           <?php endif; ?>
-          <?php foreach (($campaigns ?? []) as $c): ?>
+          <?php $respCounts = $response_counts ?? []; ?>
+          <?php foreach (($campaigns ?? []) as $c): $rCnt = (int)($respCounts[(int)$c['id']] ?? 0); ?>
           <tr>
             <td>
               <div class="fw-semibold"><?= htmlspecialchars($c['name']) ?></div>
@@ -61,6 +63,13 @@ $this->load->view('admin/partials/page_title', compact('page_title', 'page_subti
             <td class="text-success fw-medium"><?= (int)$c['delivered'] ?></td>
             <td><?= (int)($c['read_count'] ?? 0) ?></td>
             <td class="text-danger"><?= (int)$c['failed'] ?></td>
+            <td>
+              <?php if ($rCnt > 0): ?>
+                <a class="badge badge-label-success text-decoration-none" href="<?= site_url('admin/whatsapp/campaigns/view/'.$c['id'].'#waCampResponses') ?>"><?= $rCnt ?> completed</a>
+              <?php else: ?>
+                <span class="text-muted small">0</span>
+              <?php endif; ?>
+            </td>
             <td class="text-end"><a class="btn btn-sm btn-label-primary" href="<?= site_url('admin/whatsapp/campaigns/view/'.$c['id']) ?>">Track</a></td>
           </tr>
           <?php endforeach; ?>

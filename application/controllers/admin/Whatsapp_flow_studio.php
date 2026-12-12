@@ -1711,6 +1711,12 @@ class Whatsapp_flow_studio extends Sk_Base {
         $vid = $this->_scope_vid();
         $campaign = $this->Sk_Wa_Flow_studio_model->get_campaign((int)$id, $vid > 0 ? $vid : 0);
         if (!$campaign) {
+            $report = $this->Sk_Flow_tracking_model->get_campaign_report((int)$id, $vid > 0 ? $vid : 0);
+            $code = (string)($report['campaign']['campaign_code'] ?? '');
+            if ($report && strpos($code, 'WA-CMP-') === 0) {
+                redirect('admin/whatsapp/campaigns/view/' . (int)substr($code, 7));
+                return;
+            }
             show_404();
         }
         $report = $this->Sk_Flow_tracking_model->get_campaign_report((int)$id, $vid > 0 ? $vid : 0);

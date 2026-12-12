@@ -55,6 +55,284 @@ class Sk_Flow_tracking_model extends CI_Model {
         foreach ($legacyRows as $leg) {
             $this->upsert_from_legacy_campaign($leg);
         }
+        $this->sync_broadcast_flow_campaigns($tenantId);
+    }
+
+    /**
+     * Extract Flow ID / Meta Flow ID from a WhatsApp template's FLOW button.
+     *
+     * @return array{has_flow:bool,flow_id:int,flow_name:string,meta_flow_id:string}
+     */
+    public function extract_flow_meta_from_template(array $tpl, int $tenantId = 0): array {
+        $metaFlowId = '';
+        $btnFlowName = '';
+        $btns = [];
+        if (!empty($tpl['buttons_json'])) {
+            $d = is_array($tpl['buttons_json']) ? $tpl['buttons_json'] : json_decode((string)$tpl['buttons_json'], true);
+            if (is_array($d)) {
+                $btns = $d;
+            }
+        }
+        if (!$btns && !empty($tpl['meta_payload'])) {
+            $mp = is_array($tpl['meta_payload']) ? $tpl['meta_payload'] : json_decode((string)$tpl['meta_payload'], true);
+            foreach ((array)($mp['components'] ?? []) as $mc) {
+                if (is_array($mc) && strtoupper((string)($mc['type'] ?? '')) === 'BUTTONS' && is_array($mc['buttons'] ?? null)) {
+                    $btns = $mc['buttons'];
+                    break;
+                }
+            }
+        }
+        foreach ($btns as $b) {
+            if (is_array($b) && strtoupper((string)($b['type'] ?? '')) === 'FLOW') {
+                $metaFlowId = trim((string)($b['flow_id'] ?? ''));
+                $btnFlowName = trim((string)($b['flow_name'] ?? ''));
+                break;
+            }
+        }
+        if ($metaFlowId === '' && $btnFlowName === '') {
+            return ['has_flow' => false, 'flow_id' => 0, 'flow_name' => '', 'meta_flow_id' => ''];
+        }
+        $flowId = 0;
+        $flowName = $btnFlowName;
+        if ($this->db->table_exists('wa_flows')) {
+            $q = $this->db->select('id, name, meta_flow_id');
+            if ($tenantId > 0) {
+                $q->where('vendor_id', $tenantId);
+            }
+            if ($metaFlowId !== '') {
+                $q->where('meta_flow_id', $metaFlowId);
+            } else {
+                $q->where('name', $btnFlowName);
+            }
+            $fRow = $q->order_by('id', 'DESC')->limit(1)->get('wa_flows')->row_array();
+            if ($fRow) {
+                $flowId = (int)$fRow['id'];
+                $flowName = (string)($fRow['name'] ?? $flowName);
+                $metaFlowId = $metaFlowId !== '' ? $metaFlowId : (string)($fRow['meta_flow_id'] ?? '');
+            }
+        }
+        return [
+            'has_flow'     => true,
+            'flow_id'      => $flowId,
+            'flow_name'    => $flowName,
+            'meta_flow_id' => $metaFlowId,
+        ];
+    }
+
+    /**
+     * Ensure a normalized flow_campaigns row for a Broadcast Campaign sending a FLOW template.
+     */
+    public function sync_from_broadcast_campaign(array $waCamp, array $tpl = []): int {
+        $waCampId = (int)($waCamp['id'] ?? 0);
+        if ($waCampId < 1 || !$this->db->table_exists('flow_campaigns')) {
+            return 0;
+        }
+        $tenantId = (int)($waCamp['vendor_id'] ?? $tpl['vendor_id'] ?? 0);
+        $flowMeta = $this->extract_flow_meta_from_template($tpl, $tenantId);
+        if (empty($flowMeta['has_flow'])) {
+            return 0;
+        }
+        $code = 'WA-CMP-' . $waCampId;
+        $existing = $this->db->where('campaign_code', $code)->get('flow_campaigns')->row_array();
+        $rawSt = strtolower(trim((string)($waCamp['status'] ?? 'draft')));
+        $mappedStatus = $this->normalize_campaign_status(
+            $rawSt,
+            (int)($waCamp['queued'] ?? 0),
+            (int)($waCamp['sent'] ?? 0),
+            (int)($waCamp['failed'] ?? 0)
+        );
+        $payload = [
+            'legacy_campaign_id' => null,
+            'tenant_id'          => $tenantId,
+            'flow_id'            => (int)$flowMeta['flow_id'],
+            'flow_name'          => (string)($flowMeta['flow_name'] ?: ($tpl['name'] ?? 'Flow Template')),
+            'meta_flow_id'       => $flowMeta['meta_flow_id'] !== '' ? $flowMeta['meta_flow_id'] : null,
+            'name'               => (string)($waCamp['name'] ?? ('Campaign #' . $waCampId)),
+            'delivery_mode'      => 'template',
+            'template_id'        => !empty($waCamp['template_id']) ? (int)$waCamp['template_id'] : (!empty($tpl['id']) ? (int)$tpl['id'] : null),
+            'template_name'      => (string)($tpl['name'] ?? $waCamp['template_name'] ?? ''),
+            'status'             => $mappedStatus,
+            'sent_at'            => $waCamp['started_at'] ?? null,
+            'completed_at'       => $waCamp['finished_at'] ?? null,
+            'total_recipients'   => (int)($waCamp['total'] ?? 0),
+            'queued_count'       => (int)($waCamp['queued'] ?? 0),
+            'sent_count'         => (int)($waCamp['sent'] ?? 0),
+            'delivered_count'    => (int)($waCamp['delivered'] ?? 0),
+            'read_count'         => (int)($waCamp['read_count'] ?? 0),
+            'failed_count'       => (int)($waCamp['failed'] ?? 0),
+            'updated_at'         => (string)($waCamp['updated_at'] ?? date('Y-m-d H:i:s')),
+        ];
+        if ($existing) {
+            $this->db->where('id', (int)$existing['id'])->update('flow_campaigns', $payload);
+            return (int)$existing['id'];
+        }
+        $payload['campaign_code'] = $code;
+        $payload['created_at'] = (string)($waCamp['created_at'] ?? date('Y-m-d H:i:s'));
+        $this->db->insert('flow_campaigns', $payload);
+        return (int)$this->db->insert_id();
+    }
+
+    /**
+     * Sync Broadcast Campaigns (wa_cloud_campaigns) that use FLOW templates into flow_campaigns,
+     * flow_campaign_messages, flow_submissions, and dvm_property_enquiries (idempotent backfill).
+     */
+    public function sync_broadcast_flow_campaigns(int $tenantId = 0): void {
+        if (!$this->db->table_exists('wa_cloud_campaigns') || !$this->db->table_exists('wa_cloud_templates') || !$this->db->table_exists('flow_campaigns')) {
+            return;
+        }
+        $this->db->select('c.*, t.buttons_json, t.meta_payload, t.name AS template_name, t.vendor_id AS tpl_vendor_id')
+            ->from('wa_cloud_campaigns c')
+            ->join('wa_cloud_templates t', 't.id = c.template_id', 'left');
+        if ($tenantId > 0) {
+            $this->db->group_start()->where('c.vendor_id', $tenantId)->or_where('t.vendor_id', $tenantId)->group_end();
+        }
+        $camps = $this->db->order_by('c.id', 'ASC')->get()->result_array();
+        foreach ($camps as $c) {
+            $tpl = [
+                'id'           => (int)($c['template_id'] ?? 0),
+                'vendor_id'    => (int)($c['tpl_vendor_id'] ?? $c['vendor_id'] ?? 0),
+                'name'         => (string)($c['template_name'] ?? ''),
+                'buttons_json' => $c['buttons_json'] ?? null,
+                'meta_payload' => $c['meta_payload'] ?? null,
+            ];
+            $fcId = $this->sync_from_broadcast_campaign($c, $tpl);
+            if ($fcId < 1 || !$this->db->table_exists('wa_cloud_campaign_recipients')) {
+                continue;
+            }
+            $flowMeta = $this->extract_flow_meta_from_template($tpl, (int)($c['vendor_id'] ?? 0));
+            $recs = $this->db->where('campaign_id', (int)$c['id'])
+                ->where('wamid IS NOT NULL', null, false)
+                ->where('wamid !=', '')
+                ->get('wa_cloud_campaign_recipients')
+                ->result_array();
+            $recWamids = [];
+            foreach ($recs as $r) {
+                $rw = trim((string)($r['wamid'] ?? ''));
+                if ($rw === '') {
+                    continue;
+                }
+                $recWamids[] = $rw;
+                $this->record_outbound_message([
+                    'campaign_id'     => $fcId,
+                    'tenant_id'       => (int)($c['vendor_id'] ?? $tpl['vendor_id'] ?? 0),
+                    'flow_id'         => (int)$flowMeta['flow_id'],
+                    'meta_flow_id'    => $flowMeta['meta_flow_id'],
+                    'user_id'         => !empty($r['user_id']) ? (int)$r['user_id'] : null,
+                    'customer_name'   => (string)($r['name'] ?? ''),
+                    'customer_phone'  => (string)($r['phone'] ?? ''),
+                    'wamid'           => $rw,
+                    'flow_token'      => '',
+                    'delivery_mode'   => 'template',
+                    'template_id'     => (int)($c['template_id'] ?? 0),
+                    'template_name'   => (string)($c['template_name'] ?? ''),
+                    'campaign_source' => 'broadcast_campaign',
+                    'status'          => (string)($r['status'] ?? 'sent'),
+                    'error_text'      => (string)($r['error_text'] ?? ''),
+                    'sent_at'         => $r['sent_at'] ?? ($c['created_at'] ?? date('Y-m-d H:i:s')),
+                ]);
+            }
+            if ($recWamids) {
+                // Backfill any previously unlinked flow_submissions matching these outbound WAMIDs.
+                $this->db->where_in('outbound_wamid', $recWamids)
+                    ->where('(campaign_id IS NULL OR campaign_id = 0)', null, false)
+                    ->update('flow_submissions', [
+                        'campaign_id'     => $fcId,
+                        'campaign_source' => 'broadcast_campaign',
+                        'flow_id'         => (int)$flowMeta['flow_id'],
+                        'flow_name'       => (string)$flowMeta['flow_name'],
+                        'meta_flow_id'    => $flowMeta['meta_flow_id'] ?: null,
+                        'status'          => 'completed',
+                        'updated_at'      => date('Y-m-d H:i:s'),
+                    ]);
+                // Backfill matching DVM enquiries captured for those submissions.
+                if ($this->db->table_exists('dvm_property_enquiries')) {
+                    $linkedSubs = $this->db->select('id')->where('campaign_id', $fcId)->get('flow_submissions')->result_array();
+                    $subIds = array_map(static fn($sr) => (int)$sr['id'], $linkedSubs);
+                    if ($subIds) {
+                        $this->db->where_in('flow_submission_id', $subIds)
+                            ->where('(campaign_id IS NULL OR campaign_id = 0)', null, false)
+                            ->update('dvm_property_enquiries', [
+                                'campaign_id' => $fcId,
+                                'template_id' => (int)($c['template_id'] ?? 0) ?: null,
+                                'flow_id'     => (int)$flowMeta['flow_id'] ?: null,
+                                'meta_flow_id'=> $flowMeta['meta_flow_id'] ?: null,
+                                'updated_at'  => date('Y-m-d H:i:s'),
+                            ]);
+                    }
+                }
+            }
+            $this->recalculate_campaign_stats($fcId);
+        }
+    }
+
+    /** Match an inbound context WAMID or recent phone against wa_cloud_campaign_recipients. */
+    private function _correlate_broadcast_recipient(int $tenantId, string $contextWamid, string $peer): ?array {
+        if (!$this->db->table_exists('wa_cloud_campaign_recipients') || !$this->db->table_exists('wa_cloud_campaigns')) {
+            return null;
+        }
+        $rec = null;
+        if ($contextWamid !== '') {
+            $q = $this->db->select('r.*, c.vendor_id, c.template_id')
+                ->from('wa_cloud_campaign_recipients r')
+                ->join('wa_cloud_campaigns c', 'c.id = r.campaign_id', 'inner')
+                ->where('r.wamid', $contextWamid);
+            if ($tenantId > 0) {
+                $q->where('c.vendor_id', $tenantId);
+            }
+            $rec = $q->limit(1)->get()->row_array();
+        }
+        if (!$rec && $peer !== '' && $tenantId > 0) {
+            $cutoff = date('Y-m-d H:i:s', strtotime('-30 days'));
+            $rec = $this->db->select('r.*, c.vendor_id, c.template_id')
+                ->from('wa_cloud_campaign_recipients r')
+                ->join('wa_cloud_campaigns c', 'c.id = r.campaign_id', 'inner')
+                ->where('c.vendor_id', $tenantId)
+                ->where('r.phone', $peer)
+                ->where_in('r.status', ['sent', 'delivered', 'read'])
+                ->where('r.sent_at >=', $cutoff)
+                ->order_by('r.id', 'DESC')
+                ->limit(1)
+                ->get()->row_array();
+        }
+        if (!$rec) {
+            return null;
+        }
+        $camp = $this->db->where('id', (int)$rec['campaign_id'])->get('wa_cloud_campaigns')->row_array();
+        $tpl = !empty($rec['template_id']) ? $this->db->where('id', (int)$rec['template_id'])->get('wa_cloud_templates')->row_array() : [];
+        if (!$camp || !$tpl) {
+            return null;
+        }
+        $flowMeta = $this->extract_flow_meta_from_template($tpl, (int)($camp['vendor_id'] ?? $tenantId));
+        if (empty($flowMeta['has_flow'])) {
+            return null;
+        }
+        $fcId = $this->sync_from_broadcast_campaign($camp, $tpl);
+        if ($fcId < 1) {
+            return null;
+        }
+        $this->record_outbound_message([
+            'campaign_id'     => $fcId,
+            'tenant_id'       => (int)($camp['vendor_id'] ?? $tenantId),
+            'flow_id'         => (int)$flowMeta['flow_id'],
+            'meta_flow_id'    => $flowMeta['meta_flow_id'],
+            'user_id'         => !empty($rec['user_id']) ? (int)$rec['user_id'] : null,
+            'customer_name'   => (string)($rec['name'] ?? ''),
+            'customer_phone'  => (string)($rec['phone'] ?? ''),
+            'wamid'           => (string)($rec['wamid'] ?? ''),
+            'flow_token'      => '',
+            'delivery_mode'   => 'template',
+            'template_id'     => (int)($tpl['id'] ?? 0),
+            'template_name'   => (string)($tpl['name'] ?? ''),
+            'campaign_source' => 'broadcast_campaign',
+            'status'          => (string)($rec['status'] ?? 'sent'),
+            'sent_at'         => $rec['sent_at'] ?? date('Y-m-d H:i:s'),
+        ]);
+        return [
+            'fc_id'       => $fcId,
+            'flow_id'     => (int)$flowMeta['flow_id'],
+            'template_id' => (int)($tpl['id'] ?? 0),
+            'wamid'       => (string)($rec['wamid'] ?? ''),
+        ];
     }
 
     /**
@@ -457,7 +735,7 @@ class Sk_Flow_tracking_model extends CI_Model {
             }
         }
 
-        // Tier B: Outbound context.id (wamid) lookup
+        // Tier B: Outbound context.id (wamid) lookup (Flow campaigns & Broadcast Flow template campaigns)
         if (!$campaignMsg && $contextWamid !== '') {
             $q = $this->db->where('wamid', $contextWamid);
             if ($tenantId > 0) {
@@ -473,6 +751,15 @@ class Sk_Flow_tracking_model extends CI_Model {
                         $flowId = (int)$legCamp['flow_id'];
                         $campaignSource = 'flow_campaign';
                     }
+                }
+            }
+            if (!$campaignMsg && !$campaign) {
+                $bcHit = $this->_correlate_broadcast_recipient($tenantId, $contextWamid, $peer);
+                if ($bcHit) {
+                    $campaign = $this->get_campaign((int)$bcHit['fc_id'], $tenantId, false);
+                    $flowId = $flowId > 0 ? $flowId : (int)$bcHit['flow_id'];
+                    $campaignSource = 'broadcast_campaign';
+                    $deliveryMode = 'template';
                 }
             }
         }
@@ -496,6 +783,15 @@ class Sk_Flow_tracking_model extends CI_Model {
                 ->limit(1)
                 ->get('flow_campaign_messages')
                 ->row_array();
+            if (!$campaignMsg) {
+                $bcHit = $this->_correlate_broadcast_recipient($tenantId, '', $peer);
+                if ($bcHit) {
+                    $campaign = $this->get_campaign((int)$bcHit['fc_id'], $tenantId, false);
+                    $flowId = $flowId > 0 ? $flowId : (int)$bcHit['flow_id'];
+                    $campaignSource = 'broadcast_campaign';
+                    $deliveryMode = 'template';
+                }
+            }
         }
 
         if ($campaignMsg) {
@@ -551,6 +847,8 @@ class Sk_Flow_tracking_model extends CI_Model {
         }
         if ($customerName === '' && !empty($payload['full_name'])) {
             $customerName = trim((string)$payload['full_name']);
+        } elseif ($customerName === '' && !empty($payload['customer_name'])) {
+            $customerName = trim((string)$payload['customer_name']);
         } elseif ($customerName === '' && !empty($payload['name'])) {
             $customerName = trim((string)$payload['name']);
         }
@@ -962,6 +1260,111 @@ class Sk_Flow_tracking_model extends CI_Model {
             'conversion_rate' => $conversion,
             'submissions'     => $submissions,
             'messages'        => $messages,
+        ];
+    }
+
+    /** Return Flow response counts keyed by wa_cloud_campaigns.id for broadcast campaigns listing. */
+    public function get_broadcast_campaign_response_counts(array $waCampaignIds, int $tenantId = 0): array {
+        $ids = array_values(array_unique(array_filter(array_map('intval', $waCampaignIds), static fn($v) => $v > 0)));
+        if (!$ids || !$this->db->table_exists('flow_campaigns')) {
+            return [];
+        }
+        $codes = array_map(static fn($id) => 'WA-CMP-' . $id, $ids);
+        $q = $this->db->select('campaign_code, completed_submissions_count')
+            ->from('flow_campaigns')
+            ->where_in('campaign_code', $codes);
+        $this->_apply_tenant($tenantId, 'tenant_id');
+        $rows = $q->get()->result_array();
+        $out = [];
+        foreach ($rows as $r) {
+            $code = (string)($r['campaign_code'] ?? '');
+            if (strpos($code, 'WA-CMP-') === 0) {
+                $out[(int)substr($code, 7)] = (int)($r['completed_submissions_count'] ?? 0);
+            }
+        }
+        return $out;
+    }
+
+    /** Load Flow submissions, answer summaries & DVM enquiries correlated with a Broadcast Campaign. */
+    public function list_campaign_responses_for_broadcast(int $waCampaignId, int $tenantId = 0): array {
+        if ($waCampaignId < 1 || !$this->db->table_exists('flow_campaigns')) {
+            return ['flow_campaign_id' => 0, 'count' => 0, 'responses' => [], 'by_wamid' => [], 'by_phone' => []];
+        }
+        $code = 'WA-CMP-' . $waCampaignId;
+        $fc = $this->db->where('campaign_code', $code);
+        $this->_apply_tenant($tenantId, 'tenant_id');
+        $fcRow = $fc->get('flow_campaigns')->row_array();
+        $fcId = (int)($fcRow['id'] ?? 0);
+
+        $subs = [];
+        if ($fcId > 0) {
+            $sq = $this->db->where('campaign_id', $fcId);
+            $this->_apply_tenant($tenantId, 'tenant_id');
+            $subs = $sq->order_by('submitted_at', 'DESC')->order_by('id', 'DESC')->get('flow_submissions')->result_array();
+        }
+        if (!$subs && $this->db->table_exists('wa_cloud_campaign_recipients')) {
+            $wamids = array_values(array_filter(array_map(
+                static fn($r) => trim((string)($r['wamid'] ?? '')),
+                $this->db->select('wamid')->where('campaign_id', $waCampaignId)->get('wa_cloud_campaign_recipients')->result_array()
+            )));
+            if ($wamids) {
+                $sq = $this->db->where_in('outbound_wamid', $wamids);
+                $this->_apply_tenant($tenantId, 'tenant_id');
+                $subs = $sq->order_by('submitted_at', 'DESC')->get('flow_submissions')->result_array();
+            }
+        }
+
+        $subIds = array_map(static fn($s) => (int)$s['id'], $subs);
+        $ansBySub = [];
+        if ($subIds && $this->db->table_exists('flow_submission_answers')) {
+            $ansRows = $this->db->where_in('submission_id', $subIds)
+                ->order_by('sort_order', 'ASC')
+                ->get('flow_submission_answers')
+                ->result_array();
+            foreach ($ansRows as $a) {
+                $ansBySub[(int)$a['submission_id']][] = $a;
+            }
+        }
+
+        $dvmBySub = [];
+        if ($subIds && $this->db->table_exists('dvm_property_enquiries')) {
+            $dvmRows = $this->db->where_in('flow_submission_id', $subIds)->get('dvm_property_enquiries')->result_array();
+            foreach ($dvmRows as $d) {
+                $dvmBySub[(int)$d['flow_submission_id']] = $d;
+            }
+        }
+
+        $byWamid = [];
+        $byPhone = [];
+        foreach ($subs as &$s) {
+            $sid = (int)$s['id'];
+            $ansList = $ansBySub[$sid] ?? [];
+            $bits = [];
+            foreach ($ansList as $a) {
+                $disp = trim((string)($a['answer_display'] ?: $a['answer_value'] ?? ''));
+                if ($disp !== '' && (string)($a['field_key'] ?? '') !== 'enquiry_ref') {
+                    $bits[] = (string)($a['field_label'] ?: $a['field_key']) . ': ' . $disp;
+                }
+            }
+            $s['summary'] = implode(' · ', array_slice($bits, 0, 4));
+            $s['dvm_enquiry'] = $dvmBySub[$sid] ?? null;
+            $ow = trim((string)($s['outbound_wamid'] ?? ''));
+            if ($ow !== '' && !isset($byWamid[$ow])) {
+                $byWamid[$ow] = $s;
+            }
+            $ph = preg_replace('/\D+/', '', (string)($s['customer_phone'] ?? '')) ?? '';
+            if ($ph !== '' && !isset($byPhone[$ph])) {
+                $byPhone[$ph] = $s;
+            }
+        }
+        unset($s);
+
+        return [
+            'flow_campaign_id' => $fcId,
+            'count'            => count($subs),
+            'responses'        => $subs,
+            'by_wamid'         => $byWamid,
+            'by_phone'         => $byPhone,
         ];
     }
 }

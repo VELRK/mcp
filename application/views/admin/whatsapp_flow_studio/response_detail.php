@@ -12,8 +12,14 @@ $breadcrumb = [
 ];
 $page_actions = '<a href="' . site_url('admin/whatsapp/flow-responses') . '" class="btn btn-sm btn-light"><i class="mdi mdi-arrow-left me-1"></i>Back to Responses</a>';
 if (!empty($s['campaign_id'])) {
-    $campViewId = (int)(!empty($s['legacy_campaign_id']) ? $s['legacy_campaign_id'] : $s['campaign_id']);
-    $page_actions .= '<a href="' . site_url('admin/whatsapp/flow-campaigns/view/' . $campViewId) . '" class="btn btn-sm btn-outline-primary"><i class="mdi mdi-chart-bar me-1"></i>Campaign Report</a>';
+    $ccode = (string)($s['campaign_code'] ?? '');
+    if (strpos($ccode, 'WA-CMP-') === 0) {
+        $campReportUrl = site_url('admin/whatsapp/campaigns/view/' . (int)substr($ccode, 7));
+    } else {
+        $campViewId = (int)(!empty($s['legacy_campaign_id']) ? $s['legacy_campaign_id'] : $s['campaign_id']);
+        $campReportUrl = site_url('admin/whatsapp/flow-campaigns/view/' . $campViewId);
+    }
+    $page_actions .= '<a href="' . $campReportUrl . '" class="btn btn-sm btn-outline-primary"><i class="mdi mdi-chart-bar me-1"></i>Campaign Report</a>';
 }
 $this->load->view('admin/partials/page_title', compact('page_title', 'page_subtitle', 'breadcrumb', 'page_actions'));
 ?>
