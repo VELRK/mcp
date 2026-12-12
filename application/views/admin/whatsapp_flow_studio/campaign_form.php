@@ -212,10 +212,10 @@ $this->load->view('admin/partials/page_title', compact('page_title', 'page_subti
       var editHref = <?= json_encode(site_url('admin/whatsapp/flow-studio/edit')) ?> + '/' + encodeURIComponent(j.flow.id || 0);
       if (j.flow.template_ready) {
         tplBadge.className = 'alert alert-success py-2 small mb-2';
-        tplBadge.innerHTML = '<strong>Send template:</strong> <code>' + esc(j.flow.template_name || '') + '</code> (' + esc(j.flow.template_status || 'APPROVED') + ' — delivers inside &amp; outside 24h window).';
+        tplBadge.innerHTML = '<div><strong>Send template:</strong> <code>' + esc(j.flow.template_name || '') + '</code> (' + esc(j.flow.template_status || 'APPROVED') + ' — delivers inside &amp; outside 24h window).</div>';
       } else {
         tplBadge.className = 'alert alert-warning py-2 small mb-2';
-        tplBadge.innerHTML = '<strong>Template needed for 24h+ send:</strong> ' + esc(j.flow.template_error || 'Link an APPROVED Flow template first.') + ' <a class="alert-link" href="' + editHref + '">Open Flow Editor</a>';
+        tplBadge.innerHTML = '<div><strong>Template needed for 24h+ send:</strong> ' + esc(j.flow.template_error || 'Link an APPROVED Flow template first.') + ' <a class="alert-link" href="' + editHref + '">Open Flow Editor</a></div>';
       }
     }
     var fields = state.preview.fields || {};

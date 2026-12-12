@@ -588,7 +588,7 @@ function sk_wa_flow_resolve_reengagement_template(array $flowRow): array {
     if ($tplId < 1) {
         return [
             'ok'       => false,
-            'error'    => 'No APPROVED WhatsApp template with a Flow button is linked yet. Open this Flow in Flow Studio and click "Create Flow Template" (or link an APPROVED Flow template), wait for Meta APPROVED status, then send.',
+            'error'    => 'No APPROVED WhatsApp template with a Flow button is linked yet. Open this Flow in Flow Studio and click "Create & submit Flow template" (or link an APPROVED Flow template), wait for Meta APPROVED status, then send.',
             'template' => null,
         ];
     }
