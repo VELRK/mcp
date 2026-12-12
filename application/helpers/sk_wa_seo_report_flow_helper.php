@@ -526,33 +526,156 @@ function sk_wa_flow_studio_fill_preview_text(string $text, array $data): string 
 }
 
 /**
- * Send any published Flow Studio flow with navigate + flow_action_payload data.
+ * Does a template's buttons_json include a FLOW button targeting this Meta Flow?
  *
- * @param object $waCloud
+ * @param array<string,mixed> $template
+ */
+function sk_wa_flow_template_targets_flow(array $template, string $metaFlowId, string $flowName = ''): bool {
+    if (!function_exists('sk_wa_cloud_decode_buttons')) {
+        $CI =& get_instance();
+        $CI->load->helper('sk_whatsapp_cloud');
+    }
+    $buttons = sk_wa_cloud_decode_buttons($template['buttons_json'] ?? '');
+    $metaFlowId = trim($metaFlowId);
+    $flowName = trim($flowName);
+    foreach ($buttons as $btn) {
+        if (strtoupper((string)($btn['type'] ?? '')) !== 'FLOW') {
+            continue;
+        }
+        $bid = trim((string)($btn['flow_id'] ?? ''));
+        $bname = trim((string)($btn['flow_name'] ?? ''));
+        if ($metaFlowId !== '' && $bid !== '' && $bid === $metaFlowId) {
+            return true;
+        }
+        if ($flowName !== '' && $bname !== '' && strcasecmp($bname, $flowName) === 0) {
+            return true;
+        }
+    }
+    return false;
+}
+
+/**
+ * Resolve the Flow's linked send template (tenant-scoped).
+ *
+ * @param array<string,mixed> $flowRow
+ * @return array{ok:bool,error:string,template:?array}
+ */
+function sk_wa_flow_resolve_reengagement_template(array $flowRow): array {
+    $CI =& get_instance();
+    $CI->load->helper(['sk_whatsapp_cloud', 'sk_wa_flow_studio']);
+    $CI->load->model('Sk_Whatsapp_cloud_model');
+    $vendorId = (int)($flowRow['vendor_id'] ?? 0);
+    $tplId = (int)($flowRow['reengagement_template_id'] ?? 0);
+    $metaId = trim((string)($flowRow['meta_flow_id'] ?? ''));
+    $flowName = trim((string)($flowRow['name'] ?? ''));
+
+    if ($tplId < 1) {
+        return [
+            'ok'       => false,
+            'error'    => 'Link an APPROVED WhatsApp template with a Flow button on this Flow before sending.',
+            'template' => null,
+        ];
+    }
+    if ($vendorId < 1) {
+        return ['ok' => false, 'error' => 'Vendor context required for template isolation.', 'template' => null];
+    }
+    $template = $CI->Sk_Whatsapp_cloud_model->get_template($tplId, $vendorId);
+    if (!$template) {
+        return [
+            'ok'       => false,
+            'error'    => 'Linked send template not found for this tenant (wrong account or deleted).',
+            'template' => null,
+        ];
+    }
+    $tplStatus = strtoupper(trim((string)($template['status'] ?? '')));
+    if ($tplStatus !== 'APPROVED') {
+        return [
+            'ok'       => false,
+            'error'    => 'Linked template "' . (string)($template['name'] ?? '') . '" is not APPROVED yet (status: ' . ($tplStatus !== '' ? $tplStatus : 'unknown') . '). Wait for Meta approval or resubmit.',
+            'template' => $template,
+        ];
+    }
+    if ($metaId === '') {
+        return ['ok' => false, 'error' => 'Invalid Flow ID — publish the Flow on Meta first.', 'template' => $template];
+    }
+    if (!sk_wa_flow_template_targets_flow($template, $metaId, $flowName)) {
+        return [
+            'ok'       => false,
+            'error'    => 'Linked template Flow button must target this Flow Meta ID (' . $metaId . ').',
+            'template' => $template,
+        ];
+    }
+    return ['ok' => true, 'error' => '', 'template' => $template];
+}
+
+/**
+ * Templates for this vendor that include a FLOW button (Flow Studio picker).
+ *
+ * @return list<array<string,mixed>>
+ */
+function sk_wa_flow_list_flow_button_templates(int $vendorId, string $metaFlowId = ''): array {
+    $CI =& get_instance();
+    if ($vendorId < 1) {
+        return [];
+    }
+    $CI->load->helper('sk_whatsapp_cloud');
+    $CI->load->model('Sk_Whatsapp_cloud_model');
+    $rows = $CI->Sk_Whatsapp_cloud_model->list_templates($vendorId);
+    $out = [];
+    foreach ($rows as $row) {
+        $buttons = sk_wa_cloud_decode_buttons($row['buttons_json'] ?? '');
+        $hasFlow = false;
+        $matches = false;
+        foreach ($buttons as $btn) {
+            if (strtoupper((string)($btn['type'] ?? '')) !== 'FLOW') {
+                continue;
+            }
+            $hasFlow = true;
+            $bid = trim((string)($btn['flow_id'] ?? ''));
+            if ($metaFlowId !== '' && $bid !== '' && $bid === $metaFlowId) {
+                $matches = true;
+            }
+        }
+        if (!$hasFlow) {
+            continue;
+        }
+        $row['_flow_match'] = $matches;
+        $out[] = $row;
+    }
+    usort($out, static function ($a, $b) {
+        $am = !empty($a['_flow_match']) ? 0 : 1;
+        $bm = !empty($b['_flow_match']) ? 0 : 1;
+        if ($am !== $bm) {
+            return $am - $bm;
+        }
+        $as = strtoupper((string)($a['status'] ?? '')) === 'APPROVED' ? 0 : 1;
+        $bs = strtoupper((string)($b['status'] ?? '')) === 'APPROVED' ? 0 : 1;
+        if ($as !== $bs) {
+            return $as - $bs;
+        }
+        return strcmp((string)($a['name'] ?? ''), (string)($b['name'] ?? ''));
+    });
+    return $out;
+}
+
+/**
+ * Build payload data map for Flow send (screen fields + aliases).
+ *
  * @param array<string,mixed> $flowRow
  * @param array<string,string> $payloadData
+ * @return array{ok:bool,error:string,data:array<string,string>}
  */
-function sk_wa_flow_studio_send_message($waCloud, array $flowRow, string $peer, array $payloadData, array $settings = []): array {
-    $CI =& get_instance();
-    $CI->load->helper(['sk_wa_flow_studio', 'sk_whatsapp']);
-    $metaId = trim((string)($flowRow['meta_flow_id'] ?? ''));
-    if ($metaId === '') {
-        return ['ok' => false, 'error' => 'This Flow is not on Meta yet. Publish it first.'];
-    }
-    $status = strtoupper((string)($flowRow['meta_status'] ?? ''));
+function sk_wa_flow_studio_prepare_send_data(array $flowRow, array $payloadData): array {
     $preview = sk_wa_flow_studio_send_preview($flowRow);
-    $screen = $preview['screen'] !== '' ? $preview['screen'] : 'START';
     $data = [];
     foreach ($preview['fields'] as $key => $meta) {
         $data[$key] = trim((string)($payloadData[$key] ?? $meta['example'] ?? ''));
     }
-    // Allow extra keys from form
     foreach ($payloadData as $k => $v) {
         if (is_string($k) && $k !== '' && !array_key_exists($k, $data)) {
             $data[$k] = trim((string)$v);
         }
     }
-    // Alias customer display name so custom Flows using customer_name / client_name / name all work.
     $displayName = trim((string)($data['customer_name'] ?? $data['client_name'] ?? $data['name']
         ?? $payloadData['customer_name'] ?? $payloadData['client_name'] ?? $payloadData['name'] ?? ''));
     if ($displayName !== '') {
@@ -562,76 +685,66 @@ function sk_wa_flow_studio_send_message($waCloud, array $flowRow, string $peer, 
             }
         }
     }
-    // PDF is optional for in-WhatsApp details Flows (upload box still shown when pdf_url exists)
     $pdfOptional = !empty($preview['pdf_optional']);
     if (!empty($preview['needs_pdf']) && !$pdfOptional) {
         $pdf = trim((string)($data['pdf_url'] ?? ''));
         if ($pdf === '' || stripos($pdf, 'https://') !== 0) {
-            return ['ok' => false, 'error' => 'This Flow needs an HTTPS PDF URL (upload a PDF or paste https://…).'];
+            return ['ok' => false, 'error' => 'This Flow needs an HTTPS PDF URL (upload a PDF or paste https://…).', 'data' => $data];
         }
     }
-    // If PDF URL present but not https, clear so open_url is not broken; details still send
     if (!empty($data['pdf_url']) && stripos((string)$data['pdf_url'], 'https://') !== 0) {
         $data['pdf_url'] = '';
     }
+    return ['ok' => true, 'error' => '', 'data' => $data];
+}
 
-    // Meta: chat CTA card (NOT a screen) → tap → Flow screens[]. Cannot disable the card entirely.
-    $entry = sk_wa_flow_studio_entry_message($flowRow, $data);
-    if (trim((string)($entry['body'] ?? '')) === '') {
-        return ['ok' => false, 'error' => 'Write the first-message body in Flow Studio before sending.'];
+/**
+ * Flow Studio send: always via linked APPROVED template with FLOW button.
+ *
+ * @param object $waCloud
+ * @param array<string,mixed> $flowRow
+ * @param array<string,string> $payloadData
+ */
+function sk_wa_flow_studio_send_message($waCloud, array $flowRow, string $peer, array $payloadData, array $settings = []): array {
+    $CI =& get_instance();
+    $CI->load->helper(['sk_wa_flow_studio', 'sk_whatsapp', 'sk_whatsapp_cloud']);
+    $metaId = trim((string)($flowRow['meta_flow_id'] ?? ''));
+    if ($metaId === '') {
+        return ['ok' => false, 'error' => 'This Flow is not on Meta yet. Publish it first.', 'channel' => 'template'];
     }
-    if (!empty($entry['screen'])) {
-        $screen = $entry['screen'];
+    $status = strtoupper((string)($flowRow['meta_status'] ?? ''));
+    if ($status !== 'PUBLISHED') {
+        return [
+            'ok'      => false,
+            'error'   => 'Publish the Flow on Meta before sending. Sends use the linked APPROVED template with a Flow button.',
+            'channel' => 'template',
+        ];
     }
-    $interactive = [
-        'type'   => 'flow',
-        'body'   => ['text' => $entry['body']],
-        'action' => [
-            'name'       => 'flow',
-            'parameters' => [
-                'flow_message_version' => '3',
-                'flow_token'           => 'fs|' . (int)($flowRow['vendor_id'] ?? 0) . '|' . preg_replace('/\D+/', '', $peer) . '|' . substr(md5($metaId . json_encode($data)), 0, 12),
-                'flow_id'              => $metaId,
-                'flow_cta'             => $entry['cta'],
-                'flow_action'          => 'navigate',
-                'mode'                 => $status === 'PUBLISHED' ? 'published' : 'draft',
-                'flow_action_payload'  => [
-                    'screen' => $screen,
-                    'data'   => $data,
-                ],
-            ],
-        ],
-    ];
-    // Header/footer are optional on interactive FLOW messages (text | image | video | document).
-    // Upload header media directly to Meta (avoids CDN WebP auto-conversion causing Meta #131053).
-    $headerPayload = sk_wa_flow_studio_entry_header_payload($entry);
-    if (is_array($headerPayload)) {
-        $hType = strtolower((string)($headerPayload['type'] ?? ''));
-        $hUrl = trim((string)($entry['header_media_url'] ?? ''));
-        if (in_array($hType, ['image', 'video', 'document'], true) && $hUrl !== '' && function_exists('sk_wa_cloud_upload_media_for_meta')) {
-            $mime = 'application/pdf';
-            if ($hType === 'image') {
-                $mime = preg_match('/\.png(\?|$)/i', $hUrl) ? 'image/png' : 'image/jpeg';
-            } elseif ($hType === 'video') {
-                $mime = 'video/mp4';
-            }
-            static $flowMediaCache = [];
-            $up = sk_wa_cloud_upload_media_for_meta($waCloud, $hUrl, $mime, $flowMediaCache);
-            if (!empty($up['success']) && !empty($up['id'])) {
-                unset($headerPayload[$hType]['link']);
-                $headerPayload[$hType]['id'] = (string)$up['id'];
-            }
-        }
-        $interactive['header'] = $headerPayload;
+
+    $prepared = sk_wa_flow_studio_prepare_send_data($flowRow, $payloadData);
+    if (empty($prepared['ok'])) {
+        return ['ok' => false, 'error' => (string)($prepared['error'] ?? 'Invalid send data.'), 'channel' => 'template'];
     }
-    if ($entry['footer'] !== '' && empty($entry['omit_footer'])) {
-        $interactive['footer'] = ['text' => $entry['footer']];
+    $data = $prepared['data'];
+
+    $resolved = sk_wa_flow_resolve_reengagement_template($flowRow);
+    if (empty($resolved['ok']) || empty($resolved['template'])) {
+        return [
+            'ok'      => false,
+            'error'   => (string)($resolved['error'] ?? 'Linked send template required.'),
+            'channel' => 'template',
+        ];
     }
-    // Meta only allows mode=draft for unpublished; omit mode when published
-    if ($status === 'PUBLISHED') {
-        unset($interactive['action']['parameters']['mode']);
+    $template = $resolved['template'];
+    $tplName = trim((string)($template['name'] ?? ''));
+    $tplLang = trim((string)($template['language'] ?? 'en')) ?: 'en';
+    if ($tplName === '') {
+        return ['ok' => false, 'error' => 'Linked template has no name.', 'channel' => 'template'];
     }
-    $res = $waCloud->send_interactive($peer, $interactive);
+
+    $built = sk_wa_cloud_send_components($template, $data);
+    $components = is_array($built['components'] ?? null) ? $built['components'] : [];
+    $res = $waCloud->send_template($peer, $tplName, $tplLang, $components);
     if (!empty($res['success'])) {
         $wamid = '';
         if (!empty($res['data']['messages'][0]['id'])) {
@@ -643,13 +756,32 @@ function sk_wa_flow_studio_send_message($waCloud, array $flowRow, string $peer, 
                 'flow_id'       => (int)($flowRow['id'] ?? 0) ?: null,
                 'meta_flow_id'  => $metaId,
                 'contact_phone' => preg_replace('/\D+/', '', $peer) ?? '',
-                'payload_json'  => json_encode($data, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES),
+                'payload_json'  => json_encode([
+                    'channel'       => 'template',
+                    'template_name' => $tplName,
+                    'template_id'   => (int)($template['id'] ?? 0),
+                    'data'          => $data,
+                ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES),
                 'status'        => 'sent',
             ]);
         }
-        return ['ok' => true, 'error' => '', 'data' => $data, 'wamid' => $wamid, 'raw' => $res['data'] ?? null];
+        return [
+            'ok'            => true,
+            'error'         => '',
+            'data'          => $data,
+            'wamid'         => $wamid,
+            'raw'           => $res['data'] ?? null,
+            'channel'       => 'template',
+            'template_name' => $tplName,
+            'template_id'   => (int)($template['id'] ?? 0),
+        ];
     }
-    return ['ok' => false, 'error' => (string)($res['message'] ?? 'Send Flow failed.')];
+    return [
+        'ok'            => false,
+        'error'         => (string)($res['message'] ?? 'Send Flow template failed.'),
+        'channel'       => 'template',
+        'template_name' => $tplName,
+    ];
 }
 
 /**

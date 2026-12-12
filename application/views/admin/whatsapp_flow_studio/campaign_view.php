@@ -30,7 +30,7 @@ $this->load->view('admin/partials/page_title', compact('page_title', 'page_subti
 <div class="alert alert-info py-2 small mb-3 d-flex align-items-start gap-2">
   <i class="mdi mdi-information-outline fs-16 mt-1"></i>
   <div>
-    <strong>Meta 24-hour delivery note:</strong> Flow messages use interactive WhatsApp messages, so Meta only delivers them when the customer has messaged your number in the last 24 hours. If a customer hasn't replied recently, Meta rejects delivery asynchronously as <em>Re-engagement message</em>; send an approved <strong>Template</strong> to re-open the chat first.
+    <strong>Template send:</strong> Flow campaigns send the Flow’s linked <strong>APPROVED</strong> WhatsApp template (with a Flow button). That works whether or not the customer’s 24-hour window is open. Link the template on the Flow editor before launching a campaign.
   </div>
 </div>
 

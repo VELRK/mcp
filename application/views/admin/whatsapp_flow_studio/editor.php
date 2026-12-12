@@ -47,6 +47,7 @@ $statusCls = $status === 'PUBLISHED' ? 'fs-pill-live' : ($status === 'DEPRECATED
 .fs-btn-primary:hover{background:var(--fs-accent-dark);border-color:var(--fs-accent-dark);color:#fff}
 .fs-btn-ghost{background:transparent}
 .fs-meta-row{display:grid;grid-template-columns:2fr 1fr 1fr 2fr;gap:10px;padding:12px 16px;background:var(--fs-panel-muted);border-bottom:1px solid var(--fs-line)}
+.fs-meta-row.fs-meta-row-send{grid-template-columns:1fr;padding-top:0}
 .fs-meta-row label{display:block;font-size:.7rem;font-weight:600;color:var(--fs-muted);margin-bottom:4px;text-transform:uppercase;letter-spacing:.04em}
 .fs-meta-row .form-control{border-radius:8px;border-color:var(--fs-line);font-size:.85rem}
 .fs-steps{display:flex;gap:8px;padding:10px 16px;background:var(--fs-panel);border-bottom:1px solid var(--fs-line);flex-wrap:wrap}
@@ -268,6 +269,40 @@ $this->load->view('admin/partials/wa_manager_shell', compact('wm_title', 'wm_sub
         <label>Data endpoint (only if data API used)</label>
         <input type="url" name="endpoint_uri" class="form-control form-control-sm" value="<?= htmlspecialchars($row['endpoint_uri'] ?? '') ?>" placeholder="Leave empty for static Flows (SEO)">
         <input type="hidden" name="data_api_version" value="<?= htmlspecialchars($row['data_api_version'] ?? '') ?>">
+      </div>
+    </div>
+    <?php
+      $flowSendTemplates = is_array($flow_send_templates ?? null) ? $flow_send_templates : [];
+      $linkedTplId = (int)($row['reengagement_template_id'] ?? 0);
+    ?>
+    <div class="fs-meta-row fs-meta-row-send">
+      <div>
+        <label>Send template (required to send)</label>
+        <select name="reengagement_template_id" id="fsReengTemplate" class="form-control form-control-sm">
+          <option value="0">— Select APPROVED template with Flow button —</option>
+          <?php foreach ($flowSendTemplates as $tpl):
+              $tid = (int)($tpl['id'] ?? 0);
+              $tstatus = strtoupper((string)($tpl['status'] ?? ''));
+              $tname = (string)($tpl['name'] ?? '');
+              $tlang = (string)($tpl['language'] ?? 'en');
+              $match = !empty($tpl['_flow_match']);
+              $label = $tname . ' · ' . $tlang . ' · ' . ($tstatus !== '' ? $tstatus : 'STATUS?');
+              if ($match) {
+                  $label .= ' · matches this Flow';
+              }
+          ?>
+            <option value="<?= $tid ?>" <?= $linkedTplId === $tid ? 'selected' : '' ?> <?= $tstatus !== 'APPROVED' ? 'data-pending="1"' : '' ?>>
+              <?= htmlspecialchars($label) ?>
+            </option>
+          <?php endforeach; ?>
+        </select>
+        <div class="form-text" style="font-size:.72rem;margin-top:4px">
+          Flow Studio always sends this Meta template (Flow button opens this Flow). Works inside and outside the 24-hour window.
+          Create the template under WhatsApp → Templates with a FLOW button targeting this Flow’s Meta ID, get it APPROVED, then link it here.
+          <?php if (empty($flowSendTemplates)): ?>
+            <strong>No FLOW-button templates found for this tenant yet.</strong>
+          <?php endif; ?>
+        </div>
       </div>
     </div>
 

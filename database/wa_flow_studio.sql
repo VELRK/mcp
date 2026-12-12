@@ -19,12 +19,14 @@ CREATE TABLE IF NOT EXISTS `wa_flows` (
   `publish_status` VARCHAR(32) NOT NULL DEFAULT 'draft',
   `clone_of` INT UNSIGNED NULL,
   `notes` VARCHAR(500) NULL,
+  `reengagement_template_id` INT UNSIGNED NULL,
   `created_at` DATETIME NOT NULL,
   `updated_at` DATETIME NOT NULL,
   PRIMARY KEY (`id`),
   KEY `idx_wa_flows_vendor` (`vendor_id`),
   KEY `idx_wa_flows_meta` (`meta_flow_id`),
-  KEY `idx_wa_flows_status` (`vendor_id`, `meta_status`)
+  KEY `idx_wa_flows_status` (`vendor_id`, `meta_status`),
+  KEY `idx_wa_flows_reeng_tpl` (`vendor_id`, `reengagement_template_id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
 CREATE TABLE IF NOT EXISTS `wa_flow_versions` (

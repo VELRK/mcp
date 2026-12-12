@@ -91,6 +91,11 @@ class Whatsapp_flow_studio extends Sk_Base {
         $data['ready'] = sk_wa_cloud_is_ready($settings, $ownerVid ?: null);
         $data['cfg'] = sk_wa_cloud_config($settings, $ownerVid ?: null);
         $data['versions'] = $this->Sk_Wa_Flow_studio_model->list_versions((int)$id);
+        $this->load->helper('sk_wa_seo_report_flow');
+        $data['flow_send_templates'] = sk_wa_flow_list_flow_button_templates(
+            $ownerVid > 0 ? $ownerVid : max(0, $vid),
+            trim((string)($row['meta_flow_id'] ?? ''))
+        );
         $this->render('whatsapp_flow_studio/editor', $data);
     }
 
@@ -127,8 +132,18 @@ class Whatsapp_flow_studio extends Sk_Base {
         } elseif ($endpoint === '') {
             $endpoint = sk_wa_flow_studio_endpoint_url();
         }
-        $this->Sk_Wa_Flow_studio_model->snapshot_version($id, (int)($this->admin['id'] ?? 0) ?: null);
-        $this->Sk_Wa_Flow_studio_model->save([
+        $reengTplId = (int)$this->input->post('reengagement_template_id', TRUE);
+        $ownerVid = (int)($row['vendor_id'] ?? 0);
+        if ($reengTplId > 0 && $ownerVid > 0) {
+            $this->load->model('Sk_Whatsapp_cloud_model');
+            $tplRow = $this->Sk_Whatsapp_cloud_model->get_template($reengTplId, $ownerVid);
+            if (!$tplRow) {
+                $reengTplId = 0;
+            }
+        } elseif ($reengTplId < 1) {
+            $reengTplId = 0;
+        }
+        $savePayload = [
             'name'              => $name,
             'categories'        => trim((string)$this->input->post('categories', TRUE)) ?: 'OTHER',
             'flow_json_version' => $builder['version'],
@@ -138,7 +153,12 @@ class Whatsapp_flow_studio extends Sk_Base {
             'generated_json'    => json_encode($gen['json'], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES),
             'meta_validation_errors' => $gen['ok'] ? null : json_encode($gen['errors'], JSON_UNESCAPED_UNICODE),
             'publish_status'    => 'draft',
-        ], $id);
+        ];
+        if ($this->db->field_exists('reengagement_template_id', 'wa_flows')) {
+            $savePayload['reengagement_template_id'] = $reengTplId > 0 ? $reengTplId : null;
+        }
+        $this->Sk_Wa_Flow_studio_model->snapshot_version($id, (int)($this->admin['id'] ?? 0) ?: null);
+        $this->Sk_Wa_Flow_studio_model->save($savePayload, $id);
         sk_wa_flow_studio_log((int)$row['vendor_id'], $id, 'save', ['ok' => $gen['ok'], 'errors' => $gen['errors']]);
         if (!$gen['ok']) {
             $this->session->set_flashdata('error', 'Saved draft with validation issues: ' . implode(' ', $gen['errors']));
@@ -1117,13 +1137,24 @@ class Whatsapp_flow_studio extends Sk_Base {
         $this->load->library('Whatsapp_cloud', $settings);
         $sent = sk_wa_flow_studio_send_message($this->whatsapp_cloud, $row, $phone, $clean, $settings);
         if (empty($sent['ok'])) {
-            return $this->json(['ok' => false, 'error' => (string)($sent['error'] ?? 'Send failed.')], 422);
+            return $this->json([
+                'ok'            => false,
+                'error'         => (string)($sent['error'] ?? 'Send failed.'),
+                'channel'       => (string)($sent['channel'] ?? 'template'),
+                'template_name' => (string)($sent['template_name'] ?? ''),
+            ], 422);
         }
+        $tplName = trim((string)($sent['template_name'] ?? ''));
         return $this->json([
-            'ok'      => true,
-            'message' => 'Flow sent to ' . $phone . '.',
-            'phone'   => $phone,
-            'data'    => $sent['data'] ?? $clean,
+            'ok'            => true,
+            'message'       => $tplName !== ''
+                ? ('Sent as template "' . $tplName . '" to ' . $phone . '.')
+                : ('Flow template sent to ' . $phone . '.'),
+            'phone'         => $phone,
+            'data'          => $sent['data'] ?? $clean,
+            'channel'       => 'template',
+            'template_name' => $tplName,
+            'wamid'         => (string)($sent['wamid'] ?? ''),
         ]);
     }
 

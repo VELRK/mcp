@@ -55,10 +55,12 @@ function sk_wa_flow_studio_ensure_schema(): void {
             `publish_status` VARCHAR(32) NOT NULL DEFAULT 'draft',
             `clone_of` INT UNSIGNED NULL,
             `notes` VARCHAR(500) NULL,
+            `reengagement_template_id` INT UNSIGNED NULL,
             `created_at` DATETIME NOT NULL,
             `updated_at` DATETIME NOT NULL,
             PRIMARY KEY (`id`),
-            KEY `idx_wa_flows_vendor` (`vendor_id`)
+            KEY `idx_wa_flows_vendor` (`vendor_id`),
+            KEY `idx_wa_flows_reeng_tpl` (`vendor_id`, `reengagement_template_id`)
         ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4",
         'wa_flow_versions' => "CREATE TABLE `wa_flow_versions` (
             `id` INT UNSIGNED NOT NULL AUTO_INCREMENT,
@@ -151,6 +153,14 @@ function sk_wa_flow_studio_ensure_schema(): void {
     foreach ($tables as $name => $ddl) {
         if (!$CI->db->table_exists($name)) {
             $CI->db->query($ddl);
+        }
+    }
+    if ($CI->db->table_exists('wa_flows') && !$CI->db->field_exists('reengagement_template_id', 'wa_flows')) {
+        try {
+            $CI->db->query('ALTER TABLE `wa_flows` ADD COLUMN `reengagement_template_id` INT UNSIGNED NULL AFTER `notes`');
+            $CI->db->query('ALTER TABLE `wa_flows` ADD KEY `idx_wa_flows_reeng_tpl` (`vendor_id`, `reengagement_template_id`)');
+        } catch (Throwable $e) {
+            // column/index may already exist on concurrent boot
         }
     }
 }
