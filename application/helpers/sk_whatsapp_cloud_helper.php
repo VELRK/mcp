@@ -766,8 +766,8 @@ function sk_wa_cloud_meta_buttons_payload(array $buttons): array {
             $item = ['type' => 'FLOW', 'text' => (string)($btn['text'] ?? 'Open')];
             if (!empty($btn['flow_id'])) {
                 $item['flow_id'] = (string)$btn['flow_id'];
-            }
-            if (!empty($btn['flow_name'])) {
+            } elseif (!empty($btn['flow_name'])) {
+                // Meta Graph API rejects flow_name whenever flow_id is supplied.
                 $item['flow_name'] = (string)$btn['flow_name'];
             }
             if (!empty($btn['navigate_screen'])) {

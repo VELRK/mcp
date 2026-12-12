@@ -205,4 +205,35 @@ final class WhatsappFlowTemplateTest extends TestCase
         $this->assertSame('2026-12-06 11:24:53', $closed['window_expires_at']);
         $this->assertStringContainsString('#131047', $closed['reason']);
     }
+
+    public function testFlowButtonMetaPayloadOmitsFlowNameWhenFlowIdPresent(): void
+    {
+        $withId = sk_wa_cloud_meta_buttons_payload([
+            [
+                'type' => 'FLOW',
+                'text' => 'Connect',
+                'flow_id' => '4764651980425164',
+                'flow_name' => 'NEWFLOWTE',
+            ],
+        ]);
+        $this->assertCount(1, $withId);
+        $this->assertSame('FLOW', $withId[0]['type']);
+        $this->assertSame('Connect', $withId[0]['text']);
+        $this->assertSame('4764651980425164', $withId[0]['flow_id']);
+        $this->assertArrayNotHasKey('flow_name', $withId[0]);
+
+        $nameOnly = sk_wa_cloud_meta_buttons_payload([
+            [
+                'type' => 'FLOW',
+                'text' => 'Open Flow',
+                'flow_id' => '',
+                'flow_name' => 'NEWFLOWTE',
+                'navigate_screen' => 'WELCOME',
+            ],
+        ]);
+        $this->assertCount(1, $nameOnly);
+        $this->assertArrayNotHasKey('flow_id', $nameOnly[0]);
+        $this->assertSame('NEWFLOWTE', $nameOnly[0]['flow_name']);
+        $this->assertSame('WELCOME', $nameOnly[0]['navigate_screen']);
+    }
 }
