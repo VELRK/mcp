@@ -53,6 +53,7 @@ $this->load->view('admin/partials/page_title', compact('page_title', 'page_subti
       </div>
 
       <div class="col-lg-7">
+        <div class="alert py-2 small mb-2 d-none" id="fcTplBadge"></div>
         <div class="wa-camp-preview mb-2" id="fcMapPreview">Select a Flow to see field sources.</div>
         <div id="fcVarsWrap" style="display:none;">
           <label class="form-label">Campaign-wide field values</label>
@@ -206,6 +207,17 @@ $this->load->view('admin/partials/page_title', compact('page_title', 'page_subti
   function showFlow(j) {
     state.preview = j.preview || {};
     state.sources = j.sources || {};
+    var tplBadge = document.getElementById('fcTplBadge');
+    if (tplBadge && j.flow) {
+      var editHref = <?= json_encode(site_url('admin/whatsapp/flow-studio/edit')) ?> + '/' + encodeURIComponent(j.flow.id || 0);
+      if (j.flow.template_ready) {
+        tplBadge.className = 'alert alert-success py-2 small mb-2';
+        tplBadge.innerHTML = '<strong>Send template:</strong> <code>' + esc(j.flow.template_name || '') + '</code> (' + esc(j.flow.template_status || 'APPROVED') + ' — delivers inside &amp; outside 24h window).';
+      } else {
+        tplBadge.className = 'alert alert-warning py-2 small mb-2';
+        tplBadge.innerHTML = '<strong>Template needed for 24h+ send:</strong> ' + esc(j.flow.template_error || 'Link an APPROVED Flow template first.') + ' <a class="alert-link" href="' + editHref + '">Open Flow Editor</a>';
+      }
+    }
     var fields = state.preview.fields || {};
     var keys = Object.keys(fields);
     if (!keys.length) {
@@ -249,6 +261,8 @@ $this->load->view('admin/partials/page_title', compact('page_title', 'page_subti
   function loadFlow() {
     var id = parseInt(flowSel.value, 10) || 0;
     if (!id) {
+      var tplBadge = document.getElementById('fcTplBadge');
+      if (tplBadge) tplBadge.className = 'alert py-2 small mb-2 d-none';
       mapEl.textContent = 'Select a Flow to see field sources.';
       varsWrap.style.display = 'none';
       pdfWrap.style.display = 'none';

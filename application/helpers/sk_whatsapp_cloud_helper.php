@@ -917,6 +917,43 @@ function sk_wa_cloud_example_samples(string $text, $variableMap): array {
 }
 
 /**
+ * Ensure local image file matches a Meta-accepted MIME (converting WebP/GIF to JPEG via GD).
+ *
+ * @return array{path:string,mime:string,tmp:string}
+ */
+function sk_wa_cloud_prepare_image_upload(string $local, string $mime): array {
+    $uploadMime = $mime !== '' ? $mime : (string)(@mime_content_type($local) ?: 'application/octet-stream');
+    $tmpConvert = '';
+    if (stripos($uploadMime, 'image/') === 0 && function_exists('getimagesize')) {
+        $info = @getimagesize($local);
+        $realMime = is_array($info) && !empty($info['mime']) ? strtolower((string)$info['mime']) : '';
+        if ($realMime !== '') {
+            $uploadMime = $realMime;
+        }
+        if ($uploadMime === 'image/webp' || $uploadMime === 'image/gif') {
+            $im = null;
+            if ($uploadMime === 'image/webp' && function_exists('imagecreatefromwebp')) {
+                $im = @imagecreatefromwebp($local);
+            } elseif ($uploadMime === 'image/gif' && function_exists('imagecreatefromgif')) {
+                $im = @imagecreatefromgif($local);
+            }
+            if ($im) {
+                $tmpConvert = rtrim(sys_get_temp_dir(), DIRECTORY_SEPARATOR) . DIRECTORY_SEPARATOR . 'wa_jpg_' . md5($local . microtime()) . '.jpg';
+                if (@imagejpeg($im, $tmpConvert, 90) && is_file($tmpConvert) && filesize($tmpConvert) > 100) {
+                    $local = $tmpConvert;
+                    $uploadMime = 'image/jpeg';
+                } else {
+                    @unlink($tmpConvert);
+                    $tmpConvert = '';
+                }
+                @imagedestroy($im);
+            }
+        }
+    }
+    return ['path' => $local, 'mime' => $uploadMime, 'tmp' => $tmpConvert];
+}
+
+/**
  * Upload a local header image or video and return Meta's template handle.
  *
  * @return array{ok:bool,handle:string,error:string}
@@ -934,10 +971,15 @@ function sk_wa_cloud_template_header_handle(string $filePath, array $cfg): array
     if ($appId === '' || $token === '') {
         return $fail('Meta App ID or access token is missing, so the header file cannot be uploaded.');
     }
-    $mime = (string)(@mime_content_type($filePath) ?: 'application/octet-stream');
+    $rawMime = (string)(@mime_content_type($filePath) ?: 'application/octet-stream');
+    $prepared = sk_wa_cloud_prepare_image_upload($filePath, $rawMime);
+    $uploadPath = $prepared['path'];
+    $mime = $prepared['mime'];
+    $tmpConvert = $prepared['tmp'];
+    $fileName = $tmpConvert !== '' ? (pathinfo(basename($filePath), PATHINFO_FILENAME) . '.jpg') : basename($filePath);
     $sessionBody = json_encode([
-        'file_name'   => basename($filePath),
-        'file_length' => filesize($filePath),
+        'file_name'   => $fileName,
+        'file_length' => filesize($uploadPath),
         'file_type'   => $mime,
     ]);
     $ch = curl_init($graph . '/' . rawurlencode($appId) . '/uploads');
@@ -957,10 +999,16 @@ function sk_wa_cloud_template_header_handle(string $filePath, array $cfg): array
     $session = is_string($raw) ? json_decode($raw, true) : null;
     $sessionId = is_array($session) ? trim((string)($session['id'] ?? '')) : '';
     if ($sessionId === '') {
+        if ($tmpConvert !== '' && is_file($tmpConvert)) {
+            @unlink($tmpConvert);
+        }
         $msg = is_array($session) ? (string)($session['error']['message'] ?? '') : '';
         return $fail($msg !== '' ? $msg : ('Header upload failed (HTTP ' . $code . ').'));
     }
-    $bin = file_get_contents($filePath);
+    $bin = file_get_contents($uploadPath);
+    if ($tmpConvert !== '' && is_file($tmpConvert)) {
+        @unlink($tmpConvert);
+    }
     if ($bin === false || $bin === '') {
         return $fail('Could not read the header file.');
     }
@@ -1211,6 +1259,63 @@ function sk_wa_cloud_send_components(array $template, array $context): array {
         $components[] = [
             'type'       => 'body',
             'parameters' => $params,
+        ];
+    }
+    $buttons = [];
+    $rawBtns = $template['buttons_json'] ?? '';
+    if (is_array($rawBtns)) {
+        $buttons = $rawBtns;
+    } elseif (is_string($rawBtns) && trim($rawBtns) !== '') {
+        $decodedBtns = json_decode($rawBtns, true);
+        if (is_array($decodedBtns)) {
+            $buttons = $decodedBtns;
+        }
+    }
+    if (!$buttons && !empty($template['meta_payload'])) {
+        $mp = is_array($template['meta_payload']) ? $template['meta_payload'] : json_decode((string)$template['meta_payload'], true);
+        foreach ((array)($mp['components'] ?? []) as $mc) {
+            if (is_array($mc) && strtoupper((string)($mc['type'] ?? '')) === 'BUTTONS' && is_array($mc['buttons'] ?? null)) {
+                $buttons = $mc['buttons'];
+                break;
+            }
+        }
+    }
+    if (!$buttons) {
+        $buttons = sk_wa_cloud_decode_buttons($template['buttons_json'] ?? ($template['meta_payload'] ?? ''));
+    }
+    foreach (array_values($buttons) as $btnIdx => $btn) {
+        if (!is_array($btn) || strtoupper((string)($btn['type'] ?? '')) !== 'FLOW') {
+            continue;
+        }
+        $flowToken = trim((string)($context['_wa_flow_token'] ?? ''));
+        if ($flowToken === '') {
+            $phoneDigits = preg_replace('/\D+/', '', (string)($context['customer_phone'] ?? $context['phone'] ?? '')) ?: '0';
+            $flowToken = 'tpl|' . (int)($template['vendor_id'] ?? 0) . '|' . $phoneDigits . '|' . substr(md5((string)($template['name'] ?? '') . microtime(true)), 0, 12);
+        }
+        $action = ['flow_token' => $flowToken];
+        $flowDataRaw = $context['_wa_flow_action_data'] ?? null;
+        if (is_array($flowDataRaw)) {
+            $cleanFlowData = [];
+            foreach ($flowDataRaw as $fk => $fv) {
+                if (!is_string($fk) || $fk === '' || strpos($fk, '_wa_') === 0) {
+                    continue;
+                }
+                if (is_scalar($fv)) {
+                    $cleanFlowData[$fk] = (string)$fv;
+                }
+            }
+            if ($cleanFlowData) {
+                $action['flow_action_data'] = $cleanFlowData;
+            }
+        }
+        $components[] = [
+            'type'       => 'button',
+            'sub_type'   => 'flow',
+            'index'      => (string)$btnIdx,
+            'parameters' => [[
+                'type'   => 'action',
+                'action' => $action,
+            ]],
         ];
     }
     return ['components' => $components, 'resolved' => $resolved];
@@ -2087,32 +2192,10 @@ function sk_wa_cloud_upload_media_for_meta($waCloud, string $mediaUrl, string $m
         return ['success' => false, 'message' => 'Could not resolve media file for Meta upload.'];
     }
 
-    $tmpConvert = '';
-    $uploadMime = $mime;
-    if (stripos($uploadMime, 'image/') === 0 && function_exists('getimagesize')) {
-        $info = @getimagesize($local);
-        $realMime = is_array($info) && !empty($info['mime']) ? strtolower((string)$info['mime']) : '';
-        if ($realMime !== '') {
-            $uploadMime = $realMime;
-        }
-        // Meta WhatsApp headers only allow image/jpeg and image/png (reject image/webp #131053).
-        if ($uploadMime === 'image/webp' || $uploadMime === 'image/gif') {
-            $im = null;
-            if ($uploadMime === 'image/webp' && function_exists('imagecreatefromwebp')) {
-                $im = @imagecreatefromwebp($local);
-            } elseif ($uploadMime === 'image/gif' && function_exists('imagecreatefromgif')) {
-                $im = @imagecreatefromgif($local);
-            }
-            if ($im) {
-                $tmpConvert = rtrim(sys_get_temp_dir(), DIRECTORY_SEPARATOR) . DIRECTORY_SEPARATOR . 'wa_jpg_' . md5($local . microtime()) . '.jpg';
-                if (@imagejpeg($im, $tmpConvert, 90) && is_file($tmpConvert) && filesize($tmpConvert) > 100) {
-                    $local = $tmpConvert;
-                    $uploadMime = 'image/jpeg';
-                }
-                @imagedestroy($im);
-            }
-        }
-    }
+    $prepared = sk_wa_cloud_prepare_image_upload($local, $mime);
+    $local = $prepared['path'];
+    $uploadMime = $prepared['mime'];
+    $tmpConvert = $prepared['tmp'];
 
     $up = $waCloud->upload_media($local, $uploadMime);
     if ($tmpConvert !== '' && is_file($tmpConvert)) {
@@ -2329,4 +2412,129 @@ function sk_wa_cloud_submit_template(int $id, int $vendorId = 0): array {
         'meta_payload' => json_encode($res['data'] ?? $res, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES),
     ], $id);
     return ['ok' => false, 'text' => $text];
+}
+
+/**
+ * Create (or update draft) and submit a Meta Message Template with a FLOW button
+ * matching a published Flow Studio flow, then link it as reengagement_template_id.
+ *
+ * @param array<string,mixed> $flowRow
+ * @return array{ok:bool,template_id:int,template_name:string,status:string,text:string}
+ */
+function sk_wa_cloud_create_template_from_flow(int $vendorId, array $flowRow, string $category = 'UTILITY'): array {
+    $CI =& get_instance();
+    $CI->load->model('Sk_Whatsapp_cloud_model');
+    $flowId = (int)($flowRow['id'] ?? 0);
+    $metaFlowId = trim((string)($flowRow['meta_flow_id'] ?? ''));
+    if ($vendorId < 1 || $flowId < 1 || $metaFlowId === '') {
+        return ['ok' => false, 'template_id' => 0, 'template_name' => '', 'status' => '', 'text' => 'Publish the Flow on Meta first before creating a Flow template.'];
+    }
+    $category = strtoupper(trim($category));
+    if (!in_array($category, ['UTILITY', 'MARKETING'], true)) {
+        $category = 'UTILITY';
+    }
+    $builder = json_decode((string)($flowRow['builder_json'] ?? ''), true);
+    $builder = is_array($builder) ? $builder : [];
+    $sendMsg = is_array($builder['send_message'] ?? null) ? $builder['send_message'] : [];
+
+    $slugBase = preg_replace('/[^a-z0-9]+/', '_', strtolower((string)($flowRow['slug'] ?? $flowRow['name'] ?? 'flow')));
+    $slugBase = trim((string)$slugBase, '_') ?: 'flow';
+    $tplName = substr('flow_' . $slugBase . '_' . $flowId, 0, 120);
+
+    $existing = $CI->Sk_Whatsapp_cloud_model->find_template_by_name($vendorId, $tplName, 'en');
+    if ($existing && in_array(strtoupper((string)($existing['status'] ?? '')), ['APPROVED', 'PENDING'], true) && !empty($existing['meta_id'])) {
+        // Generate a fresh name if an earlier submission with that name already sits on Meta.
+        $tplName = substr('flow_' . $slugBase . '_' . $flowId . '_' . date('His'), 0, 120);
+        $existing = null;
+    }
+
+    $rawBody = trim((string)($sendMsg['body'] ?? ''));
+    if ($rawBody === '') {
+        $rawBody = 'Hi, please tap the button below to view details and submit your response.';
+    }
+    $rawBody = preg_replace('/\{\{\s*\d+\s*\}\}|\$\{data\.[^}]+\}/', '', $rawBody);
+    $rawBody = trim((string)preg_replace('/\s{2,}/', ' ', (string)$rawBody));
+    if ($rawBody === '') {
+        $rawBody = 'Please tap the button below to open the form.';
+    }
+    if (function_exists('mb_substr')) {
+        $bodyText = mb_substr($rawBody, 0, 1024);
+    } else {
+        $bodyText = substr($rawBody, 0, 1024);
+    }
+
+    $headerType = strtolower(trim((string)($sendMsg['header_type'] ?? 'none')));
+    $mediaUrl = trim((string)($sendMsg['header_media_url'] ?? ''));
+    $headerKind = 'text';
+    $headerText = '';
+    $savedMediaUrl = '';
+    if (in_array($headerType, ['image', 'video', 'document'], true) && $mediaUrl !== '' && sk_wa_cloud_local_media_path($mediaUrl) !== '') {
+        $headerKind = $headerType;
+        $savedMediaUrl = $mediaUrl;
+    } else {
+        $rawHeader = trim((string)($sendMsg['header'] ?? ''));
+        $rawHeader = trim((string)preg_replace('/\{\{\s*\d+\s*\}\}|\$\{data\.[^}]+\}/', '', $rawHeader));
+        if ($rawHeader !== '') {
+            $headerKind = 'text';
+            $headerText = function_exists('mb_substr') ? mb_substr($rawHeader, 0, 60) : substr($rawHeader, 0, 60);
+        }
+    }
+
+    $rawFooter = trim((string)($sendMsg['footer'] ?? ''));
+    $footerText = $rawFooter !== '' ? (function_exists('mb_substr') ? mb_substr($rawFooter, 0, 60) : substr($rawFooter, 0, 60)) : '';
+
+    $cta = trim((string)($sendMsg['cta'] ?? 'Open'));
+    if ($cta === '') {
+        $cta = 'Open';
+    }
+    $cta = function_exists('mb_substr') ? mb_substr($cta, 0, 25) : substr($cta, 0, 25);
+
+    $startScreen = '';
+    if (!empty($builder['screens'][0]['id'])) {
+        $startScreen = trim((string)$builder['screens'][0]['id']);
+    }
+    $btn = [
+        'type'    => 'FLOW',
+        'text'    => $cta,
+        'flow_id' => $metaFlowId,
+    ];
+    if ($startScreen !== '') {
+        $btn['navigate_screen'] = $startScreen;
+    }
+
+    $rowId = $existing ? (int)$existing['id'] : 0;
+    $saveData = [
+        'vendor_id'    => $vendorId,
+        'name'         => $tplName,
+        'language'     => 'en',
+        'category'     => $category,
+        'kind'         => $headerKind,
+        'header_text'  => $headerText,
+        'body_text'    => $bodyText,
+        'footer_text'  => $footerText,
+        'media_url'    => $savedMediaUrl,
+        'variable_map' => json_encode(new stdClass()),
+        'status'       => 'DRAFT',
+    ];
+    if ($CI->db->field_exists('buttons_json', 'wa_cloud_templates')) {
+        $saveData['buttons_json'] = json_encode([$btn], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+    }
+    $tplId = $CI->Sk_Whatsapp_cloud_model->save_template($saveData, $rowId);
+    if ($tplId < 1) {
+        return ['ok' => false, 'template_id' => 0, 'template_name' => $tplName, 'status' => 'DRAFT', 'text' => 'Could not save template draft.'];
+    }
+
+    if ($CI->db->table_exists('wa_flows') && $CI->db->field_exists('reengagement_template_id', 'wa_flows')) {
+        $CI->db->where('id', $flowId)->where('vendor_id', $vendorId)->update('wa_flows', ['reengagement_template_id' => $tplId]);
+    }
+
+    $submitted = sk_wa_cloud_submit_template($tplId, $vendorId);
+    $fresh = $CI->Sk_Whatsapp_cloud_model->get_template($tplId, $vendorId);
+    return [
+        'ok'            => !empty($submitted['ok']),
+        'template_id'   => $tplId,
+        'template_name' => $tplName,
+        'status'        => strtoupper((string)($fresh['status'] ?? 'DRAFT')),
+        'text'          => (string)($submitted['text'] ?? 'Template submitted.'),
+    ];
 }

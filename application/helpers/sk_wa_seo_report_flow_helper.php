@@ -535,7 +535,7 @@ function sk_wa_flow_template_targets_flow(array $template, string $metaFlowId, s
         $CI =& get_instance();
         $CI->load->helper('sk_whatsapp_cloud');
     }
-    $buttons = sk_wa_cloud_decode_buttons($template['buttons_json'] ?? '');
+    $buttons = sk_wa_cloud_decode_buttons($template['buttons_json'] ?? ($template['meta_payload'] ?? ''));
     $metaFlowId = trim($metaFlowId);
     $flowName = trim($flowName);
     foreach ($buttons as $btn) {
@@ -569,15 +569,28 @@ function sk_wa_flow_resolve_reengagement_template(array $flowRow): array {
     $metaId = trim((string)($flowRow['meta_flow_id'] ?? ''));
     $flowName = trim((string)($flowRow['name'] ?? ''));
 
+    if ($vendorId < 1) {
+        return ['ok' => false, 'error' => 'Vendor context required for template isolation.', 'template' => null];
+    }
+    if ($tplId < 1 && $metaId !== '') {
+        foreach (sk_wa_flow_list_flow_button_templates($vendorId, $metaId) as $cand) {
+            if (!empty($cand['_flow_match']) && strtoupper(trim((string)($cand['status'] ?? ''))) === 'APPROVED') {
+                $candId = (int)($cand['id'] ?? 0);
+                if ($candId > 0) {
+                    if (!empty($flowRow['id']) && $CI->db->table_exists('wa_flows') && $CI->db->field_exists('reengagement_template_id', 'wa_flows')) {
+                        $CI->db->where('id', (int)$flowRow['id'])->where('vendor_id', $vendorId)->update('wa_flows', ['reengagement_template_id' => $candId]);
+                    }
+                    return ['ok' => true, 'error' => '', 'template' => $cand];
+                }
+            }
+        }
+    }
     if ($tplId < 1) {
         return [
             'ok'       => false,
-            'error'    => 'Link an APPROVED WhatsApp template with a Flow button on this Flow before sending.',
+            'error'    => 'No APPROVED WhatsApp template with a Flow button is linked yet. Open this Flow in Flow Studio and click "Create Flow Template" (or link an APPROVED Flow template), wait for Meta APPROVED status, then send.',
             'template' => null,
         ];
-    }
-    if ($vendorId < 1) {
-        return ['ok' => false, 'error' => 'Vendor context required for template isolation.', 'template' => null];
     }
     $template = $CI->Sk_Whatsapp_cloud_model->get_template($tplId, $vendorId);
     if (!$template) {
@@ -742,13 +755,89 @@ function sk_wa_flow_studio_send_message($waCloud, array $flowRow, string $peer, 
         return ['ok' => false, 'error' => 'Linked template has no name.', 'channel' => 'template'];
     }
 
-    $built = sk_wa_cloud_send_components($template, $data);
+    $vendorId = (int)($flowRow['vendor_id'] ?? 0);
+    $preview = sk_wa_flow_studio_send_preview($flowRow);
+    $allowedFieldKeys = array_keys(is_array($preview['fields'] ?? null) ? $preview['fields'] : []);
+    $flowActionData = [];
+    foreach ($allowedFieldKeys as $fk) {
+        if (array_key_exists($fk, $data) && trim((string)$data[$fk]) !== '') {
+            $flowActionData[$fk] = (string)$data[$fk];
+        }
+    }
+    $ctx = $data;
+    if (!isset($ctx['customer_phone']) && $peer !== '') {
+        $ctx['customer_phone'] = $peer;
+    }
+    $ctx['_wa_flow_token'] = 'fs|' . $vendorId . '|' . (preg_replace('/\D+/', '', $peer) ?: '0') . '|' . substr(md5($metaId . microtime(true) . json_encode($data)), 0, 12);
+    if ($flowActionData) {
+        $ctx['_wa_flow_action_data'] = $flowActionData;
+    }
+
+    static $flowMediaCache = [];
+    $kind = sk_wa_cloud_template_kind($template);
+    if ($kind === 'document') {
+        $pdfUrl = trim((string)($data['pdf_url'] ?? $template['media_url'] ?? ''));
+        if ($pdfUrl !== '') {
+            $up = sk_wa_cloud_upload_pdf_for_meta($waCloud, $pdfUrl, $flowMediaCache);
+            if (!empty($up['id'])) {
+                $ctx['_wa_document_id'] = (string)$up['id'];
+                $fname = trim((string)($data['pdf_label'] ?? ''));
+                if ($fname === '') {
+                    $fname = basename((string)(parse_url($pdfUrl, PHP_URL_PATH) ?: 'document.pdf')) ?: 'document.pdf';
+                }
+                $ctx['_wa_document_filename'] = $fname;
+            }
+        }
+    } elseif ($kind === 'image' || $kind === 'video') {
+        $mediaUrl = trim((string)($template['media_url'] ?? ''));
+        if ($mediaUrl !== '') {
+            $mimeGuess = $kind === 'video' ? 'video/mp4' : 'image/jpeg';
+            $pathGuess = strtolower((string)(parse_url($mediaUrl, PHP_URL_PATH) ?: $mediaUrl));
+            if ($kind === 'image') {
+                if (preg_match('/\.png$/i', $pathGuess)) {
+                    $mimeGuess = 'image/png';
+                } elseif (preg_match('/\.webp$/i', $pathGuess)) {
+                    $mimeGuess = 'image/webp';
+                }
+            } elseif (preg_match('/\.(3gp|mov)$/i', $pathGuess)) {
+                $mimeGuess = preg_match('/\.3gp$/i', $pathGuess) ? 'video/3gpp' : 'video/quicktime';
+            }
+            $up = sk_wa_cloud_upload_media_for_meta($waCloud, $mediaUrl, $mimeGuess, $flowMediaCache);
+            if (!empty($up['id'])) {
+                $ctx['_wa_media_id'] = (string)$up['id'];
+            } elseif (!empty($up['link'])) {
+                $ctx['_wa_media_link'] = (string)$up['link'];
+            }
+        }
+    }
+
+    $built = sk_wa_cloud_send_components($template, $ctx);
     $components = is_array($built['components'] ?? null) ? $built['components'] : [];
     $res = $waCloud->send_template($peer, $tplName, $tplLang, $components);
     if (!empty($res['success'])) {
         $wamid = '';
         if (!empty($res['data']['messages'][0]['id'])) {
             $wamid = (string)$res['data']['messages'][0]['id'];
+        }
+        try {
+            $CI->load->helper('sk_wa_inbox');
+            if (function_exists('sk_wa_inbox_store_outbound')) {
+                $cfg = sk_wa_cloud_config($settings, $vendorId > 0 ? $vendorId : null);
+                $outPayload = [
+                    'messaging_product' => 'whatsapp',
+                    'recipient_type'    => 'individual',
+                    'to'                => $peer,
+                    'type'              => 'template',
+                    'template'          => [
+                        'name'       => $tplName,
+                        'language'   => ['code' => $tplLang],
+                        'components' => $components,
+                    ],
+                ];
+                sk_wa_inbox_store_outbound($peer, $outPayload, is_array($res) ? $res : [], $vendorId, (string)($cfg['phone_number_id'] ?? ''));
+            }
+        } catch (Throwable $e) {
+            log_message('error', 'Flow template inbox store: ' . $e->getMessage());
         }
         if (isset($CI->Sk_Wa_Flow_studio_model)) {
             $CI->Sk_Wa_Flow_studio_model->add_submission([

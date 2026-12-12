@@ -277,28 +277,40 @@ $this->load->view('admin/partials/wa_manager_shell', compact('wm_title', 'wm_sub
     ?>
     <div class="fs-meta-row fs-meta-row-send">
       <div>
-        <label>Send template (required to send)</label>
-        <select name="reengagement_template_id" id="fsReengTemplate" class="form-control form-control-sm">
-          <option value="0">— Select APPROVED template with Flow button —</option>
-          <?php foreach ($flowSendTemplates as $tpl):
-              $tid = (int)($tpl['id'] ?? 0);
-              $tstatus = strtoupper((string)($tpl['status'] ?? ''));
-              $tname = (string)($tpl['name'] ?? '');
-              $tlang = (string)($tpl['language'] ?? 'en');
-              $match = !empty($tpl['_flow_match']);
-              $label = $tname . ' · ' . $tlang . ' · ' . ($tstatus !== '' ? $tstatus : 'STATUS?');
-              if ($match) {
-                  $label .= ' · matches this Flow';
-              }
-          ?>
-            <option value="<?= $tid ?>" <?= $linkedTplId === $tid ? 'selected' : '' ?> <?= $tstatus !== 'APPROVED' ? 'data-pending="1"' : '' ?>>
-              <?= htmlspecialchars($label) ?>
-            </option>
-          <?php endforeach; ?>
-        </select>
+        <label>Send template (required by Meta for 24h+ delivery)</label>
+        <div class="d-flex flex-wrap gap-2 align-items-center">
+          <select name="reengagement_template_id" id="fsReengTemplate" class="form-control form-control-sm" style="flex:1 1 260px;min-width:220px">
+            <option value="0">— Select APPROVED template with Flow button —</option>
+            <?php foreach ($flowSendTemplates as $tpl):
+                $tid = (int)($tpl['id'] ?? 0);
+                $tstatus = strtoupper((string)($tpl['status'] ?? ''));
+                $tname = (string)($tpl['name'] ?? '');
+                $tlang = (string)($tpl['language'] ?? 'en');
+                $match = !empty($tpl['_flow_match']);
+                $label = $tname . ' · ' . $tlang . ' · ' . ($tstatus !== '' ? $tstatus : 'STATUS?');
+                if ($match) {
+                    $label .= ' · matches this Flow';
+                }
+            ?>
+              <option value="<?= $tid ?>" <?= $linkedTplId === $tid ? 'selected' : '' ?> <?= $tstatus !== 'APPROVED' ? 'data-pending="1"' : '' ?>>
+                <?= htmlspecialchars($label) ?>
+              </option>
+            <?php endforeach; ?>
+          </select>
+          <select id="fsFlowTplCat" class="form-control form-control-sm" style="width:auto" title="Template category">
+            <option value="UTILITY">UTILITY</option>
+            <option value="MARKETING">MARKETING</option>
+          </select>
+          <button type="button" class="wa-mgr-btn wa-mgr-btn-primary" id="fsCreateFlowTpl" <?= empty($row['meta_flow_id']) ? 'disabled title="Publish this Flow to Meta first"' : '' ?>>
+            <i class="bi bi-plus-circle"></i> Create &amp; submit Flow template
+          </button>
+          <button type="button" class="wa-mgr-btn" id="fsSyncFlowTpl" title="Refresh template approval status from Meta">
+            <i class="bi bi-arrow-clockwise"></i> Refresh status
+          </button>
+        </div>
         <div class="form-text" style="font-size:.72rem;margin-top:4px">
-          Flow Studio always sends this Meta template (Flow button opens this Flow). Works inside and outside the 24-hour window.
-          Create the template under WhatsApp → Templates with a FLOW button targeting this Flow’s Meta ID, get it APPROVED, then link it here.
+          Meta WhatsApp requires an <strong>APPROVED</strong> message template (with a Flow button) to initiate or send a Flow outside the 24-hour customer reply window.
+          Click <strong>Create &amp; submit Flow template</strong> once published, then click <strong>Refresh status</strong> until <strong>APPROVED</strong>.
           <?php if (empty($flowSendTemplates)): ?>
             <strong>No FLOW-button templates found for this tenant yet.</strong>
           <?php endif; ?>
@@ -630,6 +642,8 @@ $this->load->view('admin/partials/wa_manager_shell', compact('wm_title', 'wm_sub
   var validateUrl = <?= json_encode(site_url('admin/whatsapp/flow-studio/validate/'.$id)) ?>;
   var releaseUrl = <?= json_encode(site_url('admin/whatsapp/flow-studio/release/'.$id)) ?>;
   var deprecateUrl = <?= json_encode(site_url('admin/whatsapp/flow-studio/deprecate/'.$id)) ?>;
+  var createFlowTplUrl = <?= json_encode(site_url('admin/whatsapp/flow-studio/create-template/'.$id)) ?>;
+  var syncFlowTplUrl = <?= json_encode(site_url('admin/whatsapp/flow-studio/sync-templates/'.$id)) ?>;
   var importUrl = <?= json_encode(site_url('admin/whatsapp/flow-studio/import/'.$id)) ?>;
   var versionsUrl = <?= json_encode(site_url('admin/whatsapp/flow-studio/versions/'.$id)) ?>;
   var restoreUrlBase = <?= json_encode(site_url('admin/whatsapp/flow-studio/restore/'.$id)) ?>;
@@ -1589,7 +1603,72 @@ $this->load->view('admin/partials/wa_manager_shell', compact('wm_title', 'wm_sub
   }
 
   function renderAll() {
-    ensureBuilder();
+    function populateFlowTemplates(list, selectedId) {
+    var sel = document.getElementById('fsReengTemplate');
+    if (!sel || !Array.isArray(list)) return;
+    var keep = selectedId ? String(selectedId) : sel.value;
+    sel.innerHTML = '<option value="0">— Select APPROVED template with Flow button —</option>';
+    list.forEach(function (t) {
+      var opt = document.createElement('option');
+      opt.value = String(t.id);
+      opt.textContent = t.label || (t.name + ' · ' + (t.status || ''));
+      if (t.status !== 'APPROVED') opt.setAttribute('data-pending', '1');
+      if (String(t.id) === keep) opt.selected = true;
+      sel.appendChild(opt);
+    });
+  }
+
+  var createFlowTplBtn = document.getElementById('fsCreateFlowTpl');
+  if (createFlowTplBtn) createFlowTplBtn.addEventListener('click', function () {
+    var catEl = document.getElementById('fsFlowTplCat');
+    var fd = new FormData();
+    fd.append('category', catEl ? catEl.value : 'UTILITY');
+    createFlowTplBtn.disabled = true;
+    var oldHtml = createFlowTplBtn.innerHTML;
+    createFlowTplBtn.innerHTML = '<span class="spinner-border spinner-border-sm"></span> Submitting…';
+    fetch(createFlowTplUrl, {
+      method: 'POST',
+      body: fd,
+      credentials: 'same-origin',
+      headers: { 'X-Requested-With': 'XMLHttpRequest', 'Accept': 'application/json' }
+    }).then(function (r) { return r.json(); }).then(function (j) {
+      if (j.templates) populateFlowTemplates(j.templates, j.template_id);
+      if (j.ok) {
+        showBanner(true, 'Flow template submitted (' + (j.status || 'PENDING') + ')', [j.message || ('Created template ' + (j.template_name || ''))]);
+        toast('Template submitted');
+      } else {
+        showBanner(false, 'Create Flow template failed', [j.error || j.message || 'Unknown error']);
+      }
+    }).catch(function (e) {
+      showBanner(false, 'Create Flow template failed', [e.message || String(e)]);
+    }).finally(function () {
+      createFlowTplBtn.disabled = false;
+      createFlowTplBtn.innerHTML = oldHtml;
+    });
+  });
+
+  var syncFlowTplBtn = document.getElementById('fsSyncFlowTpl');
+  if (syncFlowTplBtn) syncFlowTplBtn.addEventListener('click', function () {
+    syncFlowTplBtn.disabled = true;
+    fetch(syncFlowTplUrl, {
+      method: 'POST',
+      credentials: 'same-origin',
+      headers: { 'X-Requested-With': 'XMLHttpRequest', 'Accept': 'application/json' }
+    }).then(function (r) { return r.json(); }).then(function (j) {
+      if (j.templates) populateFlowTemplates(j.templates, j.reengagement_template_id || 0);
+      if (j.ok) {
+        toast(j.message || 'Templates refreshed');
+      } else {
+        showBanner(false, 'Refresh failed', [j.error || 'Could not refresh templates']);
+      }
+    }).catch(function (e) {
+      showBanner(false, 'Refresh failed', [e.message || String(e)]);
+    }).finally(function () {
+      syncFlowTplBtn.disabled = false;
+    });
+  });
+
+  ensureBuilder();
     syncHidden();
     renderScreenList();
     renderPhone();
@@ -1953,6 +2032,11 @@ $this->load->view('admin/partials/wa_manager_shell', compact('wm_title', 'wm_sub
       pill.className = 'fs-pill ' + (String(j.meta_status).toUpperCase() === 'PUBLISHED' ? 'fs-pill-live' : 'fs-pill-draft');
     }
     if (j.meta_flow_id) {
+      var createTplBtn = document.getElementById('fsCreateFlowTpl');
+      if (createTplBtn) {
+        createTplBtn.disabled = false;
+        createTplBtn.removeAttribute('title');
+      }
       var metaLine = document.querySelector('.fs-top-title .small.text-muted');
       if (metaLine && metaLine.innerHTML.indexOf('Meta') < 0) {
         metaLine.insertAdjacentHTML('beforeend', ' · Meta <code>' + esc(j.meta_flow_id) + '</code>');
@@ -2177,6 +2261,71 @@ $this->load->view('admin/partials/wa_manager_shell', compact('wm_title', 'wm_sub
     }).catch(function (e) {
       showBanner(false, 'Deprecate request failed', [e.message || String(e)]);
     }).finally(function () { depBtn.disabled = false; });
+  });
+
+  function populateFlowTemplates(list, selectedId) {
+    var sel = document.getElementById('fsReengTemplate');
+    if (!sel || !Array.isArray(list)) return;
+    var keep = selectedId ? String(selectedId) : sel.value;
+    sel.innerHTML = '<option value="0">— Select APPROVED template with Flow button —</option>';
+    list.forEach(function (t) {
+      var opt = document.createElement('option');
+      opt.value = String(t.id);
+      opt.textContent = t.label || (t.name + ' · ' + (t.status || ''));
+      if (t.status !== 'APPROVED') opt.setAttribute('data-pending', '1');
+      if (String(t.id) === keep) opt.selected = true;
+      sel.appendChild(opt);
+    });
+  }
+
+  var createFlowTplBtn = document.getElementById('fsCreateFlowTpl');
+  if (createFlowTplBtn) createFlowTplBtn.addEventListener('click', function () {
+    var catEl = document.getElementById('fsFlowTplCat');
+    var fd = new FormData();
+    fd.append('category', catEl ? catEl.value : 'UTILITY');
+    createFlowTplBtn.disabled = true;
+    var oldHtml = createFlowTplBtn.innerHTML;
+    createFlowTplBtn.innerHTML = '<span class="spinner-border spinner-border-sm"></span> Submitting…';
+    fetch(createFlowTplUrl, {
+      method: 'POST',
+      body: fd,
+      credentials: 'same-origin',
+      headers: { 'X-Requested-With': 'XMLHttpRequest', 'Accept': 'application/json' }
+    }).then(function (r) { return r.json(); }).then(function (j) {
+      if (j.templates) populateFlowTemplates(j.templates, j.template_id);
+      if (j.ok) {
+        showBanner(true, 'Flow template submitted (' + (j.status || 'PENDING') + ')', [j.message || ('Created template ' + (j.template_name || ''))]);
+        toast('Template submitted');
+      } else {
+        showBanner(false, 'Create Flow template failed', [j.error || j.message || 'Unknown error']);
+      }
+    }).catch(function (e) {
+      showBanner(false, 'Create Flow template failed', [e.message || String(e)]);
+    }).finally(function () {
+      createFlowTplBtn.disabled = false;
+      createFlowTplBtn.innerHTML = oldHtml;
+    });
+  });
+
+  var syncFlowTplBtn = document.getElementById('fsSyncFlowTpl');
+  if (syncFlowTplBtn) syncFlowTplBtn.addEventListener('click', function () {
+    syncFlowTplBtn.disabled = true;
+    fetch(syncFlowTplUrl, {
+      method: 'POST',
+      credentials: 'same-origin',
+      headers: { 'X-Requested-With': 'XMLHttpRequest', 'Accept': 'application/json' }
+    }).then(function (r) { return r.json(); }).then(function (j) {
+      if (j.templates) populateFlowTemplates(j.templates, j.reengagement_template_id || 0);
+      if (j.ok) {
+        toast(j.message || 'Templates refreshed');
+      } else {
+        showBanner(false, 'Refresh failed', [j.error || 'Could not refresh templates']);
+      }
+    }).catch(function (e) {
+      showBanner(false, 'Refresh failed', [e.message || String(e)]);
+    }).finally(function () {
+      syncFlowTplBtn.disabled = false;
+    });
   });
 
   ensureBuilder();

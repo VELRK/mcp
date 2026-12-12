@@ -226,6 +226,110 @@ class Whatsapp_flow_studio extends Sk_Base {
         redirect('admin/whatsapp/flow-studio');
     }
 
+    /** AJAX: Create & submit a Meta WhatsApp template with a FLOW button targeting this Flow. */
+    public function create_flow_template($id = 0) {
+        if (strtoupper((string)$this->input->server('REQUEST_METHOD')) !== 'POST') {
+            return $this->json(['ok' => false, 'error' => 'Create Flow template must be POST.'], 405);
+        }
+        $vid = $this->_vid();
+        $row = $this->Sk_Wa_Flow_studio_model->get((int)$id, $vid > 0 ? $vid : 0);
+        if (!$row) {
+            return $this->json(['ok' => false, 'error' => 'Flow not found.'], 404);
+        }
+        $ownerVid = (int)($row['vendor_id'] ?? $vid);
+        $this->load->helper(['sk_whatsapp_cloud', 'sk_wa_seo_report_flow']);
+        $settings = $this->Sk_Admin_model->get_settings();
+        if (!sk_wa_cloud_is_ready($settings, $ownerVid > 0 ? $ownerVid : null)) {
+            return $this->json(['ok' => false, 'error' => sk_wa_cloud_not_ready_reason($settings, $ownerVid > 0 ? $ownerVid : null)], 422);
+        }
+        $category = strtoupper(trim((string)$this->input->post('category', TRUE))) ?: 'UTILITY';
+        $res = sk_wa_cloud_create_template_from_flow($ownerVid, $row, $category);
+        $templates = sk_wa_flow_list_flow_button_templates($ownerVid, trim((string)($row['meta_flow_id'] ?? '')));
+        return $this->json([
+            'ok'            => !empty($res['ok']),
+            'template_id'   => (int)($res['template_id'] ?? 0),
+            'template_name' => (string)($res['template_name'] ?? ''),
+            'status'        => (string)($res['status'] ?? ''),
+            'message'       => (string)($res['text'] ?? ''),
+            'error'         => empty($res['ok']) ? (string)($res['text'] ?? 'Failed to create Flow template.') : '',
+            'templates'     => $this->_format_flow_templates_json($templates),
+        ], !empty($res['ok']) ? 200 : 422);
+    }
+
+    /** AJAX: Pull template statuses from Meta and return Flow-button templates for this Flow. */
+    public function sync_flow_templates($id = 0) {
+        if (strtoupper((string)$this->input->server('REQUEST_METHOD')) !== 'POST') {
+            return $this->json(['ok' => false, 'error' => 'Sync must be POST.'], 405);
+        }
+        $vid = $this->_vid();
+        $row = $this->Sk_Wa_Flow_studio_model->get((int)$id, $vid > 0 ? $vid : 0);
+        if (!$row) {
+            return $this->json(['ok' => false, 'error' => 'Flow not found.'], 404);
+        }
+        $ownerVid = (int)($row['vendor_id'] ?? $vid);
+        $this->load->helper(['sk_whatsapp_cloud', 'sk_wa_seo_report_flow']);
+        $this->load->model('Sk_Whatsapp_cloud_model');
+        $settings = $this->Sk_Admin_model->get_settings();
+        if (!sk_wa_cloud_is_ready($settings, $ownerVid > 0 ? $ownerVid : null)) {
+            return $this->json(['ok' => false, 'error' => sk_wa_cloud_not_ready_reason($settings, $ownerVid > 0 ? $ownerVid : null)], 422);
+        }
+        $cfgSettings = $settings;
+        if ($ownerVid > 0) {
+            $cfgSettings['vendor_id'] = $ownerVid;
+        }
+        if (isset($this->whatsapp_cloud)) {
+            unset($this->whatsapp_cloud);
+        }
+        $this->load->library('Whatsapp_cloud', $cfgSettings);
+        $res = $this->whatsapp_cloud->list_templates();
+        if (empty($res['success'])) {
+            return $this->json(['ok' => false, 'error' => (string)($res['message'] ?? 'Could not refresh templates from Meta.')], 422);
+        }
+        $synced = 0;
+        foreach ((array)($res['data']['data'] ?? []) as $remote) {
+            if (is_array($remote) && $this->Sk_Whatsapp_cloud_model->upsert_meta_template($remote, $ownerVid > 0 ? $ownerVid : null)) {
+                $synced++;
+            }
+        }
+        $metaId = trim((string)($row['meta_flow_id'] ?? ''));
+        $templates = sk_wa_flow_list_flow_button_templates($ownerVid, $metaId);
+        // Auto-resolve an APPROVED match if reengagement_template_id is still empty.
+        $freshFlow = $this->Sk_Wa_Flow_studio_model->get((int)$id, $vid > 0 ? $vid : 0) ?: $row;
+        sk_wa_flow_resolve_reengagement_template($freshFlow);
+        $freshFlow = $this->Sk_Wa_Flow_studio_model->get((int)$id, $vid > 0 ? $vid : 0) ?: $freshFlow;
+        return $this->json([
+            'ok'                       => true,
+            'synced'                   => $synced,
+            'reengagement_template_id' => (int)($freshFlow['reengagement_template_id'] ?? 0),
+            'templates'                => $this->_format_flow_templates_json($templates),
+            'message'                  => 'Refreshed ' . $synced . ' templates from Meta.',
+        ]);
+    }
+
+    /** Format FLOW-button templates consistently for editor JSON responses. */
+    private function _format_flow_templates_json(array $templates): array {
+        $out = [];
+        foreach ($templates as $tpl) {
+            $tstatus = strtoupper((string)($tpl['status'] ?? ''));
+            $tname = (string)($tpl['name'] ?? '');
+            $tlang = (string)($tpl['language'] ?? 'en');
+            $match = !empty($tpl['_flow_match']);
+            $label = $tname . ' · ' . $tlang . ' · ' . ($tstatus !== '' ? $tstatus : 'STATUS?');
+            if ($match) {
+                $label .= ' · matches this Flow';
+            }
+            $out[] = [
+                'id'         => (int)($tpl['id'] ?? 0),
+                'name'       => $tname,
+                'status'     => $tstatus,
+                'language'   => $tlang,
+                'flow_match' => $match,
+                'label'      => $label,
+            ];
+        }
+        return $out;
+    }
+
     public function publish($id = 0) {
         $id = (int)$id;
         $wantsJson = $this->input->is_ajax_request()
@@ -1588,13 +1692,19 @@ class Whatsapp_flow_studio extends Sk_Base {
         foreach (array_keys($preview['fields'] ?? []) as $key) {
             $sources[$key] = sk_wa_flow_campaign_field_source((string)$key);
         }
+        $resolvedTpl = sk_wa_flow_resolve_reengagement_template($row);
+        $tplRow = is_array($resolvedTpl['template'] ?? null) ? $resolvedTpl['template'] : null;
         return $this->json([
             'ok'      => true,
             'flow'    => [
-                'id'           => (int)$row['id'],
-                'name'         => (string)$row['name'],
-                'meta_flow_id' => (string)($row['meta_flow_id'] ?? ''),
-                'meta_status'  => (string)($row['meta_status'] ?? 'DRAFT'),
+                'id'             => (int)$row['id'],
+                'name'           => (string)$row['name'],
+                'meta_flow_id'   => (string)($row['meta_flow_id'] ?? ''),
+                'meta_status'    => (string)($row['meta_status'] ?? 'DRAFT'),
+                'template_ready' => !empty($resolvedTpl['ok']),
+                'template_name'  => (string)($tplRow['name'] ?? ''),
+                'template_status'=> strtoupper((string)($tplRow['status'] ?? '')),
+                'template_error' => empty($resolvedTpl['ok']) ? (string)($resolvedTpl['error'] ?? '') : '',
             ],
             'preview' => $preview,
             'sources' => $sources,
