@@ -446,8 +446,9 @@ class Whatsapp extends Sk_Base {
                     continue;
                 }
                 $publishedFlows[] = [
-                    'id'   => (string)$flow['meta_flow_id'],
-                    'name' => (string)$flow['name'],
+                    'id'             => (string)$flow['meta_flow_id'],
+                    'name'           => (string)$flow['name'],
+                    'needs_endpoint' => trim((string)($flow['data_api_version'] ?? '')) !== '' || trim((string)($flow['endpoint_uri'] ?? '')) !== '',
                 ];
             }
         } catch (Throwable $e) {

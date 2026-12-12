@@ -729,8 +729,12 @@ function sk_wa_cloud_decode_buttons($raw): array {
             if ($flowName !== '') {
                 $item['flow_name'] = $flowName;
             }
+            $flowAction = strtolower(trim((string)($btn['flow_action'] ?? '')));
+            if (in_array($flowAction, ['data_exchange', 'navigate'], true)) {
+                $item['flow_action'] = $flowAction;
+            }
             $nav = trim((string)($btn['navigate_screen'] ?? $btn['flow_action_payload'] ?? ''));
-            if ($nav !== '') {
+            if ($nav !== '' && $flowAction !== 'data_exchange') {
                 $item['navigate_screen'] = $nav;
             }
             $out[] = $item;
@@ -770,8 +774,29 @@ function sk_wa_cloud_meta_buttons_payload(array $buttons): array {
                 // Meta Graph API rejects flow_name whenever flow_id is supplied.
                 $item['flow_name'] = (string)$btn['flow_name'];
             }
-            if (!empty($btn['navigate_screen'])) {
-                $item['navigate_screen'] = (string)$btn['navigate_screen'];
+            $flowAction = strtolower(trim((string)($btn['flow_action'] ?? '')));
+            if ($flowAction === '' && !empty($btn['flow_id']) && function_exists('get_instance')) {
+                $CI =& get_instance();
+                if ($CI && isset($CI->db) && $CI->db->table_exists('wa_flows')) {
+                    $fRow = $CI->db->select('data_api_version, endpoint_uri')
+                        ->where('meta_flow_id', (string)$btn['flow_id'])
+                        ->limit(1)
+                        ->get('wa_flows')
+                        ->row_array();
+                    if ($fRow && (trim((string)($fRow['data_api_version'] ?? '')) !== '' || trim((string)($fRow['endpoint_uri'] ?? '')) !== '')) {
+                        $flowAction = 'data_exchange';
+                    }
+                }
+            }
+            if ($flowAction === 'data_exchange') {
+                $item['flow_action'] = 'data_exchange';
+            } else {
+                if ($flowAction === 'navigate') {
+                    $item['flow_action'] = 'navigate';
+                }
+                if (!empty($btn['navigate_screen'])) {
+                    $item['navigate_screen'] = (string)$btn['navigate_screen'];
+                }
             }
             $out[] = $item;
         }
@@ -1283,10 +1308,29 @@ function sk_wa_cloud_send_components(array $template, array $context): array {
     if (!$buttons) {
         $buttons = sk_wa_cloud_decode_buttons($template['buttons_json'] ?? ($template['meta_payload'] ?? ''));
     }
+    // Also inspect synced Meta payload buttons so flow_action ('data_exchange' vs 'navigate') is accurately detected.
+    $metaFlowBtns = [];
+    if (!empty($template['meta_payload'])) {
+        $mpMeta = is_array($template['meta_payload']) ? $template['meta_payload'] : json_decode((string)$template['meta_payload'], true);
+        foreach ((array)($mpMeta['components'] ?? []) as $mc) {
+            if (is_array($mc) && strtoupper((string)($mc['type'] ?? '')) === 'BUTTONS' && is_array($mc['buttons'] ?? null)) {
+                foreach (array_values($mc['buttons']) as $mi => $mb) {
+                    if (is_array($mb) && strtoupper((string)($mb['type'] ?? '')) === 'FLOW') {
+                        $metaFlowBtns[$mi] = $mb;
+                    }
+                }
+                break;
+            }
+        }
+    }
     foreach (array_values($buttons) as $btnIdx => $btn) {
         if (!is_array($btn) || strtoupper((string)($btn['type'] ?? '')) !== 'FLOW') {
             continue;
         }
+        $metaBtn = $metaFlowBtns[$btnIdx] ?? [];
+        $btnFlowId = trim((string)($btn['flow_id'] ?? $metaBtn['flow_id'] ?? ''));
+        $btnFlowAction = strtolower(trim((string)($metaBtn['flow_action'] ?? $btn['flow_action'] ?? '')));
+
         $flowToken = trim((string)($context['_wa_flow_token'] ?? ''));
         if ($flowToken === '') {
             $phoneDigits = preg_replace('/\D+/', '', (string)($context['customer_phone'] ?? $context['phone'] ?? '')) ?: '0';
@@ -1294,19 +1338,47 @@ function sk_wa_cloud_send_components(array $template, array $context): array {
         }
         $action = ['flow_token' => $flowToken];
         $flowDataRaw = $context['_wa_flow_action_data'] ?? null;
+        $cleanFlowData = [];
         if (is_array($flowDataRaw)) {
-            $cleanFlowData = [];
             foreach ($flowDataRaw as $fk => $fv) {
                 if (!is_string($fk) || $fk === '' || strpos($fk, '_wa_') === 0) {
                     continue;
                 }
                 if (is_scalar($fv)) {
                     $cleanFlowData[$fk] = (string)$fv;
+                } elseif (is_array($fv)) {
+                    $cleanFlowData[$fk] = $fv;
                 }
             }
-            if ($cleanFlowData) {
-                $action['flow_action_data'] = $cleanFlowData;
+        }
+        // Fallback for approved navigate-mode DVM templates: inject Coimbatore locations so LOCATION_SELECT renders immediately.
+        if ($btnFlowAction !== 'data_exchange' && empty($cleanFlowData['locations'])) {
+            $isDvm = !empty($context['_wa_dvm_flow']);
+            if (!$isDvm && $btnFlowId !== '' && function_exists('get_instance')) {
+                $CI =& get_instance();
+                if ($CI && isset($CI->db) && $CI->db->table_exists('wa_flows')) {
+                    $fRow = $CI->db->select('slug, endpoint_uri')
+                        ->where('meta_flow_id', $btnFlowId)
+                        ->limit(1)
+                        ->get('wa_flows')
+                        ->row_array();
+                    if ($fRow && (stripos((string)($fRow['endpoint_uri'] ?? ''), 'whatsapp/flow/dvm') !== false || (string)($fRow['slug'] ?? '') === 'dream_villa_makers_property_discovery')) {
+                        $isDvm = true;
+                    }
+                }
             }
+            if ($isDvm) {
+                if (!function_exists('sk_wa_dvm_initial_screen_data') && function_exists('get_instance')) {
+                    $CI =& get_instance();
+                    $CI->load->helper('sk_wa_dvm_flow');
+                }
+                if (function_exists('sk_wa_dvm_initial_screen_data')) {
+                    $cleanFlowData = array_merge($cleanFlowData, sk_wa_dvm_initial_screen_data());
+                }
+            }
+        }
+        if ($cleanFlowData && $btnFlowAction !== 'data_exchange') {
+            $action['flow_action_data'] = $cleanFlowData;
         }
         $components[] = [
             'type'       => 'button',
@@ -2489,6 +2561,10 @@ function sk_wa_cloud_create_template_from_flow(int $vendorId, array $flowRow, st
     }
     $cta = function_exists('mb_substr') ? mb_substr($cta, 0, 25) : substr($cta, 0, 25);
 
+    $needsEndpoint = trim((string)($flowRow['data_api_version'] ?? '')) !== ''
+        || trim((string)($flowRow['endpoint_uri'] ?? '')) !== ''
+        || !empty($builder['data_api_version'])
+        || !empty($builder['endpoint_uri']);
     $startScreen = '';
     if (!empty($builder['screens'][0]['id'])) {
         $startScreen = trim((string)$builder['screens'][0]['id']);
@@ -2498,7 +2574,11 @@ function sk_wa_cloud_create_template_from_flow(int $vendorId, array $flowRow, st
         'text'    => $cta,
         'flow_id' => $metaFlowId,
     ];
-    if ($startScreen !== '') {
+    if ($needsEndpoint) {
+        // Endpoint-backed Flows must launch with data_exchange so WhatsApp runs INIT to populate screen 1.
+        $btn['flow_action'] = 'data_exchange';
+    } elseif ($startScreen !== '') {
+        $btn['flow_action'] = 'navigate';
         $btn['navigate_screen'] = $startScreen;
     }
 

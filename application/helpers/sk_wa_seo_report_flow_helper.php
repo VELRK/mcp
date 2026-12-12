@@ -424,7 +424,12 @@ function sk_wa_flow_studio_send_preview(array $flowRow): array {
             $type = 'string';
             if (is_array($meta)) {
                 $type = (string)($meta['type'] ?? 'string');
-                $ex = (string)($meta['__example__'] ?? '');
+                $rawEx = $meta['__example__'] ?? '';
+                if ($type === 'array' || is_array($rawEx) || is_bool($rawEx)) {
+                    // Structured arrays/booleans are populated by Flow endpoint INIT / data_exchange, not text inputs.
+                    continue;
+                }
+                $ex = is_scalar($rawEx) ? (string)$rawEx : '';
             } elseif (is_string($meta)) {
                 $ex = $meta;
             }
@@ -821,17 +826,20 @@ function sk_wa_flow_studio_send_message($waCloud, array $flowRow, string $peer, 
     if ($channel === 'interactive') {
         $entry = sk_wa_flow_studio_entry_message($flowRow, $data);
         $screen = trim((string)($entry['screen'] ?? ($preview['screen'] ?? 'START'))) ?: 'START';
+        $needsEndpoint = function_exists('sk_wa_flow_studio_needs_endpoint') && sk_wa_flow_studio_needs_endpoint($flowRow);
         $actionParams = [
             'flow_message_version' => '3',
             'flow_token'           => $flowToken,
             'flow_id'              => $metaId,
             'flow_cta'             => (string)($entry['cta'] ?? 'Open'),
-            'flow_action'          => 'navigate',
+            'flow_action'          => $needsEndpoint ? 'data_exchange' : 'navigate',
             'mode'                 => $status === 'PUBLISHED' ? 'published' : 'draft',
-            'flow_action_payload'  => $flowActionData
-                ? ['screen' => $screen, 'data' => $flowActionData]
-                : ['screen' => $screen],
         ];
+        if (!$needsEndpoint) {
+            $actionParams['flow_action_payload'] = $flowActionData
+                ? ['screen' => $screen, 'data' => $flowActionData]
+                : ['screen' => $screen];
+        }
         $interactive = [
             'type'   => 'flow',
             'body'   => ['text' => trim((string)($entry['body'] ?? '')) !== '' ? (string)$entry['body'] : 'Please tap below to open the form.'],

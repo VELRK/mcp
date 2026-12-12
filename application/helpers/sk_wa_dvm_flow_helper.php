@@ -878,6 +878,19 @@ function sk_wa_dvm_location_options(): array {
 }
 
 /**
+ * Initial LOCATION_SELECT screen payload data (shared between INIT endpoint and navigate flow_action_data fallback).
+ *
+ * @return array{has_error:bool,error_message:string,locations:list<array{id:string,title:string,description:string}>}
+ */
+function sk_wa_dvm_initial_screen_data(string $error = ''): array {
+    return [
+        'has_error'     => $error !== '',
+        'error_message' => $error !== '' ? $error : 'Please choose a location.',
+        'locations'     => sk_wa_dvm_location_options(),
+    ];
+}
+
+/**
  * Project data-source array strictly filtered to $locationId.
  *
  * @return list<array{id:string,title:string,description:string}>
@@ -1998,7 +2011,7 @@ function sk_wa_dvm_list_enquiries(int $scopeVid, array $filters = [], int $page 
     $page = max(1, $page);
     $perPage = max(1, min(5000, $perPage));
 
-    $applyScopeAndFilters = static function (CI_DB_query_builder $qb, bool $includeStatus = true) use ($scopeVid, $filters): void {
+    $applyScopeAndFilters = static function ($qb, bool $includeStatus = true) use ($scopeVid, $filters): void {
         if ($scopeVid > 0) {
             $qb->where('e.tenant_id', $scopeVid);
         } elseif (!empty($filters['tenant_id'])) {
@@ -2039,11 +2052,30 @@ function sk_wa_dvm_list_enquiries(int $scopeVid, array $filters = [], int $page 
     }
     $offset = ($page - 1) * $perPage;
 
-    $dataQb = $CI->db->select('e.*, v.name AS tenant_name, fc.name AS campaign_name, f.name AS flow_name')
-        ->from('dvm_property_enquiries e')
-        ->join('vendors v', 'v.id = e.tenant_id', 'left')
-        ->join('flow_campaigns fc', 'fc.id = e.campaign_id', 'left')
-        ->join('wa_flows f', 'f.id = e.flow_id', 'left');
+    $hasVendors = $CI->db->table_exists('vendors');
+    $hasCampaigns = $CI->db->table_exists('flow_campaigns');
+    $hasFlows = $CI->db->table_exists('wa_flows');
+    $selectCols = ['e.*'];
+    if ($hasVendors) {
+        $selectCols[] = "COALESCE(NULLIF(v.business_name, ''), NULLIF(v.owner_name, ''), CONCAT('Tenant #', e.tenant_id)) AS tenant_name";
+    }
+    if ($hasCampaigns) {
+        $selectCols[] = 'fc.name AS campaign_name';
+    }
+    if ($hasFlows) {
+        $selectCols[] = 'f.name AS flow_name';
+    }
+    $dataQb = $CI->db->select(implode(', ', $selectCols), false)
+        ->from('dvm_property_enquiries e');
+    if ($hasVendors) {
+        $dataQb->join('vendors v', 'v.id = e.tenant_id', 'left');
+    }
+    if ($hasCampaigns) {
+        $dataQb->join('flow_campaigns fc', 'fc.id = e.campaign_id', 'left');
+    }
+    if ($hasFlows) {
+        $dataQb->join('wa_flows f', 'f.id = e.flow_id', 'left');
+    }
     $applyScopeAndFilters($dataQb, true);
     $rows = $dataQb->order_by('e.submitted_at', 'DESC')->order_by('e.id', 'DESC')->limit($perPage, $offset)->get()->result_array();
 

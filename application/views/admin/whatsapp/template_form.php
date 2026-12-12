@@ -703,7 +703,13 @@ $this->load->view('admin/partials/wa_manager_shell', compact('wm_title', 'wm_sub
         var opts = publishedFlows.map(function (f) {
           return '<option value="' + escHtml(f.id) + '"' + ((btn.flow_id === f.id) ? ' selected' : '') + '>' + escHtml(f.name) + ' (' + escHtml(f.id) + ')</option>';
         }).join('');
-        extraField = '<div class="col-md-6"><label class="form-label mb-1">Published Flow</label><select class="form-select form-select-sm wa-b-flow"><option value="">Select Flow</option>' + opts + '</select></div>';
+        var actVal = btn.flow_action || '';
+        extraField = '<div class="col-md-4"><label class="form-label mb-1">Published Flow</label><select class="form-select form-select-sm wa-b-flow"><option value="">Select Flow</option>' + opts + '</select></div>'
+          + '<div class="col-md-3"><label class="form-label mb-1">Launch Mode</label><select class="form-select form-select-sm wa-b-flow-action">'
+          + '<option value="">Auto (from Flow)</option>'
+          + '<option value="data_exchange"' + (actVal === 'data_exchange' ? ' selected' : '') + '>Data Exchange (Endpoint INIT)</option>'
+          + '<option value="navigate"' + (actVal === 'navigate' ? ' selected' : '') + '>Navigate (Static Screen)</option>'
+          + '</select></div>';
       }
       var hideLabel = btn.type === 'COPY_CODE';
       row.innerHTML =
@@ -712,7 +718,7 @@ $this->load->view('admin/partials/wa_manager_shell', compact('wm_title', 'wm_sub
           '<button type="button" class="btn btn-sm btn-label-danger btn-icon wa-b-del" title="Remove button"><i class="mdi mdi-close"></i></button>' +
         '</div>' +
         '<div class="row g-2">' +
-          (hideLabel ? '' : ('<div class="' + (extraField ? 'col-md-6' : 'col-12') + '">' +
+          (hideLabel ? '' : ('<div class="' + (btn.type === 'FLOW' ? 'col-md-5' : (extraField ? 'col-md-6' : 'col-12')) + '">' +
             '<label class="form-label mb-1">Button Label (max 25 chars)</label>' +
             '<input type="text" maxlength="25" class="form-control form-control-sm wa-b-text" placeholder="e.g. Track Order" value="' + escHtml(btn.text || '') + '">' +
           '</div>')) +
@@ -749,11 +755,22 @@ $this->load->view('admin/partials/wa_manager_shell', compact('wm_title', 'wm_sub
         });
       }
       var flowEl = row.querySelector('.wa-b-flow');
+      var flowActionEl = row.querySelector('.wa-b-flow-action');
       if (flowEl) {
         flowEl.addEventListener('change', function (e) {
           buttons[idx].flow_id = e.target.value;
           var match = publishedFlows.filter(function (f) { return f.id === e.target.value; })[0];
-          if (match) buttons[idx].flow_name = match.name;
+          if (match) {
+            buttons[idx].flow_name = match.name;
+            buttons[idx].flow_action = match.needs_endpoint ? 'data_exchange' : 'navigate';
+            if (flowActionEl) flowActionEl.value = buttons[idx].flow_action;
+          }
+          persistButtons();
+        });
+      }
+      if (flowActionEl) {
+        flowActionEl.addEventListener('change', function (e) {
+          buttons[idx].flow_action = e.target.value;
           persistButtons();
         });
       }

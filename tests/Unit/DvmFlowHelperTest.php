@@ -169,5 +169,65 @@ final class DvmFlowHelperTest extends TestCase
 
         $webhookCtrl = (string)file_get_contents(APPPATH . 'controllers/api/Sk_Whatsapp_webhook.php');
         $this->assertStringContainsString('sk_wa_dvm_sync_enquiry_from_webhook', $webhookCtrl);
+
+        $dvmHelper = (string)file_get_contents(APPPATH . 'helpers/sk_wa_dvm_flow_helper.php');
+        $this->assertStringContainsString('v.business_name', $dvmHelper);
+        $this->assertStringNotContainsString('v.name AS tenant_name', $dvmHelper);
+    }
+
+    public function testFlowTemplateButtonsSupportDataExchangeAndNavigateFallback(): void
+    {
+        require_once APPPATH . 'helpers/sk_whatsapp_cloud_helper.php';
+
+        $decoded = sk_wa_cloud_decode_buttons([
+            [
+                'type'            => 'FLOW',
+                'text'            => 'Connect',
+                'flow_id'         => '4168776863258721',
+                'flow_action'     => 'data_exchange',
+                'navigate_screen' => 'LOCATION_SELECT',
+            ],
+        ]);
+        $this->assertCount(1, $decoded);
+        $this->assertSame('data_exchange', $decoded[0]['flow_action']);
+        $this->assertArrayNotHasKey('navigate_screen', $decoded[0]);
+
+        $metaBtns = sk_wa_cloud_meta_buttons_payload($decoded);
+        $this->assertSame('data_exchange', $metaBtns[0]['flow_action']);
+        $this->assertArrayNotHasKey('navigate_screen', $metaBtns[0]);
+
+        // Approved navigate-mode template fallback automatically supplies Coimbatore locations.
+        $navTemplate = [
+            'vendor_id'    => 2,
+            'name'         => 'tempdvmflow',
+            'kind'         => 'text',
+            'body_text'    => 'Hello {{1}}',
+            'variable_map' => json_encode(['1' => 'customer_name']),
+            'buttons_json' => json_encode([
+                ['type' => 'FLOW', 'text' => 'Connect', 'flow_id' => '4168776863258721'],
+            ]),
+        ];
+        $builtNav = sk_wa_cloud_send_components($navTemplate, [
+            'customer_name'  => 'Vel',
+            'customer_phone' => '917598933686',
+            '_wa_dvm_flow'   => true,
+        ]);
+        $actionNav = $builtNav['components'][1]['parameters'][0]['action'];
+        $this->assertArrayHasKey('flow_action_data', $actionNav);
+        $this->assertCount(11, $actionNav['flow_action_data']['locations']);
+        $this->assertFalse($actionNav['flow_action_data']['has_error']);
+
+        // Data-exchange template must NOT attach conflicting flow_action_data on send.
+        $dxTemplate = $navTemplate;
+        $dxTemplate['buttons_json'] = json_encode([
+            ['type' => 'FLOW', 'text' => 'Connect', 'flow_id' => '4168776863258721', 'flow_action' => 'data_exchange'],
+        ]);
+        $builtDx = sk_wa_cloud_send_components($dxTemplate, [
+            'customer_name'  => 'Vel',
+            'customer_phone' => '917598933686',
+            '_wa_dvm_flow'   => true,
+        ]);
+        $actionDx = $builtDx['components'][1]['parameters'][0]['action'];
+        $this->assertArrayNotHasKey('flow_action_data', $actionDx);
     }
 }
