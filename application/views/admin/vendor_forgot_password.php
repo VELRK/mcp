@@ -24,7 +24,7 @@
           <img src="<?= base_url('assets/images/logo/logo.svg') ?>" alt="Talk AI Pilot" style="height:34px;width:auto;">
         </a>
         <div class="avatar avatar-md avatar-label-primary avatar-circle mx-auto mb-3 d-flex align-items-center justify-content-center">
-          <i class="mdi mdi-email-lock-outline fs-24"></i>
+          <i class="mdi mdi-email-lock fs-24"></i>
         </div>
         <h4 class="fw-bold mb-1">Forgot Password</h4>
         <p class="text-muted small mb-0">We will email a 6-digit verification code to your vendor account.</p>

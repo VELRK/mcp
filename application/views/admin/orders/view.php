@@ -6,7 +6,7 @@ $breadcrumb = [
     ['label' => 'Order List', 'url' => site_url('admin/orders')],
     $order['order_number'] ?? 'Overview',
 ];
-$page_actions = '<a href="' . site_url('admin/orders/invoice/'.$order['id']) . '" target="_blank" class="btn btn-sm btn-light"><i class="mdi mdi-printer-outline me-1"></i>Invoice</a>'
+$page_actions = '<a href="' . site_url('admin/orders/invoice/'.$order['id']) . '" target="_blank" class="btn btn-sm btn-light"><i class="mdi mdi-printer me-1"></i>Invoice</a>'
     . '<button type="button" class="btn btn-sm btn-primary" id="btnSendInvoice" onclick="sendInvoice(' . (int)$order['id'] . ')"><i class="mdi mdi-email-outline me-1"></i>Email Invoice</button>'
     . '<a href="' . site_url('admin/orders') . '" class="btn btn-sm btn-light"><i class="mdi mdi-arrow-left me-1"></i>Back</a>';
 $this->load->view('admin/partials/page_title', compact('page_title', 'page_subtitle', 'breadcrumb', 'page_actions'));
@@ -90,7 +90,7 @@ $this->load->view('admin/partials/page_title', compact('page_title', 'page_subti
   <div class="col-lg-4">
     <?php
     $status_steps = [
-      ['key' => 'pending',    'label' => 'Placed',     'icon' => 'mdi-receipt-text-outline', 'time' => $order['created_at'] ?? null],
+      ['key' => 'pending',    'label' => 'Placed',     'icon' => 'mdi-receipt', 'time' => $order['created_at'] ?? null],
       ['key' => 'confirmed',  'label' => 'Confirmed',  'icon' => 'mdi-check-circle-outline', 'time' => $order['confirmed_at'] ?? null],
       ['key' => 'processing', 'label' => 'Packing',    'icon' => 'mdi-package-variant',      'time' => $order['processing_at'] ?? $order['jt_shipment_created_at'] ?? null],
       ['key' => 'shipped',    'label' => 'Shipped',    'icon' => 'mdi-truck-outline',        'time' => $order['shipped_at'] ?? null],

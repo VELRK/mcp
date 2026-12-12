@@ -99,7 +99,7 @@ $this->load->view('admin/partials/page_title', compact('page_title', 'page_subti
         </thead>
         <tbody>
           <?php if (empty($daily_rows)): ?>
-          <tr><td colspan="<?= $is_master ? ($show_amounts ? 5 : 4) : ($show_amounts ? 4 : 3) ?>" class="sk-empty-state"><i class="mdi mdi-receipt-text-outline"></i>No daily bills yet for this month.</td></tr>
+          <tr><td colspan="<?= $is_master ? ($show_amounts ? 5 : 4) : ($show_amounts ? 4 : 3) ?>" class="sk-empty-state"><i class="mdi mdi-receipt"></i>No daily bills yet for this month.</td></tr>
           <?php endif; ?>
           <?php
             $vmap = [];

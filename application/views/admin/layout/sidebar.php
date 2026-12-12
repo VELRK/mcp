@@ -126,7 +126,7 @@ $workspaceRole = $is_super ? 'Platform Admin' : ($is_vendor ? 'Store Workspace' 
           </li>
           <li>
             <a href="<?= site_url('admin/stores/edit/'.($vendor_context->vendor_id() ?? '')) ?>" class="<?= ($uri === 'stores' && $uri3 !== 'razorpay') ? 'active' : '' ?>">
-              <i class="mdi mdi-store-cog-outline"></i>
+              <i class="mdi mdi-storefront-outline"></i>
               <span>Store Settings</span>
             </a>
           </li>
@@ -162,7 +162,7 @@ $workspaceRole = $is_super ? 'Platform Admin' : ($is_vendor ? 'Store Workspace' 
           </li>
           <li class="<?= $open(['saas-billing', 'saas_billing']) ?>">
             <a href="<?= site_url('admin/saas-billing') ?>" class="<?= ($uri === 'saas-billing' || $uri === 'saas_billing') ? 'active' : '' ?>">
-              <i class="mdi mdi-receipt-text-outline"></i>
+              <i class="mdi mdi-receipt"></i>
               <span>SaaS Billing</span>
             </a>
           </li>

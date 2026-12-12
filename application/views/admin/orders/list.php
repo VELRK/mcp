@@ -189,7 +189,7 @@ $orderBadge = static function (string $status): string {
       </div>
       <div class="px-3 py-2 border-top d-flex gap-2">
         <a href="<?= site_url('shopkart/orders/view/'.$o['id']) ?>" class="btn btn-sm btn-label-primary flex-grow-1">View Order</a>
-        <a href="<?= site_url('shopkart/orders/invoice/'.$o['id']) ?>" target="_blank" class="btn btn-sm btn-light"><i class="mdi mdi-printer-outline me-1"></i>Invoice</a>
+        <a href="<?= site_url('shopkart/orders/invoice/'.$o['id']) ?>" target="_blank" class="btn btn-sm btn-light"><i class="mdi mdi-printer me-1"></i>Invoice</a>
       </div>
     </div>
   </div>

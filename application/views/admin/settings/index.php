@@ -59,7 +59,7 @@ $this->load->view('admin/partials/page_title', compact('page_title', 'page_subti
         </li>
         <li class="nav-item">
           <button type="button" class="nav-link" data-bs-toggle="tab" data-bs-target="#tab-invoice" role="tab">
-            <i class="mdi mdi-receipt-text-outline"></i><span>Invoice</span>
+            <i class="mdi mdi-receipt"></i><span>Invoice</span>
           </button>
         </li>
         <li class="nav-item">

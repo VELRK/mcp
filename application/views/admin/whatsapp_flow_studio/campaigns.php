@@ -6,7 +6,7 @@ $breadcrumb = [
     ['label' => 'Flow Studio', 'url' => site_url('admin/whatsapp/flow-studio')],
     'Flow Campaigns',
 ];
-$page_actions = '<a href="' . site_url('admin/whatsapp/flow-studio') . '" class="btn btn-sm btn-light"><i class="mdi mdi-sitemap-outline me-1"></i>Flow Studio</a>'
+$page_actions = '<a href="' . site_url('admin/whatsapp/flow-studio') . '" class="btn btn-sm btn-light"><i class="mdi mdi-sitemap me-1"></i>Flow Studio</a>'
     . '<a href="' . site_url('admin/whatsapp/flow-campaigns/add') . '" class="btn btn-sm btn-primary"><i class="mdi mdi-plus me-1"></i>New Flow campaign</a>';
 $this->load->view('admin/partials/page_title', compact('page_title', 'page_subtitle', 'breadcrumb', 'page_actions'));
 ?>
@@ -37,7 +37,7 @@ $this->load->view('admin/partials/page_title', compact('page_title', 'page_subti
         </thead>
         <tbody>
           <?php if (empty($campaigns)): ?>
-          <tr><td colspan="7" class="sk-empty-state"><i class="mdi mdi-sitemap-outline"></i>No Flow campaigns yet. Pick a published Flow, map customer fields automatically, and send.</td></tr>
+          <tr><td colspan="7" class="sk-empty-state"><i class="mdi mdi-sitemap"></i>No Flow campaigns yet. Pick a published Flow, map customer fields automatically, and send.</td></tr>
           <?php endif; ?>
           <?php foreach (($campaigns ?? []) as $c): ?>
           <tr>

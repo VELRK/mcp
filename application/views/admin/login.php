@@ -87,7 +87,7 @@
           </div>
         </div>
         <div class="sk-auth-feature d-flex align-items-start gap-3">
-          <i class="mdi mdi-sitemap-outline text-info fs-20 mt-1"></i>
+          <i class="mdi mdi-sitemap text-info fs-20 mt-1"></i>
           <div>
             <div class="fw-semibold text-white small">Interactive Flow Studio</div>
             <div class="text-white text-opacity-75" style="font-size:0.78rem;">Design, preview, publish, and broadcast WhatsApp Flows without raw JSON.</div>

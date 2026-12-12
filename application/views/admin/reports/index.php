@@ -62,7 +62,7 @@ $this->load->view('admin/partials/page_title', compact('page_title', 'page_subti
         <div class="text-muted small">Delivered Orders</div>
         <div class="fs-4 fw-bold text-info mt-1"><?= number_format($delivered) ?></div>
       </div>
-      <div class="sk-stat-icon bg-info-subtle text-info"><i class="mdi mdi-package-check"></i></div>
+      <div class="sk-stat-icon bg-info-subtle text-info"><i class="mdi mdi-package-variant-closed"></i></div>
     </div></div>
   </div>
 </div>
