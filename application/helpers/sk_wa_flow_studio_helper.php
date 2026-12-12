@@ -13,6 +13,9 @@ function sk_wa_flow_studio_ensure_schema(): void {
     }
     $done = true;
     $CI =& get_instance();
+    if (!$CI) {
+        return;
+    }
     if (!isset($CI->db)) {
         $CI->load->database();
     }

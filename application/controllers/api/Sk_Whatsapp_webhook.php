@@ -313,6 +313,12 @@ class Sk_Whatsapp_webhook extends Sk_Base_Api {
                 $err = (string)$st['errors'][0]['title'];
             }
             $this->Sk_Whatsapp_cloud_model->update_message_status($wamid, $status, $err);
+            try {
+                $this->load->model('Sk_Flow_tracking_model');
+                $this->Sk_Flow_tracking_model->apply_status_webhook($wamid, $status, $err);
+            } catch (Throwable $e) {
+                log_message('error', 'Flow campaign status webhook: ' . $e->getMessage());
+            }
             if (function_exists('sk_whatsapp_apply_meta_status')) {
                 sk_whatsapp_apply_meta_status($wamid, $status, $err);
             }
@@ -559,7 +565,7 @@ class Sk_Whatsapp_webhook extends Sk_Base_Api {
 
         $flowReply = $raw['interactive']['nfm_reply']['response_json'] ?? ($m['interactive']['nfm_reply']['response_json'] ?? null);
         if ($flowReply !== null || (($raw['interactive']['type'] ?? '') === 'nfm_reply')) {
-            $this->_handle_flow_reply($peer, $vendorId, $waCloud, $shopName, $conv, (string)$flowReply, $phoneNumberId);
+            $this->_handle_flow_reply($peer, $vendorId, $waCloud, $shopName, $conv, (string)$flowReply, $phoneNumberId, $raw, $m);
             return;
         }
 
@@ -1733,7 +1739,7 @@ class Sk_Whatsapp_webhook extends Sk_Base_Api {
     /**
      * WhatsApp Flow completion. Menu forms and the address form share nfm_reply.
      */
-    private function _handle_flow_reply(string $peer, int $vendorId, Whatsapp_cloud $waCloud, string $shopName, array $conv, string $responseJson, string $phoneNumberId = ''): void {
+    private function _handle_flow_reply(string $peer, int $vendorId, Whatsapp_cloud $waCloud, string $shopName, array $conv, string $responseJson, string $phoneNumberId = '', array $raw = [], array $normalized = []): void {
         $payload = json_decode($responseJson, true);
         if (!is_array($payload)) {
             $payload = [];
@@ -1759,46 +1765,40 @@ class Sk_Whatsapp_webhook extends Sk_Base_Api {
         $isAddressFlow = !empty($payload['address_id'])
             || !empty($payload['line1'])
             || !empty($payload['pincode'])
-            || !empty($payload['full_name']) && isset($payload['city']);
+            || (!empty($payload['full_name']) && isset($payload['city']));
         $agentState = !empty($conv['agent_state']) ? json_decode((string)$conv['agent_state'], true) : [];
         if ($isAddressFlow || (is_array($agentState) && ($agentState['step'] ?? '') === 'waiting_for_address')) {
             $this->_handle_address_flow_reply($peer, $vendorId, $waCloud, $shopName, $conv, $responseJson);
             return;
         }
 
-        // Generic Flow Studio form submission (static or endpoint completion via nfm_reply)
+        // Complete Flow Campaign / Flow Studio response tracking (with correlation + idempotency)
+        $isDuplicate = false;
         try {
-            $this->load->helper('sk_wa_flow_studio');
-            $this->load->model('Sk_Wa_Flow_studio_model');
-            sk_wa_flow_studio_ensure_schema();
-            $flowToken = trim((string)($payload['flow_token'] ?? ''));
-            $metaFlowId = null;
-            $flowId = null;
-            if ($vendorId > 0 && $this->db->table_exists('wa_flow_submissions')) {
-                $recent = $this->db->where('vendor_id', $vendorId)
-                    ->where('contact_phone', $peer)
-                    ->order_by('id', 'DESC')
-                    ->limit(1)
-                    ->get('wa_flow_submissions')
-                    ->row_array();
-                if ($recent) {
-                    $flowId = !empty($recent['flow_id']) ? (int)$recent['flow_id'] : null;
-                    $metaFlowId = !empty($recent['meta_flow_id']) ? (string)$recent['meta_flow_id'] : null;
-                }
-            }
-            $this->Sk_Wa_Flow_studio_model->add_submission([
-                'vendor_id'     => $vendorId,
-                'flow_id'       => $flowId,
-                'meta_flow_id'  => $metaFlowId,
-                'contact_phone' => substr($peer, 0, 32),
-                'flow_token'    => $flowToken !== '' ? substr($flowToken, 0, 255) : null,
-                'payload_json'  => $responseJson !== '' ? $responseJson : json_encode($payload, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES),
-                'status'        => 'completed',
+            $this->load->model('Sk_Flow_tracking_model');
+            $inboundWamid = trim((string)($normalized['id'] ?? $raw['id'] ?? ''));
+            $contextWamid = trim((string)($normalized['context']['id'] ?? $raw['context']['id'] ?? ''));
+            $ts = trim((string)($normalized['timestamp'] ?? $raw['timestamp'] ?? ''));
+            $submittedAt = ctype_digit($ts) ? date('Y-m-d H:i:s', (int)$ts) : date('Y-m-d H:i:s');
+            $tracked = $this->Sk_Flow_tracking_model->record_webhook_submission([
+                'tenant_id'        => $vendorId,
+                'phone_number_id'  => $phoneNumberId,
+                'peer'             => $peer,
+                'customer_name'    => (string)($conv['contact_name'] ?? ''),
+                'inbound_wamid'    => $inboundWamid,
+                'context_wamid'    => $contextWamid,
+                'conversation_id'  => (int)($conv['id'] ?? 0),
+                'response_json'    => $responseJson !== '' ? $responseJson : json_encode($payload, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES),
+                'raw_webhook_json' => $raw ? json_encode($raw, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) : '',
+                'submitted_at'     => $submittedAt,
             ]);
+            $isDuplicate = !empty($tracked['duplicate']);
         } catch (Throwable $e) {
-            log_message('error', 'Flow nfm_reply store: ' . $e->getMessage());
+            log_message('error', 'Flow nfm_reply tracking store: ' . $e->getMessage());
         }
-        $waCloud->send_text($peer, "Thank you! Your response has been received by {$shopName}.");
+        if (!$isDuplicate) {
+            $waCloud->send_text($peer, "Thank you! Your response has been received by {$shopName}.");
+        }
     }
 
     private function _reply_catalog_search(string $peer, int $vendorId, Whatsapp_cloud $waCloud, string $shopName, string $phoneNumberId, string $query): void {

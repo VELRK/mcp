@@ -157,6 +157,39 @@ class Sk_Base extends CI_Controller {
         }
     }
 
+    /**
+     * Check role-based access for Flow Campaigns & Responses (Super Admin, Vendor Admin, or permitted Staff role).
+     */
+    protected function has_flow_permission(string $slug): bool {
+        if ($this->is_super_admin()) {
+            return true;
+        }
+        $role = strtolower(trim((string)($this->admin['role'] ?? $this->session->userdata('sk_admin_role') ?? '')));
+        if ($this->session->userdata('sk_vendor_login') || in_array($role, ['vendor', 'vendor_admin'], true)) {
+            return true;
+        }
+        if ($role === 'admin' || $role === 'superadmin') {
+            return true;
+        }
+        $roleId = (int)($this->admin['role_id'] ?? 0);
+        if ($roleId > 0) {
+            $this->load->model('Sk_Role_model');
+            return $this->Sk_Role_model->role_has_permission($roleId, $slug);
+        }
+        return false;
+    }
+
+    protected function require_flow_permission(string $slug, bool $asJson = false): void {
+        if ($this->has_flow_permission($slug)) {
+            return;
+        }
+        if ($asJson || $this->_is_ajax_request()) {
+            $this->json(['success' => false, 'ok' => false, 'message' => 'Access denied: missing permission (' . $slug . ').'], 403);
+            exit;
+        }
+        show_error('Access denied: your role does not have permission (' . htmlspecialchars($slug) . ').', 403);
+    }
+
     protected function assert_product_vendor_access(?array $product): void {
         if (!$product) show_404();
         $vid = $this->scoped_vendor_id();

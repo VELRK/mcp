@@ -34,7 +34,7 @@ class Sk_Whatsapp_flow extends Sk_Base_Api {
      * Stores submission; returns ACK / complete. Reuses PHP RSA+AES (no Node gateway).
      */
     public function studio() {
-        $this->load->helper(['sk_wa_address_flow', 'sk_wa_flow_studio']);
+        $this->load->helper(['sk_wa_address_flow', 'sk_wa_flow_studio', 'sk_wa_flow_tracking']);
         $this->load->model('Sk_Wa_Flow_studio_model');
         sk_wa_flow_studio_ensure_schema();
         $raw = (string)file_get_contents('php://input');
@@ -51,12 +51,10 @@ class Sk_Whatsapp_flow extends Sk_Base_Api {
         $token = trim((string)($data['flow_token'] ?? ''));
         $screen = trim((string)($data['screen'] ?? ''));
         $innerData = is_array($data['data'] ?? null) ? $data['data'] : [];
-        $vendorId = 0;
-        $contactPhone = '';
-        if (preg_match('/^(?:fs|tpl)\|(\d+)\|(\d+)/', $token, $m)) {
-            $vendorId = (int)$m[1];
-            $contactPhone = (string)$m[2];
-        } elseif (preg_match('/(?:^|:)v(\d+)(?:$|:)/', $token, $m)) {
+        $parsedToken = sk_wa_flow_parse_correlation_token($token);
+        $vendorId = (int)($parsedToken['tenant_id'] ?? 0);
+        $contactPhone = (string)($parsedToken['phone'] ?? '');
+        if ($vendorId < 1 && preg_match('/(?:^|:)v(\d+)(?:$|:)/', $token, $m)) {
             $vendorId = (int)$m[1];
         }
         $this->Sk_Wa_Flow_studio_model->add_submission([

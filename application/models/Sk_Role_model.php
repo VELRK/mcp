@@ -4,42 +4,80 @@ defined('BASEPATH') OR exit('No direct script access allowed');
 class Sk_Role_model extends CI_Model {
 
     public function seed_permissions(): void {
-        if ($this->db->count_all('permissions') > 0) return;
+        if ($this->db->count_all('permissions') === 0) {
+            $modules = [
+                'dashboard' => ['view'],
+                'vendors'   => ['view', 'create', 'edit', 'delete', 'approve'],
+                'stores'    => ['view', 'edit'],
+                'products'  => ['view', 'create', 'edit', 'delete'],
+                'orders'    => ['view', 'edit'],
+                'wallet'    => ['view', 'credit', 'debit'],
+                'roles'     => ['view', 'edit'],
+                'settings'  => ['view', 'edit'],
+                'seo'       => ['view', 'edit'],
+                'blogs'     => ['view', 'create', 'edit', 'delete'],
+            ];
 
-        $modules = [
-            'dashboard' => ['view'],
-            'vendors'   => ['view', 'create', 'edit', 'delete', 'approve'],
-            'stores'    => ['view', 'edit'],
-            'products'  => ['view', 'create', 'edit', 'delete'],
-            'orders'    => ['view', 'edit'],
-            'wallet'    => ['view', 'credit', 'debit'],
-            'roles'     => ['view', 'edit'],
-            'settings'  => ['view', 'edit'],
-            'seo'       => ['view', 'edit'],
-            'blogs'     => ['view', 'create', 'edit', 'delete'],
-        ];
-
-        foreach ($modules as $module => $actions) {
-            foreach ($actions as $action) {
-                $this->db->insert('permissions', [
-                    'module'      => $module,
-                    'action'      => $action,
-                    'slug'        => $module . '.' . $action,
-                    'description' => ucfirst($action) . ' ' . $module,
-                ]);
+            foreach ($modules as $module => $actions) {
+                foreach ($actions as $action) {
+                    $this->db->insert('permissions', [
+                        'module'      => $module,
+                        'action'      => $action,
+                        'slug'        => $module . '.' . $action,
+                        'description' => ucfirst($action) . ' ' . $module,
+                    ]);
+                }
             }
         }
 
+        $this->ensure_flow_permissions();
+    }
+
+    /** Ensure WhatsApp Flow Campaigns & Response Management permissions exist for RBAC. */
+    public function ensure_flow_permissions(): void {
+        if (!$this->db->table_exists('permissions')) {
+            return;
+        }
+        $flowPerms = [
+            'flow_campaigns' => ['view', 'create', 'edit'],
+            'flow_responses' => ['view', 'export'],
+        ];
+        foreach ($flowPerms as $module => $actions) {
+            foreach ($actions as $action) {
+                $slug = $module . '.' . $action;
+                $exists = $this->db->where('slug', $slug)->get('permissions')->row_array();
+                if (!$exists) {
+                    $this->db->insert('permissions', [
+                        'module'      => $module,
+                        'action'      => $action,
+                        'slug'        => $slug,
+                        'description' => ucfirst($action) . ' ' . str_replace('_', ' ', $module),
+                    ]);
+                }
+            }
+        }
         $role = $this->db->where('slug', 'superadmin')->get('roles')->row_array();
         if ($role) {
             $perms = $this->db->get('permissions')->result_array();
             foreach ($perms as $p) {
-                $exists = $this->db->where('role_id', $role['id'])->where('permission_id', $p['id'])->count_all_results('role_permissions');
-                if (!$exists) {
+                $rp = $this->db->where('role_id', $role['id'])->where('permission_id', $p['id'])->count_all_results('role_permissions');
+                if (!$rp) {
                     $this->db->insert('role_permissions', ['role_id' => $role['id'], 'permission_id' => $p['id']]);
                 }
             }
         }
+    }
+
+    /** Check whether a given role_id grants a specific permission slug. */
+    public function role_has_permission(int $roleId, string $slug): bool {
+        if ($roleId < 1 || $slug === '' || !$this->db->table_exists('role_permissions')) {
+            return false;
+        }
+        return (int)$this->db->from('role_permissions rp')
+            ->join('permissions p', 'p.id = rp.permission_id', 'inner')
+            ->where('rp.role_id', $roleId)
+            ->where('p.slug', $slug)
+            ->count_all_results() > 0;
     }
 
     public function get_roles(): array {

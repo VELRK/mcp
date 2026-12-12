@@ -10,9 +10,10 @@ class Whatsapp_flow_studio extends Sk_Base {
 
     public function __construct() {
         parent::__construct();
-        $this->load->helper(['sk_whatsapp_cloud', 'sk_wa_flow_studio']);
-        $this->load->model('Sk_Wa_Flow_studio_model');
+        $this->load->helper(['sk_whatsapp_cloud', 'sk_wa_flow_studio', 'sk_wa_flow_tracking']);
+        $this->load->model(['Sk_Wa_Flow_studio_model', 'Sk_Flow_tracking_model']);
         sk_wa_flow_studio_ensure_schema();
+        sk_wa_flow_tracking_ensure_schema();
     }
 
     private function _vid(): int {
@@ -21,6 +22,57 @@ class Whatsapp_flow_studio extends Sk_Base {
             $vid = (int)$this->session->userdata('wa_ops_vendor_id');
         }
         return $vid;
+    }
+
+    /** Strict tenant boundary: 0 for Super Admin; vendor_id (>0) for Vendor Admin / Vendor Staff. */
+    private function _scope_vid(): int {
+        $vid = $this->_vid();
+        if ($vid > 0) {
+            return $vid;
+        }
+        if ($this->is_super_admin()) {
+            return 0;
+        }
+        // Platform staff without vendor_id: enforce vendor_id=0 or explicit role-permitted scope
+        return $this->has_flow_permission('flow_campaigns.view') || $this->has_flow_permission('flow_responses.view') ? 0 : 1;
+    }
+
+    /** @return list<array{id:int,name:string}> */
+    private function _vendors_for_filter(int $scopeVid): array {
+        if ($scopeVid > 0 || !$this->db->table_exists('vendors')) {
+            return [];
+        }
+        $rows = $this->db->select('id, business_name, owner_name')->order_by('business_name', 'ASC')->get('vendors')->result_array();
+        $out = [];
+        foreach ($rows as $r) {
+            $label = trim((string)($r['business_name'] ?? '')) ?: trim((string)($r['owner_name'] ?? '')) ?: ('Tenant #' . (int)$r['id']);
+            $out[] = ['id' => (int)$r['id'], 'name' => $label];
+        }
+        return $out;
+    }
+
+    /** Extract sanitized combined filters (never trusts client tenant_id unless super admin). */
+    private function _build_response_filters(int $scopeVid): array {
+        $perPage = (int)$this->input->get('per_page');
+        if (!in_array($perPage, [10, 25, 50, 100], true)) {
+            $perPage = 25;
+        }
+        $sort = strtolower(trim((string)$this->input->get('sort', TRUE)));
+        return [
+            'search'        => trim((string)$this->input->get('search', TRUE)),
+            'campaign_id'   => max(0, (int)$this->input->get('campaign_id')),
+            'flow_id'       => max(0, (int)$this->input->get('flow_id')),
+            'customer_name' => trim((string)$this->input->get('customer_name', TRUE)),
+            'phone'         => trim((string)$this->input->get('phone', TRUE)),
+            'date_from'     => trim((string)$this->input->get('date_from', TRUE)),
+            'date_to'       => trim((string)$this->input->get('date_to', TRUE)),
+            'status'        => strtolower(trim((string)$this->input->get('status', TRUE))),
+            'completion'    => strtolower(trim((string)$this->input->get('completion', TRUE))),
+            'tenant_id'     => $scopeVid === 0 ? max(0, (int)$this->input->get('tenant_id')) : $scopeVid,
+            'sort'          => $sort === 'oldest' ? 'oldest' : 'newest',
+            'per_page'      => $perPage,
+            'page'          => max(1, (int)$this->input->get('page')),
+        ];
     }
 
     public function index() {
@@ -1257,7 +1309,11 @@ class Whatsapp_flow_studio extends Sk_Base {
         }
         $channel = trim((string)($this->input->post('channel', TRUE) ?: 'template'));
         $this->load->library('Whatsapp_cloud', $settings);
-        $sent = sk_wa_flow_studio_send_message($this->whatsapp_cloud, $row, $phone, $clean, $settings, $channel);
+        $trackContext = [
+            'campaign_source' => 'direct_send',
+            'customer_name'   => (string)($clean['customer_name'] ?? $clean['client_name'] ?? $clean['name'] ?? ''),
+        ];
+        $sent = sk_wa_flow_studio_send_message($this->whatsapp_cloud, $row, $phone, $clean, $settings, $channel, $trackContext);
         if (empty($sent['ok'])) {
             return $this->json([
                 'ok'            => false,
@@ -1298,18 +1354,35 @@ class Whatsapp_flow_studio extends Sk_Base {
     }
 
     public function campaigns() {
-        $vid = $this->_vid();
+        $this->require_flow_permission('flow_campaigns.view');
+        $scopeVid = $this->_scope_vid();
         $settings = $this->Sk_Admin_model->get_settings();
-        if ($vid > 0) {
-            $settings['vendor_id'] = $vid;
+        if ($scopeVid > 0) {
+            $settings['vendor_id'] = $scopeVid;
         }
-        $data['title'] = 'Flow campaigns';
-        $data['campaigns'] = $this->Sk_Wa_Flow_studio_model->list_campaigns($vid);
-        $data['ready'] = sk_wa_cloud_is_ready($settings, $vid > 0 ? $vid : null);
+        $filterTenant = $scopeVid === 0 ? max(0, (int)$this->input->get('tenant_id')) : $scopeVid;
+        $filterFlow = max(0, (int)$this->input->get('flow_id'));
+        $metrics = $this->Sk_Flow_tracking_model->dashboard_metrics($scopeVid, [
+            'tenant_id' => $filterTenant,
+            'flow_id'   => $filterFlow,
+        ]);
+        $data['title'] = 'Flow Campaigns & Analytics';
+        $data['metrics'] = $metrics;
+        $data['campaigns'] = $metrics['campaigns'];
+        $data['flows'] = $this->Sk_Wa_Flow_studio_model->list_flows($scopeVid);
+        $data['vendors'] = $this->_vendors_for_filter($scopeVid);
+        $data['filter_tenant'] = $filterTenant;
+        $data['filter_flow'] = $filterFlow;
+        $data['is_super_view'] = ($scopeVid === 0);
+        $data['can_create'] = $this->has_flow_permission('flow_campaigns.create');
+        $data['can_edit'] = $this->has_flow_permission('flow_campaigns.edit');
+        $data['can_export'] = $this->has_flow_permission('flow_responses.export');
+        $data['ready'] = sk_wa_cloud_is_ready($settings, $scopeVid > 0 ? $scopeVid : null);
         $this->render('whatsapp_flow_studio/campaigns', $data);
     }
 
     public function campaign_form() {
+        $this->require_flow_permission('flow_campaigns.create');
         $vid = $this->_vid();
         $settings = $this->Sk_Admin_model->get_settings();
         if ($vid > 0) {
@@ -1552,14 +1625,57 @@ class Whatsapp_flow_studio extends Sk_Base {
             }
         }
 
+        $deliveryMode = strtolower(trim((string)($this->input->post('delivery_mode', TRUE) ?: 'template')));
+        if (!in_array($deliveryMode, ['template', 'interactive'], true)) {
+            $deliveryMode = 'template';
+        }
+        $launchAction = strtolower(trim((string)($this->input->post('send_now') ?: '0')));
+        $scheduledRaw = trim((string)$this->input->post('scheduled_at', TRUE));
+        $scheduledAt = null;
+        if ($scheduledRaw !== '') {
+            $ts = strtotime($scheduledRaw);
+            if ($ts !== false) {
+                $scheduledAt = date('Y-m-d H:i:s', $ts);
+            }
+        }
+        $resolvedTpl = $deliveryMode === 'template' ? sk_wa_flow_resolve_reengagement_template($flow) : ['ok' => false, 'template' => null];
+        $tplId = !empty($resolvedTpl['template']['id']) ? (int)$resolvedTpl['template']['id'] : (!empty($flow['reengagement_template_id']) ? (int)$flow['reengagement_template_id'] : null);
+        $tplName = !empty($resolvedTpl['template']['name']) ? (string)$resolvedTpl['template']['name'] : null;
+
         $id = $this->Sk_Wa_Flow_studio_model->create_campaign($name, $flowId, $recipients, $vid, [
             'var_overrides' => $overrides
                 ? json_encode($overrides, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES)
                 : null,
         ]);
-        $sendNow = (string)$this->input->post('send_now') === '1';
-        if ($sendNow) {
+        $legUpd = [];
+        if ($this->db->field_exists('delivery_mode', 'wa_flow_campaigns')) {
+            $legUpd['delivery_mode'] = $deliveryMode;
+            $legUpd['template_id'] = $tplId;
+            $legUpd['template_name'] = $tplName;
+        }
+        if ($launchAction === 'schedule' && $scheduledAt !== null) {
+            $legUpd['status'] = 'scheduled';
+            if ($this->db->field_exists('scheduled_at', 'wa_flow_campaigns')) {
+                $legUpd['scheduled_at'] = $scheduledAt;
+            }
+        }
+        if ($legUpd) {
+            $this->db->where('id', $id)->update('wa_flow_campaigns', $legUpd);
+        }
+        $legRow = $this->Sk_Wa_Flow_studio_model->get_campaign($id, $vid);
+        if ($legRow) {
+            $fcId = $this->Sk_Flow_tracking_model->upsert_from_legacy_campaign($legRow);
+            if ($fcId > 0) {
+                $this->Sk_Flow_tracking_model->recalculate_campaign_stats($fcId);
+            }
+        }
+        if ($launchAction === '1') {
             redirect('admin/whatsapp/flow-campaigns/view/' . $id . '?send=1');
+            return;
+        }
+        if ($launchAction === 'schedule') {
+            $this->session->set_flashdata('success', 'Flow campaign scheduled' . ($scheduledAt ? (' for ' . $scheduledAt) : '') . ' with ' . count($recipients) . ' recipient(s).');
+            redirect('admin/whatsapp/flow-campaigns/view/' . $id);
             return;
         }
         $this->session->set_flashdata('success', 'Flow campaign saved with ' . count($recipients) . ' recipient(s).');
@@ -1567,31 +1683,68 @@ class Whatsapp_flow_studio extends Sk_Base {
     }
 
     public function campaign_view($id = 0) {
-        $vid = $this->_vid();
+        $this->require_flow_permission('flow_campaigns.view');
+        $vid = $this->_scope_vid();
         $campaign = $this->Sk_Wa_Flow_studio_model->get_campaign((int)$id, $vid > 0 ? $vid : 0);
         if (!$campaign) {
             show_404();
         }
+        $report = $this->Sk_Flow_tracking_model->get_campaign_report((int)$id, $vid > 0 ? $vid : 0);
         $settings = $this->Sk_Admin_model->get_settings();
         if ($vid > 0) {
             $settings['vendor_id'] = $vid;
         }
         $status = trim((string)$this->input->get('status', TRUE));
-        $data['title'] = 'Flow campaign';
+        $data['title'] = 'Flow Campaign Report';
         $data['campaign'] = $campaign;
+        $data['tracked_campaign'] = $report['campaign'] ?? null;
+        $data['conversion_rate'] = (float)($report['conversion_rate'] ?? 0.0);
+        $data['submissions'] = $report['submissions'] ?? [];
+        $data['tracked_messages'] = $report['messages'] ?? [];
         $data['flow'] = $this->Sk_Wa_Flow_studio_model->get((int)$campaign['flow_id'], $vid > 0 ? $vid : 0);
         $data['recipients'] = $this->Sk_Wa_Flow_studio_model->list_campaign_recipients((int)$id, 200, 0, $status);
         $data['filter_status'] = $status;
+        $data['can_edit'] = $this->has_flow_permission('flow_campaigns.edit');
+        $data['can_export'] = $this->has_flow_permission('flow_responses.export');
         $data['ready'] = sk_wa_cloud_is_ready($settings, $vid > 0 ? $vid : null);
         $this->render('whatsapp_flow_studio/campaign_view', $data);
     }
 
+    /** POST: Pause, resume, or schedule a Flow campaign (strictly tenant-scoped). */
+    public function campaign_status($id = 0) {
+        $this->require_flow_permission('flow_campaigns.edit', true);
+        if (strtoupper((string)$this->input->server('REQUEST_METHOD')) !== 'POST') {
+            return $this->json(['success' => false, 'message' => 'POST required.'], 405);
+        }
+        $vid = $this->_scope_vid();
+        $newStatus = strtolower(trim((string)$this->input->post('status', TRUE)));
+        $scheduledRaw = trim((string)$this->input->post('scheduled_at', TRUE));
+        $extra = [];
+        if ($scheduledRaw !== '' && strtotime($scheduledRaw) !== false) {
+            $extra['scheduled_at'] = date('Y-m-d H:i:s', strtotime($scheduledRaw));
+        }
+        $ok = $this->Sk_Flow_tracking_model->update_campaign_status((int)$id, $vid, $newStatus, $extra);
+        if (!$ok) {
+            return $this->json(['success' => false, 'message' => 'Campaign not found or invalid status.'], 404);
+        }
+        if ($this->_is_ajax_request()) {
+            return $this->json(['success' => true, 'status' => $newStatus]);
+        }
+        $this->session->set_flashdata('success', 'Campaign status updated to ' . ucfirst($newStatus) . '.');
+        redirect('admin/whatsapp/flow-campaigns/view/' . (int)$id);
+    }
+
     public function campaign_send($id = 0) {
-        $vid = $this->_vid();
+        $this->require_flow_permission('flow_campaigns.edit', true);
+        $vid = $this->_scope_vid();
         $id = (int)$id;
         $campaign = $this->Sk_Wa_Flow_studio_model->get_campaign($id, $vid > 0 ? $vid : 0);
         if (!$campaign) {
             return $this->json(['success' => false, 'message' => 'Campaign not found.'], 404);
+        }
+        $fc = $this->Sk_Flow_tracking_model->get_campaign($id, $vid > 0 ? $vid : 0);
+        if ($fc && strtolower((string)($fc['status'] ?? '')) === 'paused') {
+            return $this->json(['success' => false, 'message' => 'Campaign is paused. Resume before sending.'], 409);
         }
         $this->load->helper(['sk_wa_seo_report_flow', 'sk_whatsapp', 'sk_whatsapp_cloud']);
         $settings = $this->Sk_Admin_model->get_settings();
@@ -1657,7 +1810,15 @@ class Whatsapp_flow_studio extends Sk_Base {
                     $payload[$nk] = $nm;
                 }
             }
-            $sent = sk_wa_flow_studio_send_message($this->whatsapp_cloud, $flow, (string)$row['phone'], $payload, $settings);
+            $deliveryMode = (string)($fc['delivery_mode'] ?? $campaign['delivery_mode'] ?? 'template') ?: 'template';
+            $trackContext = [
+                'campaign_id'         => (int)($fc['id'] ?? 0),
+                'legacy_recipient_id' => (int)($row['id'] ?? 0),
+                'user_id'             => (int)($row['user_id'] ?? 0),
+                'customer_name'       => (string)($payload['customer_name'] ?? $row['name'] ?? ''),
+                'campaign_source'     => 'flow_campaign',
+            ];
+            $sent = sk_wa_flow_studio_send_message($this->whatsapp_cloud, $flow, (string)$row['phone'], $payload, $settings, $deliveryMode, $trackContext);
             $ok = !empty($sent['ok']);
             $wamid = '';
             if (!empty($sent['wamid'])) {
@@ -1681,6 +1842,9 @@ class Whatsapp_flow_studio extends Sk_Base {
             usleep(120000);
         }
         $campaign = $this->Sk_Wa_Flow_studio_model->recount_flow_campaign($id);
+        if (!empty($fc['id'])) {
+            $this->Sk_Flow_tracking_model->recalculate_campaign_stats((int)$fc['id']);
+        }
         $done = (int)($campaign['queued'] ?? 0) < 1;
         return $this->json([
             'success'   => true,
@@ -1732,5 +1896,139 @@ class Whatsapp_flow_studio extends Sk_Base {
             'preview' => $preview,
             'sources' => $sources,
         ]);
+    }
+
+    /** Campaign Response Listing with combined filters, search, sorting & pagination. */
+    public function responses() {
+        $this->require_flow_permission('flow_responses.view');
+        $scopeVid = $this->_scope_vid();
+        $this->Sk_Flow_tracking_model->sync_legacy_campaigns($scopeVid);
+        $filters = $this->_build_response_filters($scopeVid);
+        $result = $this->Sk_Flow_tracking_model->list_responses($scopeVid, $filters, (int)$filters['page'], (int)$filters['per_page']);
+
+        $cQuery = $this->db->select('id, legacy_campaign_id, name, campaign_code, tenant_id')->from('flow_campaigns');
+        if ($scopeVid > 0) {
+            $cQuery->where('tenant_id', $scopeVid);
+        }
+        $campaigns = $cQuery->order_by('id', 'DESC')->get()->result_array();
+
+        $data['title'] = 'Flow Response Management';
+        $data['result'] = $result;
+        $data['filters'] = $filters;
+        $data['campaigns'] = $campaigns;
+        $data['flows'] = $this->Sk_Wa_Flow_studio_model->list_flows($scopeVid);
+        $data['vendors'] = $this->_vendors_for_filter($scopeVid);
+        $data['is_super_view'] = ($scopeVid === 0);
+        $data['can_export'] = $this->has_flow_permission('flow_responses.export');
+        $this->render('whatsapp_flow_studio/responses', $data);
+    }
+
+    /** Individual Response Details page (answers by screen, JSON & WhatsApp thread). */
+    public function response_detail($id = 0) {
+        $this->require_flow_permission('flow_responses.view');
+        $scopeVid = $this->_scope_vid();
+        $detail = $this->Sk_Flow_tracking_model->get_response_detail((int)$id, $scopeVid);
+        if (!$detail) {
+            show_404();
+        }
+        $data['title'] = 'Submission ' . (string)($detail['submission']['submission_uid'] ?? '#' . (int)$id);
+        $data['detail'] = $detail;
+        $data['submission'] = $detail['submission'];
+        $data['screens'] = $detail['screens'];
+        $data['answers'] = $detail['answers'];
+        $data['messages'] = $detail['messages'];
+        $this->render('whatsapp_flow_studio/response_detail', $data);
+    }
+
+    /** Export filtered Flow responses as CSV or Excel (.xls SpreadsheetML). */
+    public function export_responses() {
+        $this->require_flow_permission('flow_responses.export');
+        $scopeVid = $this->_scope_vid();
+        $filters = $this->_build_response_filters($scopeVid);
+        $format = strtolower(trim((string)$this->input->get('format', TRUE)));
+        $rows = $this->Sk_Flow_tracking_model->list_responses_for_export($scopeVid, $filters, 5000);
+
+        // Discover unique answer keys across exported rows so each question gets its own column too
+        $questionCols = [];
+        foreach ($rows as $r) {
+            foreach ((array)($r['answers'] ?? []) as $ans) {
+                $k = (string)($ans['field_key'] ?? '');
+                if ($k !== '' && !isset($questionCols[$k])) {
+                    $questionCols[$k] = (string)($ans['field_label'] ?? $k);
+                }
+            }
+        }
+
+        $headers = [
+            'Submission ID', 'Tenant', 'Campaign Name', 'Campaign Code', 'Flow Name', 'Meta Flow ID',
+            'Customer Name', 'WhatsApp Number', 'Delivery Mode', 'Source', 'Status', 'Complete',
+            'Inbound Message ID', 'Outbound Message ID', 'Submitted At', 'Answers Summary',
+        ];
+        foreach ($questionCols as $qLabel) {
+            $headers[] = $qLabel;
+        }
+
+        $exportRows = [];
+        foreach ($rows as $r) {
+            $ansMap = [];
+            $summaryBits = [];
+            foreach ((array)($r['answers'] ?? []) as $ans) {
+                $k = (string)($ans['field_key'] ?? '');
+                $disp = (string)($ans['answer_display'] ?? $ans['answer_value'] ?? '');
+                $ansMap[$k] = $disp;
+                if ($disp !== '') {
+                    $summaryBits[] = (string)($ans['field_label'] ?: $k) . ': ' . $disp;
+                }
+            }
+            $line = [
+                (string)($r['submission_uid'] ?? '#' . (int)$r['id']),
+                (string)($r['tenant_name'] ?? ('Tenant #' . (int)($r['tenant_id'] ?? 0))),
+                (string)($r['campaign_name'] ?? 'Direct / Unlinked'),
+                (string)($r['campaign_code'] ?? ''),
+                (string)($r['flow_name'] ?? ''),
+                (string)($r['meta_flow_id'] ?? ''),
+                (string)($r['customer_name'] ?? ''),
+                (string)($r['customer_phone'] ?? ''),
+                (string)($r['delivery_mode'] ?? ''),
+                (string)($r['campaign_source'] ?? ''),
+                (string)($r['status'] ?? ''),
+                !empty($r['is_complete']) ? 'Yes' : 'No',
+                (string)($r['inbound_wamid'] ?? ''),
+                (string)($r['outbound_wamid'] ?? ''),
+                (string)($r['submitted_at'] ?? ''),
+                implode(' | ', $summaryBits),
+            ];
+            foreach (array_keys($questionCols) as $qk) {
+                $line[] = (string)($ansMap[$qk] ?? '');
+            }
+            $exportRows[] = $line;
+        }
+
+        while (ob_get_level() > 0) {
+            @ob_end_clean();
+        }
+        $stamp = date('Ymd_His');
+        if ($format === 'excel' || $format === 'xls' || $format === 'xlsx') {
+            $xml = sk_wa_flow_build_excel_xml($headers, $exportRows, 'Flow Responses');
+            header('Content-Type: application/vnd.ms-excel; charset=utf-8');
+            header('Content-Disposition: attachment; filename="flow_responses_' . $stamp . '.xls"');
+            header('Cache-Control: no-store, no-cache, must-revalidate');
+            echo $xml;
+            exit;
+        }
+
+        header('Content-Type: text/csv; charset=utf-8');
+        header('Content-Disposition: attachment; filename="flow_responses_' . $stamp . '.csv"');
+        header('Cache-Control: no-store, no-cache, must-revalidate');
+        echo "\xEF\xBB\xBF";
+        $out = fopen('php://output', 'w');
+        if ($out) {
+            fputcsv($out, $headers);
+            foreach ($exportRows as $er) {
+                fputcsv($out, array_map('sk_wa_flow_csv_safe', $er));
+            }
+            fclose($out);
+        }
+        exit;
     }
 }

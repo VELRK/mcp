@@ -33,11 +33,11 @@ $this->load->view('admin/partials/page_title', compact('page_title', 'page_subti
 <form class="card sk-table-card" method="post" enctype="multipart/form-data" action="<?= site_url('admin/whatsapp/flow-campaigns/save') ?>" id="fcForm">
   <div class="card-body">
     <div class="row g-3">
-      <div class="col-md-6">
+      <div class="col-md-4">
         <label class="form-label">Campaign name</label>
         <input type="text" name="name" class="form-control" required placeholder="Weekly SEO Flow blast">
       </div>
-      <div class="col-md-6">
+      <div class="col-md-4">
         <label class="form-label">Published Flow</label>
         <select name="flow_id" id="fcFlow" class="form-select" required>
           <option value="">Choose Flow</option>
@@ -50,6 +50,14 @@ $this->load->view('admin/partials/page_title', compact('page_title', 'page_subti
           <?php endforeach; ?>
         </select>
         <div class="form-text">Only Flows with a Meta ID are listed. Publish from Flow Studio first.</div>
+      </div>
+      <div class="col-md-4">
+        <label class="form-label">Delivery mode</label>
+        <select name="delivery_mode" id="fcDeliveryMode" class="form-select">
+          <option value="template">Approved Template (24h+ reliable)</option>
+          <option value="interactive">Standalone Flow (24h window only)</option>
+        </select>
+        <div class="form-text">Approved Template works inside &amp; outside 24h; Standalone works without template inside 24h.</div>
       </div>
 
       <div class="col-lg-7">
@@ -130,8 +138,12 @@ $this->load->view('admin/partials/page_title', compact('page_title', 'page_subti
       </div>
     </div>
   </div>
-  <div class="card-footer d-flex flex-wrap gap-2">
+  <div class="card-footer d-flex flex-wrap gap-2 align-items-center">
     <button class="btn btn-light border" name="send_now" value="0">Save draft</button>
+    <div class="input-group input-group-sm" style="max-width:300px">
+      <input type="datetime-local" name="scheduled_at" class="form-control" title="Optional scheduled time">
+      <button class="btn btn-outline-primary" type="submit" name="send_now" value="schedule">Schedule</button>
+    </div>
     <button class="btn btn-primary" name="send_now" value="1" <?= empty($ready) ? 'disabled' : '' ?>><i class="mdi mdi-send me-1"></i>Save and send</button>
   </div>
 </form>

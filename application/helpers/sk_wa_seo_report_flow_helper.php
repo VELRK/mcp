@@ -712,16 +712,57 @@ function sk_wa_flow_studio_prepare_send_data(array $flowRow, array $payloadData)
 }
 
 /**
+ * Record outbound Flow message metadata cleanly into flow_campaign_messages (syncing status & token).
+ *
+ * @param array<string,mixed> $flowRow
+ * @param array<string,mixed> $info
+ */
+function sk_wa_flow_track_outbound_send(array $flowRow, string $peer, array $info): void {
+    try {
+        $CI =& get_instance();
+        if (!isset($CI->db)) {
+            return;
+        }
+        $CI->load->model('Sk_Flow_tracking_model');
+        $CI->Sk_Flow_tracking_model->record_outbound_message([
+            'campaign_id'          => (int)($info['campaign_id'] ?? 0) ?: null,
+            'legacy_recipient_id'  => (int)($info['legacy_recipient_id'] ?? 0) ?: null,
+            'tenant_id'            => (int)($flowRow['vendor_id'] ?? 0),
+            'flow_id'              => (int)($flowRow['id'] ?? 0),
+            'meta_flow_id'         => (string)($flowRow['meta_flow_id'] ?? ''),
+            'user_id'              => (int)($info['user_id'] ?? 0) ?: null,
+            'customer_name'        => (string)($info['customer_name'] ?? ''),
+            'customer_phone'       => $peer,
+            'phone_number_id'      => (string)($info['phone_number_id'] ?? ''),
+            'wamid'                => (string)($info['wamid'] ?? ''),
+            'flow_token'           => (string)($info['flow_token'] ?? ''),
+            'delivery_mode'        => (string)($info['delivery_mode'] ?? 'template'),
+            'template_id'          => (int)($info['template_id'] ?? 0) ?: null,
+            'template_name'        => (string)($info['template_name'] ?? ''),
+            'campaign_source'      => (string)($info['campaign_source'] ?? 'direct_send'),
+            'status'               => !empty($info['ok']) ? 'sent' : 'failed',
+            'error_text'           => (string)($info['error'] ?? ''),
+            'request_payload_json' => $info['data'] ?? null,
+        ]);
+    } catch (Throwable $e) {
+        log_message('error', 'Flow tracking outbound store: ' . $e->getMessage());
+    }
+}
+
+/**
  * Flow Studio send: uses linked APPROVED template (for 24h+ delivery), or sends a
  * standalone interactive Flow message directly when $channel === 'interactive' (24h window only).
  *
  * @param object $waCloud
  * @param array<string,mixed> $flowRow
  * @param array<string,string> $payloadData
+ * @param array<string,mixed> $settings
+ * @param string $channel 'auto'|'template'|'interactive'
+ * @param array<string,mixed> $trackContext
  */
-function sk_wa_flow_studio_send_message($waCloud, array $flowRow, string $peer, array $payloadData, array $settings = [], string $channel = 'auto'): array {
+function sk_wa_flow_studio_send_message($waCloud, array $flowRow, string $peer, array $payloadData, array $settings = [], string $channel = 'auto', array $trackContext = []): array {
     $CI =& get_instance();
-    $CI->load->helper(['sk_wa_flow_studio', 'sk_whatsapp', 'sk_whatsapp_cloud']);
+    $CI->load->helper(['sk_wa_flow_studio', 'sk_whatsapp', 'sk_whatsapp_cloud', 'sk_wa_flow_tracking']);
     $channel = strtolower(trim($channel));
     if (!in_array($channel, ['auto', 'template', 'interactive'], true)) {
         $channel = 'auto';
@@ -745,6 +786,10 @@ function sk_wa_flow_studio_send_message($waCloud, array $flowRow, string $peer, 
     }
     $data = $prepared['data'];
     $vendorId = (int)($flowRow['vendor_id'] ?? 0);
+    $flowId = (int)($flowRow['id'] ?? 0);
+    $campId = (int)($trackContext['campaign_id'] ?? 0);
+    $legRecId = (int)($trackContext['legacy_recipient_id'] ?? 0);
+    $phoneNumId = (string)(sk_wa_cloud_config($settings, $vendorId > 0 ? $vendorId : null)['phone_number_id'] ?? '');
     $preview = sk_wa_flow_studio_send_preview($flowRow);
     $allowedFieldKeys = array_keys(is_array($preview['fields'] ?? null) ? $preview['fields'] : []);
     $flowActionData = [];
@@ -753,7 +798,7 @@ function sk_wa_flow_studio_send_message($waCloud, array $flowRow, string $peer, 
             $flowActionData[$fk] = (string)$data[$fk];
         }
     }
-    $flowToken = 'fs|' . $vendorId . '|' . (preg_replace('/\D+/', '', $peer) ?: '0') . '|' . substr(md5($metaId . microtime(true) . json_encode($data)), 0, 12);
+    $flowToken = sk_wa_flow_build_correlation_token($vendorId, $campId, $flowId, $peer, $legRecId);
 
     if ($channel === 'interactive') {
         $entry = sk_wa_flow_studio_entry_message($flowRow, $data);
@@ -799,11 +844,21 @@ function sk_wa_flow_studio_send_message($waCloud, array $flowRow, string $peer, 
         }
         $res = $waCloud->send_interactive($peer, $interactive);
         $wamid = (string)($res['data']['messages'][0]['id'] ?? '');
-        if (!empty($res['success'])) {
+        $ok = !empty($res['success']);
+        sk_wa_flow_track_outbound_send($flowRow, $peer, array_merge($trackContext, [
+            'ok'              => $ok,
+            'wamid'           => $wamid,
+            'flow_token'      => $flowToken,
+            'delivery_mode'   => 'interactive',
+            'phone_number_id' => $phoneNumId,
+            'data'            => $data,
+            'error'           => $ok ? '' : (string)($res['message'] ?? 'Standalone interactive Flow send failed.'),
+        ]));
+        if ($ok) {
             if (isset($CI->Sk_Wa_Flow_studio_model)) {
                 $CI->Sk_Wa_Flow_studio_model->add_submission([
                     'vendor_id'     => $vendorId,
-                    'flow_id'       => (int)($flowRow['id'] ?? 0) ?: null,
+                    'flow_id'       => $flowId ?: null,
                     'meta_flow_id'  => $metaId,
                     'contact_phone' => preg_replace('/\D+/', '', $peer) ?? '',
                     'flow_token'    => $flowToken,
@@ -816,6 +871,7 @@ function sk_wa_flow_studio_send_message($waCloud, array $flowRow, string $peer, 
                 'error'         => '',
                 'data'          => $data,
                 'wamid'         => $wamid,
+                'flow_token'    => $flowToken,
                 'raw'           => $res['data'] ?? null,
                 'channel'       => 'interactive',
                 'template_name' => '',
@@ -846,20 +902,11 @@ function sk_wa_flow_studio_send_message($waCloud, array $flowRow, string $peer, 
         return ['ok' => false, 'error' => 'Linked template has no name.', 'channel' => 'template'];
     }
 
-    $vendorId = (int)($flowRow['vendor_id'] ?? 0);
-    $preview = sk_wa_flow_studio_send_preview($flowRow);
-    $allowedFieldKeys = array_keys(is_array($preview['fields'] ?? null) ? $preview['fields'] : []);
-    $flowActionData = [];
-    foreach ($allowedFieldKeys as $fk) {
-        if (array_key_exists($fk, $data) && trim((string)$data[$fk]) !== '') {
-            $flowActionData[$fk] = (string)$data[$fk];
-        }
-    }
     $ctx = $data;
     if (!isset($ctx['customer_phone']) && $peer !== '') {
         $ctx['customer_phone'] = $peer;
     }
-    $ctx['_wa_flow_token'] = 'fs|' . $vendorId . '|' . (preg_replace('/\D+/', '', $peer) ?: '0') . '|' . substr(md5($metaId . microtime(true) . json_encode($data)), 0, 12);
+    $ctx['_wa_flow_token'] = $flowToken;
     if ($flowActionData) {
         $ctx['_wa_flow_action_data'] = $flowActionData;
     }
@@ -905,15 +952,23 @@ function sk_wa_flow_studio_send_message($waCloud, array $flowRow, string $peer, 
     $built = sk_wa_cloud_send_components($template, $ctx);
     $components = is_array($built['components'] ?? null) ? $built['components'] : [];
     $res = $waCloud->send_template($peer, $tplName, $tplLang, $components);
-    if (!empty($res['success'])) {
-        $wamid = '';
-        if (!empty($res['data']['messages'][0]['id'])) {
-            $wamid = (string)$res['data']['messages'][0]['id'];
-        }
+    $wamid = (string)($res['data']['messages'][0]['id'] ?? '');
+    $ok = !empty($res['success']);
+    sk_wa_flow_track_outbound_send($flowRow, $peer, array_merge($trackContext, [
+        'ok'              => $ok,
+        'wamid'           => $wamid,
+        'flow_token'      => $flowToken,
+        'delivery_mode'   => 'template',
+        'template_id'     => (int)($template['id'] ?? 0),
+        'template_name'   => $tplName,
+        'phone_number_id' => $phoneNumId,
+        'data'            => $data,
+        'error'           => $ok ? '' : (string)($res['message'] ?? 'Send Flow template failed.'),
+    ]));
+    if ($ok) {
         try {
             $CI->load->helper('sk_wa_inbox');
             if (function_exists('sk_wa_inbox_store_outbound')) {
-                $cfg = sk_wa_cloud_config($settings, $vendorId > 0 ? $vendorId : null);
                 $outPayload = [
                     'messaging_product' => 'whatsapp',
                     'recipient_type'    => 'individual',
@@ -925,17 +980,18 @@ function sk_wa_flow_studio_send_message($waCloud, array $flowRow, string $peer, 
                         'components' => $components,
                     ],
                 ];
-                sk_wa_inbox_store_outbound($peer, $outPayload, is_array($res) ? $res : [], $vendorId, (string)($cfg['phone_number_id'] ?? ''));
+                sk_wa_inbox_store_outbound($peer, $outPayload, is_array($res) ? $res : [], $vendorId, $phoneNumId);
             }
         } catch (Throwable $e) {
             log_message('error', 'Flow template inbox store: ' . $e->getMessage());
         }
         if (isset($CI->Sk_Wa_Flow_studio_model)) {
             $CI->Sk_Wa_Flow_studio_model->add_submission([
-                'vendor_id'     => (int)($flowRow['vendor_id'] ?? 0),
-                'flow_id'       => (int)($flowRow['id'] ?? 0) ?: null,
+                'vendor_id'     => $vendorId,
+                'flow_id'       => $flowId ?: null,
                 'meta_flow_id'  => $metaId,
                 'contact_phone' => preg_replace('/\D+/', '', $peer) ?? '',
+                'flow_token'    => $flowToken,
                 'payload_json'  => json_encode([
                     'channel'       => 'template',
                     'template_name' => $tplName,
@@ -950,6 +1006,7 @@ function sk_wa_flow_studio_send_message($waCloud, array $flowRow, string $peer, 
             'error'         => '',
             'data'          => $data,
             'wamid'         => $wamid,
+            'flow_token'    => $flowToken,
             'raw'           => $res['data'] ?? null,
             'channel'       => 'template',
             'template_name' => $tplName,
