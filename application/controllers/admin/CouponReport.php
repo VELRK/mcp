@@ -9,6 +9,8 @@ class CouponReport extends Sk_Base {
         $page   = max(1, (int)($this->input->get('page') ?? 1));
         $limit  = 20;
         $offset = ($page - 1) * $limit;
+        $vid    = $this->scoped_vendor_id();
+        $hasPcVendor = $this->db->field_exists('vendor_id', 'promo_codes');
 
         // Summary per coupon code
         $q = $this->db
@@ -20,6 +22,13 @@ class CouponReport extends Sk_Base {
             ->join('promo_usage pu', 'pu.promo_id = pc.id', 'left')
             ->join('orders o',       'o.id = pu.order_id',  'left');
 
+        if ($vid > 0) {
+            if ($hasPcVendor) {
+                $q->where('pc.vendor_id', $vid);
+            } else {
+                $q->where('1=0', null, false);
+            }
+        }
         if ($search) $q->like('pc.code', $search);
 
         $summaries = $q->group_by('pc.id')
@@ -36,6 +45,13 @@ class CouponReport extends Sk_Base {
             ->join('users u',        'u.id = pu.user_id',   'left')
             ->join('orders o',       'o.id = pu.order_id',  'left');
 
+        if ($vid > 0) {
+            if ($hasPcVendor) {
+                $q2->where('pc.vendor_id', $vid);
+            } else {
+                $q2->where('1=0', null, false);
+            }
+        }
         if ($search) $q2->like('pc.code', $search);
 
         $usage_log = $q2->order_by('pu.used_at DESC')->limit(100)->get()->result_array();

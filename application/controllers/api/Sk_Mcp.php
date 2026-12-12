@@ -10,18 +10,24 @@ class Sk_Mcp extends Sk_Base_Api {
         $this->load->helper('sk_mcp_tool');
     }
 
+    private function _resolved_tenant(array $payload): array {
+        $reqTenant = $payload['tenant'] ?? $payload['tenant_id'] ?? null;
+        $verifiedId = $this->require_mcp_tenant($reqTenant);
+        return sk_mcp_tool_resolve_tenant($verifiedId > 0 ? $verifiedId : $reqTenant);
+    }
+
     public function tool() {
         $payload = $this->body();
         if (empty($payload)) {
             $payload = $this->input->get(null, true);
         }
 
+        $tenant = $this->_resolved_tenant($payload);
         $query = trim((string)($payload['query'] ?? $payload['message'] ?? $payload['text'] ?? $this->input->get('q', true)));
         if ($query === '') {
             return $this->error('Missing product query.', 400, ['expected' => 'query|message|text']);
         }
 
-        $tenant = sk_mcp_tool_resolve_tenant($payload['tenant'] ?? $payload['tenant_id'] ?? null);
         $data = sk_mcp_tool_find_products($query, $tenant, 5);
 
         if (empty($data['results'])) {
@@ -57,12 +63,12 @@ class Sk_Mcp extends Sk_Base_Api {
         if (empty($payload)) {
             $payload = $this->input->get(null, true);
         }
+        $tenant = $this->_resolved_tenant($payload);
         $query = trim((string)($payload['query'] ?? $payload['message'] ?? $payload['text'] ?? $this->input->get('q', true)));
         if ($query === '') {
             return $this->error('Missing query.', 400, ['expected' => 'query']);
         }
 
-        $tenant = sk_mcp_tool_resolve_tenant($payload['tenant'] ?? $payload['tenant_id'] ?? null);
         $result = sk_mcp_tool_find_products($query, ['tenant' => $tenant['tenant']], 5);
         if (empty($result['results'])) {
             return $this->error('No products found for the current tenant.', 404, ['tenant' => $tenant, 'parsed' => $result['parsed']]);
@@ -83,13 +89,13 @@ class Sk_Mcp extends Sk_Base_Api {
             $payload = $this->input->get(null, true);
         }
 
+        $tenant = $this->_resolved_tenant($payload);
         $productId = (int)($payload['product_id'] ?? 0);
         $variantId = (int)($payload['variant_id'] ?? 0);
         if ($productId <= 0) {
             return $this->error('product_id is required.', 400, ['expected' => 'product_id']);
         }
 
-        $tenant = sk_mcp_tool_resolve_tenant($payload['tenant'] ?? $payload['tenant_id'] ?? null);
         $result = sk_ai_mcp_execute_tool('check_stock', ['product_id' => $productId, 'variant_id' => $variantId], ['tenant_id' => (int)$tenant['tenant']]);
 
         if (!$result['success']) {
@@ -110,12 +116,12 @@ class Sk_Mcp extends Sk_Base_Api {
             $payload = $this->input->get(null, true);
         }
 
+        $tenant = $this->_resolved_tenant($payload);
         $phone = trim((string)($payload['phone'] ?? $payload['customer_phone'] ?? ''));
         if ($phone === '') {
             return $this->error('phone is required.', 400, ['expected' => 'phone|customer_phone']);
         }
 
-        $tenant = sk_mcp_tool_resolve_tenant($payload['tenant'] ?? $payload['tenant_id'] ?? null);
         $result = sk_ai_mcp_execute_tool('get_customer', ['phone' => $phone], ['tenant_id' => (int)$tenant['tenant']]);
 
         if (!$result['success']) {
@@ -136,11 +142,11 @@ class Sk_Mcp extends Sk_Base_Api {
             $payload = $this->input->get(null, true);
         }
 
+        $tenant = $this->_resolved_tenant($payload);
         if (empty($payload['phone']) && empty($payload['customer_phone'])) {
             return $this->error('phone is required.', 400, ['expected' => 'phone|customer_phone']);
         }
 
-        $tenant = sk_mcp_tool_resolve_tenant($payload['tenant'] ?? $payload['tenant_id'] ?? null);
         $result = sk_ai_mcp_execute_tool('save_customer', $payload, ['tenant_id' => (int)$tenant['tenant']]);
 
         if (!$result['success']) {
@@ -161,12 +167,12 @@ class Sk_Mcp extends Sk_Base_Api {
             $payload = $this->input->get(null, true);
         }
 
+        $tenant = $this->_resolved_tenant($payload);
         $orderId = (int)($payload['order_id'] ?? $payload['id'] ?? 0);
         if ($orderId <= 0) {
             return $this->error('order_id is required.', 400, ['expected' => 'order_id']);
         }
 
-        $tenant = sk_mcp_tool_resolve_tenant($payload['tenant'] ?? $payload['tenant_id'] ?? null);
         $result = sk_ai_mcp_execute_tool('get_order_status', ['order_id' => $orderId], ['tenant_id' => (int)$tenant['tenant']]);
 
         if (!$result['success']) {
@@ -187,12 +193,12 @@ class Sk_Mcp extends Sk_Base_Api {
             $payload = $this->input->get(null, true);
         }
 
+        $tenant = $this->_resolved_tenant($payload);
         $orderId = (int)($payload['order_id'] ?? $payload['id'] ?? 0);
         if ($orderId <= 0) {
             return $this->error('order_id is required.', 400, ['expected' => 'order_id']);
         }
 
-        $tenant = sk_mcp_tool_resolve_tenant($payload['tenant'] ?? $payload['tenant_id'] ?? null);
         $result = sk_ai_mcp_execute_tool('generate_invoice', ['order_id' => $orderId], ['tenant_id' => (int)$tenant['tenant']]);
 
         if (!$result['success']) {
@@ -213,12 +219,12 @@ class Sk_Mcp extends Sk_Base_Api {
             $payload = $this->input->get(null, true);
         }
 
+        $tenant = $this->_resolved_tenant($payload);
         $orderId = (int)($payload['order_id'] ?? $payload['id'] ?? 0);
         if ($orderId <= 0) {
             return $this->error('order_id is required.', 400, ['expected' => 'order_id']);
         }
 
-        $tenant = sk_mcp_tool_resolve_tenant($payload['tenant'] ?? $payload['tenant_id'] ?? null);
         $result = sk_ai_mcp_execute_tool('get_delivery_status', ['order_id' => $orderId], ['tenant_id' => (int)$tenant['tenant']]);
 
         if (!$result['success']) {
@@ -239,7 +245,7 @@ class Sk_Mcp extends Sk_Base_Api {
             $payload = $this->input->get(null, true);
         }
 
-        $tenant = sk_mcp_tool_resolve_tenant($payload['tenant'] ?? $payload['tenant_id'] ?? null);
+        $tenant = $this->_resolved_tenant($payload);
         $result = sk_ai_mcp_execute_tool('human_handoff', $payload, ['tenant_id' => (int)$tenant['tenant']]);
 
         if (!$result['success']) {

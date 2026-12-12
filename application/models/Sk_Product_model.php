@@ -456,15 +456,30 @@ class Sk_Product_model extends CI_Model {
     }
 
     /** Clamp all negative product/variant stocks to 0 (repair bad data). @return int rows touched */
-    public function clamp_negative_stocks(): int {
+    public function clamp_negative_stocks(?int $vendor_id = null): int {
         $n = 0;
-        $this->db->set('stock', 0)->where('stock <', 0)->update('products');
+        $vid = (int)($vendor_id ?? 0);
+        $this->db->set('stock', 0)->where('stock <', 0);
+        if ($vid > 0) {
+            $this->db->where('vendor_id', $vid);
+        }
+        $this->db->update('products');
         $n += (int)$this->db->affected_rows();
         if ($this->variant_model()->schema_ready() && $this->db->table_exists('product_variants')) {
-            $this->db->set('stock', 0)->where('stock <', 0)->update('product_variants');
-            $n += (int)$this->db->affected_rows();
+            if ($vid > 0) {
+                $prodIds = array_column($this->db->select('id')->where('vendor_id', $vid)->get('products')->result_array(), 'id');
+                if (empty($prodIds)) {
+                    return $n;
+                }
+                $this->db->set('stock', 0)->where('stock <', 0)->where_in('product_id', $prodIds)->update('product_variants');
+                $n += (int)$this->db->affected_rows();
+                $ids = $this->db->select('product_id')->where_in('product_id', $prodIds)->group_by('product_id')->get('product_variants')->result_array();
+            } else {
+                $this->db->set('stock', 0)->where('stock <', 0)->update('product_variants');
+                $n += (int)$this->db->affected_rows();
+                $ids = $this->db->select('product_id')->group_by('product_id')->get('product_variants')->result_array();
+            }
             // Re-sync products that have variants
-            $ids = $this->db->select('product_id')->group_by('product_id')->get('product_variants')->result_array();
             foreach ($ids as $row) {
                 $this->sync_product_stock_from_variants((int)$row['product_id']);
             }
@@ -931,7 +946,10 @@ class Sk_Product_model extends CI_Model {
         if ($vendor_id) $this->db->where('vendor_id', $vendor_id);
         return $this->db->count_all_results('products');
     }
-    public function low_stock_count() {
+    public function low_stock_count(?int $vendor_id = null) {
+        if ($vendor_id && $vendor_id > 0) {
+            $this->db->where('vendor_id', (int)$vendor_id);
+        }
         return $this->db->where('stock <=', $this->db->query('SELECT low_stock_alert FROM products LIMIT 1')->row()->low_stock_alert ?? 5)
                         ->count_all_results('products');
     }

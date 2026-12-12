@@ -31,12 +31,15 @@ class Orders extends Sk_Base {
         if (!in_array($sourceFilter, ['web', 'app', 'unknown'], true)) {
             $sourceFilter = '';
         }
+        $scopedVid = $this->scoped_vendor_id();
+        $vendorFilter = $scopedVid > 0 ? $scopedVid : ((int)$this->input->get('vendor_id') ?: null);
         $filters = [
             'tab'            => $tab,
             'status'         => $statusFilter,
             'payment_status' => $this->input->get('payment_status', TRUE),
             'order_source'   => $sourceFilter,
             'search'         => $this->input->get('search', TRUE),
+            'vendor_id'      => $vendorFilter,
         ];
 
         $data['title']   = 'Orders - Talk AI Pilot Admin';
@@ -51,6 +54,7 @@ class Orders extends Sk_Base {
             'payment_status' => $filters['payment_status'],
             'order_source'   => $filters['order_source'],
             'search'         => $filters['search'],
+            'vendor_id'      => $vendorFilter,
         ];
         $data['count_orders'] = $this->Sk_Order_model->count_admin($baseCounts + ['tab' => 'orders']);
         $data['count_abandoned'] = $this->Sk_Order_model->count_admin($baseCounts + ['tab' => 'abandoned']);
@@ -59,8 +63,9 @@ class Orders extends Sk_Base {
 
     public function view($id) {
         $this->Sk_Order_model->ensure_order_source_schema();
+        $vid = $this->scoped_vendor_id();
         $data['title'] = 'Order Detail';
-        $data['order'] = $this->Sk_Order_model->get_by_id($id);
+        $data['order'] = $this->Sk_Order_model->get_by_id((int)$id, null, $vid > 0 ? $vid : null);
         if (!$data['order']) show_404();
 
         $this->render('orders/view', $data);
@@ -68,25 +73,26 @@ class Orders extends Sk_Base {
 
     public function update_status($id) {
         $this->Sk_Order_model->ensure_payment_attempt_status();
+        $vid = $this->scoped_vendor_id();
         $allowed = ['payment_attempt','pending','confirmed','processing','shipped','delivered','cancelled','returned'];
         $status  = $this->input->post('status', TRUE);
         if (!in_array($status, $allowed)) return $this->json(['success' => false, 'message' => 'Invalid status.']);
 
         $tracking = $this->input->post('tracking_number', TRUE);
-        $orderBefore = $this->Sk_Order_model->get_by_id($id);
+        $orderBefore = $this->Sk_Order_model->get_by_id((int)$id, null, $vid > 0 ? $vid : null);
         if (!$orderBefore) {
-            return $this->json(['success' => false, 'message' => 'Order not found.']);
+            return $this->json(['success' => false, 'message' => 'Order not found.'], 404);
         }
 
         if ($status === 'cancelled') {
             if ($orderBefore['status'] !== 'cancelled') {
                 $settings = $this->Sk_Admin_model->get_settings();
-                $result = $this->Sk_Order_model->cancel_order((int)$id, null, $settings, true);
+                $result = $this->Sk_Order_model->cancel_order((int)$id, null, $settings, true, $vid > 0 ? $vid : null);
                 if (!$result['ok']) {
                     return $this->json(['success' => false, 'message' => $result['message']]);
                 }
             }
-            $order = $this->Sk_Order_model->get_by_id($id);
+            $order = $this->Sk_Order_model->get_by_id((int)$id, null, $vid > 0 ? $vid : null);
             if ($order) {
                 $this->load->helper(['sk_mailer', 'sk_whatsapp']);
                 $settings = $this->Sk_Admin_model->get_settings();
@@ -99,11 +105,11 @@ class Orders extends Sk_Base {
             return $this->json(['success' => true, 'message' => 'Order cancelled.']);
         }
 
-        $this->Sk_Order_model->update_status($id, $status);
+        $this->Sk_Order_model->update_status((int)$id, $status, $vid > 0 ? $vid : null);
         if ($tracking) {
-            $this->db->where('id', $id)->update('orders', ['tracking_number' => $tracking]);
+            $this->db->where('id', (int)$id)->update('orders', ['tracking_number' => $tracking]);
         }
-        $order = $this->Sk_Order_model->get_by_id($id);
+        $order = $this->Sk_Order_model->get_by_id((int)$id, null, $vid > 0 ? $vid : null);
         if ($order) {
             $this->load->helper(['sk_mailer', 'sk_whatsapp']);
             $settings = $this->Sk_Admin_model->get_settings();
@@ -115,7 +121,8 @@ class Orders extends Sk_Base {
     }
 
     public function invoice($id) {
-        $order = $this->Sk_Order_model->get_by_id($id);
+        $vid = $this->scoped_vendor_id();
+        $order = $this->Sk_Order_model->get_by_id((int)$id, null, $vid > 0 ? $vid : null);
         if (!$order) show_404();
         $settings = $this->Sk_Admin_model->get_settings();
         $invoice = sk_invoice_build($order, $settings);
@@ -123,9 +130,10 @@ class Orders extends Sk_Base {
     }
 
     public function send_invoice($id) {
-        $order = $this->Sk_Order_model->get_by_id($id);
+        $vid = $this->scoped_vendor_id();
+        $order = $this->Sk_Order_model->get_by_id((int)$id, null, $vid > 0 ? $vid : null);
         if (!$order) {
-            return $this->json(['success' => false, 'message' => 'Order not found.']);
+            return $this->json(['success' => false, 'message' => 'Order not found.'], 404);
         }
         $settings = $this->Sk_Admin_model->get_settings();
         $this->load->helper('sk_mailer');
@@ -140,13 +148,23 @@ class Orders extends Sk_Base {
     }
 
     public function void_invoice($id) {
-        $result = $this->Sk_Order_model->void_invoice((int)$id, true);
+        $vid = $this->scoped_vendor_id();
+        $order = $this->Sk_Order_model->get_by_id((int)$id, null, $vid > 0 ? $vid : null);
+        if (!$order) {
+            return $this->json(['success' => false, 'message' => 'Order not found.'], 404);
+        }
+        $result = $this->Sk_Order_model->void_invoice((int)$id, true, $vid > 0 ? $vid : null);
         return $this->json(['success' => !empty($result['ok']), 'message' => $result['message']]);
     }
 
     public function initiate_refund($id) {
+        $vid = $this->scoped_vendor_id();
+        $order = $this->Sk_Order_model->get_by_id((int)$id, null, $vid > 0 ? $vid : null);
+        if (!$order) {
+            return $this->json(['success' => false, 'message' => 'Order not found.'], 404);
+        }
         $settings = $this->Sk_Admin_model->get_settings();
-        $result = $this->Sk_Order_model->initiate_refund((int)$id, $settings, 'Refund initiated by shop');
+        $result = $this->Sk_Order_model->initiate_refund((int)$id, $settings, 'Refund initiated by shop', $vid > 0 ? $vid : null);
         return $this->json(['success' => !empty($result['ok']), 'message' => $result['message']]);
     }
 }

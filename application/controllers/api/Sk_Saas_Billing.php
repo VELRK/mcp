@@ -82,8 +82,7 @@ class Sk_Saas_Billing extends Sk_Base_Api {
         if ($mcp !== '' && hash_equals($mcp, $token)) {
             return true;
         }
-        // Dev convenience: if neither token configured, allow (same pattern as empty MCP gate elsewhere)
-        return $saas === '' && $mcp === '';
+        return false;
     }
 
     protected function _request_token(): string {

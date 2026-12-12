@@ -5,6 +5,11 @@ require_once APPPATH . 'controllers/admin/Sk_Base.php';
 
 class Settings extends Sk_Base {
 
+    public function __construct() {
+        parent::__construct();
+        $this->vendor_context->require_super_admin();
+    }
+
     public function index() {
         $this->load->helper(['sk_invoice', 'sk_isms', 'sk_whatsapp', 'sk_whatsapp_cloud', 'sk_ai_workflow']);
         foreach ([

@@ -5,6 +5,11 @@ require_once APPPATH . 'controllers/admin/Sk_Base.php';
 
 class Blogs extends Sk_Base {
 
+    public function __construct() {
+        parent::__construct();
+        $this->vendor_context->require_super_admin();
+    }
+
     public function index() {
         $data['title'] = 'Blogs';
         $data['blogs'] = $this->db

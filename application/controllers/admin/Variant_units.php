@@ -7,6 +7,7 @@ class Variant_units extends Sk_Base {
 
     public function __construct() {
         parent::__construct();
+        $this->vendor_context->require_super_admin();
         $this->load->model('Sk_Variant_unit_model');
     }
 

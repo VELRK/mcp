@@ -467,8 +467,16 @@ class Sk_User_model extends CI_Model {
         }
     }
 
-    public function total_users()     { return $this->db->count_all('users'); }
-    public function new_users_today() {
+    public function total_users(?int $vendor_id = null) {
+        if ($vendor_id && $vendor_id > 0 && $this->db->field_exists('vendor_id', 'users')) {
+            $this->db->where('vendor_id', (int)$vendor_id);
+        }
+        return $this->db->count_all_results('users');
+    }
+    public function new_users_today(?int $vendor_id = null) {
+        if ($vendor_id && $vendor_id > 0 && $this->db->field_exists('vendor_id', 'users')) {
+            $this->db->where('vendor_id', (int)$vendor_id);
+        }
         return $this->db->where('DATE(created_at) = CURDATE()', null, false)->count_all_results('users');
     }
 

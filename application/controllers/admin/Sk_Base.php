@@ -133,23 +133,41 @@ class Sk_Base extends CI_Controller {
         return null;
     }
 
+    /**
+     * Scoped vendor ID for the logged-in user (0 when platform super-admin is not impersonating).
+     */
+    protected function scoped_vendor_id(): int {
+        return (int)($this->current_vendor_id() ?? 0);
+    }
+
+    /**
+     * Enforce strict tenant ownership on any single-record fetch before view/update/delete.
+     */
+    protected function assert_vendor_record(?array $row, string $field = 'vendor_id', int $status = 403): void {
+        if (!$row) {
+            show_404();
+        }
+        $vid = $this->scoped_vendor_id();
+        if ($vid < 1) {
+            return;
+        }
+        $rowVendor = (int)($row[$field] ?? 0);
+        if ($rowVendor !== $vid) {
+            show_error('Access denied: this record does not belong to your tenant.', $status);
+        }
+    }
+
     protected function assert_product_vendor_access(?array $product): void {
         if (!$product) show_404();
-        $vid = $this->current_vendor_id();
-        if (!$vid) {
+        $vid = $this->scoped_vendor_id();
+        if ($vid < 1) {
             return;
         }
         $productVendor = (int)($product['vendor_id'] ?? 0);
-        // Unassigned products (vendor_id NULL/0) are editable by scoped vendors —
-        // they were usually created by super-admin before marketplace assignment.
-        if ($productVendor === 0) {
-            return;
-        }
         if ($productVendor !== $vid) {
             show_error(
                 'Access denied: this product belongs to another vendor (product vendor_id='
-                . $productVendor . ', your vendor_id=' . $vid
-                . '). Log in as main Admin (not Vendor) or exit vendor impersonation, then try again.',
+                . $productVendor . ', your vendor_id=' . $vid . ').',
                 403
             );
         }

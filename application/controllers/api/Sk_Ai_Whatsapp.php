@@ -15,8 +15,13 @@ class Sk_Ai_Whatsapp extends Sk_Base_Api {
         if (empty($payload)) {
             $payload = $this->input->post() ?: $this->input->get(null, true);
         }
+        $verifiedTenant = $this->require_mcp_tenant($payload['vendor_id'] ?? $payload['tenant_id'] ?? null);
 
         $normalized = sk_ai_normalize_whatsapp_message($payload);
+        if ($verifiedTenant > 0) {
+            $normalized['vendor_id'] = $verifiedTenant;
+            $normalized['tenant_id'] = $verifiedTenant;
+        }
         $tenant = sk_ai_tenant_resolve($normalized);
         $processed = sk_ai_process_whatsapp_message($normalized, $tenant);
         $talkai = sk_ai_build_talkai_response($processed);

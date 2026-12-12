@@ -95,4 +95,58 @@ class Sk_Base_Api extends CI_Controller {
     protected function get_settings() {
         return $this->Sk_Admin_model->get_settings();
     }
+
+    /**
+     * Require service token (X-MCP-Token / X-SaaS-Token / X-Api-Key / Bearer)
+     * or authenticated admin/vendor session. Always overrides client tenant_id
+     * when the caller is a vendor-scoped session.
+     */
+    protected function require_mcp_tenant($requestedTenant = null): int {
+        $token = '';
+        $auth = (string)$this->input->get_request_header('Authorization', true);
+        if (stripos($auth, 'Bearer ') === 0) {
+            $token = trim(substr($auth, 7));
+        }
+        if ($token === '') {
+            foreach (['X-MCP-Token', 'X-SaaS-Token', 'X-Api-Key'] as $hdr) {
+                $v = trim((string)$this->input->get_request_header($hdr, true));
+                if ($v !== '') {
+                    $token = $v;
+                    break;
+                }
+            }
+        }
+
+        if ($token !== '') {
+            $settings = $this->get_settings();
+            $candidates = [
+                trim((string)($settings['wa_mcp_token'] ?? '')),
+                trim((string)($settings['saas_billing_token'] ?? '')),
+                trim((string)(getenv('WA_MCP_TOKEN') ?: getenv('MCP_TOKEN') ?: '')),
+                trim((string)(getenv('META_BA_CONNECTOR_API_KEY') ?: '')),
+            ];
+            foreach ($candidates as $cand) {
+                if ($cand !== '' && hash_equals($cand, $token)) {
+                    $tid = (int)preg_replace('/[^0-9]/', '', (string)$requestedTenant);
+                    return $tid;
+                }
+            }
+        }
+
+        if (!isset($this->session)) {
+            $this->load->library('session');
+        }
+        $sessionVendor = (int)($this->session->userdata('sk_vendor_id') ?? 0);
+        if ($sessionVendor > 0) {
+            return $sessionVendor;
+        }
+        $adminId = (int)($this->session->userdata('sk_admin_id') ?? 0);
+        $role = strtolower(trim((string)$this->session->userdata('sk_admin_role')));
+        if ($adminId > 0 && in_array($role, ['superadmin', 'admin'], true)) {
+            return (int)preg_replace('/[^0-9]/', '', (string)$requestedTenant);
+        }
+
+        $this->error('Unauthorized: valid MCP service token or admin session required.', 403);
+        return 0;
+    }
 }

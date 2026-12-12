@@ -288,9 +288,10 @@ class Whatsapp extends Sk_Base {
         if ($action !== 'release') {
             return $this->json(['success' => false, 'message' => 'Take control is off, so a chat is not frozen. The agent keeps replying.']);
         }
-        $conv = $this->Sk_Whatsapp_cloud_model->get_conversation($convId);
+        $vid = $this->_resolve_ops_vendor_id();
+        $conv = $this->Sk_Whatsapp_cloud_model->get_conversation($convId, $vid);
         if (!$conv) {
-            return $this->json(['success' => false, 'message' => 'Conversation not found.']);
+            return $this->json(['success' => false, 'message' => 'Conversation not found.'], 404);
         }
         $phoneId = trim((string)($conv['phone_number_id'] ?? ''));
         if ($phoneId === '') {
@@ -789,11 +790,7 @@ class Whatsapp extends Sk_Base {
         } else {
             $ids = $this->input->post('customer_ids');
             $audienceVid = $this->_audience_vendor_id();
-            // Selected IDs: load by id without dropping rows due to ops vendor mismatch.
-            $users = $this->Sk_Whatsapp_cloud_model->get_customers_by_ids(is_array($ids) ? $ids : [], 0);
-            if (!$users && $audienceVid > 0) {
-                $users = $this->Sk_Whatsapp_cloud_model->get_customers_by_ids(is_array($ids) ? $ids : [], $audienceVid);
-            }
+            $users = $this->Sk_Whatsapp_cloud_model->get_customers_by_ids(is_array($ids) ? $ids : [], $audienceVid);
             foreach ($users as $user) {
                 $phone = sk_whatsapp_normalize_phone((string)($user['phone'] ?? ''), $settings);
                 if (strlen($phone) < 8 || isset($seen[$phone])) {
@@ -852,11 +849,11 @@ class Whatsapp extends Sk_Base {
         $status = trim((string)$this->input->get('status', TRUE));
         $data['title'] = 'Campaign tracking';
         $data['campaign'] = $campaign;
-        $data['template'] = $this->Sk_Whatsapp_cloud_model->get_template((int)$campaign['template_id']);
+        $data['template'] = $this->Sk_Whatsapp_cloud_model->get_template((int)$campaign['template_id'], $vid);
         $data['recipients'] = $this->Sk_Whatsapp_cloud_model->list_recipients((int)$id, 300, 0, $status);
         $data['filter_status'] = $status;
         $data['modules'] = sk_wa_cloud_customer_modules();
-        $data['ready'] = sk_wa_cloud_is_ready($this->Sk_Admin_model->get_settings());
+        $data['ready'] = sk_wa_cloud_is_ready($this->Sk_Admin_model->get_settings(), $vid > 0 ? $vid : null);
         $this->render('whatsapp/campaign_view', $data);
     }
 
@@ -868,10 +865,10 @@ class Whatsapp extends Sk_Base {
             return $this->json(['success' => false, 'message' => 'Campaign not found.'], 404);
         }
         $settings = $this->Sk_Admin_model->get_settings();
-        if (!sk_wa_cloud_is_ready($settings)) {
+        if (!sk_wa_cloud_is_ready($settings, $vid > 0 ? $vid : null)) {
             return $this->json(['success' => false, 'message' => 'Connect Meta Cloud API in Settings → WhatsApp Cloud.']);
         }
-        $tpl = $this->Sk_Whatsapp_cloud_model->get_template((int)$campaign['template_id']);
+        $tpl = $this->Sk_Whatsapp_cloud_model->get_template((int)$campaign['template_id'], $vid);
         if (!$tpl) {
             return $this->json(['success' => false, 'message' => 'Template is missing.']);
         }
@@ -939,6 +936,9 @@ class Whatsapp extends Sk_Base {
         $failN = 0;
         foreach ($batch as $row) {
             $user = !empty($row['user_id']) ? $this->Sk_User_model->get_by_id((int)$row['user_id']) : null;
+            if ($user && $vid > 0 && (int)($user['vendor_id'] ?? 0) !== $vid) {
+                $user = null;
+            }
             $ctx = array_merge(sk_wa_cloud_load_customer_context($user ?: [
                 'name'  => (string)($row['name'] ?? ''),
                 'phone' => (string)$row['phone'],
@@ -1039,7 +1039,7 @@ class Whatsapp extends Sk_Base {
                 'variables_json' => json_encode($built['resolved'], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES),
                 'sent_at'        => date('Y-m-d H:i:s'),
             ]);
-            $conv = $this->Sk_Whatsapp_cloud_model->find_or_create_conversation((string)$row['phone'], (string)($row['name'] ?? ''));
+            $conv = $this->Sk_Whatsapp_cloud_model->find_or_create_conversation((string)$row['phone'], (string)($row['name'] ?? ''), $vid);
             if ($wamid === '' || !$this->Sk_Whatsapp_cloud_model->find_by_wamid($wamid)) {
             $this->Sk_Whatsapp_cloud_model->add_message((int)$conv['id'], [
                 'wamid'         => $wamid ?: null,
@@ -1061,7 +1061,7 @@ class Whatsapp extends Sk_Base {
             usleep(150000);
         }
         $this->Sk_Whatsapp_cloud_model->recount_campaign($id);
-        $fresh = $this->Sk_Whatsapp_cloud_model->get_campaign($id);
+        $fresh = $this->Sk_Whatsapp_cloud_model->get_campaign($id, $vid);
         return $this->json([
             'success'    => true,
             'processed'  => $processed,

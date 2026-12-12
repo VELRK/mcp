@@ -6,12 +6,14 @@ require_once APPPATH . 'controllers/admin/Sk_Base.php';
 class Promo extends Sk_Base {
 
     public function index() {
+        $vid = $this->scoped_vendor_id();
         $data['title']  = 'Promo Codes - Talk AI Pilot Admin';
-        $data['promos'] = $this->Sk_Promo_model->get_all();
+        $data['promos'] = $this->Sk_Promo_model->get_all(20, 0, $vid > 0 ? $vid : null);
         $this->render('promo/list', $data);
     }
 
     public function store() {
+        $vid = $this->scoped_vendor_id();
         $data = [
             'code'           => $this->input->post('code', TRUE),
             'description'    => $this->input->post('description', TRUE),
@@ -25,16 +27,25 @@ class Promo extends Sk_Base {
             'expires_at'     => $this->input->post('expires_at') ?: null,
             'status'         => $this->input->post('status') ?? 1,
         ];
+        if ($vid > 0) {
+            $data['vendor_id'] = $vid;
+        }
         $this->Sk_Promo_model->create($data);
         $this->json(['success' => true]);
     }
 
     public function edit($id) {
-        $promo = $this->Sk_Promo_model->get_by_id($id);
+        $vid = $this->scoped_vendor_id();
+        $promo = $this->Sk_Promo_model->get_by_id((int)$id, $vid > 0 ? $vid : null);
+        if (!$promo) return $this->json(['success' => false, 'message' => 'Not found'], 404);
         $this->json(['success' => true, 'data' => $promo]);
     }
 
     public function update($id) {
+        $vid = $this->scoped_vendor_id();
+        $promo = $this->Sk_Promo_model->get_by_id((int)$id, $vid > 0 ? $vid : null);
+        if (!$promo) return $this->json(['success' => false, 'message' => 'Not found'], 404);
+
         $data = [
             'code'           => $this->input->post('code', TRUE),
             'description'    => $this->input->post('description', TRUE),
@@ -48,12 +59,15 @@ class Promo extends Sk_Base {
             'expires_at'     => $this->input->post('expires_at') ?: null,
             'status'         => $this->input->post('status') ?? 1,
         ];
-        $this->Sk_Promo_model->update($id, $data);
+        $this->Sk_Promo_model->update((int)$id, $data, $vid > 0 ? $vid : null);
         $this->json(['success' => true]);
     }
 
     public function delete($id) {
-        $this->Sk_Promo_model->delete($id);
+        $vid = $this->scoped_vendor_id();
+        $promo = $this->Sk_Promo_model->get_by_id((int)$id, $vid > 0 ? $vid : null);
+        if (!$promo) return $this->json(['success' => false, 'message' => 'Not found'], 404);
+        $this->Sk_Promo_model->delete((int)$id, $vid > 0 ? $vid : null);
         $this->json(['success' => true]);
     }
 }

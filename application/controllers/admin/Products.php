@@ -132,7 +132,10 @@ class Products extends Sk_Base {
     }
 
     public function sync_catalog() {
-        $vendorId = (int)($this->input->get('vendor_id') ?: $this->current_vendor_id() ?: $this->input->post('vendor_id'));
+        $scopedVid = $this->scoped_vendor_id();
+        $vendorId = $scopedVid > 0
+            ? $scopedVid
+            : (int)($this->input->get('vendor_id') ?: $this->input->post('vendor_id'));
         $wantsJson = $this->_catalog_sync_wants_json();
         if ($vendorId < 1) {
             $message = 'Select a vendor before syncing the catalog.';
@@ -504,7 +507,7 @@ class Products extends Sk_Base {
         }
         $own = (int)($this->current_vendor_id() ?? 0);
         $productVendor = (int)($product['vendor_id'] ?? 0);
-        if ($own > 0 && $productVendor > 0 && $productVendor !== $own) {
+        if ($own > 0 && $productVendor !== $own) {
             return $this->json(['success' => false, 'message' => 'Access denied.'], 403);
         }
         $this->Sk_Product_model->delete($id);
@@ -538,7 +541,7 @@ class Products extends Sk_Base {
             }
             if ($own > 0) {
                 $productVendor = (int)($product['vendor_id'] ?? 0);
-                if ($productVendor > 0 && $productVendor !== $own) {
+                if ($productVendor !== $own) {
                     $skipped++;
                     continue;
                 }

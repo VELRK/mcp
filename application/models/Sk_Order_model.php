@@ -48,22 +48,72 @@ class Sk_Order_model extends CI_Model {
         return $order_id;
     }
 
-    public function get_by_id($id, $user_id = null) {
-        $this->db->where('o.id', $id);
-        if ($user_id) $this->db->where('o.user_id', $user_id);
+    public function order_belongs_to_vendor(int $order_id, int $vendor_id): bool {
+        if ($order_id < 1 || $vendor_id < 1) {
+            return false;
+        }
+        $this->db->from('orders o')->where('o.id', $order_id);
+        $this->_apply_vendor_scope($vendor_id, 'o');
+        return (int)$this->db->count_all_results() > 0;
+    }
+
+    protected function _apply_vendor_scope(?int $vendor_id, string $alias = 'o'): void {
+        $vid = (int)($vendor_id ?? 0);
+        if ($vid < 1) {
+            return;
+        }
+        $parts = [];
+        if ($this->db->field_exists('vendor_id', 'orders')) {
+            $parts[] = "{$alias}.vendor_id = {$vid}";
+        }
+        if ($this->db->table_exists('order_items')) {
+            $oiCond = $this->db->field_exists('vendor_id', 'order_items') ? "oi.vendor_id = {$vid}" : '0=1';
+            $pCond  = ($this->db->table_exists('products') && $this->db->field_exists('vendor_id', 'products'))
+                ? " OR p.vendor_id = {$vid}"
+                : '';
+            $join   = ($pCond !== '') ? ' LEFT JOIN products p ON p.id = oi.product_id' : '';
+            $parts[] = "EXISTS (SELECT 1 FROM order_items oi{$join} WHERE oi.order_id = {$alias}.id AND ({$oiCond}{$pCond}))";
+        }
+        if ($parts) {
+            $this->db->where('(' . implode(' OR ', $parts) . ')', null, false);
+        } else {
+            $this->db->where('1=0', null, false);
+        }
+    }
+
+    public function get_by_id($id, $user_id = null, ?int $vendor_id = null) {
+        $this->db->where('o.id', (int)$id);
+        if ($user_id) $this->db->where('o.user_id', (int)$user_id);
+        if ($vendor_id && $vendor_id > 0) {
+            $this->_apply_vendor_scope($vendor_id, 'o');
+        }
         $order = $this->db->select('o.*, u.name as customer_name, u.email as customer_email')
                           ->from('orders o')
                           ->join('users u', 'u.id = o.user_id', 'left')
                           ->get()->row_array();
         if ($order) {
-            $order['items'] = $this->get_items($id);
-            $order['payment'] = $this->get_payment($id);
+            $order['items'] = $this->get_items((int)$id, $vendor_id);
+            $order['payment'] = $this->get_payment((int)$id);
         }
         return $order;
     }
 
-    public function get_items($order_id) {
-        return $this->db->where('order_id', $order_id)->get('order_items')->result_array();
+    public function get_items($order_id, ?int $vendor_id = null) {
+        $this->db->select('oi.*')->from('order_items oi')->where('oi.order_id', (int)$order_id);
+        $vid = (int)($vendor_id ?? 0);
+        if ($vid > 0) {
+            if ($this->db->table_exists('products') && $this->db->field_exists('vendor_id', 'products')) {
+                $this->db->join('products p', 'p.id = oi.product_id', 'left');
+                if ($this->db->field_exists('vendor_id', 'order_items')) {
+                    $this->db->where("(oi.vendor_id = {$vid} OR p.vendor_id = {$vid})", null, false);
+                } else {
+                    $this->db->where('p.vendor_id', $vid);
+                }
+            } elseif ($this->db->field_exists('vendor_id', 'order_items')) {
+                $this->db->where('oi.vendor_id', $vid);
+            }
+        }
+        return $this->db->get()->result_array();
     }
 
     public function get_payment($order_id) {
@@ -90,8 +140,11 @@ class Sk_Order_model extends CI_Model {
                         ->get('orders')->result_array();
     }
 
-    public function update_status($order_id, $status) {
+    public function update_status($order_id, $status, ?int $vendor_id = null) {
         $order_id = (int)$order_id;
+        if ($vendor_id && $vendor_id > 0 && !$this->order_belongs_to_vendor($order_id, $vendor_id)) {
+            return;
+        }
         $prev = $this->db->select('status')->where('id', $order_id)->get('orders')->row_array();
         $prevStatus = (string)($prev['status'] ?? '');
 
@@ -190,6 +243,9 @@ class Sk_Order_model extends CI_Model {
         if (!empty($filters['order_source']) && in_array($filters['order_source'], ['web', 'app', 'unknown'], true)) {
             $this->db->where('o.order_source', $filters['order_source']);
         }
+        if (!empty($filters['vendor_id']) && (int)$filters['vendor_id'] > 0) {
+            $this->_apply_vendor_scope((int)$filters['vendor_id'], 'o');
+        }
         if (!empty($filters['search'])) {
             $this->db->like('o.order_number', $filters['search']);
         }
@@ -225,29 +281,41 @@ class Sk_Order_model extends CI_Model {
     }
 
     // Stats
-    public function total_orders()   { return $this->db->count_all('orders'); }
-    public function pending_orders() {
-        return $this->db->where_in('status', ['pending', 'payment_attempt'])->count_all_results('orders');
+    public function total_orders(?int $vendor_id = null) {
+        $this->db->from('orders o');
+        $this->_apply_vendor_scope($vendor_id, 'o');
+        return $this->db->count_all_results();
     }
-    public function total_revenue()  {
-        $r = $this->db->select_sum('total')->where('payment_status', 'paid')->get('orders')->row();
+    public function pending_orders(?int $vendor_id = null) {
+        $this->db->from('orders o')->where_in('o.status', ['pending', 'payment_attempt']);
+        $this->_apply_vendor_scope($vendor_id, 'o');
+        return $this->db->count_all_results();
+    }
+    public function total_revenue(?int $vendor_id = null) {
+        $this->db->select_sum('o.total')->from('orders o')->where('o.payment_status', 'paid');
+        $this->_apply_vendor_scope($vendor_id, 'o');
+        $r = $this->db->get()->row();
         return $r->total ?? 0;
     }
-    public function monthly_revenue() {
-        $r = $this->db->select_sum('total')
-                      ->where('payment_status', 'paid')
-                      ->where('MONTH(created_at) = MONTH(NOW()) AND YEAR(created_at) = YEAR(NOW())', null, false)
-                      ->get('orders')->row();
+    public function monthly_revenue(?int $vendor_id = null) {
+        $this->db->select_sum('o.total')
+            ->from('orders o')
+            ->where('o.payment_status', 'paid')
+            ->where('MONTH(o.created_at) = MONTH(NOW()) AND YEAR(o.created_at) = YEAR(NOW())', null, false);
+        $this->_apply_vendor_scope($vendor_id, 'o');
+        $r = $this->db->get()->row();
         return $r->total ?? 0;
     }
-    public function revenue_by_day($days = 30) {
-        $q = $this->db
-            ->select('DATE(created_at) as date, SUM(total) as revenue, COUNT(*) as orders', false)
-            ->where('payment_status', 'paid')
-            ->where('created_at >=', date('Y-m-d', strtotime("-{$days} days")))
-            ->group_by('DATE(created_at)')
+    public function revenue_by_day($days = 30, ?int $vendor_id = null) {
+        $this->db
+            ->select('DATE(o.created_at) as date, SUM(o.total) as revenue, COUNT(*) as orders', false)
+            ->from('orders o')
+            ->where('o.payment_status', 'paid')
+            ->where('o.created_at >=', date('Y-m-d', strtotime("-{$days} days")));
+        $this->_apply_vendor_scope($vendor_id, 'o');
+        $q = $this->db->group_by('DATE(o.created_at)')
             ->order_by('date', 'ASC')
-            ->get('orders');
+            ->get();
         $rows = ($q && is_object($q)) ? $q->result_array() : [];
 
         // Build a full date range so chart shows every day (zero for days with no orders)
@@ -269,15 +337,26 @@ class Sk_Order_model extends CI_Model {
         }
         return $result;
     }
-    public function top_products($limit = 5) {
-        $q = $this->db->select('oi.product_id, MAX(oi.product_name) as product_name, SUM(oi.quantity) as qty_sold, SUM(oi.subtotal) as revenue', false)
-                        ->from('order_items oi')
-                        ->join('orders o', 'o.id = oi.order_id')
-                        ->where('o.payment_status', 'paid')
-                        ->group_by('oi.product_id')
-                        ->order_by('qty_sold', 'DESC')
-                        ->limit($limit)
-                        ->get();
+    public function top_products($limit = 5, ?int $vendor_id = null) {
+        $this->db->select('oi.product_id, MAX(oi.product_name) as product_name, SUM(oi.quantity) as qty_sold, SUM(oi.subtotal) as revenue', false)
+            ->from('order_items oi')
+            ->join('orders o', 'o.id = oi.order_id')
+            ->join('products p', 'p.id = oi.product_id', 'left')
+            ->where('o.payment_status', 'paid');
+        $vid = (int)($vendor_id ?? 0);
+        if ($vid > 0) {
+            if ($this->db->field_exists('vendor_id', 'order_items') && $this->db->field_exists('vendor_id', 'products')) {
+                $this->db->where("(oi.vendor_id = {$vid} OR p.vendor_id = {$vid})", null, false);
+            } elseif ($this->db->field_exists('vendor_id', 'products')) {
+                $this->db->where('p.vendor_id', $vid);
+            } else {
+                $this->_apply_vendor_scope($vid, 'o');
+            }
+        }
+        $q = $this->db->group_by('oi.product_id')
+            ->order_by('qty_sold', 'DESC')
+            ->limit($limit)
+            ->get();
         return ($q && is_object($q)) ? $q->result_array() : [];
     }
 
@@ -301,12 +380,12 @@ class Sk_Order_model extends CI_Model {
         return ['rows' => $rows, 'total' => $total];
     }
 
-    public function recent_orders($limit = 5) {
-        $q = $this->db->select('o.*, u.name as customer_name')
-                        ->from('orders o')
-                        ->join('users u', 'u.id = o.user_id', 'left')
-                        ->order_by('o.created_at', 'DESC')
-                        ->limit($limit)->get();
+    public function recent_orders($limit = 5, ?int $vendor_id = null) {
+        $this->db->select('o.*, u.name as customer_name')
+            ->from('orders o')
+            ->join('users u', 'u.id = o.user_id', 'left');
+        $this->_apply_vendor_scope($vendor_id, 'o');
+        $q = $this->db->order_by('o.created_at', 'DESC')->limit($limit)->get();
         return ($q && is_object($q)) ? $q->result_array() : [];
     }
 
@@ -474,9 +553,9 @@ class Sk_Order_model extends CI_Model {
      *
      * @return array{ok:bool,message:string}
      */
-    public function void_invoice(int $orderId, bool $deactivateUnpaid = true): array {
+    public function void_invoice(int $orderId, bool $deactivateUnpaid = true, ?int $vendorId = null): array {
         $this->ensure_finance_schema();
-        $order = $this->get_by_id($orderId);
+        $order = $this->get_by_id($orderId, null, $vendorId);
         if (!$order) {
             return ['ok' => false, 'message' => 'Order not found.'];
         }
@@ -506,10 +585,10 @@ class Sk_Order_model extends CI_Model {
      *
      * @return array{ok:bool,message:string}
      */
-    public function initiate_refund(int $orderId, array $settings = [], string $reason = 'Refund initiated'): array {
+    public function initiate_refund(int $orderId, array $settings = [], string $reason = 'Refund initiated', ?int $vendorId = null): array {
         $this->ensure_finance_schema();
         $this->load->helper(['sk_currency', 'sk_razorpay']);
-        $order = $this->get_by_id($orderId);
+        $order = $this->get_by_id($orderId, null, $vendorId);
         if (!$order) {
             return ['ok' => false, 'message' => 'Order not found.'];
         }
@@ -575,8 +654,8 @@ class Sk_Order_model extends CI_Model {
      *
      * @return array{ok: bool, message: string}
      */
-    public function cancel_order(int $orderId, ?int $userId = null, array $settings = [], bool $adminForce = false): array {
-        $order = $this->get_by_id($orderId, $userId);
+    public function cancel_order(int $orderId, ?int $userId = null, array $settings = [], bool $adminForce = false, ?int $vendorId = null): array {
+        $order = $this->get_by_id($orderId, $userId, $vendorId);
         if (!$order) {
             return ['ok' => false, 'message' => 'Order not found.'];
         }

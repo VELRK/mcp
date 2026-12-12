@@ -8,7 +8,7 @@ class Sk_Vendor_context {
 
     protected $CI;
     protected $vendor_id = null;
-    protected $is_super = true;
+    protected $is_super = false;
 
     public function __construct() {
         $this->CI =& get_instance();
@@ -17,17 +17,15 @@ class Sk_Vendor_context {
     }
 
     protected function _resolve(): void {
-        $role = $this->CI->session->userdata('sk_admin_role');
+        $this->vendor_id = null;
+        $this->is_super  = false;
+
+        $role = strtolower(trim((string)$this->CI->session->userdata('sk_admin_role')));
         $session_vendor = $this->CI->session->userdata('sk_vendor_id');
 
         if ($session_vendor) {
             $this->vendor_id = (int)$session_vendor;
             $this->is_super  = false;
-            return;
-        }
-
-        if ($role === 'superadmin' || $role === 'admin') {
-            $this->is_super = true;
             return;
         }
 
@@ -37,7 +35,16 @@ class Sk_Vendor_context {
             if (!empty($admin['vendor_id'])) {
                 $this->vendor_id = (int)$admin['vendor_id'];
                 $this->is_super  = false;
+                return;
             }
+            if ($role === '' && !empty($admin['role'])) {
+                $role = strtolower(trim((string)$admin['role']));
+            }
+        }
+
+        if ($admin_id && in_array($role, ['superadmin', 'admin'], true)) {
+            $this->is_super = true;
+            return;
         }
     }
 

@@ -5,6 +5,11 @@ require_once APPPATH . 'controllers/admin/Sk_Base.php';
 
 class Brands extends Sk_Base {
 
+    public function __construct() {
+        parent::__construct();
+        $this->vendor_context->require_super_admin();
+    }
+
     public function index() {
         $data['title']  = 'Brands';
         $data['brands'] = $this->db->order_by('name')->get('brands')->result_array();

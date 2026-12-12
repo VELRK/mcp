@@ -288,6 +288,9 @@ class Sk_Order extends Sk_Base_Api {
         // Persist real name (+ optional unique email) from checkout onto the user account
         $this->_sync_user_from_checkout($user_id, $addr, $data);
 
+        if ($this->db->field_exists('vendor_id', 'orders') && count($byVendor) === 1 && $primaryVendor > 0) {
+            $order_data['vendor_id'] = $primaryVendor;
+        }
         $order_id = $this->Sk_Order_model->create($order_data, $order_items);
 
         // Record promo usage

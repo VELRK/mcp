@@ -122,6 +122,7 @@ $alterIfMissing = static function (mysqli $db, string $table, string $column, st
 
 $prodRes = $mysqli->query("SHOW TABLES LIKE 'products'");
 if ($prodRes && $prodRes->num_rows > 0) {
+    $alterIfMissing($mysqli, 'products', 'vendor_id', 'INT(11) UNSIGNED NULL DEFAULT NULL, ADD KEY `idx_vendor_id` (`vendor_id`)');
     $alterIfMissing($mysqli, 'products', 'shipping_mode', "VARCHAR(16) NOT NULL DEFAULT 'default'");
     $alterIfMissing($mysqli, 'products', 'shipping_fixed', 'DECIMAL(12,2) NULL DEFAULT NULL');
     $alterIfMissing($mysqli, 'products', 'tax_rate', 'DECIMAL(8,2) NULL DEFAULT NULL');
@@ -129,6 +130,33 @@ if ($prodRes && $prodRes->num_rows > 0) {
 $storeRes = $mysqli->query("SHOW TABLES LIKE 'vendor_stores'");
 if ($storeRes && $storeRes->num_rows > 0) {
     $alterIfMissing($mysqli, 'vendor_stores', 'owner_whatsapp_phones', 'TEXT NULL');
+}
+
+// Strict multi-tenant isolation: ensure vendor_id exists & is indexed on tenant-scoped tables.
+$tenantScopedTables = [
+    'orders'            => 'INT(11) UNSIGNED NULL DEFAULT NULL, ADD KEY `idx_vendor_id` (`vendor_id`)',
+    'order_items'       => 'INT(11) UNSIGNED NULL DEFAULT NULL, ADD KEY `idx_vendor_id` (`vendor_id`)',
+    'users'             => 'INT(11) UNSIGNED NULL DEFAULT NULL, ADD KEY `idx_vendor_id` (`vendor_id`)',
+    'sk_banners'        => 'INT(11) UNSIGNED NOT NULL DEFAULT 0, ADD KEY `idx_vendor_id` (`vendor_id`)',
+    'promo_codes'       => 'INT(11) UNSIGNED NOT NULL DEFAULT 0, ADD KEY `idx_vendor_id` (`vendor_id`)',
+    'sk_testimonials'   => 'INT(11) UNSIGNED NOT NULL DEFAULT 0, ADD KEY `idx_vendor_id` (`vendor_id`)',
+    'contact_enquiries' => 'INT(11) UNSIGNED NULL DEFAULT NULL, ADD KEY `idx_vendor_id` (`vendor_id`)',
+];
+foreach ($tenantScopedTables as $tbl => $def) {
+    $tblRes = $mysqli->query("SHOW TABLES LIKE '" . $mysqli->real_escape_string($tbl) . "'");
+    if ($tblRes && $tblRes->num_rows > 0) {
+        $alterIfMissing($mysqli, $tbl, 'vendor_id', $def);
+    }
+}
+
+// Backfill order_items.vendor_id from products and single-vendor orders.vendor_id.
+$oiRes = $mysqli->query("SHOW TABLES LIKE 'order_items'");
+$ordRes = $mysqli->query("SHOW TABLES LIKE 'orders'");
+if ($oiRes && $oiRes->num_rows > 0 && $prodRes && $prodRes->num_rows > 0) {
+    @$mysqli->query("UPDATE `order_items` oi INNER JOIN `products` p ON p.id = oi.product_id SET oi.vendor_id = p.vendor_id WHERE (oi.vendor_id IS NULL OR oi.vendor_id = 0) AND p.vendor_id IS NOT NULL AND p.vendor_id > 0");
+    if ($ordRes && $ordRes->num_rows > 0) {
+        @$mysqli->query("UPDATE `orders` o INNER JOIN (SELECT oi.order_id, MIN(COALESCE(NULLIF(oi.vendor_id, 0), p.vendor_id)) AS vid, COUNT(DISTINCT COALESCE(NULLIF(oi.vendor_id, 0), p.vendor_id)) AS vcnt FROM `order_items` oi LEFT JOIN `products` p ON p.id = oi.product_id WHERE COALESCE(NULLIF(oi.vendor_id, 0), p.vendor_id) > 0 GROUP BY oi.order_id HAVING vcnt = 1) m ON m.order_id = o.id SET o.vendor_id = m.vid WHERE o.vendor_id IS NULL OR o.vendor_id = 0");
+    }
 }
 
 $required = [

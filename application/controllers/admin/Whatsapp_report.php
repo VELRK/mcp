@@ -99,9 +99,7 @@ class Whatsapp_report extends Sk_Base {
         $this->load->helper('sk_whatsapp');
         sk_whatsapp_ensure_log_schema();
         $row = $this->db->where('id', (int)$id)->get('whatsapp_logs')->row_array();
-        if (!$row) {
-            show_404();
-        }
+        $this->assert_vendor_record($row);
         $data['title'] = 'WhatsApp Log #' . (int)$id;
         $data['log']   = $row;
         $this->render('whatsapp_report/view', $data);
@@ -122,6 +120,11 @@ class Whatsapp_report extends Sk_Base {
         if (!$log) {
             $this->session->set_flashdata('error', 'WhatsApp log not found.');
             redirect('shopkart/whatsapp-report');
+            return;
+        }
+        $vid = $this->scoped_vendor_id();
+        if ($vid > 0 && (int)($log['vendor_id'] ?? 0) !== $vid) {
+            show_error('Access denied: this WhatsApp log does not belong to your tenant.', 403);
         }
 
         $orderId = (int)($log['order_id'] ?? 0);

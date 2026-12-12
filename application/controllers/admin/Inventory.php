@@ -6,9 +6,11 @@ require_once APPPATH . 'controllers/admin/Sk_Base.php';
 class Inventory extends Sk_Base {
 
     public function index() {
+        $scopedVid = $this->scoped_vendor_id();
+
         // Repair bad negative stock so products are not stuck unpurchasable at -N
         if ($this->input->get('fix_stock') === '1') {
-            $fixed = $this->Sk_Product_model->clamp_negative_stocks();
+            $fixed = $this->Sk_Product_model->clamp_negative_stocks($scopedVid > 0 ? $scopedVid : null);
             $this->session->set_flashdata('success',
                 $fixed > 0
                     ? "Fixed {$fixed} negative stock value(s). Set real quantities via Edit product if items should be sellable."
@@ -20,7 +22,7 @@ class Inventory extends Sk_Base {
         $page   = max(1, (int)$this->input->get('page'));
         $limit  = 20;
         $offset = ($page - 1) * $limit;
-        $vendor_id = $this->current_vendor_id() ?: ((int)$this->input->get('vendor_id') ?: null);
+        $vendor_id = $scopedVid > 0 ? $scopedVid : ((int)$this->input->get('vendor_id') ?: null);
 
         $filters = [
             'search'      => $this->input->get('search', TRUE),
@@ -30,7 +32,11 @@ class Inventory extends Sk_Base {
         ];
 
         $result = $this->Sk_Product_model->get_inventory_list($filters, $limit, $offset);
-        $negCount = (int)$this->db->where('stock <', 0)->count_all_results('products');
+        $this->db->where('stock <', 0);
+        if ($vendor_id) {
+            $this->db->where('vendor_id', (int)$vendor_id);
+        }
+        $negCount = (int)$this->db->count_all_results('products');
 
         $data['title']    = 'Inventory';
         $data['rows']     = $result['rows'];

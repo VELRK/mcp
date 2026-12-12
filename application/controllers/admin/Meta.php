@@ -15,7 +15,8 @@ class Meta extends Sk_Base {
     public function index()
     {
         $settings = $this->Sk_Admin_model->get_settings();
-        $cfg = sk_wa_cloud_config($settings);
+        $scopedVid = $this->scoped_vendor_id();
+        $cfg = sk_wa_cloud_config($settings, $scopedVid > 0 ? $scopedVid : null);
         $state = bin2hex(random_bytes(16));
         $this->session->set_userdata('wa_meta_oauth_state', $state);
         $this->_store_oauth_state_cookie($state);
@@ -26,7 +27,7 @@ class Meta extends Sk_Base {
         $data['redirect_uri'] = sk_wa_meta_redirect_uri();
         $data['webhook_uri'] = sk_wa_meta_webhook_uri();
         $data['oauth_url'] = $this->_oauth_url($cfg, $state);
-        $data['connected'] = sk_wa_cloud_is_ready($settings);
+        $data['connected'] = sk_wa_cloud_is_ready($settings, $scopedVid > 0 ? $scopedVid : null);
         $this->render('meta/connect', $data);
     }
 
@@ -75,8 +76,19 @@ class Meta extends Sk_Base {
 
         $code = trim((string) $this->input->get('code', FALSE));
         $signup = $this->_signup_from_request();
+        $scopedVid = $this->scoped_vendor_id();
         $provisionId = (int) $this->session->userdata('wa_provision_request_id');
-        if ($provisionId > 0) {
+        if ($scopedVid > 0) {
+            // Never trust client/stale provision vendor_id when scoped to a tenant.
+            $signup['vendor_id'] = $scopedVid;
+            if ($provisionId > 0) {
+                $this->load->model('Sk_Wa_Provision_request_model');
+                $req = $this->Sk_Wa_Provision_request_model->get_by_id($provisionId);
+                if (!$req || (int)($req['vendor_id'] ?? 0) !== $scopedVid) {
+                    $provisionId = 0;
+                }
+            }
+        } elseif ($provisionId > 0) {
             $this->load->model('Sk_Wa_Provision_request_model');
             $req = $this->Sk_Wa_Provision_request_model->get_by_id($provisionId);
             if ($req && ($req['status'] ?? '') === 'pending') {
@@ -121,6 +133,10 @@ class Meta extends Sk_Base {
     {
         $code = trim((string) $this->input->post('code', FALSE));
         $signup = $this->_signup_from_request();
+        $scopedVid = $this->scoped_vendor_id();
+        if ($scopedVid > 0) {
+            $signup['vendor_id'] = $scopedVid;
+        }
         // XCRM: FB.login Embedded Signup → exchange WITHOUT redirect_uri
         $result = $this->_finish_login($code, $signup, false);
         $this->json($result, $result['ok'] ? 200 : 400);
@@ -129,6 +145,7 @@ class Meta extends Sk_Base {
     /** Save Meta app credentials used for OAuth (phone/WABA stay dynamic from login). */
     public function save_app()
     {
+        $this->vendor_context->require_super_admin();
         if (strtoupper((string)$this->input->server('REQUEST_METHOD')) !== 'POST') {
             redirect('admin/meta');
             return;

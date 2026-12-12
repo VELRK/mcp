@@ -50,10 +50,14 @@ $workspaceRole = $is_super ? 'Platform Admin' : ($is_vendor ? 'Store Workspace' 
             <ul class="sub-menu" aria-expanded="false">
               <li><a href="<?= site_url('admin/products') ?>" class="<?= ($uri === 'products' && $uri3 !== 'add') ? 'active' : '' ?>">Product List</a></li>
               <li><a href="<?= site_url('admin/products/add') ?>" class="<?= ($uri === 'products' && $uri3 === 'add') ? 'active' : '' ?>">Create Product</a></li>
+              <?php if ($is_super): ?>
               <li><a href="<?= site_url('admin/categories') ?>" class="<?= sk_active($uri, 'categories') ?>">Categories</a></li>
               <li><a href="<?= site_url('admin/brands') ?>" class="<?= sk_active($uri, 'brands') ?>">Brands</a></li>
+              <?php endif; ?>
               <li><a href="<?= site_url('admin/inventory') ?>" class="<?= sk_active($uri, 'inventory') ?>">Inventory</a></li>
+              <?php if ($is_super): ?>
               <li><a href="<?= site_url('admin/variant-units') ?>" class="<?= ($uri === 'variant-units' || $uri === 'variant_units') ? 'active' : '' ?>">Variant Units</a></li>
+              <?php endif; ?>
             </ul>
           </li>
           <li class="<?= $open(['orders']) ?>">

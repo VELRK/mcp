@@ -183,12 +183,19 @@ class Sk_Whatsapp_cloud_model extends CI_Model {
         $row = $this->db->order_by('id', 'ASC')->limit(1)->get('wa_cloud_conversations')->row_array();
         // Legacy rows keyed only by customer phone (no tenant columns yet).
         if (!$row && $phoneNumberId !== '') {
-            $legacy = $this->db->where('phone', $phone)
+            $this->db->where('phone', $phone)
                 ->group_start()
                     ->where('phone_number_id IS NULL', null, false)
                     ->or_where('phone_number_id', '')
-                ->group_end()
-                ->order_by('id', 'ASC')
+                ->group_end();
+            if ($vendorId !== null && $vendorId > 0) {
+                $this->db->group_start()
+                    ->where('vendor_id', (int)$vendorId)
+                    ->or_where('vendor_id IS NULL', null, false)
+                    ->or_where('vendor_id', 0)
+                    ->group_end();
+            }
+            $legacy = $this->db->order_by('id', 'ASC')
                 ->limit(1)
                 ->get('wa_cloud_conversations')
                 ->row_array();

@@ -8,6 +8,9 @@ function sk_wa_cloud_ensure_schema(): void {
     }
     $done = true;
     $CI =& get_instance();
+    if (!$CI || (!isset($CI->db) && !isset($CI->load))) {
+        return;
+    }
     if (!isset($CI->db)) {
         $CI->load->database();
     }

@@ -900,7 +900,7 @@ class Whatsapp_flow_studio extends Sk_Base {
         }
         $this->load->helper(['sk_wa_flow_studio', 'sk_whatsapp_cloud']);
         $user = $this->db->where('id', $id)->get('users')->row_array();
-        if (!$user) {
+        if (!$user || ($vid > 0 && (int)($user['vendor_id'] ?? 0) !== $vid && !$this->is_super_admin())) {
             return $this->json(['ok' => false, 'error' => 'Customer not found.'], 404);
         }
         $settings = $this->Sk_Admin_model->get_settings();
@@ -1327,7 +1327,8 @@ class Whatsapp_flow_studio extends Sk_Base {
             }
         } else {
             $ids = $this->input->post('customer_ids');
-            $users = $this->Sk_Whatsapp_cloud_model->get_customers_by_ids(is_array($ids) ? $ids : [], 0);
+            $vid = $this->_vid();
+            $users = $this->Sk_Whatsapp_cloud_model->get_customers_by_ids(is_array($ids) ? $ids : [], $vid);
             foreach ($users as $user) {
                 $phone = sk_whatsapp_normalize_phone((string)($user['phone'] ?? ''), $settings);
                 if (strlen($phone) < 8 || isset($seen[$phone])) {
@@ -1512,10 +1513,11 @@ class Whatsapp_flow_studio extends Sk_Base {
 
     public function campaign_stats($id = 0) {
         $vid = $this->_vid();
-        $campaign = $this->Sk_Wa_Flow_studio_model->recount_flow_campaign((int)$id);
-        if (!$campaign || ($vid > 0 && (int)$campaign['vendor_id'] !== $vid && !$this->is_super_admin())) {
+        $owned = $this->Sk_Wa_Flow_studio_model->get_campaign((int)$id, $vid);
+        if (!$owned || ($vid > 0 && (int)($owned['vendor_id'] ?? 0) !== $vid && !$this->is_super_admin())) {
             return $this->json(['success' => false], 404);
         }
+        $campaign = $this->Sk_Wa_Flow_studio_model->recount_flow_campaign((int)$id);
         return $this->json(['success' => true, 'campaign' => $campaign]);
     }
 

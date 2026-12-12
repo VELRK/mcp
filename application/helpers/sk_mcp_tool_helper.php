@@ -2013,7 +2013,7 @@ function sk_ai_mcp_execute_tool(string $tool, array $params = [], array $tenant 
                     $CI->load->model('Sk_User_model');
                 }
                 $existing = $CI->Sk_User_model->get_by_id($customerId);
-                if (!$existing) {
+                if (!$existing || ($tenantId > 0 && $CI->db->field_exists('vendor_id', 'users') && (int)($existing['vendor_id'] ?? 0) !== $tenantId)) {
                     return ['success' => false, 'data' => null, 'error' => ['code' => 'CUSTOMER_NOT_FOUND', 'message' => 'Customer not found.']];
                 }
                 if (empty($params['phone'])) {
