@@ -4,9 +4,11 @@
   height: calc(100vh - 150px);
   min-height: 560px;
   background: var(--sk-surface, #fff);
-  border-radius: 14px;
+  border-radius: 16px;
   overflow: hidden;
-  border: 1px solid var(--sk-border, #e2e8f0);
+  border: 1px solid var(--sk-border, #d5eadd);
+  box-shadow: var(--sk-shadow-sm);
+  animation: skFadeUp 0.45s var(--sk-ease, ease) 0.05s both;
 }
 .wa-side {
   width: 340px;
@@ -97,7 +99,8 @@
 .wa-slot.filled .wa-slot-val { color: var(--bs-primary-text-emphasis, #047857); font-weight: 600; }
 .wa-camp-preview { background: var(--sk-surface-subtle, #f8fafc); border: 1px dashed var(--sk-primary-border, rgba(16,185,129,0.3)); border-radius: 10px; padding: 12px 14px; }
 
-.wa-stat { background: var(--sk-surface, #fff); border: 1px solid var(--sk-border, #e2e8f0); border-radius: 12px; padding: 14px; text-align: center; box-shadow: var(--sk-shadow-xs); }
+.wa-stat { background: var(--sk-surface, #fff); border: 1px solid var(--sk-border, #d5eadd); border-radius: 14px; padding: 15px; text-align: center; box-shadow: var(--sk-shadow-xs); transition: transform 0.2s ease, box-shadow 0.2s ease; }
+.wa-stat:hover { transform: translateY(-2px); box-shadow: var(--sk-shadow-sm); }
 .wa-stat-n { font-size: 22px; font-weight: 700; color: var(--sk-text, #0f172a); }
 .wa-stat-l { font-size: 12px; color: var(--sk-text-muted, #64748b); margin-top: 2px; }
 .wa-stat.ok .wa-stat-n { color: #059669; }

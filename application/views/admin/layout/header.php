@@ -11,7 +11,7 @@
   <link rel="shortcut icon" href="<?= base_url('assets/images/logo/favicon.svg') ?>">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="<?= base_url('assets/aquiry/libs/simplebar/simplebar.min.css') ?>">
   <link href="<?= base_url('assets/aquiry/css/bootstrap.min.css') ?>" id="bootstrap-style" rel="stylesheet" type="text/css">
   <link href="<?= base_url('assets/aquiry/css/icons.min.css') ?>" rel="stylesheet" type="text/css">
@@ -23,6 +23,7 @@
   <?php endif; ?>
 </head>
 <body>
+<div id="skRouteBar" class="sk-route-bar" aria-hidden="true"></div>
 <div id="layout-wrapper">
   <header id="page-topbar">
     <div class="navbar-header">
@@ -98,7 +99,7 @@
                 }
             } catch (Throwable $e) {}
           ?>
-          <a href="<?= site_url('admin/whatsapp_requests/pending') ?>" class="sk-icon-btn position-relative" aria-label="WhatsApp requests" title="Pending WhatsApp requests">
+          <a href="<?= site_url('admin/whatsapp_requests/pending') ?>" class="sk-icon-btn position-relative <?= $pending_count > 0 ? 'sk-bell-pulse' : '' ?>" aria-label="WhatsApp requests" title="Pending WhatsApp requests">
             <i class="mdi mdi-bell-outline fs-18"></i>
             <?php if ($pending_count > 0): ?>
             <span class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger" style="font-size:10px;"><?= (int) $pending_count ?></span>

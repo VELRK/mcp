@@ -23,10 +23,10 @@ $statusCls = $status === 'PUBLISHED' ? 'fs-pill-live' : ($status === 'DEPRECATED
 <link rel="stylesheet" href="<?= base_url('assets/admin/css/wa-manager.css?v=' . (@filemtime(FCPATH . 'assets/admin/css/wa-manager.css') ?: time())) ?>">
 <style>
 :root{
-  --fs-bg:var(--sk-canvas, #f0f2f5);--fs-panel:var(--sk-surface, #ffffff);--fs-panel-muted:var(--sk-surface-muted, #f7f8fa);
-  --fs-line:var(--sk-border, #e4e6eb);--fs-muted:var(--sk-text-muted, #65676b);--fs-ink:var(--sk-text, #1c1e21);
-  --fs-accent:#0866ff;--fs-accent-dark:#0059e0;--fs-wa:#008069;--fs-soft:rgba(8,102,255,.1);
-  --fs-danger:#e11d48;--fs-warn:#f59e0b;--fs-radius:12px;
+  --fs-bg:var(--sk-bg, #eff8f3);--fs-panel:var(--sk-surface, #ffffff);--fs-panel-muted:var(--sk-surface-subtle, #e9f6ef);
+  --fs-line:var(--sk-border, #d5eadd);--fs-muted:var(--sk-text-muted, #587567);--fs-ink:var(--sk-text, #0d2319);
+  --fs-accent:#059669;--fs-accent-dark:#047857;--fs-wa:#059669;--fs-soft:rgba(16,185,129,.12);
+  --fs-danger:#e11d48;--fs-warn:#f59e0b;--fs-radius:14px;
 }
 [data-bs-theme="dark"] .fs-app{
   --fs-bg:#090d16;--fs-panel:#111827;--fs-panel-muted:#1e293b;
@@ -69,7 +69,7 @@ $statusCls = $status === 'PUBLISHED' ? 'fs-pill-live' : ($status === 'DEPRECATED
 .fs-wa-bubble-media .fs-wa-doc i{font-size:1.6rem;color:#f87171}
 .fs-wa-bubble-body{padding:10px 12px 4px;font-size:.86rem;color:#111;line-height:1.45;white-space:pre-wrap;min-height:0}
 .fs-wa-bubble-body.is-empty{color:#9ca3af;font-style:italic}
-.fs-wa-bubble-body .fs-var-sample{background:rgba(8,102,255,.1);color:#0855cc;border-radius:3px;padding:0 3px;font-style:normal;font-weight:600}
+.fs-wa-bubble-body .fs-var-sample{background:rgba(16,185,129,.14);color:#047857;border-radius:3px;padding:0 3px;font-style:normal;font-weight:600}
 .fs-wa-bubble-body code.fs-wa-mono{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.8em;background:#f0f2f5;border-radius:3px;padding:0 3px}
 .fs-wa-bubble-foot{padding:0 12px 4px;font-size:.72rem;color:#667781;line-height:1.3}
 .fs-wa-bubble-foot.is-off{display:none!important}

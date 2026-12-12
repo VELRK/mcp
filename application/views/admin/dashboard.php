@@ -82,7 +82,8 @@ $this->load->view('admin/partials/page_title', compact('page_title', 'page_subti
 
 <div class="dash">
   <div class="dash-hello mb-3">
-    <div class="min-w-0">
+    <div class="dash-hello-orb" aria-hidden="true"></div>
+    <div class="min-w-0 position-relative" style="z-index:2;">
       <div class="dash-hello-kicker">
         <span class="sk-wa-dot <?= $waOpen ? 'is-open' : 'is-closed' ?>"></span>
         <?= $waOpen ? 'AI auto-reply is live' : 'AI auto-reply is paused' ?>
@@ -99,9 +100,9 @@ $this->load->view('admin/partials/page_title', compact('page_title', 'page_subti
       </p>
     </div>
     <div class="dash-hello-actions">
-      <a href="<?= site_url('admin/whatsapp') ?>" class="btn btn-sm btn-success"><i class="mdi mdi-whatsapp me-1"></i>Open Inbox</a>
-      <a href="<?= site_url('admin/whatsapp/campaigns') ?>" class="btn btn-sm btn-light">Campaigns</a>
-      <a href="<?= site_url('admin/reports') ?>" class="btn btn-sm btn-light">Reports</a>
+      <a href="<?= site_url('admin/whatsapp') ?>" class="btn btn-sm btn-hero-mint"><i class="mdi mdi-whatsapp me-1"></i>Open Inbox</a>
+      <a href="<?= site_url('admin/whatsapp/campaigns') ?>" class="btn btn-sm btn-hero-glass"><i class="mdi mdi-bullhorn-outline me-1"></i>Campaigns</a>
+      <a href="<?= site_url('admin/reports') ?>" class="btn btn-sm btn-hero-glass"><i class="mdi mdi-chart-line me-1"></i>Reports</a>
     </div>
   </div>
 
@@ -120,7 +121,7 @@ $this->load->view('admin/partials/page_title', compact('page_title', 'page_subti
         ],
     ];
     foreach ($statCards as $card): ?>
-    <div class="col-6 col-xl-3">
+    <div class="col-sm-6 col-xl-3">
       <div class="card sk-stat-card dash-kpi h-100 mb-0">
         <div class="card-body">
           <div class="d-flex align-items-start justify-content-between gap-2 mb-3">
@@ -130,7 +131,10 @@ $this->load->view('admin/partials/page_title', compact('page_title', 'page_subti
             </span>
           </div>
           <div class="dash-kpi-value"><?= $card[1] ?></div>
-          <div class="dash-kpi-meta"><?= htmlspecialchars($card[2]) ?></div>
+          <div class="dash-kpi-meta">
+            <span class="sk-wa-dot is-open" style="width:6px;height:6px;animation:none;box-shadow:none;"></span>
+            <span><?= htmlspecialchars($card[2]) ?></span>
+          </div>
         </div>
       </div>
     </div>
@@ -473,11 +477,18 @@ $monthRefunds = array_map('floatval', $pack['refunds'] ?? []);
         { name: 'Revenue', type: 'area', data: monthRevenue },
         { name: 'Refunds', type: 'line', data: monthRefunds }
       ],
-      chart: { height: 300, toolbar: { show: false }, zoom: { enabled: false }, fontFamily: 'Inter, sans-serif' },
-      stroke: { width: [2.5, 2.5], curve: 'smooth' },
+      chart: {
+        height: 305,
+        toolbar: { show: false },
+        zoom: { enabled: false },
+        fontFamily: 'Inter, sans-serif',
+        animations: { enabled: true, easing: 'easeinout', speed: 850, animateGradually: { enabled: true, delay: 120 } }
+      },
+      stroke: { width: [3, 2.5], curve: 'smooth' },
+      markers: { size: [0, 0], hover: { size: 6 } },
       fill: {
         type: ['gradient', 'solid'],
-        gradient: { shadeIntensity: 1, opacityFrom: 0.28, opacityTo: 0.02, stops: [0, 90, 100] }
+        gradient: { shadeIntensity: 1, opacityFrom: 0.34, opacityTo: 0.02, stops: [0, 90, 100] }
       },
       colors: [primary, danger],
       dataLabels: { enabled: false },
@@ -502,8 +513,8 @@ $monthRefunds = array_map('floatval', $pack['refunds'] ?? []);
   if (weekEl) {
     new ApexCharts(weekEl, {
       series: [{ name: 'Orders', data: <?= json_encode(array_values($pack['week_orders'] ?? [])) ?> }],
-      chart: { type: 'bar', height: 72, sparkline: { enabled: true } },
-      plotOptions: { bar: { columnWidth: '48%', borderRadius: 4 } },
+      chart: { type: 'bar', height: 78, sparkline: { enabled: true }, animations: { enabled: true, speed: 700 } },
+      plotOptions: { bar: { columnWidth: '52%', borderRadius: 5 } },
       colors: [primary],
       dataLabels: { enabled: false },
       xaxis: { categories: <?= json_encode(array_values($pack['week_labels'] ?? [])) ?> },

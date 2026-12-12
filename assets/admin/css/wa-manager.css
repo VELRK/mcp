@@ -1,26 +1,28 @@
-/* Meta WhatsApp Manager chrome — scoped to .wa-mgr only */
+/* Talk AI Pilot WhatsApp Manager chrome — harmonized Emerald Pulse system */
 .wa-mgr {
-  --wm-blue: #0866ff;
-  --wm-blue-hover: #0059e0;
-  --wm-bg: #f0f2f5;
-  --wm-panel: #ffffff;
-  --wm-panel-muted: #f7f8fa;
-  --wm-border: #ced0d4;
-  --wm-border-soft: #e4e6eb;
-  --wm-text: #1c1e21;
-  --wm-muted: #65676b;
-  --wm-success: #31a24c;
-  --wm-danger: #e41e3f;
-  --wm-warn: #f7b928;
-  --wm-radius: 8px;
-  --wm-font: Helvetica, Arial, sans-serif;
+  --wm-blue: var(--sk-primary, #059669);
+  --wm-blue-hover: var(--sk-primary-hover, #047857);
+  --wm-bg: var(--sk-surface-subtle, #eef8f2);
+  --wm-panel: var(--sk-surface, #ffffff);
+  --wm-panel-muted: var(--sk-surface-subtle, #f2fbf6);
+  --wm-border: var(--sk-border-strong, #b6d8c5);
+  --wm-border-soft: var(--sk-border, #d5eadd);
+  --wm-text: var(--sk-text, #0d2319);
+  --wm-muted: var(--sk-text-muted, #587567);
+  --wm-success: #059669;
+  --wm-danger: #dc2626;
+  --wm-warn: #d97706;
+  --wm-radius: 14px;
+  --wm-font: var(--sk-font-sans, 'Inter', sans-serif);
   font-family: var(--wm-font);
   color: var(--wm-text);
-  background: var(--wm-bg);
-  margin: -0.25rem -0.35rem 0;
-  border-radius: 10px;
+  background: var(--wm-panel);
+  margin: 0;
+  border-radius: var(--sk-radius-lg, 16px);
   border: 1px solid var(--wm-border-soft);
+  box-shadow: var(--sk-shadow-xs);
   overflow: hidden;
+  animation: skFadeUp 0.45s var(--sk-ease, ease) 0.05s both;
 }
 .wa-mgr a { color: var(--wm-blue); }
 .wa-mgr a:hover { color: var(--wm-blue-hover); }
@@ -101,13 +103,14 @@
   text-decoration: none;
 }
 .wa-mgr-btn-primary {
-  background: var(--wm-blue);
-  border-color: var(--wm-blue);
+  background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+  border-color: #059669;
   color: #fff;
+  box-shadow: 0 3px 10px rgba(5, 150, 105, 0.22);
 }
 .wa-mgr-btn-primary:hover {
-  background: var(--wm-blue-hover);
-  border-color: var(--wm-blue-hover);
+  background: linear-gradient(135deg, #059669 0%, #047857 100%);
+  border-color: #047857;
   color: #fff;
 }
 .wa-mgr-btn-danger {
@@ -159,7 +162,7 @@
   font-weight: 700;
 }
 .wa-mgr-tab.active .wa-mgr-count {
-  background: rgba(8, 102, 255, 0.12);
+  background: rgba(16, 185, 129, 0.14);
   color: var(--wm-blue);
 }
 
@@ -209,7 +212,7 @@
   vertical-align: middle;
   color: var(--wm-text);
 }
-.wa-mgr-table tbody tr:hover { background: #f5f6f7; }
+.wa-mgr-table tbody tr:hover { background: var(--sk-surface-hover, #f2fbf6); }
 .wa-mgr-table a.wa-mgr-name {
   font-weight: 650;
   color: var(--wm-text);
@@ -257,8 +260,8 @@
   background: var(--wm-bg);
   --fs-accent: var(--wm-blue);
   --fs-accent-dark: var(--wm-blue-hover);
-  --fs-soft: rgba(8, 102, 255, 0.1);
-  --fs-wa: #008069;
+  --fs-soft: rgba(16, 185, 129, 0.12);
+  --fs-wa: #059669;
   --fs-bg: var(--wm-bg);
   --fs-panel: var(--wm-panel);
   --fs-panel-muted: var(--wm-panel-muted);
@@ -267,25 +270,25 @@
   --fs-ink: var(--wm-text);
 }
 .wa-mgr .fs-btn-primary {
-  background: var(--wm-blue);
-  border-color: var(--wm-blue);
+  background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+  border-color: #059669;
 }
 .wa-mgr .fs-btn-primary:hover {
-  background: var(--wm-blue-hover);
-  border-color: var(--wm-blue-hover);
+  background: linear-gradient(135deg, #059669 0%, #047857 100%);
+  border-color: #047857;
 }
 .wa-mgr .fs-footer-btn { background: var(--wm-blue); }
-.wa-mgr .fs-pill-live { background: #e7f5ea; color: #1e7e34; }
+.wa-mgr .fs-pill-live { background: #d1fae5; color: #065f46; }
 .wa-mgr .fs-block.selected {
   border-color: var(--wm-blue);
-  box-shadow: 0 0 0 2px rgba(8, 102, 255, 0.2);
+  box-shadow: 0 0 0 2.5px rgba(16, 185, 129, 0.24);
 }
 .wa-mgr .fs-comp-btn:hover,
 .wa-mgr .fs-chip:hover,
 .wa-mgr .fs-chip.active,
 .wa-mgr .fs-screen-item.active {
   border-color: var(--wm-blue);
-  background: rgba(8, 102, 255, 0.08);
+  background: rgba(16, 185, 129, 0.10);
   color: var(--wm-blue);
 }
 .wa-mgr .fs-comp-btn i { color: var(--wm-blue); }

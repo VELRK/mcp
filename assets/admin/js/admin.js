@@ -114,12 +114,61 @@ function skConfirmDelete(url, nameOrRowId) {
   });
 }
 
-// Auto-initialize tooltips on icon buttons
+// Auto-initialize tooltips on icon buttons & animate numeric KPIs
 document.addEventListener('DOMContentLoaded', function () {
-  if (typeof bootstrap === 'undefined' || !bootstrap.Tooltip) return;
-  document.querySelectorAll('[data-bs-toggle="tooltip"], .btn-icon[title], .sk-icon-btn[title]').forEach(function (el) {
-    if (!bootstrap.Tooltip.getInstance(el)) {
-      new bootstrap.Tooltip(el, { trigger: 'hover' });
+  if (typeof bootstrap !== 'undefined' && bootstrap.Tooltip) {
+    document.querySelectorAll('[data-bs-toggle="tooltip"], .btn-icon[title], .sk-icon-btn[title]').forEach(function (el) {
+      if (!bootstrap.Tooltip.getInstance(el)) {
+        new bootstrap.Tooltip(el, { trigger: 'hover' });
+      }
+    });
+  }
+
+  // Smooth count-up animation for KPI values on load (respects reduced motion)
+  var reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if (!reduceMotion && window.requestAnimationFrame) {
+    document.querySelectorAll('.dash-kpi-value, .dash-metric-n, .sk-stat-card .fs-4, .sk-stat-card h4').forEach(function (el) {
+      if (el.dataset.skCounted) return;
+      var raw = (el.textContent || '').trim();
+      var m = raw.match(/^([^\d\-]*?)([\d,]+(?:\.\d+)?)(.*)$/);
+      if (!m) return;
+      var prefix = m[1] || '';
+      var numStr = m[2] || '';
+      var suffix = m[3] || '';
+      var target = parseFloat(numStr.replace(/,/g, ''));
+      if (!isFinite(target) || target <= 0) return;
+      el.dataset.skCounted = '1';
+      var decimals = (numStr.indexOf('.') !== -1) ? (numStr.split('.')[1] || '').length : 0;
+      var start = performance.now();
+      var duration = 620;
+      function tick(now) {
+        var t = Math.min(1, (now - start) / duration);
+        var eased = 1 - Math.pow(1 - t, 3);
+        var current = target * eased;
+        var formatted = decimals > 0
+          ? current.toLocaleString(undefined, { minimumFractionDigits: decimals, maximumFractionDigits: decimals })
+          : Math.round(current).toLocaleString();
+        el.textContent = prefix + formatted + suffix;
+        if (t < 1) {
+          requestAnimationFrame(tick);
+        } else {
+          el.textContent = raw;
+        }
+      }
+      requestAnimationFrame(tick);
+    });
+  }
+
+  // Show top emerald progress bar when navigating internal links
+  document.addEventListener('click', function (e) {
+    var a = e.target && e.target.closest ? e.target.closest('a[href]') : null;
+    if (!a || a.target === '_blank' || a.hasAttribute('download')) return;
+    var href = a.getAttribute('href') || '';
+    if (!href || href.charAt(0) === '#' || href.indexOf('javascript:') === 0) return;
+    if (e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
+    var bar = document.getElementById('skRouteBar');
+    if (bar) {
+      bar.classList.add('is-loading');
     }
   });
 });
