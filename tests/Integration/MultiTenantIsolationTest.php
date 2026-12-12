@@ -416,6 +416,21 @@ final class MultiTenantIsolationTest extends TestCase
         foreach (['orders', 'order_items', 'users', 'sk_banners', 'promo_codes', 'sk_testimonials', 'contact_enquiries'] as $tbl) {
             $this->assertStringContainsString("'{$tbl}'", $schemaSrc);
         }
+
+        // Regression checks for flow/template campaign CSRF & footer/settings fixes
+        $fcView = file_get_contents(APPPATH . 'views/admin/whatsapp_flow_studio/campaign_view.php');
+        $this->assertStringContainsString('meta[name="csrf-token"]', $fcView);
+        $this->assertStringContainsString('DOMContentLoaded', $fcView);
+
+        $waView = file_get_contents(APPPATH . 'views/admin/whatsapp/campaign_view.php');
+        $this->assertStringContainsString('meta[name="csrf-token"]', $waView);
+        $this->assertStringContainsString('DOMContentLoaded', $waView);
+
+        $settingsView = file_get_contents(APPPATH . 'views/admin/settings/index.php');
+        $this->assertStringNotContainsString('name="wa_owner_phones[]" class="form-control" <?= $i === 0 ? \'required\'', $settingsView);
+
+        $themeCss = file_get_contents(__DIR__ . '/../../assets/admin/css/admin-theme.css');
+        $this->assertStringContainsString('.main-content > .footer', $themeCss);
     }
 }
 

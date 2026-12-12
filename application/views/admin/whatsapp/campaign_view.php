@@ -129,8 +129,27 @@ $this->load->view('admin/partials/page_title', compact('page_title', 'page_subti
     sending = true;
     if (msg) { msg.style.display = ''; msg.textContent = 'Sending batch…'; }
     if (btn) btn.disabled = true;
-    fetch(sendUrl, { method: 'POST', headers: { 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest' } })
-      .then(function (r) { return r.json(); })
+    var nameMeta = document.querySelector('meta[name="csrf-token-name"]');
+    var hashMeta = document.querySelector('meta[name="csrf-token"]');
+    var fd = new URLSearchParams();
+    if (nameMeta && hashMeta && nameMeta.content && hashMeta.content) {
+      fd.set(nameMeta.content, hashMeta.content);
+    }
+    fetch(sendUrl, {
+      method: 'POST',
+      credentials: 'same-origin',
+      headers: { 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
+      body: fd
+    })
+      .then(function (r) {
+        return r.text().then(function (txt) {
+          try {
+            return JSON.parse(txt);
+          } catch (e) {
+            throw new Error('Server returned HTTP ' + r.status + ' instead of JSON.');
+          }
+        });
+      })
       .then(function (data) {
         sending = false;
         if (!data.success) {
@@ -147,16 +166,20 @@ $this->load->view('admin/partials/page_title', compact('page_title', 'page_subti
         if (msg) msg.textContent = 'Sent this batch. ' + data.remaining + ' remaining…';
         setTimeout(sendBatch, 400);
       })
-      .catch(function () {
+      .catch(function (e) {
         sending = false;
-        if (msg) msg.textContent = 'Network error. Click Send remaining to retry.';
+        if (msg) msg.textContent = (e && e.message) ? e.message : 'Network error. Click Send remaining to retry.';
         if (btn) btn.disabled = false;
       });
   }
 
   if (btn) btn.addEventListener('click', sendBatch);
   <?php if ($autoSend): ?>
-  sendBatch();
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', sendBatch);
+  } else {
+    setTimeout(sendBatch, 0);
+  }
   <?php elseif (in_array($st, ['sending', 'sent'], true)): ?>
   setInterval(function () {
     fetch(statsUrl, { headers: { 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest' } })

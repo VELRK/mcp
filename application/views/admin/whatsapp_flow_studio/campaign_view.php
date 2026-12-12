@@ -109,16 +109,34 @@ $this->load->view('admin/partials/page_title', compact('page_title', 'page_subti
     }
   }
 
+  function postWithCsrf(url) {
+    var nameMeta = document.querySelector('meta[name="csrf-token-name"]');
+    var hashMeta = document.querySelector('meta[name="csrf-token"]');
+    var fd = new URLSearchParams();
+    if (nameMeta && hashMeta && nameMeta.content && hashMeta.content) {
+      fd.set(nameMeta.content, hashMeta.content);
+    }
+    return fetch(url, {
+      method: 'POST',
+      credentials: 'same-origin',
+      headers: { 'X-Requested-With': 'XMLHttpRequest', 'Accept': 'application/json' },
+      body: fd
+    }).then(function (r) {
+      return r.text().then(function (txt) {
+        try {
+          return JSON.parse(txt);
+        } catch (e) {
+          throw new Error('Server returned HTTP ' + r.status + ' instead of JSON.');
+        }
+      });
+    });
+  }
+
   function tickSend() {
     if (sending) return;
     sending = true;
     if (msg) { msg.style.display = ''; msg.textContent = 'Sending batch…'; }
-    fetch(sendUrl, {
-      method: 'POST',
-      credentials: 'same-origin',
-      headers: { 'X-Requested-With': 'XMLHttpRequest', 'Accept': 'application/json' }
-    })
-      .then(function (r) { return r.json(); })
+    postWithCsrf(sendUrl)
       .then(function (j) {
         sending = false;
         if (!j.success) {
@@ -142,7 +160,11 @@ $this->load->view('admin/partials/page_title', compact('page_title', 'page_subti
 
   if (btn) btn.addEventListener('click', function () { tickSend(); });
   <?php if ($autoSend): ?>
-  tickSend();
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', tickSend);
+  } else {
+    setTimeout(tickSend, 0);
+  }
   <?php endif; ?>
 
   setInterval(function () {

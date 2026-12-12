@@ -390,7 +390,15 @@ small, .small {
   background: var(--sk-surface) !important;
   border-right: 1px solid var(--sk-border);
   box-shadow: 2px 0 18px rgba(6, 78, 59, 0.03);
+  height: calc(100vh - var(--bs-app-header-height, 70px));
+  overflow-y: auto;
+  overflow-x: hidden;
   transition: width 0.25s var(--sk-ease), transform 0.25s var(--sk-ease);
+}
+
+.sidebar-left .sidebar-slide {
+  height: 100%;
+  min-height: 100%;
 }
 
 /* Remove clipped Aquiry pseudo-bar from app.min.css */
@@ -465,7 +473,7 @@ small, .small {
 }
 
 .sidebar-left #sidebar-menu {
-  padding: 0.45rem 0.7rem 1.75rem;
+  padding: 0.45rem 0.7rem 3rem;
 }
 
 .sidebar-left #sidebar-menu .menu-title {
@@ -475,7 +483,7 @@ small, .small {
   letter-spacing: 0.09em !important;
   color: var(--sk-text-muted) !important;
   opacity: 0.78 !important;
-  padding: 1.05rem 0.75rem 0.35rem !important;
+  padding: 0.9rem 0.75rem 0.3rem !important;
   margin: 0;
 }
 
@@ -484,7 +492,7 @@ small, .small {
   font-weight: 500;
   color: var(--sk-text-secondary);
   border-radius: 11px;
-  padding: 0.58rem 0.82rem;
+  padding: 0.5rem 0.78rem;
   margin-bottom: 3px;
   display: flex;
   align-items: center;
@@ -569,11 +577,13 @@ small, .small {
 
 /* ── Main Content, Ambient Background & Page Header ─────────── */
 .main-content {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
   background:
     radial-gradient(900px 420px at 88% -6%, rgba(16, 185, 129, 0.10), transparent 60%),
     radial-gradient(700px 380px at 12% 10%, rgba(13, 148, 136, 0.06), transparent 55%),
     var(--sk-bg);
-  min-height: 100vh;
 }
 
 [data-bs-theme="dark"] .main-content {
@@ -584,7 +594,32 @@ small, .small {
 }
 
 .page-content {
-  padding-bottom: 2.75rem;
+  flex: 1 0 auto;
+  padding-bottom: 2rem;
+}
+
+/* Keep footer inside .main-content flow so it never overlaps cards or shifts under sidebar */
+.main-content > .footer,
+[data-sidebar="small"] .main-content > .footer,
+[data-content-width="boxed"] .main-content > .footer,
+[data-layout="semibox"] .main-content > .footer {
+  position: static !important;
+  left: auto !important;
+  right: auto !important;
+  bottom: auto !important;
+  width: 100%;
+  height: auto !important;
+  min-height: 52px;
+  padding: 0.9rem 1.35rem;
+  margin-top: auto;
+  background: var(--sk-surface) !important;
+  border-top: 1px solid var(--sk-border) !important;
+  box-shadow: none !important;
+  color: var(--sk-text-muted);
+}
+
+body:has(.sk-settings-savebar) .main-content > .footer {
+  padding-bottom: 4.75rem;
 }
 
 .sk-page-head {

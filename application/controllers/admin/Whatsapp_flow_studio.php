@@ -1453,6 +1453,9 @@ class Whatsapp_flow_studio extends Sk_Base {
                 }
             }
             $user = !empty($row['user_id']) ? $this->Sk_User_model->get_by_id((int)$row['user_id']) : null;
+            if ($user && $vid > 0 && (int)($user['vendor_id'] ?? 0) !== $vid) {
+                $user = null;
+            }
             if (!is_array($user) || !$user) {
                 $user = [
                     'id'    => (int)($row['user_id'] ?? 0),

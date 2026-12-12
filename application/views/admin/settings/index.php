@@ -198,8 +198,8 @@ $this->load->view('admin/partials/page_title', compact('page_title', 'page_subti
                   <div class="form-text small text-muted">Public chat button number (storefront). Separate from owner order alerts below.</div>
 
                   <hr class="my-3">
-                  <label class="form-label fw-medium mb-1">Owner WhatsApp numbers <span class="text-danger">*</span></label>
-                  <p class="small text-muted mb-2">After a successful order / payment, alerts are sent to every number below. At least one number is required.</p>
+                  <label class="form-label fw-medium mb-1">Owner WhatsApp numbers</label>
+                  <p class="small text-muted mb-2">After a successful order / payment, alerts are sent to every number below.</p>
                   <div id="waOwnerPhonesList">
                     <?php
                       $ownerPhones = !empty($wa_owner_phones) && is_array($wa_owner_phones) ? $wa_owner_phones : [''];
@@ -207,7 +207,7 @@ $this->load->view('admin/partials/page_title', compact('page_title', 'page_subti
                     ?>
                     <div class="input-group input-group-sm mb-2 wa-owner-phone-row">
                       <span class="input-group-text"><i class="mdi mdi-whatsapp text-success"></i></span>
-                      <input type="text" name="wa_owner_phones[]" class="form-control" <?= $i === 0 ? 'required' : '' ?>
+                      <input type="text" name="wa_owner_phones[]" class="form-control"
                              value="<?= htmlspecialchars((string)$op) ?>"
                              placeholder="e.g. 919876543210" inputmode="numeric" autocomplete="tel">
                       <button type="button" class="btn btn-outline-danger wa-owner-remove" title="Remove" <?= $i === 0 ? 'disabled' : '' ?>>&times;</button>
@@ -717,11 +717,10 @@ window.addEventListener('load', function () {
   function refreshOwnerRemoveButtons() {
     if (!ownerList) return;
     var rows = ownerList.querySelectorAll('.wa-owner-phone-row');
-    rows.forEach(function (row, idx) {
+    rows.forEach(function (row) {
       var btn = row.querySelector('.wa-owner-remove');
       if (!btn) return;
       btn.disabled = rows.length <= 1;
-      row.querySelector('input[name="wa_owner_phones[]"]').required = idx === 0;
     });
   }
   if (ownerAddBtn && ownerList) {

@@ -235,7 +235,7 @@ class Settings extends Sk_Base {
         $og = $this->upload_file('seo_og_image_file', 'seo');
         if ($og) $data['seo_og_image'] = $og;
 
-        // Owner WhatsApp alert numbers (at least one mandatory).
+        // Owner WhatsApp alert numbers (save when provided; do not block other tabs when empty).
         $ownerPhones = [];
         $postedOwners = $this->input->post('wa_owner_phones');
         if ($postedOwners === null && array_key_exists('wa_owner_phones', $_POST)) {
@@ -243,11 +243,18 @@ class Settings extends Sk_Base {
         }
         if ($postedOwners !== null) {
             $ownerList = is_array($postedOwners) ? $postedOwners : [$postedOwners];
+            $hasAnyInput = false;
+            foreach ($ownerList as $rawPhone) {
+                if (trim((string)$rawPhone) !== '') {
+                    $hasAnyInput = true;
+                    break;
+                }
+            }
             $ownerPhones = function_exists('sk_whatsapp_parse_owner_phones')
                 ? sk_whatsapp_parse_owner_phones($ownerList)
                 : [];
-            if (!$ownerPhones) {
-                $this->session->set_flashdata('error', 'Add at least one WhatsApp owner number (with country code, e.g. 919876543210). Orders alert those numbers after a successful order.');
+            if ($hasAnyInput && !$ownerPhones) {
+                $this->session->set_flashdata('error', 'Enter a valid WhatsApp owner number with country code (e.g. 919876543210).');
                 $tab = trim((string)$this->input->post('settings_tab'));
                 if ($tab !== '' && preg_match('/^[a-z0-9_-]+$/i', $tab)) {
                     redirect('admin/settings?tab=' . rawurlencode($tab));
@@ -256,11 +263,13 @@ class Settings extends Sk_Base {
                 redirect('admin/settings');
                 return;
             }
-            $vid = (int)($this->current_vendor_id() ?? 0);
-            if (function_exists('sk_whatsapp_save_owner_phones')) {
-                sk_whatsapp_save_owner_phones($vid, $ownerPhones, $data);
-            } else {
-                $data['wa_owner_phones'] = json_encode(array_values($ownerPhones), JSON_UNESCAPED_UNICODE);
+            if ($ownerPhones || trim((string)$this->input->post('settings_tab')) === 'general') {
+                $vid = (int)($this->current_vendor_id() ?? 0);
+                if (function_exists('sk_whatsapp_save_owner_phones')) {
+                    sk_whatsapp_save_owner_phones($vid, $ownerPhones, $data);
+                } else {
+                    $data['wa_owner_phones'] = json_encode(array_values($ownerPhones), JSON_UNESCAPED_UNICODE);
+                }
             }
         }
 
