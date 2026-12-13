@@ -636,7 +636,7 @@ class Sk_Wa_Billing_model extends CI_Model {
         $to = ($filters['to'] ?? date('Y-m-d')) . ' 23:59:59';
         $period = substr((string)($filters['from'] ?? date('Y-m-01')), 0, 7);
 
-        $this->db->select('a.vendor_id, a.phone_number_id, a.waba_id, a.display_phone, a.ba_account_id, a.status, v.name AS vendor_name')
+        $this->db->select('a.vendor_id, a.phone_number_id, a.waba_id, a.display_phone, a.ba_account_id, a.status, v.business_name AS vendor_name')
             ->from('vendor_whatsapp_accounts a')
             ->join('vendors v', 'v.id = a.vendor_id', 'left');
         if ($vendorId > 0) {
@@ -722,7 +722,7 @@ class Sk_Wa_Billing_model extends CI_Model {
 
     public function get_number_detail(string $phoneNumberId, int $vendorId = 0): ?array {
         $this->ensure_schema();
-        $this->db->select('a.*, v.name AS vendor_name')
+        $this->db->select('a.*, v.business_name AS vendor_name')
             ->from('vendor_whatsapp_accounts a')
             ->join('vendors v', 'v.id = a.vendor_id', 'left')
             ->where('a.phone_number_id', $phoneNumberId);
