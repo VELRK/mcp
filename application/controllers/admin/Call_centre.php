@@ -58,7 +58,10 @@ class Call_centre extends Sk_Base {
             'callbacks'   => $this->db->where('tenant_id', $vid)->order_by('scheduled_at', 'ASC')->limit(20)->get('vendor_cc_callbacks')->result_array(),
             'analytics'   => $this->Voice_usage_model->get_analytics($vid, 30),
         ];
-        return $this->output->set_content_type('application/json')->set_output(json_encode($data));
+        if ($this->input->get('format') === 'json' || strpos((string)$this->input->get_request_header('Accept', true), 'application/json') !== false) {
+            return $this->output->set_content_type('application/json')->set_output(json_encode($data));
+        }
+        $this->render('call_centre/index', $data);
     }
 
     public function save_department() {
