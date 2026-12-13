@@ -193,6 +193,7 @@ $this->load->view('admin/partials/page_title', compact('page_title', 'page_subti
   var btn = document.getElementById('waSendBtn');
   var msg = document.getElementById('waSendMsg');
   var sending = false;
+  var retryCount = 0;
 
   function applyCampaign(c) {
     if (!c) return;
@@ -235,6 +236,7 @@ $this->load->view('admin/partials/page_title', compact('page_title', 'page_subti
       })
       .then(function (data) {
         sending = false;
+        retryCount = 0;
         if (!data.success) {
           if (msg) msg.textContent = data.message || 'Send failed.';
           if (btn) btn.disabled = false;
@@ -254,6 +256,12 @@ $this->load->view('admin/partials/page_title', compact('page_title', 'page_subti
       })
       .catch(function (e) {
         sending = false;
+        if (retryCount < 3) {
+          retryCount++;
+          if (msg) msg.textContent = 'Temporary error, retrying (' + retryCount + '/3)…';
+          setTimeout(sendBatch, 1500);
+          return;
+        }
         if (msg) msg.textContent = (e && e.message) ? e.message : 'Network error. Click Send remaining to retry.';
         if (btn) btn.disabled = false;
       });
