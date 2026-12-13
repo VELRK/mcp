@@ -962,7 +962,7 @@ class Whatsapp extends Sk_Base {
             }
         }
 
-        $batch = $this->Sk_Whatsapp_cloud_model->next_queued_recipients($id, 20);
+        $batch = $this->Sk_Whatsapp_cloud_model->next_queued_recipients($id, 1);
         $processed = 0;
         $okN = 0;
         $failN = 0;
