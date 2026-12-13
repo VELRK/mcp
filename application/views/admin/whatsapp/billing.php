@@ -518,3 +518,29 @@ $this->load->view('admin/partials/page_title', compact('page_title', 'page_subti
   else bindAjaxBilling();
 })();
 </script>
+
+<?php if (!empty($module_summary)): ?>
+<div class="card mb-4">
+    <div class="card-header"><strong>Product Module Analytics (<?= html_escape(substr((string)$range['from'], 0, 7)) ?>)</strong></div>
+    <div class="table-responsive">
+        <table class="table table-sm table-striped mb-0">
+            <thead>
+                <tr>
+                    <th>Product Module</th>
+                    <th class="text-end">Usage Count</th>
+                    <th class="text-end">Estimated Allocated Cost (INR)</th>
+                </tr>
+            </thead>
+            <tbody>
+                <?php foreach ($module_summary as $ms): ?>
+                    <tr>
+                        <td><?= html_escape($ms['label']) ?></td>
+                        <td class="text-end"><?= number_format((int)$ms['total_usage']) ?></td>
+                        <td class="text-end">&#8377;<?= number_format((float)$ms['estimated_cost'], 4) ?></td>
+                    </tr>
+                <?php endforeach; ?>
+            </tbody>
+        </table>
+    </div>
+</div>
+<?php endif; ?>

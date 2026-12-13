@@ -151,6 +151,26 @@ class Sk_Wa_Billing_model extends CI_Model {
             ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
         }
 
+        if (!$this->db->table_exists('product_module_usage')) {
+            $this->db->query("CREATE TABLE `product_module_usage` (
+                `id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+                `tenant_id` INT UNSIGNED NOT NULL,
+                `waba_id` VARCHAR(128) NULL,
+                `phone_number_id` VARCHAR(128) NOT NULL,
+                `module_key` VARCHAR(48) NOT NULL,
+                `source_ref_id` VARCHAR(128) NULL,
+                `meta_message_id` VARCHAR(191) NULL,
+                `usage_count` INT UNSIGNED NOT NULL DEFAULT 1,
+                `estimated_cost` DECIMAL(14,4) NOT NULL DEFAULT 0.0000,
+                `currency` VARCHAR(8) NOT NULL DEFAULT 'INR',
+                `billing_period` VARCHAR(16) NOT NULL,
+                `created_at` DATETIME NOT NULL,
+                PRIMARY KEY (`id`),
+                UNIQUE KEY `uniq_module_msg` (`tenant_id`, `phone_number_id`, `module_key`, `meta_message_id`),
+                KEY `idx_module_tenant_period` (`tenant_id`, `billing_period`, `module_key`)
+            ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
+        }
+
         $this->_seed_default_pricing();
     }
 
@@ -949,5 +969,83 @@ class Sk_Wa_Billing_model extends CI_Model {
     public function get_ai_provider_pricing(): array {
         $this->ensure_schema();
         return $this->db->where('is_active', 1)->order_by('provider', 'ASC')->order_by('model', 'ASC')->get('ai_provider_pricing')->result_array();
+    }
+
+    public function record_module_usage(array $data): bool {
+        $this->ensure_schema();
+        $tenantId = (int)($data['tenant_id'] ?? 0);
+        $phoneNumberId = trim((string)($data['phone_number_id'] ?? ''));
+        $moduleKey = trim((string)($data['module_key'] ?? ''));
+        if ($tenantId <= 0 || $phoneNumberId === '' || $moduleKey === '') {
+            return false;
+        }
+        $now = date('Y-m-d H:i:s');
+        $period = !empty($data['billing_period']) ? (string)$data['billing_period'] : date('Y-m');
+        $metaMsgId = !empty($data['meta_message_id']) ? (string)$data['meta_message_id'] : null;
+
+        if ($metaMsgId !== null) {
+            $exists = $this->db->where('tenant_id', $tenantId)
+                ->where('phone_number_id', $phoneNumberId)
+                ->where('module_key', $moduleKey)
+                ->where('meta_message_id', $metaMsgId)
+                ->count_all_results('product_module_usage');
+            if ($exists > 0) {
+                return true;
+            }
+        }
+
+        return (bool)$this->db->insert('product_module_usage', [
+            'tenant_id' => $tenantId,
+            'waba_id' => $data['waba_id'] ?? null,
+            'phone_number_id' => $phoneNumberId,
+            'module_key' => substr($moduleKey, 0, 48),
+            'source_ref_id' => $data['source_ref_id'] ?? null,
+            'meta_message_id' => $metaMsgId,
+            'usage_count' => max(1, (int)($data['usage_count'] ?? 1)),
+            'estimated_cost' => round((float)($data['estimated_cost'] ?? 0.0), 4),
+            'currency' => strtoupper((string)($data['currency'] ?? 'INR')),
+            'billing_period' => $period,
+            'created_at' => $now,
+        ]);
+    }
+
+    public function get_module_usage_summary(array $filters): array {
+        $this->ensure_schema();
+        $modules = [
+            'bulk_messaging' => 'Bulk WhatsApp Messaging',
+            'flow_campaigns' => 'WhatsApp Flow Campaigns',
+            'template_campaigns' => 'WhatsApp Template Campaigns',
+            'ai_sales_agent' => 'WhatsApp AI Sales Agent',
+            'product_catalogue' => 'Product Catalogue & Search',
+            'customer_enquiries' => 'Customer Enquiry Management',
+            'cart_orders' => 'Cart & Order Management',
+            'payment_links' => 'Payment Link & Confirmation',
+            'invoices' => 'Invoice Management',
+            'delivery_followup' => 'Delivery & Order Follow-up',
+        ];
+        $period = substr((string)($filters['from'] ?? date('Y-m-01')), 0, 7);
+        $this->db->select('module_key, COALESCE(SUM(usage_count), 0) AS total_usage, COALESCE(SUM(estimated_cost), 0) AS est_cost', false)
+            ->where('billing_period', $period);
+        if (!empty($filters['vendor_id'])) {
+            $this->db->where('tenant_id', (int)$filters['vendor_id']);
+        }
+        if (!empty($filters['phone_number_id'])) {
+            $this->db->where('phone_number_id', (string)$filters['phone_number_id']);
+        }
+        $rows = $this->db->group_by('module_key')->get('product_module_usage')->result_array();
+        $byKey = [];
+        foreach ($rows as $r) {
+            $byKey[(string)$r['module_key']] = $r;
+        }
+        $out = [];
+        foreach ($modules as $k => $label) {
+            $out[] = [
+                'module_key' => $k,
+                'label' => $label,
+                'total_usage' => (int)($byKey[$k]['total_usage'] ?? 0),
+                'estimated_cost' => round((float)($byKey[$k]['est_cost'] ?? 0.0), 4),
+            ];
+        }
+        return $out;
     }
 }

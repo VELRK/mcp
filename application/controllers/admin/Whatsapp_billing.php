@@ -62,6 +62,7 @@ class Whatsapp_billing extends Sk_Base {
         ];
         $data['wa_filters'] = $waFilters;
         $data['number_wise_rows'] = $this->Sk_Wa_Billing_model->get_number_wise_summary($waFilters);
+        $data['module_summary'] = $this->Sk_Wa_Billing_model->get_module_usage_summary($waFilters);
         $data['ai_executions'] = $this->Sk_Wa_Billing_model->get_ai_executions($waFilters, 15, 0);
         $data['ai_pricing'] = $this->Sk_Wa_Billing_model->get_ai_provider_pricing();
         $data['sync_logs'] = $this->Sk_Wa_Billing_model->get_sync_logs($vendorId, 15);
