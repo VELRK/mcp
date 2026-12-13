@@ -630,6 +630,23 @@ class Sk_Wa_Billing_model extends CI_Model {
             $curlErr = curl_error($ch);
             curl_close($ch);
 
+            if ($code === 400 && is_string($raw) && (strpos($raw, '2388184') !== false || stripos($raw, 'Cost not available') !== false)) {
+                $url = 'https://graph.facebook.com/v22.0/' . rawurlencode($wabaId) . '/pricing_analytics?' . http_build_query([
+                    'start' => $startTs,
+                    'end' => $endTs,
+                    'granularity' => 'DAILY',
+                    'dimensions' => json_encode(['PHONE', 'PRICING_CATEGORY']),
+                    'metric_types' => json_encode(['VOLUME']),
+                    'access_token' => $token,
+                ]);
+                $ch = curl_init($url);
+                curl_setopt_array($ch, [CURLOPT_RETURNTRANSFER => true, CURLOPT_TIMEOUT => 20]);
+                $raw = curl_exec($ch);
+                $code = (int)curl_getinfo($ch, CURLINFO_HTTP_CODE);
+                $curlErr = curl_error($ch);
+                curl_close($ch);
+            }
+
             if ($raw === false || $code >= 400) {
                 $msg = $curlErr ?: ('HTTP ' . $code . ': ' . substr((string)$raw, 0, 250));
                 $this->log_sync([
