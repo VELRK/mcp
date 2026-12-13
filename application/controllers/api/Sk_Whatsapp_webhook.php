@@ -1768,12 +1768,14 @@ class Sk_Whatsapp_webhook extends Sk_Base_Api {
             $this->_forward_team_message($peer, $vendorId, $waCloud, $shopName, $conv, $message);
             return;
         }
+        $flowToken = trim((string)($payload['flow_token'] ?? ''));
+        $isFlowCampaignToken = strpos($flowToken, 'fc|') === 0;
         $isAddressFlow = !empty($payload['address_id'])
             || !empty($payload['line1'])
             || !empty($payload['pincode'])
             || (!empty($payload['full_name']) && isset($payload['city']));
         $agentState = !empty($conv['agent_state']) ? json_decode((string)$conv['agent_state'], true) : [];
-        if ($isAddressFlow || (is_array($agentState) && ($agentState['step'] ?? '') === 'waiting_for_address')) {
+        if (!$isFlowCampaignToken && ($isAddressFlow || (is_array($agentState) && ($agentState['step'] ?? '') === 'waiting_for_address'))) {
             $this->_handle_address_flow_reply($peer, $vendorId, $waCloud, $shopName, $conv, $responseJson);
             return;
         }
