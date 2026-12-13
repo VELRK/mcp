@@ -1,7 +1,9 @@
 <?php
 defined('BASEPATH') OR exit('No direct script access allowed');
 
-class Call_centre extends MY_Controller {
+require_once APPPATH . 'controllers/admin/Sk_Base.php';
+
+class Call_centre extends Sk_Base {
 
     public function __construct() {
         parent::__construct();

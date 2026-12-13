@@ -1,7 +1,9 @@
 <?php
 defined('BASEPATH') OR exit('No direct script access allowed');
 
-class Voice_ai extends MY_Controller {
+require_once APPPATH . 'controllers/admin/Sk_Base.php';
+
+class Voice_ai extends Sk_Base {
 
     public function __construct() {
         parent::__construct();
