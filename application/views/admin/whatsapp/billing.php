@@ -384,3 +384,53 @@ $this->load->view('admin/partials/page_title', compact('page_title', 'page_subti
     ]);
   ?>
 </div>
+
+<?php if (isset($number_wise_rows)): ?>
+<div class="card mb-4">
+    <div class="card-header d-flex justify-content-between align-items-center">
+        <strong>WhatsApp &amp; AI Usage Billing — Phone Number Wise</strong>
+        <a href="<?= site_url('admin/whatsapp/billing/sync-meta?vendor_id=' . (int)$vendor_id . '&from=' . urlencode($range['from']) . '&to=' . urlencode($range['to'])) ?>" class="btn btn-outline-primary btn-sm">Sync Meta Pricing Analytics</a>
+    </div>
+    <div class="table-responsive">
+        <table class="table table-sm table-hover mb-0">
+            <thead>
+                <tr>
+                    <th>WhatsApp Number</th>
+                    <th>WABA ID</th>
+                    <th>In / Out WA</th>
+                    <th>AI Responses (Reqs)</th>
+                    <th>AI Tokens (In / Out)</th>
+                    <th>Meta WA Cost</th>
+                    <th>OpenAI (INR)</th>
+                    <th>Gemini (INR)</th>
+                    <th>Meta BA (INR)</th>
+                    <th>Total Operating (INR)</th>
+                </tr>
+            </thead>
+            <tbody>
+                <?php if (empty($number_wise_rows)): ?>
+                    <tr><td colspan="10" class="text-center text-muted py-3">No connected WhatsApp numbers found for the selected filter.</td></tr>
+                <?php else: foreach ($number_wise_rows as $nr): ?>
+                    <tr>
+                        <td>
+                            <a href="<?= site_url('admin/whatsapp/billing/number/' . urlencode($nr['phone_number_id']) . '?from=' . urlencode($range['from']) . '&to=' . urlencode($range['to'])) ?>">
+                                <strong><?= html_escape($nr['display_phone']) ?></strong>
+                            </a>
+                            <div class="small text-muted"><code><?= html_escape($nr['phone_number_id']) ?></code></div>
+                        </td>
+                        <td><code><?= html_escape($nr['waba_id'] ?: '-') ?></code></td>
+                        <td><?= (int)$nr['incoming_messages'] ?> / <?= (int)$nr['outgoing_messages'] ?></td>
+                        <td><?= (int)$nr['ai_responses'] ?> (<?= (int)$nr['ai_requests'] ?>)</td>
+                        <td><?= number_format((int)$nr['ai_input_tokens']) ?> / <?= number_format((int)$nr['ai_output_tokens']) ?></td>
+                        <td><?= html_escape($nr['meta_currency']) ?> <?= number_format((float)$nr['meta_whatsapp_cost'], 4) ?></td>
+                        <td>&#8377;<?= number_format((float)$nr['openai_cost_inr'], 4) ?></td>
+                        <td>&#8377;<?= number_format((float)$nr['gemini_cost_inr'], 4) ?></td>
+                        <td>&#8377;<?= number_format((float)$nr['meta_ba_cost_inr'], 4) ?></td>
+                        <td><strong>&#8377;<?= number_format((float)$nr['total_operating_cost_inr'], 4) ?></strong></td>
+                    </tr>
+                <?php endforeach; endif; ?>
+            </tbody>
+        </table>
+    </div>
+</div>
+<?php endif; ?>

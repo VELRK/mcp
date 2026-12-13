@@ -85,6 +85,34 @@ class Cron extends CI_Controller {
         $this->_out(['ok' => true, 'results' => $results]);
     }
 
+    /**
+     * Daily Meta pricing analytics sync for all active vendors.
+     * CLI: php index.php cron sync_whatsapp_billing [from_date] [to_date]
+     */
+    public function sync_whatsapp_billing($fromDate = null, $toDate = null) {
+        if (!$this->_authorized()) {
+            $this->_out(['ok' => false, 'message' => 'Unauthorized.'], 403);
+            return;
+        }
+        $from = ($fromDate && preg_match('/^\d{4}-\d{2}-\d{2}$/', (string)$fromDate)) ? (string)$fromDate : date('Y-m-01');
+        $to = ($toDate && preg_match('/^\d{4}-\d{2}-\d{2}$/', (string)$toDate)) ? (string)$toDate : date('Y-m-d');
+
+        $this->load->model('Sk_Wa_Billing_model');
+        $this->Sk_Wa_Billing_model->ensure_schema();
+        $settings = $this->Sk_Admin_model->get_settings();
+        $vendors = $this->db->select('DISTINCT(vendor_id) AS vendor_id')
+            ->where('status', 'active')
+            ->get('vendor_whatsapp_accounts')
+            ->result_array();
+
+        $results = [];
+        foreach ($vendors as $v) {
+            $vId = (int)$v['vendor_id'];
+            $results[$vId] = $this->Sk_Wa_Billing_model->sync_meta_pricing_analytics($vId, $from, $to, $settings);
+        }
+        $this->_out(['ok' => true, 'from' => $from, 'to' => $to, 'results' => $results]);
+    }
+
     protected function _authorized(): bool {
         if (is_cli()) {
             return true;

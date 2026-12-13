@@ -566,17 +566,30 @@ function sk_wa_ai_openai_loop(string $text, array $tenant, array $history, array
     $lastTool = null;
     $lastResult = null;
     $reply = '';
+    $tStart = microtime(true);
+    $aiRequests = 0;
+    $inTokens = 0;
+    $cachedTokens = 0;
+    $outTokens = 0;
+    $toolCalls = 0;
+    $execStatus = 'success';
 
     for ($i = 0; $i < 4; $i++) {
+        $aiRequests++;
         $res = sk_wa_ai_http('POST', 'https://api.openai.com/v1/responses', $body, [
             'Authorization: Bearer ' . $cfg['openai_key'],
             'Content-Type: application/json',
         ]);
         if (empty($res['ok'])) {
+            $execStatus = 'failed';
             log_message('error', 'WhatsApp OpenAI: ' . ($res['error'] ?? 'failed'));
             break;
         }
         $data = $res['data'];
+        $u = (array)($data['usage'] ?? []);
+        $inTokens += (int)($u['input_tokens'] ?? $u['prompt_tokens'] ?? 0);
+        $cachedTokens += (int)($u['input_tokens_details']['cached_tokens'] ?? $u['prompt_tokens_details']['cached_tokens'] ?? 0);
+        $outTokens += (int)($u['output_tokens'] ?? $u['completion_tokens'] ?? 0);
         $calls = [];
         foreach ((array)($data['output'] ?? []) as $item) {
             if (!is_array($item)) {
@@ -598,6 +611,7 @@ function sk_wa_ai_openai_loop(string $text, array $tenant, array $history, array
         }
         $follow = [];
         foreach ($calls as $call) {
+            $toolCalls++;
             $name = (string)($call['name'] ?? '');
             $out = sk_wa_ai_run_tool($name, $call['arguments'] ?? '{}', $tenant);
             $lastTool = $name;
@@ -621,7 +635,23 @@ function sk_wa_ai_openai_loop(string $text, array $tenant, array $history, array
         $fact = sk_wa_ai_product_facts($lastResult);
         $reply = $fact !== '' ? $fact : sk_wa_ai_fallback_reply($lastResult);
     }
-    return ['reply' => sk_wa_ai_clean_text($reply), 'tool' => $lastTool, 'tool_result' => $lastResult, 'provider' => 'openai'];
+    return [
+        'reply' => sk_wa_ai_clean_text($reply),
+        'tool' => $lastTool,
+        'tool_result' => $lastResult,
+        'provider' => 'openai',
+        'usage' => [
+            'provider' => 'openai',
+            'model' => (string)$cfg['openai_model'],
+            'ai_request_count' => $aiRequests,
+            'input_tokens' => $inTokens,
+            'cached_input_tokens' => $cachedTokens,
+            'output_tokens' => $outTokens,
+            'tool_call_count' => $toolCalls,
+            'processing_duration_ms' => (int)round((microtime(true) - $tStart) * 1000),
+            'execution_status' => $execStatus,
+        ],
+    ];
 }
 
 function sk_wa_ai_gemini_loop(string $text, array $tenant, array $history, array $cfg): array {
@@ -655,8 +685,16 @@ function sk_wa_ai_gemini_loop(string $text, array $tenant, array $history, array
     $lastResult = null;
     $reply = '';
     $retried = false;
+    $tStart = microtime(true);
+    $aiRequests = 0;
+    $inTokens = 0;
+    $cachedTokens = 0;
+    $outTokens = 0;
+    $toolCalls = 0;
+    $execStatus = 'success';
 
     for ($i = 0; $i < 4; $i++) {
+        $aiRequests++;
         $res = sk_wa_ai_http('POST', $url, [
             'systemInstruction' => ['parts' => [['text' => sk_wa_ai_instructions($tenant)]]],
             'contents'          => $contents,
@@ -673,9 +711,14 @@ function sk_wa_ai_gemini_loop(string $text, array $tenant, array $history, array
                 usleep(500000);
                 continue;
             }
+            $execStatus = 'failed';
             log_message('error', 'WhatsApp Gemini: ' . $err);
             break;
         }
+        $um = (array)($res['data']['usageMetadata'] ?? []);
+        $inTokens += (int)($um['promptTokenCount'] ?? 0);
+        $cachedTokens += (int)($um['cachedContentTokenCount'] ?? 0);
+        $outTokens += (int)($um['candidatesTokenCount'] ?? 0);
         $parts = $res['data']['candidates'][0]['content']['parts'] ?? [];
         $fnParts = [];
         $textParts = [];
@@ -698,6 +741,7 @@ function sk_wa_ai_gemini_loop(string $text, array $tenant, array $history, array
         $contents[] = ['role' => 'model', 'parts' => $fnParts];
         $responseParts = [];
         foreach ($fnParts as $part) {
+            $toolCalls++;
             $name = (string)$part['functionCall']['name'];
             $args = $part['functionCall']['args'] ?? [];
             $out = sk_wa_ai_run_tool($name, $args, $tenant);
@@ -745,7 +789,23 @@ function sk_wa_ai_gemini_loop(string $text, array $tenant, array $history, array
     if ($reply === '' && $lastResult) {
         $reply = sk_wa_ai_fallback_reply($lastResult);
     }
-    return ['reply' => sk_wa_ai_clean_text($reply), 'tool' => $lastTool, 'tool_result' => $lastResult, 'provider' => 'gemini'];
+    return [
+        'reply' => sk_wa_ai_clean_text($reply),
+        'tool' => $lastTool,
+        'tool_result' => $lastResult,
+        'provider' => 'gemini',
+        'usage' => [
+            'provider' => 'gemini',
+            'model' => (string)$cfg['gemini_model'],
+            'ai_request_count' => $aiRequests,
+            'input_tokens' => $inTokens,
+            'cached_input_tokens' => $cachedTokens,
+            'output_tokens' => $outTokens,
+            'tool_call_count' => $toolCalls,
+            'processing_duration_ms' => (int)round((microtime(true) - $tStart) * 1000),
+            'execution_status' => $execStatus,
+        ],
+    ];
 }
 
 function sk_wa_ai_fallback_reply(array $toolResult): string {

@@ -13,9 +13,10 @@ class Whatsapp_billing extends Sk_Base {
         $range = $this->_range();
         $vendorId = $this->_scoped_vendor_id();
         $this->load->helper('sk_whatsapp_cloud');
-        $this->load->model('Sk_Saas_Billing_model');
+        $this->load->model(['Sk_Saas_Billing_model', 'Sk_Wa_Billing_model']);
         sk_wa_cloud_ensure_schema();
         $this->Sk_Saas_Billing_model->ensure_schema();
+        $this->Sk_Wa_Billing_model->ensure_schema();
 
         $unit = $this->Sk_Saas_Billing_model->resolve_unit_amount('whatsapp_ai', $vendorId > 0 ? $vendorId : null);
         $currency = 'INR';
@@ -49,6 +50,21 @@ class Whatsapp_billing extends Sk_Base {
         $data['total'] = $listed['total'];
         $data['meta_filters'] = $this->_meta_filters();
         $data['meta_report'] = $this->_meta_report($range, $vendorId, $data['meta_filters']);
+
+        $waFilters = [
+            'vendor_id' => $vendorId,
+            'waba_id' => trim((string)$this->input->get('waba_id')),
+            'phone_number_id' => trim((string)$this->input->get('phone_number_id')),
+            'provider' => trim((string)$this->input->get('provider')),
+            'model' => trim((string)$this->input->get('model')),
+            'from' => $range['from'],
+            'to' => $range['to'],
+        ];
+        $data['wa_filters'] = $waFilters;
+        $data['number_wise_rows'] = $this->Sk_Wa_Billing_model->get_number_wise_summary($waFilters);
+        $data['ai_executions'] = $this->Sk_Wa_Billing_model->get_ai_executions($waFilters, 15, 0);
+        $data['ai_pricing'] = $this->Sk_Wa_Billing_model->get_ai_provider_pricing();
+        $data['sync_logs'] = $this->Sk_Wa_Billing_model->get_sync_logs($vendorId, 15);
         $this->render('whatsapp/billing', $data);
     }
 
@@ -484,5 +500,123 @@ class Whatsapp_billing extends Sk_Base {
             return [];
         }
         return $this->db->select('id, business_name')->order_by('business_name', 'ASC')->limit(500)->get('vendors')->result_array();
+    }
+
+    /**
+     * Detailed Number Wise Report: WhatsApp Message Report & AI Agent Execution Report.
+     */
+    public function number_detail($phoneNumberId = '') {
+        $phoneNumberId = trim((string)$phoneNumberId);
+        $vendorId = $this->_scoped_vendor_id();
+        $this->load->model('Sk_Wa_Billing_model');
+        $this->Sk_Wa_Billing_model->ensure_schema();
+
+        $account = $this->Sk_Wa_Billing_model->get_number_detail($phoneNumberId, $vendorId);
+        if (!$account) {
+            show_404();
+            return;
+        }
+        if (!$this->is_super_admin() && (int)$account['vendor_id'] !== $vendorId) {
+            show_error('Forbidden: tenant isolation check failed.', 403);
+            return;
+        }
+
+        $range = $this->_range();
+        $filters = [
+            'vendor_id' => (int)$account['vendor_id'],
+            'phone_number_id' => $phoneNumberId,
+            'from' => $range['from'],
+            'to' => $range['to'],
+        ];
+        $waPage = max(1, (int)$this->input->get('wa_page'));
+        $aiPage = max(1, (int)$this->input->get('ai_page'));
+        $limit = 25;
+
+        $data = [
+            'title' => 'Number Billing Report - ' . ($account['display_phone'] ?: $phoneNumberId),
+            'account' => $account,
+            'range' => $range,
+            'wa_events' => $this->Sk_Wa_Billing_model->get_whatsapp_events($filters, $limit, ($waPage - 1) * $limit),
+            'ai_execs' => $this->Sk_Wa_Billing_model->get_ai_executions($filters, $limit, ($aiPage - 1) * $limit),
+            'wa_page' => $waPage,
+            'ai_page' => $aiPage,
+            'limit' => $limit,
+        ];
+        $this->render('whatsapp/billing_number_detail', $data);
+    }
+
+    /**
+     * Trigger Meta pricing analytics sync for the scoped vendor.
+     */
+    public function sync_meta() {
+        $vendorId = $this->_scoped_vendor_id();
+        if ($this->is_super_admin()) {
+            $posted = (int)($this->input->post('vendor_id') ?: $this->input->get('vendor_id'));
+            if ($posted > 0) {
+                $vendorId = $posted;
+            }
+        }
+        $range = $this->_range();
+        $this->load->model(['Sk_Wa_Billing_model', 'Sk_Admin_model']);
+        $settings = $this->Sk_Admin_model->get_settings();
+        $res = $vendorId > 0
+            ? $this->Sk_Wa_Billing_model->sync_meta_pricing_analytics($vendorId, $range['from'], $range['to'], $settings)
+            : ['ok' => false, 'synced' => 0, 'errors' => ['Select a vendor first.']];
+
+        $this->session->set_flashdata(
+            !empty($res['ok']) ? 'success' : 'error',
+            !empty($res['ok'])
+                ? ('Meta pricing analytics synced (' . (int)$res['synced'] . ' records).')
+                : ('Meta sync completed with issues: ' . implode('; ', (array)($res['errors'] ?? [])))
+        );
+        redirect('admin/whatsapp/billing' . ($vendorId > 0 ? ('?vendor_id=' . $vendorId) : ''));
+    }
+
+    /**
+     * CSV export for a specific Phone Number ID (WhatsApp events or AI executions).
+     */
+    public function export_number_csv($phoneNumberId = '') {
+        $phoneNumberId = trim((string)$phoneNumberId);
+        $vendorId = $this->_scoped_vendor_id();
+        $this->load->model('Sk_Wa_Billing_model');
+        $account = $this->Sk_Wa_Billing_model->get_number_detail($phoneNumberId, $vendorId);
+        if (!$account) {
+            show_404();
+            return;
+        }
+        $range = $this->_range();
+        $type = $this->input->get('type') === 'ai' ? 'ai' : 'wa';
+        $filters = [
+            'vendor_id' => (int)$account['vendor_id'],
+            'phone_number_id' => $phoneNumberId,
+            'from' => $range['from'],
+            'to' => $range['to'],
+        ];
+
+        header('Content-Type: text/csv; charset=utf-8');
+        header('Content-Disposition: attachment; filename="billing-' . $type . '-' . preg_replace('/[^a-zA-Z0-9_-]/', '', $phoneNumberId) . '.csv"');
+        $out = fopen('php://output', 'w');
+
+        if ($type === 'ai') {
+            fputcsv($out, ['Timestamp', 'Customer Msg Ref', 'Provider', 'Model', 'Requests', 'Input Tokens', 'Output Tokens', 'Tool Calls', 'Duration (ms)', 'Provider Cost', 'Currency', 'INR Cost', 'Status']);
+            $res = $this->Sk_Wa_Billing_model->get_ai_executions($filters, 2000, 0);
+            foreach ($res['rows'] as $r) {
+                fputcsv($out, [
+                    $r['created_at'], $r['customer_message_ref'], $r['provider'], $r['model'],
+                    $r['ai_request_count'], $r['input_tokens'], $r['output_tokens'], $r['tool_call_count'],
+                    $r['processing_duration_ms'], $r['provider_cost'], $r['currency'], $r['inr_cost'], $r['execution_status'],
+                ]);
+            }
+        } else {
+            fputcsv($out, ['Timestamp', 'Direction', 'Customer WA ID', 'Message Type', 'Pricing Category', 'Delivery Status', 'Meta Message ID', 'Billable']);
+            $res = $this->Sk_Wa_Billing_model->get_whatsapp_events($filters, 2000, 0);
+            foreach ($res['rows'] as $r) {
+                fputcsv($out, [
+                    $r['event_timestamp'], $r['direction'], $r['customer_wa_id'], $r['message_type'],
+                    $r['pricing_category'], $r['delivery_status'], $r['meta_message_id'], !empty($r['is_billable']) ? 'Yes' : 'No',
+                ]);
+            }
+        }
+        fclose($out);
     }
 }

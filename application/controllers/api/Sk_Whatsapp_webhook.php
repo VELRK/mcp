@@ -322,6 +322,12 @@ class Sk_Whatsapp_webhook extends Sk_Base_Api {
             if (function_exists('sk_whatsapp_apply_meta_status')) {
                 sk_whatsapp_apply_meta_status($wamid, $status, $err);
             }
+            try {
+                $this->load->model('Sk_Wa_Billing_model');
+                $this->Sk_Wa_Billing_model->apply_whatsapp_status_webhook($st);
+            } catch (Throwable $e) {
+                log_message('error', 'WA billing status webhook: ' . $e->getMessage());
+            }
         }
     }
 
