@@ -398,6 +398,7 @@ $this->load->view('admin/partials/page_title', compact('page_title', 'page_subti
                     <th>WhatsApp Number</th>
                     <th>WABA ID</th>
                     <th>In / Out WA</th>
+                    <th>Meta Delivery (Mkt / Util / Auth / Svc / Free)</th>
                     <th>AI Responses (Reqs)</th>
                     <th>AI Tokens (In / Out)</th>
                     <th>Meta WA Cost</th>
@@ -409,7 +410,7 @@ $this->load->view('admin/partials/page_title', compact('page_title', 'page_subti
             </thead>
             <tbody>
                 <?php if (empty($number_wise_rows)): ?>
-                    <tr><td colspan="10" class="text-center text-muted py-3">No connected WhatsApp numbers found for the selected filter.</td></tr>
+                    <tr><td colspan="11" class="text-center text-muted py-3">No connected WhatsApp numbers found for the selected filter.</td></tr>
                 <?php else: foreach ($number_wise_rows as $nr): ?>
                     <tr>
                         <td>
@@ -420,6 +421,13 @@ $this->load->view('admin/partials/page_title', compact('page_title', 'page_subti
                         </td>
                         <td><code><?= html_escape($nr['waba_id'] ?: '-') ?></code></td>
                         <td><?= (int)$nr['incoming_messages'] ?> / <?= (int)$nr['outgoing_messages'] ?></td>
+                        <td class="small">
+                            Mkt: <?= (int)($nr['meta_marketing_vol'] ?? 0) ?> &middot;
+                            Util: <?= (int)($nr['meta_utility_vol'] ?? 0) ?> &middot;
+                            Auth: <?= (int)($nr['meta_auth_vol'] ?? 0) ?> &middot;
+                            Svc: <?= (int)($nr['meta_service_vol'] ?? 0) ?> &middot;
+                            Free: <?= (int)($nr['meta_free_vol'] ?? 0) ?>
+                        </td>
                         <td><?= (int)$nr['ai_responses'] ?> (<?= (int)$nr['ai_requests'] ?>)</td>
                         <td><?= number_format((int)$nr['ai_input_tokens']) ?> / <?= number_format((int)$nr['ai_output_tokens']) ?></td>
                         <td><?= html_escape($nr['meta_currency']) ?> <?= number_format((float)$nr['meta_whatsapp_cost'], 4) ?></td>

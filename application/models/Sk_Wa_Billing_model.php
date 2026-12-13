@@ -683,8 +683,16 @@ class Sk_Wa_Billing_model extends CI_Model {
                 ->get('ai_agent_usage')
                 ->row_array();
 
-            // Meta pricing analytics cost
-            $metaStats = $this->db->select("COALESCE(SUM(usage_cost), 0) AS meta_cost, MAX(currency) AS currency", false)
+            // Meta pricing analytics cost & category breakdown
+            $metaStats = $this->db->select("
+                COALESCE(SUM(usage_cost), 0) AS meta_cost,
+                MAX(currency) AS currency,
+                COALESCE(SUM(CASE WHEN pricing_category = 'marketing' THEN message_volume ELSE 0 END), 0) AS marketing_vol,
+                COALESCE(SUM(CASE WHEN pricing_category = 'utility' THEN message_volume ELSE 0 END), 0) AS utility_vol,
+                COALESCE(SUM(CASE WHEN pricing_category = 'authentication' THEN message_volume ELSE 0 END), 0) AS auth_vol,
+                COALESCE(SUM(CASE WHEN pricing_category = 'service' THEN message_volume ELSE 0 END), 0) AS service_vol,
+                COALESCE(SUM(free_service_volume), 0) AS free_vol
+            ", false)
                 ->where('tenant_id', $vId)
                 ->where('phone_number_id', $pnId)
                 ->where('reporting_period', $period)
@@ -710,6 +718,11 @@ class Sk_Wa_Billing_model extends CI_Model {
                 'ai_output_tokens' => (int)($aiStats['output_tokens'] ?? 0),
                 'meta_whatsapp_cost' => round($metaCost, 4),
                 'meta_currency' => $metaStats['currency'] ?: 'INR',
+                'meta_marketing_vol' => (int)($metaStats['marketing_vol'] ?? 0),
+                'meta_utility_vol' => (int)($metaStats['utility_vol'] ?? 0),
+                'meta_auth_vol' => (int)($metaStats['auth_vol'] ?? 0),
+                'meta_service_vol' => (int)($metaStats['service_vol'] ?? 0),
+                'meta_free_vol' => (int)($metaStats['free_vol'] ?? 0),
                 'openai_cost_inr' => round($openaiCost, 4),
                 'gemini_cost_inr' => round($geminiCost, 4),
                 'meta_ba_cost_inr' => round($metaBaCost, 4),
