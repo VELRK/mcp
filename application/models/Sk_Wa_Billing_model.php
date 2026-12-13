@@ -583,6 +583,7 @@ class Sk_Wa_Billing_model extends CI_Model {
             $decoded = json_decode((string)$raw, true);
             $dataPoints = $decoded['data'][0]['data_points'] ?? ($decoded['data'] ?? []);
             $now = date('Y-m-d H:i:s');
+            $agg = [];
             foreach ($dataPoints as $dp) {
                 if (!is_array($dp)) {
                     continue;
@@ -596,20 +597,40 @@ class Sk_Wa_Billing_model extends CI_Model {
                 $vol = (int)($dp['volume'] ?? 0);
                 $cost = (float)($dp['cost'] ?? 0.0);
                 $curr = strtoupper((string)($dp['currency'] ?? 'INR'));
+                $key = $pnId . '|' . $cat;
+                if (!isset($agg[$key])) {
+                    $agg[$key] = [
+                        'pnId' => $pnId,
+                        'cat' => $cat,
+                        'vol' => 0,
+                        'billable' => 0,
+                        'free' => 0,
+                        'cost' => 0.0,
+                        'curr' => $curr,
+                    ];
+                }
+                $agg[$key]['vol'] += $vol;
+                $agg[$key]['billable'] += ($cat === 'service' ? 0 : $vol);
+                $agg[$key]['free'] += ($cat === 'service' ? $vol : 0);
+                $agg[$key]['cost'] += $cost;
+                $synced++;
+            }
+
+            foreach ($agg as $row) {
                 $sql = "INSERT INTO `meta_pricing_usage`
                     (`tenant_id`,`waba_id`,`phone_number_id`,`reporting_period`,`pricing_category`,`message_volume`,`billable_volume`,`free_service_volume`,`usage_cost`,`currency`,`source`,`synced_at`)
                     VALUES (?,?,?,?,?,?,?,?,?,?,?,?)
                     ON DUPLICATE KEY UPDATE
                         `message_volume` = VALUES(`message_volume`),
                         `billable_volume` = VALUES(`billable_volume`),
+                        `free_service_volume` = VALUES(`free_service_volume`),
                         `usage_cost` = VALUES(`usage_cost`),
                         `synced_at` = VALUES(`synced_at`)";
                 $this->db->query($sql, [
-                    $vendorId, $wabaId, $pnId, $period, $cat,
-                    $vol, $cat === 'service' ? 0 : $vol, $cat === 'service' ? $vol : 0,
-                    $cost, $curr, 'meta_analytics', $now,
+                    $vendorId, $wabaId, $row['pnId'], $period, $row['cat'],
+                    $row['vol'], $row['billable'], $row['free'],
+                    round($row['cost'], 6), $row['curr'], 'meta_analytics', $now,
                 ]);
-                $synced++;
             }
 
             $this->log_sync([
