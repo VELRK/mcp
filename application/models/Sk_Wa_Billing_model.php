@@ -616,6 +616,7 @@ class Sk_Wa_Billing_model extends CI_Model {
                 'end' => $endTs,
                 'granularity' => 'DAILY',
                 'dimensions' => json_encode(['PHONE', 'PRICING_CATEGORY']),
+                'metric_types' => json_encode(['VOLUME', 'COST']),
                 'access_token' => $token,
             ]);
 
