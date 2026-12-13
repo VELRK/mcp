@@ -264,7 +264,7 @@ $this->load->view('admin/partials/page_title', compact('page_title', 'page_subti
 <div class="row g-3 mb-3">
   <div class="col-lg-6">
     <div class="card sk-table-card h-100 mb-0">
-      <div class="card-header"><h5 class="card-title mb-0">Monthly Usage</h5></div>
+      <div class="card-header d-flex justify-content-between align-items-center" style="cursor:pointer" onclick="var el=this.nextElementSibling;if(el)el.classList.toggle('d-none');"><h5 class="card-title mb-0">Monthly Usage</h5><span class="small text-muted">Click to expand</span></div>
       <div class="card-body p-0">
         <div class="table-responsive">
         <table class="table table-sm table-hover align-middle mb-0">
@@ -290,7 +290,7 @@ $this->load->view('admin/partials/page_title', compact('page_title', 'page_subti
   </div>
   <div class="col-lg-6">
     <div class="card sk-table-card h-100 mb-0">
-      <div class="card-header"><h5 class="card-title mb-0">Templates</h5></div>
+      <div class="card-header d-flex justify-content-between align-items-center" style="cursor:pointer" onclick="var el=this.nextElementSibling;if(el)el.classList.toggle('d-none');"><h5 class="card-title mb-0">Templates</h5><span class="small text-muted">Click to expand</span></div>
       <div class="card-body p-0">
         <div class="table-responsive">
         <table class="table table-sm table-hover align-middle mb-0">
@@ -315,7 +315,7 @@ $this->load->view('admin/partials/page_title', compact('page_title', 'page_subti
 </div>
 
 <div class="card sk-table-card mb-3">
-  <div class="card-header"><h5 class="card-title mb-0">WhatsApp Campaigns</h5></div>
+  <div class="card-header d-flex justify-content-between align-items-center" style="cursor:pointer" onclick="var el=this.nextElementSibling;if(el)el.classList.toggle('d-none');"><h5 class="card-title mb-0">WhatsApp Campaigns</h5><span class="small text-muted">Click to expand</span></div>
   <div class="card-body p-0">
     <div class="table-responsive">
     <table class="table table-sm table-hover align-middle mb-0">
@@ -343,7 +343,7 @@ $this->load->view('admin/partials/page_title', compact('page_title', 'page_subti
 </div>
 
 <div class="card sk-table-card">
-  <div class="card-header"><h5 class="card-title mb-0">Messages</h5></div>
+  <div class="card-header d-flex justify-content-between align-items-center" style="cursor:pointer" onclick="var el=this.nextElementSibling;if(el)el.classList.toggle('d-none');"><h5 class="card-title mb-0">Messages</h5><span class="small text-muted">Click to expand</span></div>
   <div class="card-body p-0">
     <div class="table-responsive">
     <table class="table table-sm table-hover align-middle mb-0">
@@ -462,3 +462,59 @@ $this->load->view('admin/partials/page_title', compact('page_title', 'page_subti
     </div>
 </div>
 <?php endif; ?>
+
+<script>
+(function () {
+  function initBillingSections() {
+    ['Monthly Usage', 'Templates', 'WhatsApp Campaigns', 'Messages'].forEach(function (title) {
+      document.querySelectorAll('.card-header h5').forEach(function (h5) {
+        if (h5.textContent.trim() === title) {
+          var body = h5.closest('.card-header').nextElementSibling;
+          if (body && !body.classList.contains('d-none')) body.classList.add('d-none');
+        }
+      });
+    });
+  }
+  function bindAjaxBilling() {
+    initBillingSections();
+    document.querySelectorAll('form[method="get"]').forEach(function (form) {
+      if (form.dataset.ajaxBound) return;
+      form.dataset.ajaxBound = '1';
+      form.addEventListener('submit', function (e) {
+        e.preventDefault();
+        var qs = new URLSearchParams(new FormData(form)).toString();
+        loadBillingUrl((form.action || window.location.pathname) + (qs ? '?' + qs : ''));
+      });
+    });
+    document.querySelectorAll('a[href*="admin/whatsapp/billing"]').forEach(function (a) {
+      if (a.dataset.ajaxBound || a.href.indexOf('/export') !== -1 || a.href.indexOf('/number/') !== -1) return;
+      a.dataset.ajaxBound = '1';
+      a.addEventListener('click', function (e) {
+        e.preventDefault();
+        loadBillingUrl(a.href);
+      });
+    });
+  }
+  function loadBillingUrl(url) {
+    document.body.style.cursor = 'progress';
+    fetch(url, { credentials: 'same-origin', headers: { 'X-Requested-With': 'XMLHttpRequest' } })
+      .then(function (r) { return r.text(); })
+      .then(function (html) {
+        var doc = new DOMParser().parseFromString(html, 'text/html');
+        var nextMain = doc.querySelector('.page-content, main, .container-fluid');
+        var curMain = document.querySelector('.page-content, main, .container-fluid');
+        if (nextMain && curMain) {
+          curMain.innerHTML = nextMain.innerHTML;
+          window.history.pushState({}, '', url);
+          bindAjaxBilling();
+        } else {
+          window.location.href = url;
+        }
+      })
+      .catch(function () { window.location.href = url; })
+      .finally(function () { document.body.style.cursor = ''; });
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', bindAjaxBilling);
+  else bindAjaxBilling();
+})();
+</script>
