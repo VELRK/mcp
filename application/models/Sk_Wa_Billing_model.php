@@ -134,6 +134,23 @@ class Sk_Wa_Billing_model extends CI_Model {
             ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
         }
 
+        if (!$this->db->table_exists('meta_messaging_analytics')) {
+            $this->db->query("CREATE TABLE `meta_messaging_analytics` (
+                `id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+                `tenant_id` INT UNSIGNED NOT NULL,
+                `waba_id` VARCHAR(128) NOT NULL,
+                `phone_number_id` VARCHAR(128) NULL,
+                `metric_date` DATE NOT NULL,
+                `sent_count` INT UNSIGNED NOT NULL DEFAULT 0,
+                `delivered_count` INT UNSIGNED NOT NULL DEFAULT 0,
+                `read_count` INT UNSIGNED NOT NULL DEFAULT 0,
+                `synced_at` DATETIME NOT NULL,
+                PRIMARY KEY (`id`),
+                UNIQUE KEY `uniq_meta_msg_analytics` (`tenant_id`, `waba_id`, `metric_date`),
+                KEY `idx_meta_msg_tenant_date` (`tenant_id`, `metric_date`)
+            ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
+        }
+
         $this->_seed_default_pricing();
     }
 
@@ -204,6 +221,40 @@ class Sk_Wa_Billing_model extends CI_Model {
             + max(0.0, $metaBusinessAgentCost),
             4
         );
+    }
+
+    public static function status_rank(string $status): int {
+        $map = [
+            'queued' => 0,
+            'received' => 0,
+            'sent' => 1,
+            'delivered' => 2,
+            'read' => 3,
+            'played' => 4,
+            'failed' => 5,
+        ];
+        return $map[strtolower(trim($status))] ?? 0;
+    }
+
+    public static function should_advance_status(string $currentStatus, string $newStatus): bool {
+        $cur = strtolower(trim($currentStatus));
+        $new = strtolower(trim($newStatus));
+        if ($cur === $new) {
+            return false;
+        }
+        if ($new === 'failed') {
+            return !in_array($cur, ['delivered', 'read', 'played'], true);
+        }
+        return self::status_rank($new) > self::status_rank($cur);
+    }
+
+    public static function compute_delivery_rates(int $sent, int $delivered, int $read, int $failed): array {
+        $denom = max(1, $sent);
+        return [
+            'delivery_rate' => $sent > 0 ? round(($delivered / $denom) * 100, 2) : 0.0,
+            'read_rate' => $sent > 0 ? round(($read / $denom) * 100, 2) : 0.0,
+            'failure_rate' => $sent > 0 ? round(($failed / $denom) * 100, 2) : 0.0,
+        ];
     }
 
     public static function normalize_pricing_category(string $category): string {
@@ -328,12 +379,24 @@ class Sk_Wa_Billing_model extends CI_Model {
             : null;
         $isBillable = isset($pricing['billable']) ? (!empty($pricing['billable']) ? 1 : 0) : null;
 
-        $update = ['delivery_status' => $status];
+        $existing = $this->db->select('delivery_status')
+            ->where('meta_message_id', $wamid)
+            ->limit(1)
+            ->get('whatsapp_usage_events')
+            ->row_array();
+
+        $update = [];
+        if (!$existing || self::should_advance_status((string)($existing['delivery_status'] ?? 'queued'), $status)) {
+            $update['delivery_status'] = $status;
+        }
         if ($category !== null) {
             $update['pricing_category'] = $category;
         }
         if ($isBillable !== null) {
             $update['is_billable'] = $isBillable;
+        }
+        if (empty($update)) {
+            return true;
         }
 
         $this->db->where('meta_message_id', $wamid)->update('whatsapp_usage_events', $update);

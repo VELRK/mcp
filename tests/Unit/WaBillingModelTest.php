@@ -43,4 +43,23 @@ class WaBillingModelTest extends TestCase {
         $this->assertSame('authentication', Sk_Wa_Billing_model::normalize_pricing_category('auth_intl'));
         $this->assertSame('service', Sk_Wa_Billing_model::normalize_pricing_category('unknown'));
     }
+
+    public function testOutOfOrderStatusProtection(): void {
+        $this->assertTrue(Sk_Wa_Billing_model::should_advance_status('sent', 'delivered'));
+        $this->assertTrue(Sk_Wa_Billing_model::should_advance_status('delivered', 'read'));
+        $this->assertTrue(Sk_Wa_Billing_model::should_advance_status('read', 'played'));
+        // Out-of-order / duplicate must not downgrade
+        $this->assertFalse(Sk_Wa_Billing_model::should_advance_status('read', 'delivered'));
+        $this->assertFalse(Sk_Wa_Billing_model::should_advance_status('delivered', 'sent'));
+        $this->assertFalse(Sk_Wa_Billing_model::should_advance_status('delivered', 'delivered'));
+        $this->assertFalse(Sk_Wa_Billing_model::should_advance_status('delivered', 'failed'));
+        $this->assertTrue(Sk_Wa_Billing_model::should_advance_status('sent', 'failed'));
+    }
+
+    public function testComputeDeliveryRates(): void {
+        $rates = Sk_Wa_Billing_model::compute_delivery_rates(144, 144, 100, 0);
+        $this->assertSame(100.0, $rates['delivery_rate']);
+        $this->assertSame(69.44, $rates['read_rate']);
+        $this->assertSame(0.0, $rates['failure_rate']);
+    }
 }
