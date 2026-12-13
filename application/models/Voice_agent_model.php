@@ -23,8 +23,9 @@ class Voice_agent_model extends CI_Model {
             return;
         }
         $sql = (string)file_get_contents($sqlFile);
+        $sql = preg_replace('/^--.*$/m', '', $sql);
         foreach (array_filter(array_map('trim', explode(';', $sql))) as $stmt) {
-            if ($stmt !== '' && strpos($stmt, '--') !== 0) {
+            if ($stmt !== '') {
                 $this->db->query($stmt);
             }
         }

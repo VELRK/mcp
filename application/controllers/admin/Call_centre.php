@@ -27,8 +27,9 @@ class Call_centre extends Sk_Base {
         $sqlFile = FCPATH . 'database/migrations/2026_12_13_000002_create_call_centre_tables.sql';
         if (is_file($sqlFile)) {
             $sql = (string)file_get_contents($sqlFile);
+            $sql = preg_replace('/^--.*$/m', '', $sql);
             foreach (array_filter(array_map('trim', explode(';', $sql))) as $stmt) {
-                if ($stmt !== '' && strpos($stmt, '--') !== 0) {
+                if ($stmt !== '') {
                     $this->db->query($stmt);
                 }
             }
