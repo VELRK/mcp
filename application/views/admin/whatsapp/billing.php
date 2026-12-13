@@ -436,7 +436,27 @@ $this->load->view('admin/partials/page_title', compact('page_title', 'page_subti
                         <td>&#8377;<?= number_format((float)$nr['meta_ba_cost_inr'], 4) ?></td>
                         <td><strong>&#8377;<?= number_format((float)$nr['total_operating_cost_inr'], 4) ?></strong></td>
                     </tr>
-                <?php endforeach; endif; ?>
+                <?php endforeach; ?>
+                <?php
+                    $tIn = array_sum(array_column($number_wise_rows, 'incoming_messages'));
+                    $tOut = array_sum(array_column($number_wise_rows, 'outgoing_messages'));
+                    $tMeta = array_sum(array_column($number_wise_rows, 'meta_whatsapp_cost'));
+                    $tOpenai = array_sum(array_column($number_wise_rows, 'openai_cost_inr'));
+                    $tGemini = array_sum(array_column($number_wise_rows, 'gemini_cost_inr'));
+                    $tMetaBa = array_sum(array_column($number_wise_rows, 'meta_ba_cost_inr'));
+                    $tTotal = array_sum(array_column($number_wise_rows, 'total_operating_cost_inr'));
+                ?>
+                <tr class="table-light fw-bold">
+                    <td colspan="2">Tenant Total (<?= count($number_wise_rows) ?> numbers)</td>
+                    <td><?= (int)$tIn ?> / <?= (int)$tOut ?></td>
+                    <td colspan="3"></td>
+                    <td>&#8377;<?= number_format((float)$tMeta, 4) ?></td>
+                    <td>&#8377;<?= number_format((float)$tOpenai, 4) ?></td>
+                    <td>&#8377;<?= number_format((float)$tGemini, 4) ?></td>
+                    <td>&#8377;<?= number_format((float)$tMetaBa, 4) ?></td>
+                    <td>&#8377;<?= number_format((float)$tTotal, 4) ?></td>
+                </tr>
+                <?php endif; ?>
             </tbody>
         </table>
     </div>

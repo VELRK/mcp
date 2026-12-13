@@ -817,6 +817,35 @@ class Sk_Wa_Billing_model extends CI_Model {
         return $rows;
     }
 
+    public function get_category_wise_usage(string $phoneNumberId, int $vendorId, string $reportingPeriod): array {
+        $this->ensure_schema();
+        $rows = $this->db->select('pricing_category, SUM(message_volume) AS total_qty, SUM(free_service_volume) AS free_qty, SUM(billable_volume) AS paid_qty, SUM(usage_cost) AS amount, MAX(currency) AS currency, MAX(source) AS source')
+            ->where('tenant_id', $vendorId)
+            ->where('phone_number_id', $phoneNumberId)
+            ->where('reporting_period', $reportingPeriod)
+            ->group_by('pricing_category')
+            ->get('meta_pricing_usage')
+            ->result_array();
+
+        $byCat = [];
+        foreach (['marketing', 'utility', 'authentication', 'service'] as $cat) {
+            $byCat[$cat] = ['pricing_category' => $cat, 'total_qty' => 0, 'free_qty' => 0, 'paid_qty' => 0, 'amount' => 0.0, 'currency' => 'INR', 'source' => 'meta_analytics'];
+        }
+        foreach ($rows as $r) {
+            $cat = self::normalize_pricing_category((string)$r['pricing_category']);
+            $byCat[$cat] = [
+                'pricing_category' => $cat,
+                'total_qty' => (int)$r['total_qty'],
+                'free_qty' => (int)$r['free_qty'],
+                'paid_qty' => (int)$r['paid_qty'],
+                'amount' => round((float)$r['amount'], 4),
+                'currency' => $r['currency'] ?: 'INR',
+                'source' => $r['source'] ?: 'meta_analytics',
+            ];
+        }
+        return array_values($byCat);
+    }
+
     public function get_number_detail(string $phoneNumberId, int $vendorId = 0): ?array {
         $this->ensure_schema();
         $this->db->select('a.*, v.business_name AS vendor_name')

@@ -28,6 +28,38 @@
         </div>
     </form>
 
+    <?php if (!empty($category_usage)): ?>
+    <div class="card mb-4">
+        <div class="card-header"><strong>Category Wise Monthly Usage (Meta Analytics)</strong></div>
+        <div class="table-responsive">
+            <table class="table table-sm table-striped mb-0">
+                <thead>
+                    <tr>
+                        <th>Category</th>
+                        <th class="text-end">Total</th>
+                        <th class="text-end">Free</th>
+                        <th class="text-end">Paid</th>
+                        <th class="text-end">Meta Cost</th>
+                        <th>Source</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <?php foreach ($category_usage as $cu): ?>
+                        <tr>
+                            <td class="text-capitalize"><strong><?= html_escape($cu['pricing_category']) ?></strong></td>
+                            <td class="text-end"><?= number_format((int)$cu['total_qty']) ?></td>
+                            <td class="text-end"><?= number_format((int)$cu['free_qty']) ?></td>
+                            <td class="text-end"><?= number_format((int)$cu['paid_qty']) ?></td>
+                            <td class="text-end"><?= html_escape($cu['currency']) ?> <?= number_format((float)$cu['amount'], 4) ?></td>
+                            <td><code><?= html_escape($cu['source']) ?></code></td>
+                        </tr>
+                    <?php endforeach; ?>
+                </tbody>
+            </table>
+        </div>
+    </div>
+    <?php endif; ?>
+
     <div class="card mb-4">
         <div class="card-header d-flex justify-content-between align-items-center">
             <strong>WhatsApp Message Report (<?= (int)$wa_events['total'] ?>)</strong>

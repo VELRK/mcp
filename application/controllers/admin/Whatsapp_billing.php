@@ -532,10 +532,12 @@ class Whatsapp_billing extends Sk_Base {
         $aiPage = max(1, (int)$this->input->get('ai_page'));
         $limit = 25;
 
+        $period = substr((string)$range['from'], 0, 7);
         $data = [
             'title' => 'Number Billing Report - ' . ($account['display_phone'] ?: $phoneNumberId),
             'account' => $account,
             'range' => $range,
+            'category_usage' => $this->Sk_Wa_Billing_model->get_category_wise_usage($phoneNumberId, (int)$account['vendor_id'], $period),
             'wa_events' => $this->Sk_Wa_Billing_model->get_whatsapp_events($filters, $limit, ($waPage - 1) * $limit),
             'ai_execs' => $this->Sk_Wa_Billing_model->get_ai_executions($filters, $limit, ($aiPage - 1) * $limit),
             'wa_page' => $waPage,
