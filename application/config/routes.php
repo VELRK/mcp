@@ -945,3 +945,14 @@ foreach ($route as $pattern => $target) {
     }
 }
 $route = array_merge($route, $admin_route_aliases);
+
+// Multi-Tenant AI Voice Agent (Exotel + CodeIgniter)
+$route['admin/voice-ai']                 = 'admin/Voice_ai/index';
+$route['admin/voice-ai/save-agent']      = 'admin/Voice_ai/save_agent';
+$route['admin/voice-ai/save-number']     = 'admin/Voice_ai/save_number';
+$route['admin/voice-ai/call/(:num)']     = 'admin/Voice_ai/call_detail/$1';
+$route['api/voice/incoming']             = 'api/Voice_webhook/incoming';
+$route['api/voice/turn']                 = 'api/Voice_webhook/turn';
+$route['api/voice/turn/(:any)']          = 'api/Voice_webhook/turn/$1';
+$route['api/voice/status']               = 'api/Voice_webhook/status';
+$route['cron/voice-ai/summarize']        = 'cron/Voice_ai_cron/summarize_calls';
