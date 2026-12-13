@@ -103,6 +103,8 @@ $workspaceRole = $is_super ? 'Platform Admin' : ($is_vendor ? 'Store Workspace' 
               <li><a href="<?= site_url('admin/whatsapp/billing') ?>" class="<?= ($uri === 'whatsapp' && $uri3 === 'billing') ? 'active' : '' ?>">Billing &amp; Usage</a></li>
               <li><a href="<?= site_url('admin/whatsapp/tokens') ?>" class="<?= ($uri === 'whatsapp' && $uri3 === 'tokens') ? 'active' : '' ?>">Token Usage</a></li>
               <li><a href="<?= site_url('admin/whatsapp/ai-sales-steps') ?>" class="<?= ($uri === 'whatsapp' && $uri3 === 'ai-sales-steps') ? 'active' : '' ?>">AI Sales Steps</a></li>
+              <li><a href="<?= site_url('admin/voice-ai') ?>" class="<?= ($uri === 'voice-ai') ? 'active' : '' ?>">AI Voice Agent</a></li>
+              <li><a href="<?= site_url('admin/call-centre') ?>" class="<?= ($uri === 'call-centre') ? 'active' : '' ?>">Call Centre</a></li>
               <li><a href="<?= site_url('admin/whatsapp/payment-connect') ?>" class="<?= ($uri === 'whatsapp' && $uri3 === 'payment-connect') ? 'active' : '' ?>">Payment Connect</a></li>
               <?php if ($is_platform_admin): ?>
               <li><a href="<?= site_url('admin/meta/agent') ?>" class="<?= ($uri === 'meta' && $uri3 === 'agent') ? 'active' : '' ?>">Meta Business Agent</a></li>
