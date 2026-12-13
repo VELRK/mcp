@@ -84,4 +84,40 @@ class Voice_ai extends MY_Controller {
             ->set_content_type('application/json', 'utf-8')
             ->set_output(json_encode(['call' => $call, 'transcript' => $transcript]));
     }
+
+    public function hold_call($callId = 0) {
+        $vid = method_exists($this, '_resolve_ops_vendor_id') ? (int)$this->_resolve_ops_vendor_id() : (int)($this->session->userdata('vendor_id') ?? 1);
+        $hold = (int)$this->input->post('hold') ? 1 : 0;
+        $this->db->where('id', (int)$callId)->where('tenant_id', $vid)->update('vendor_voice_calls', [
+            'is_on_hold' => $hold,
+            'updated_at' => date('Y-m-d H:i:s'),
+        ]);
+        return $this->output->set_content_type('application/json')->set_output(json_encode(['success' => true, 'is_on_hold' => $hold]));
+    }
+
+    public function forward_call($callId = 0) {
+        $vid = method_exists($this, '_resolve_ops_vendor_id') ? (int)$this->_resolve_ops_vendor_id() : (int)($this->session->userdata('vendor_id') ?? 1);
+        $target = preg_replace('/[^0-9+]/', '', (string)$this->input->post('target_number', true));
+        if ($target === '') {
+            return $this->output->set_content_type('application/json')->set_output(json_encode(['success' => false, 'message' => 'Target number required.']));
+        }
+        $this->db->where('id', (int)$callId)->where('tenant_id', $vid)->update('vendor_voice_calls', [
+            'handoff_requested' => 1,
+            'handoff_number'    => $target,
+            'updated_at'        => date('Y-m-d H:i:s'),
+        ]);
+        return $this->output->set_content_type('application/json')->set_output(json_encode(['success' => true, 'handoff_number' => $target]));
+    }
+
+    public function assign_missed($callId = 0) {
+        $vid = method_exists($this, '_resolve_ops_vendor_id') ? (int)$this->_resolve_ops_vendor_id() : (int)($this->session->userdata('vendor_id') ?? 1);
+        $userId = (int)$this->input->post('user_id');
+        $status = trim((string)$this->input->post('missed_status', true)) ?: 'assigned';
+        $this->db->where('id', (int)$callId)->where('tenant_id', $vid)->update('vendor_voice_calls', [
+            'assigned_user_id' => $userId > 0 ? $userId : null,
+            'missed_status'    => in_array($status, ['new', 'assigned', 'followed_up'], true) ? $status : 'assigned',
+            'updated_at'       => date('Y-m-d H:i:s'),
+        ]);
+        return $this->output->set_content_type('application/json')->set_output(json_encode(['success' => true]));
+    }
 }

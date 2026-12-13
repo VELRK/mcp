@@ -956,3 +956,6 @@ $route['api/voice/turn']                 = 'api/Voice_webhook/turn';
 $route['api/voice/turn/(:any)']          = 'api/Voice_webhook/turn/$1';
 $route['api/voice/status']               = 'api/Voice_webhook/status';
 $route['cron/voice-ai/summarize']        = 'cron/Voice_ai_cron/summarize_calls';
+$route['admin/voice-ai/hold/(:num)']         = 'admin/Voice_ai/hold_call/$1';
+$route['admin/voice-ai/forward/(:num)']      = 'admin/Voice_ai/forward_call/$1';
+$route['admin/voice-ai/assign-missed/(:num)']= 'admin/Voice_ai/assign_missed/$1';

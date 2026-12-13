@@ -92,14 +92,26 @@ class Exotel_voice {
             . '</Response>';
     }
 
-    public function build_transfer_xml(string $message, string $transferNumber, string $callerId = ''): string {
+    public function build_transfer_xml(string $message, string $transferNumber, string $callerId = '', bool $record = true): string {
         $say = htmlspecialchars($message, ENT_XML1 | ENT_QUOTES, 'UTF-8');
         $num = htmlspecialchars(preg_replace('/[^0-9+]/', '', $transferNumber), ENT_XML1 | ENT_QUOTES, 'UTF-8');
         $cid = $callerId !== '' ? ' callerId="' . htmlspecialchars($callerId, ENT_XML1 | ENT_QUOTES, 'UTF-8') . '"' : '';
+        $rec = $record ? ' record="true"' : '';
         return '<?xml version="1.0" encoding="UTF-8"?>'
             . '<Response>'
             . "<Say>{$say}</Say>"
-            . "<Dial{$cid}>{$num}</Dial>"
+            . "<Dial{$cid}{$rec}>{$num}</Dial>"
+            . '</Response>';
+    }
+
+    public function build_hold_xml(string $holdMessage = 'Please hold while we connect you.', string $musicUrl = ''): string {
+        $say = htmlspecialchars($holdMessage, ENT_XML1 | ENT_QUOTES, 'UTF-8');
+        $play = $musicUrl !== '' ? '<Play loop="0">' . htmlspecialchars($musicUrl, ENT_XML1 | ENT_QUOTES, 'UTF-8') . '</Play>' : '';
+        return '<?xml version="1.0" encoding="UTF-8"?>'
+            . '<Response>'
+            . "<Say>{$say}</Say>"
+            . $play
+            . '<Pause length="10"/>'
             . '</Response>';
     }
 
