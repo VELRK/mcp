@@ -65,6 +65,9 @@ $wm_subtitle = $metaLocked
     ? ('Submitted to Meta · ' . $statusNow . ' — create a new name to resubmit content changes.')
     : ($statusNow === 'DRAFT' || $statusNow === '' ? 'Local draft — not submitted to Meta yet' : ('Status: ' . $statusNow));
 $wm_actions = '<a class="wa-mgr-btn" href="' . site_url('admin/whatsapp/templates') . (!empty($vendor_id) ? '?vendor_id=' . (int)$vendor_id : '') . '">Back</a>';
+if ($id > 0) {
+    $wm_actions = '<a class="wa-mgr-btn" href="' . site_url('admin/whatsapp/templates/view/' . $id) . (!empty($vendor_id) ? '?vendor_id=' . (int)$vendor_id : '') . '">Details &amp; insights</a>' . $wm_actions;
+}
 $wm_cfg = $cfg ?? [];
 $wm_ready = !empty($ready);
 $wm_vendor_id = (int)($vendor_id ?? 0);

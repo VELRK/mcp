@@ -2862,3 +2862,319 @@ function sk_wa_cloud_customer_window_status(string $phone, int $vendorId = 0, ?i
     $eval['last_failure'] = $lastFailure;
     return $eval;
 }
+
+/**
+ * Graph call that keeps Meta error text. Used by template insights.
+ *
+ * @return array{ok:bool,http:int,data:array<string,mixed>,error:string}
+ */
+function sk_wa_cloud_graph_call(string $method, string $url, string $accessToken, ?array $body = null): array {
+    $method = strtoupper($method);
+    $ch = curl_init($url);
+    $headers = ['Authorization: Bearer ' . $accessToken];
+    $opts = [
+        CURLOPT_RETURNTRANSFER => true,
+        CURLOPT_CUSTOMREQUEST  => $method,
+        CURLOPT_TIMEOUT        => 30,
+        CURLOPT_FOLLOWLOCATION => true,
+    ];
+    if ($body !== null && $method !== 'GET') {
+        $headers[] = 'Content-Type: application/json';
+        $opts[CURLOPT_POSTFIELDS] = json_encode($body, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+    }
+    $opts[CURLOPT_HTTPHEADER] = $headers;
+    curl_setopt_array($ch, $opts);
+    $raw = curl_exec($ch);
+    $curlErr = curl_error($ch);
+    $code = (int)curl_getinfo($ch, CURLINFO_HTTP_CODE);
+    curl_close($ch);
+
+    $decoded = is_string($raw) ? json_decode($raw, true) : null;
+    $data = is_array($decoded) ? $decoded : [];
+    $ok = $curlErr === '' && $code >= 200 && $code < 300;
+    $error = '';
+    if (!$ok) {
+        if ($curlErr !== '') {
+            $error = $curlErr;
+        } elseif (!empty($data['error']['message'])) {
+            $error = (string)$data['error']['message'];
+            if (!empty($data['error']['error_user_msg'])) {
+                $error .= ' ' . (string)$data['error']['error_user_msg'];
+            }
+        } else {
+            $error = 'Meta request failed (HTTP ' . $code . ').';
+        }
+    }
+    return ['ok' => $ok, 'http' => $code, 'data' => $data, 'error' => $error];
+}
+
+/**
+ * Confirm template insights on the WABA. Meta cannot turn this off later.
+ *
+ * @return array{ok:bool,enabled:bool,error:string}
+ */
+function sk_wa_cloud_ensure_template_insights(array $cfg): array {
+    $waba = trim((string)($cfg['waba_id'] ?? ''));
+    $token = trim((string)($cfg['access_token'] ?? ''));
+    $base = rtrim((string)($cfg['graph_base'] ?? 'https://graph.facebook.com/v21.0'), '/');
+    if ($waba === '' || $token === '') {
+        return ['ok' => false, 'enabled' => false, 'error' => 'WhatsApp Business Account or access token is missing.'];
+    }
+
+    $status = sk_wa_cloud_graph_call(
+        'GET',
+        $base . '/' . rawurlencode($waba) . '?fields=id,is_enabled_for_insights',
+        $token
+    );
+    if ($status['ok'] && !empty($status['data']['is_enabled_for_insights'])) {
+        return ['ok' => true, 'enabled' => true, 'error' => ''];
+    }
+
+    $enable = sk_wa_cloud_graph_call(
+        'POST',
+        $base . '/' . rawurlencode($waba) . '?is_enabled_for_insights=true',
+        $token
+    );
+    if ($enable['ok']) {
+        return ['ok' => true, 'enabled' => true, 'error' => ''];
+    }
+
+    $err = $enable['error'] !== '' ? $enable['error'] : ($status['error'] !== '' ? $status['error'] : 'Could not enable template insights.');
+    return ['ok' => false, 'enabled' => false, 'error' => $err];
+}
+
+/**
+ * Pull one template from Meta and refresh the local row.
+ *
+ * @return array{ok:bool,row:?array,error:string}
+ */
+function sk_wa_cloud_refresh_template_from_meta(array $row, array $cfg, ?int $vendorId = null): array {
+    $metaId = trim((string)($row['meta_id'] ?? ''));
+    $token = trim((string)($cfg['access_token'] ?? ''));
+    $base = rtrim((string)($cfg['graph_base'] ?? 'https://graph.facebook.com/v21.0'), '/');
+    if ($metaId === '' || $token === '') {
+        return ['ok' => false, 'row' => $row, 'error' => ''];
+    }
+
+    $fields = 'id,name,language,status,category,previous_category,components,rejected_reason,quality_score';
+    $res = sk_wa_cloud_graph_call(
+        'GET',
+        $base . '/' . rawurlencode($metaId) . '?fields=' . rawurlencode($fields),
+        $token
+    );
+    if (!$res['ok'] || empty($res['data']['id'])) {
+        return ['ok' => false, 'row' => $row, 'error' => $res['error']];
+    }
+
+    $CI =& get_instance();
+    $CI->load->model('Sk_Whatsapp_cloud_model');
+    $CI->Sk_Whatsapp_cloud_model->upsert_meta_template($res['data'], $vendorId);
+    $fresh = $CI->Sk_Whatsapp_cloud_model->get_template((int)$row['id'], $vendorId !== null && $vendorId > 0 ? $vendorId : null);
+    return ['ok' => true, 'row' => $fresh ?: $row, 'error' => ''];
+}
+
+/**
+ * Sum Meta template analytics into totals, daily rows, and button clicks.
+ *
+ * @param array<string,mixed> $payload
+ * @return array{sent:int,delivered:int,read:int,clicked:int,amount_spent:float,cost_per_delivered:?float,clicks:list<array<string,mixed>>,days:list<array<string,mixed>>}
+ */
+function sk_wa_cloud_aggregate_template_analytics(array $payload, string $templateId = ''): array {
+    $totals = [
+        'sent' => 0,
+        'delivered' => 0,
+        'read' => 0,
+        'clicked' => 0,
+        'amount_spent' => 0.0,
+        'cost_per_delivered' => null,
+        'clicks' => [],
+        'days' => [],
+    ];
+    $clickMap = [];
+    $dayMap = [];
+
+    foreach ((array)($payload['data'] ?? []) as $block) {
+        if (!is_array($block)) {
+            continue;
+        }
+        foreach ((array)($block['data_points'] ?? []) as $point) {
+            if (!is_array($point)) {
+                continue;
+            }
+            $pointTpl = trim((string)($point['template_id'] ?? ''));
+            if ($templateId !== '' && $pointTpl !== '' && $pointTpl !== $templateId) {
+                continue;
+            }
+            $sent = (int)($point['sent'] ?? 0);
+            $delivered = (int)($point['delivered'] ?? 0);
+            $read = (int)($point['read'] ?? 0);
+            $clicked = 0;
+            $spent = 0.0;
+
+            $clickItems = $point['clicked'] ?? [];
+            if (is_numeric($clickItems)) {
+                $clicked = (int)$clickItems;
+            } elseif (is_array($clickItems)) {
+                foreach ($clickItems as $click) {
+                    if (!is_array($click)) {
+                        continue;
+                    }
+                    $count = (int)($click['count'] ?? 0);
+                    $clicked += $count;
+                    $key = strtolower((string)($click['type'] ?? 'click')) . '|' . (string)($click['button_content'] ?? '');
+                    if (!isset($clickMap[$key])) {
+                        $clickMap[$key] = [
+                            'type' => (string)($click['type'] ?? ''),
+                            'button_content' => (string)($click['button_content'] ?? ''),
+                            'count' => 0,
+                        ];
+                    }
+                    $clickMap[$key]['count'] += $count;
+                }
+            }
+
+            $costItems = $point['cost'] ?? [];
+            if (is_numeric($costItems)) {
+                $spent = (float)$costItems;
+            } elseif (is_array($costItems)) {
+                foreach ($costItems as $cost) {
+                    if (!is_array($cost)) {
+                        continue;
+                    }
+                    if (strtolower((string)($cost['type'] ?? '')) === 'amount_spent') {
+                        $spent += (float)($cost['value'] ?? 0);
+                    }
+                }
+            }
+
+            $totals['sent'] += $sent;
+            $totals['delivered'] += $delivered;
+            $totals['read'] += $read;
+            $totals['clicked'] += $clicked;
+            $totals['amount_spent'] += $spent;
+
+            $start = (int)($point['start'] ?? 0);
+            $dayKey = $start > 0 ? (string)$start : '';
+            if ($dayKey !== '') {
+                if (!isset($dayMap[$dayKey])) {
+                    $dayMap[$dayKey] = [
+                        'date' => '',
+                        'start' => $start,
+                        'sent' => 0,
+                        'delivered' => 0,
+                        'read' => 0,
+                        'clicked' => 0,
+                        'amount_spent' => 0.0,
+                    ];
+                }
+                $dayMap[$dayKey]['sent'] += $sent;
+                $dayMap[$dayKey]['delivered'] += $delivered;
+                $dayMap[$dayKey]['read'] += $read;
+                $dayMap[$dayKey]['clicked'] += $clicked;
+                $dayMap[$dayKey]['amount_spent'] += $spent;
+            }
+        }
+    }
+
+    if ($totals['delivered'] > 0 && $totals['amount_spent'] > 0) {
+        $totals['cost_per_delivered'] = $totals['amount_spent'] / $totals['delivered'];
+    }
+    $totals['clicks'] = array_values($clickMap);
+    ksort($dayMap);
+    $totals['days'] = array_values($dayMap);
+    return $totals;
+}
+
+/**
+ * Fetch Meta template insights for one local template.
+ *
+ * @return array<string,mixed>
+ */
+function sk_wa_cloud_template_insights(array $row, array $cfg, int $days = 30): array {
+    $days = in_array($days, [7, 30, 90], true) ? $days : 30;
+    $empty = sk_wa_cloud_aggregate_template_analytics([]);
+    $out = [
+        'ok' => false,
+        'enabled' => false,
+        'error' => '',
+        'days' => $days,
+        'from' => '',
+        'to' => '',
+        'timezone' => '',
+        'totals' => $empty,
+    ];
+
+    $metaId = trim((string)($row['meta_id'] ?? ''));
+    $waba = trim((string)($cfg['waba_id'] ?? ''));
+    $token = trim((string)($cfg['access_token'] ?? ''));
+    $base = rtrim((string)($cfg['graph_base'] ?? 'https://graph.facebook.com/v21.0'), '/');
+    if ($metaId === '') {
+        $out['error'] = 'Insights appear after this template is submitted to Meta.';
+        return $out;
+    }
+    if ($waba === '' || $token === '') {
+        $out['error'] = 'Connect this shop WhatsApp number to load Meta insights.';
+        return $out;
+    }
+
+    $enable = sk_wa_cloud_ensure_template_insights($cfg);
+    $out['enabled'] = !empty($enable['enabled']);
+    if (empty($enable['ok'])) {
+        $out['error'] = $enable['error'];
+        return $out;
+    }
+
+    $tz = new DateTimeZone('Asia/Kolkata');
+    $to = new DateTime('today', $tz);
+    $from = (clone $to)->modify('-' . ($days - 1) . ' days');
+    $out['from'] = $from->format('Y-m-d');
+    $out['to'] = $to->format('Y-m-d');
+
+    $query = http_build_query([
+        'start' => $out['from'],
+        'end' => $out['to'],
+        'granularity' => 'DAILY',
+        'metric_types' => 'sent,delivered,read,clicked,cost',
+        'template_ids' => '[' . $metaId . ']',
+        'use_waba_timezone' => 'true',
+    ]);
+    $url = $base . '/' . rawurlencode($waba) . '/template_analytics?' . $query;
+    $merged = ['data' => []];
+    $pages = 0;
+    while ($url !== '' && $pages < 5) {
+        $pages++;
+        $res = sk_wa_cloud_graph_call('GET', $url, $token);
+        if (!$res['ok']) {
+            $out['error'] = $res['error'] !== '' ? $res['error'] : 'Could not load template insights from Meta.';
+            return $out;
+        }
+        foreach ((array)($res['data']['data'] ?? []) as $block) {
+            $merged['data'][] = $block;
+            if ($out['timezone'] === '' && !empty($block['waba_timezone'])) {
+                $out['timezone'] = (string)$block['waba_timezone'];
+            }
+        }
+        $next = trim((string)($res['data']['paging']['next'] ?? ''));
+        $url = $next;
+    }
+
+    $out['ok'] = true;
+    $out['totals'] = sk_wa_cloud_aggregate_template_analytics($merged, $metaId);
+    $tzName = $out['timezone'] !== '' ? $out['timezone'] : 'Asia/Kolkata';
+    try {
+        $dayTz = new DateTimeZone($tzName);
+    } catch (Exception $e) {
+        $dayTz = new DateTimeZone('Asia/Kolkata');
+        $out['timezone'] = 'Asia/Kolkata';
+    }
+    foreach ($out['totals']['days'] as &$dayRow) {
+        $startTs = (int)($dayRow['start'] ?? 0);
+        if ($startTs > 0) {
+            $dt = new DateTime('@' . $startTs);
+            $dt->setTimezone($dayTz);
+            $dayRow['date'] = $dt->format('Y-m-d');
+        }
+    }
+    unset($dayRow);
+    return $out;
+}

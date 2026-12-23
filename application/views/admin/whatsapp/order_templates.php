@@ -78,13 +78,20 @@ $this->load->view('admin/partials/page_title', compact('page_title', 'page_subti
               $cls = $st === 'APPROVED' ? 'badge-label-success' : ($st === 'REJECTED' || $st === 'FAILED' ? 'badge-label-danger' : 'badge-label-warning');
           ?>
           <tr>
-            <td><code><?= htmlspecialchars($def['name']) ?></code></td>
+            <td>
+              <?php if ($t): ?>
+                <a href="<?= site_url('admin/whatsapp/templates/view/'.$t['id']) ?>?vendor_id=<?= (int)$vendor_id ?>"><code><?= htmlspecialchars($def['name']) ?></code></a>
+              <?php else: ?>
+                <code><?= htmlspecialchars($def['name']) ?></code>
+              <?php endif; ?>
+            </td>
             <td class="small"><?= htmlspecialchars($def['audience'] ?? 'Customer') ?></td>
             <td class="small fw-medium"><?= htmlspecialchars($def['trigger'] ?? ($labels[$def['event_key']] ?? $def['event_key'])) ?></td>
             <td class="small text-muted" style="max-width:320px;"><?= htmlspecialchars(mb_substr((string)($t['body_text'] ?? $def['body']), 0, 110)) ?></td>
             <td><span class="badge <?= $cls ?>"><?= htmlspecialchars($st) ?></span></td>
             <td class="text-end text-nowrap">
               <?php if ($t): ?>
+              <a class="btn btn-sm btn-label-secondary" href="<?= site_url('admin/whatsapp/templates/view/'.$t['id']) ?>?vendor_id=<?= (int)$vendor_id ?>">View</a>
               <a class="btn btn-sm btn-label-primary" href="<?= site_url('admin/whatsapp/templates/edit/'.$t['id']) ?>?vendor_id=<?= (int)$vendor_id ?>">Edit</a>
               <?php endif; ?>
             </td>

@@ -412,6 +412,58 @@ class Whatsapp extends Sk_Base {
         $this->render('whatsapp/templates', $data);
     }
 
+    public function template_view($id = 0) {
+        $vid = $this->_resolve_ops_vendor_id();
+        $row = $this->Sk_Whatsapp_cloud_model->get_template((int)$id, $vid > 0 ? $vid : null);
+        if (!$row) {
+            show_404();
+        }
+        $settings = $this->Sk_Admin_model->get_settings();
+        if ($vid > 0) {
+            $settings['vendor_id'] = $vid;
+        }
+        $cfg = sk_wa_cloud_config($settings, $vid > 0 ? $vid : null);
+        $ready = sk_wa_cloud_is_ready($settings, $vid > 0 ? $vid : null);
+        $refreshError = '';
+        if ($ready && !empty($row['meta_id'])) {
+            $refreshVendor = $vid > 0 ? $vid : (int)($row['vendor_id'] ?? 0);
+            $refresh = sk_wa_cloud_refresh_template_from_meta($row, $cfg, $refreshVendor > 0 ? $refreshVendor : null);
+            if (!empty($refresh['row']) && is_array($refresh['row'])) {
+                $row = $refresh['row'];
+            }
+            if (empty($refresh['ok']) && !empty($refresh['error'])) {
+                $refreshError = (string)$refresh['error'];
+            }
+        }
+        $range = (int)$this->input->get('range');
+        if (!in_array($range, [7, 30, 90], true)) {
+            $range = 30;
+        }
+        $insights = $ready
+            ? sk_wa_cloud_template_insights($row, $cfg, $range)
+            : [
+                'ok' => false,
+                'enabled' => false,
+                'error' => 'Connect this shop WhatsApp number to load Meta insights.',
+                'days' => $range,
+                'from' => '',
+                'to' => '',
+                'timezone' => '',
+                'totals' => sk_wa_cloud_aggregate_template_analytics([]),
+            ];
+
+        $data['title'] = 'Template details';
+        $data['row'] = $row;
+        $data['vendor_id'] = $vid;
+        $data['ready'] = $ready;
+        $data['cfg'] = $cfg;
+        $data['insights'] = $insights;
+        $data['range'] = $range;
+        $data['refresh_error'] = $refreshError;
+        $data['rejection_reason'] = sk_wa_cloud_template_rejection_reason($row);
+        $this->render('whatsapp/template_view', $data);
+    }
+
     public function template_form($id = 0) {
         $vid = $this->_resolve_ops_vendor_id();
         $row = $id ? $this->Sk_Whatsapp_cloud_model->get_template((int)$id, $vid > 0 ? $vid : null) : null;

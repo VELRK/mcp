@@ -116,7 +116,7 @@ $this->load->view('admin/partials/wa_manager_shell', compact('wm_title', 'wm_sub
           ?>
           <tr>
             <td>
-              <a class="wa-mgr-name" href="<?= site_url('admin/whatsapp/templates/edit/' . $t['id'] . $vq) ?>"><?= htmlspecialchars($t['name']) ?></a>
+              <a class="wa-mgr-name" href="<?= site_url('admin/whatsapp/templates/view/' . $t['id'] . $vq) ?>"><?= htmlspecialchars($t['name']) ?></a>
               <?php if (!empty($t['body_text'])): ?>
                 <div class="small text-muted text-truncate" style="max-width:250px"><?= htmlspecialchars(function_exists('mb_substr') ? mb_substr($t['body_text'], 0, 110) : substr($t['body_text'], 0, 110)) ?></div>
               <?php endif; ?>
@@ -132,6 +132,7 @@ $this->load->view('admin/partials/wa_manager_shell', compact('wm_title', 'wm_sub
               <?php endif; ?>
             </td>
             <td class="text-end text-nowrap">
+              <a class="wa-mgr-btn" href="<?= site_url('admin/whatsapp/templates/view/' . $t['id'] . $vq) ?>">View</a>
               <a class="wa-mgr-btn" href="<?= site_url('admin/whatsapp/templates/edit/' . $t['id'] . $vq) ?>">Edit</a>
               <?php if ($st === 'APPROVED'): ?>
                 <a class="wa-mgr-btn" href="<?= site_url('admin/whatsapp/campaigns/add?template_id=' . $t['id'] . (!empty($vendor_id) ? '&vendor_id=' . (int)$vendor_id : '')) ?>">Campaign</a>
