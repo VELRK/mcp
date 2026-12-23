@@ -202,6 +202,11 @@
   max-width: 14rem;
 }
 .wa-mgr-body { padding: 0; background: var(--wm-bg); }
+.wa-mgr .sk-pagination-bar {
+  background: var(--wm-panel);
+  border-top: 1px solid var(--wm-border-soft);
+  padding: 0.72rem 0.9rem;
+}
 .wa-mgr-panel {
   background: var(--wm-panel);
   border: 0;

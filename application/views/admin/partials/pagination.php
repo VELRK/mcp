@@ -38,23 +38,23 @@ if ($total === 0 && $pages <= 1) {
 }
 ?>
 <div class="card-footer sk-pagination-bar">
-  <div class="d-flex flex-wrap align-items-center gap-3">
-    <span class="text-muted small">
-      Showing <strong><?= number_format($from) ?>–<?= number_format($to) ?></strong> of <strong><?= number_format($total) ?></strong> <?= htmlspecialchars($entity_label) ?>
-    </span>
+  <div class="sk-pagination-count">
+    Showing <strong><?= number_format($from) ?>–<?= number_format($to) ?></strong> of <strong><?= number_format($total) ?></strong> <?= htmlspecialchars($entity_label) ?>
+  </div>
+
+  <div class="sk-pagination-tools">
     <?php if (!empty($per_page_options)): ?>
-    <div class="d-inline-flex align-items-center gap-2">
-      <label class="text-muted small mb-0">Rows:</label>
-      <select class="form-select form-select-sm sk-per-page-select" style="width:auto;"
+    <label class="sk-pagination-rows">
+      <span>Rows</span>
+      <select class="form-select form-select-sm sk-per-page-select"
               onchange="if (this.dataset.ajax === '1') { return; } window.location.href = this.value;">
         <?php foreach ($per_page_options as $opt): $opt = (int)$opt; ?>
         <option value="<?= $ajax_link_class !== '' ? $opt : htmlspecialchars($buildUrl(1, $opt)) ?>"
                 <?= $limit === $opt ? 'selected' : '' ?>><?= $opt ?></option>
         <?php endforeach; ?>
       </select>
-    </div>
+    </label>
     <?php endif; ?>
-  </div>
 
   <?php if ($pages > 1): ?>
   <nav aria-label="Page navigation">
@@ -123,4 +123,5 @@ if ($total === 0 && $pages <= 1) {
     </ul>
   </nav>
   <?php endif; ?>
+  </div>
 </div>
