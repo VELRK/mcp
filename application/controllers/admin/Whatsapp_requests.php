@@ -578,11 +578,7 @@ class Whatsapp_requests extends Sk_Base {
             ]);
         }
 
-        $seed = sk_wa_ecomm_seed_vendor((int)$req['vendor_id'], true);
-        $seedNote = '';
-        if (!empty($seed['created']) || !empty($seed['pushed'])) {
-            $seedNote = ' Order templates are ready under Order templates.';
-        }
+        $seedNote = ' Open Order templates and click Create order templates when you want the shop event messages.';
 
         $catalogNote = ' This login can send WhatsApp. It does not include catalog permission — sign in with the Facebook user that owns the product catalog.';
         $permRes = sk_wa_meta_graph('GET', 'me/permissions', [], null, $token, $settings);
@@ -807,11 +803,7 @@ class Whatsapp_requests extends Sk_Base {
             ]);
         }
 
-        $seed = sk_wa_ecomm_seed_vendor((int)$req['vendor_id'], true);
-        $seedNote = '';
-        if (!empty($seed['created']) || !empty($seed['pushed'])) {
-            $seedNote = ' Order templates are ready under Order templates.';
-        }
+        $seedNote = ' Open Order templates and click Create order templates when you want the shop event messages.';
 
         $shown = $display !== '' ? $display : $phone;
         $message = $mode === 'coexistence'

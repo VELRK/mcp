@@ -518,8 +518,6 @@ function sk_whatsapp_notify_order_status(array $order, string $status, array $se
         return $fail($baseLog, 'Order has no shop, so the Meta template cannot be chosen.');
     }
     $baseLog['vendor_id'] = $vendorId;
-    sk_wa_ecomm_seed_vendor($vendorId, false);
-    sk_wa_admin_seed_vendor($vendorId, false);
     if (!isset($CI->Sk_Whatsapp_cloud_model)) {
         $CI->load->model('Sk_Whatsapp_cloud_model');
     }
@@ -751,7 +749,6 @@ function sk_whatsapp_send_shop_event(int $vendorId, string $eventKey, array $con
         $settings = $CI->Sk_Admin_model->get_settings();
     }
     sk_whatsapp_ensure_log_schema();
-    sk_wa_admin_seed_vendor($vendorId, false);
     if (!isset($CI->Sk_Whatsapp_cloud_model)) {
         $CI->load->model('Sk_Whatsapp_cloud_model');
     }

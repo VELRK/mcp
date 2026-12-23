@@ -339,11 +339,6 @@ class Whatsapp extends Sk_Base {
             $settings['vendor_id'] = $vid;
         }
         $cfg = sk_wa_cloud_config($settings, $vid > 0 ? $vid : null);
-        if ($vid > 0) {
-            $readyNow = sk_wa_cloud_is_ready($settings, $vid);
-            sk_wa_admin_seed_vendor($vid, $readyNow);
-            sk_wa_ecomm_seed_vendor($vid, $readyNow);
-        }
         $sync = $this->_pull_templates_from_meta($settings, $vid);
         $allTemplates = $this->Sk_Whatsapp_cloud_model->list_templates($vid > 0 ? $vid : null);
 
@@ -1193,26 +1188,6 @@ class Whatsapp extends Sk_Base {
         $settings = $this->Sk_Admin_model->get_settings();
         if ($vid > 0) {
             $settings['vendor_id'] = $vid;
-            $readyNow = sk_wa_cloud_is_ready($settings, $vid);
-            $seed = sk_wa_ecomm_seed_vendor($vid, $readyNow);
-            $adminSeed = sk_wa_admin_seed_vendor($vid, $readyNow);
-            $seed['created'] += (int)$adminSeed['created'];
-            $seed['pushed'] += (int)$adminSeed['pushed'];
-            $seed['errors'] = array_merge($seed['errors'], $adminSeed['errors']);
-            if (!empty($seed['errors']) && empty($seed['pushed'])) {
-                $this->session->set_flashdata('error', implode(' ', $seed['errors']));
-            } elseif (!empty($seed['created']) || !empty($seed['pushed'])) {
-                $note = 'Shop templates ready';
-                if (!empty($seed['created'])) {
-                    $note .= ' (' . (int)$seed['created'] . ' added)';
-                }
-                $note .= !empty($seed['pushed']) ? ' and submitted to Meta.' : '.';
-                if (!empty($seed['errors'])) {
-                    $this->session->set_flashdata('error', $note . ' ' . implode(' ', $seed['errors']));
-                } else {
-                    $this->session->set_flashdata('success', $note);
-                }
-            }
         }
         $vendors = [];
         if ($vid < 1 && $this->is_super_admin()) {
@@ -1225,6 +1200,42 @@ class Whatsapp extends Sk_Base {
         $data['ready'] = $vid > 0 && sk_wa_cloud_is_ready($settings, $vid);
         $data['defs'] = array_merge(sk_wa_admin_template_defs(), sk_wa_ecomm_template_defs());
         $this->render('whatsapp/order_templates', $data);
+    }
+
+    /** Create shop order/event templates only when the admin clicks Create. */
+    public function order_templates_create() {
+        $vid = $this->_resolve_ops_vendor_id();
+        $back = 'admin/whatsapp/order-templates' . ($vid > 0 ? '?vendor_id=' . $vid : '');
+        if ($vid < 1) {
+            $this->session->set_flashdata('error', 'Select a shop first, then create order templates.');
+            redirect($back);
+            return;
+        }
+        $settings = $this->Sk_Admin_model->get_settings();
+        $settings['vendor_id'] = $vid;
+        $readyNow = sk_wa_cloud_is_ready($settings, $vid);
+        $seed = sk_wa_ecomm_seed_vendor($vid, $readyNow);
+        $adminSeed = sk_wa_admin_seed_vendor($vid, $readyNow);
+        $seed['created'] += (int)$adminSeed['created'];
+        $seed['pushed'] += (int)$adminSeed['pushed'];
+        $seed['errors'] = array_merge($seed['errors'], $adminSeed['errors']);
+        if (!empty($seed['errors']) && empty($seed['pushed']) && empty($seed['created'])) {
+            $this->session->set_flashdata('error', implode(' ', $seed['errors']));
+        } elseif (!empty($seed['created']) || !empty($seed['pushed'])) {
+            $note = 'Order templates created';
+            if (!empty($seed['created'])) {
+                $note .= ' (' . (int)$seed['created'] . ' added)';
+            }
+            $note .= !empty($seed['pushed']) ? ' and submitted to Meta.' : '.';
+            if (!empty($seed['errors'])) {
+                $this->session->set_flashdata('error', $note . ' ' . implode(' ', $seed['errors']));
+            } else {
+                $this->session->set_flashdata('success', $note);
+            }
+        } else {
+            $this->session->set_flashdata('success', 'Order templates are already created for this shop.');
+        }
+        redirect($back);
     }
 
     /** Legacy shop-steps UI removed — AI sales steps owns the flow and syncs shop menu. */

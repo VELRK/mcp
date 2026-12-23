@@ -26,8 +26,17 @@ $this->load->view('admin/partials/page_title', compact('page_title', 'page_subti
 
 $wm_title = 'Template Workspace';
 $wm_subtitle = 'Local drafts stay private until you submit them to Meta for approval.';
+$createOrderForm = '';
+if (!empty($vendor_id)) {
+    $createOrderForm = '<form method="post" action="' . site_url('admin/whatsapp/order-templates/create') . '" class="d-inline">'
+        . '<input type="hidden" name="' . htmlspecialchars($this->security->get_csrf_token_name()) . '" value="' . htmlspecialchars($this->security->get_csrf_hash()) . '">'
+        . '<input type="hidden" name="vendor_id" value="' . (int)$vendor_id . '">'
+        . '<button type="submit" class="wa-mgr-btn" onclick="return confirm(\'Create the shop order templates now?\')">Create order templates</button>'
+        . '</form>';
+}
 $wm_actions = '<a href="' . site_url('admin/whatsapp/campaigns') . '" class="wa-mgr-btn">Campaigns</a>'
     . '<a href="' . site_url('admin/whatsapp/templates' . $vq) . '" class="wa-mgr-btn"><i class="mdi mdi-refresh"></i> Refresh status</a>'
+    . $createOrderForm
     . '<a href="' . site_url('admin/whatsapp/templates/add' . $vq) . '" class="wa-mgr-btn wa-mgr-btn-primary"><i class="mdi mdi-plus"></i> Create template</a>';
 $wm_cfg = $cfg ?? [];
 $wm_ready = !empty($ready);
@@ -88,7 +97,7 @@ $this->load->view('admin/partials/wa_manager_shell', compact('wm_title', 'wm_sub
           <tr>
             <td colspan="5">
               <div class="wa-mgr-empty">
-                <?= $hasActiveFilter ? 'No templates match these filters.' : 'No templates yet. Create one to submit for Meta approval.' ?>
+                <?= $hasActiveFilter ? 'No templates match these filters.' : 'No templates yet. Create a template, or click Create order templates for the shop event messages.' ?>
                 <div class="mt-3">
                   <a href="<?= site_url('admin/whatsapp/templates/add' . $vq) ?>" class="wa-mgr-btn wa-mgr-btn-primary">Create template</a>
                 </div>

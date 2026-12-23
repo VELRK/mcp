@@ -185,9 +185,15 @@ foreach ($brands as $slug => $name) {
 $vendorId = 0;
 $vendorCols = seed_columns($mysqli, 'vendors');
 if ($vendorCols) {
-    $vres = $mysqli->query("SELECT id FROM vendors WHERE status = 'approved' ORDER BY id ASC LIMIT 1");
+    // Seed sarees belong to the VEL shop (vendor 2), not the first approved tenant.
+    $vres = $mysqli->query("SELECT id FROM vendors WHERE id = 2 LIMIT 1");
     if ($vres && ($vrow = $vres->fetch_assoc())) {
         $vendorId = (int)$vrow['id'];
+    } else {
+        $vres = $mysqli->query("SELECT id FROM vendors WHERE status = 'approved' ORDER BY id ASC LIMIT 1");
+        if ($vres && ($vrow = $vres->fetch_assoc())) {
+            $vendorId = (int)$vrow['id'];
+        }
     }
 }
 
@@ -444,7 +450,7 @@ foreach ($catalog as $index => $row) {
         if (!isset($productCols[$col])) {
             continue;
         }
-        if ($isUpdate && $col === 'vendor_id') {
+        if ($isUpdate && $col === 'vendor_id' && $vendorId < 1) {
             continue;
         }
         $sets[] = '`' . $col . '` = ' . ($val === null ? 'NULL' : "'" . $mysqli->real_escape_string((string)$val) . "'");
@@ -476,6 +482,9 @@ foreach ($catalog as $index => $row) {
                 'alt' => $name . ' photo ' . ($sort + 1),
                 'sort_order' => $sort,
             ];
+            if ($vendorId > 0) {
+                $img['vendor_id'] = $vendorId;
+            }
             $parts = [];
             foreach ($img as $col => $val) {
                 if (!isset($imageCols[$col])) {
@@ -506,6 +515,9 @@ foreach ($catalog as $index => $row) {
             'sort_order' => 0,
             'status' => 1,
         ];
+        if ($vendorId > 0) {
+            $variant['vendor_id'] = $vendorId;
+        }
         $parts = [];
         foreach ($variant as $col => $val) {
             if (!isset($variantCols[$col])) {

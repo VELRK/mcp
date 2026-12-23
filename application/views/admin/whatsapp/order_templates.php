@@ -6,6 +6,13 @@ $breadcrumb = [
     'Order Templates',
 ];
 $page_actions = '<a class="btn btn-sm btn-light" href="' . site_url('admin/whatsapp/templates') . (!empty($vendor_id) ? '?vendor_id='.(int)$vendor_id : '') . '"><i class="mdi mdi-file-document-outline me-1"></i>All Templates</a>';
+if (!empty($vendor_id)) {
+    $page_actions .= ' <form method="post" action="' . site_url('admin/whatsapp/order-templates/create') . '" class="d-inline">'
+        . '<input type="hidden" name="' . htmlspecialchars($this->security->get_csrf_token_name()) . '" value="' . htmlspecialchars($this->security->get_csrf_hash()) . '">'
+        . '<input type="hidden" name="vendor_id" value="' . (int)$vendor_id . '">'
+        . '<button type="submit" class="btn btn-sm btn-success" onclick="return confirm(\'Create the shop order templates now?\')">Create order templates</button>'
+        . '</form>';
+}
 $this->load->view('admin/partials/page_title', compact('page_title', 'page_subtitle', 'breadcrumb', 'page_actions'));
 ?>
 
@@ -31,11 +38,12 @@ $this->load->view('admin/partials/page_title', compact('page_title', 'page_subti
 </div>
 <?php else: ?>
 <?php if (empty($ready)): ?>
-<div class="alert alert-warning">Connect this shop's WhatsApp number first. Templates are saved now and submitted to Meta as soon as the number is active.</div>
+<div class="alert alert-warning">Connect this shop's WhatsApp number first. Click Create order templates to save them; they are submitted to Meta when the number is active.</div>
 <?php endif; ?>
 <div class="card sk-table-card">
   <div class="card-header">
     <h5 class="card-title mb-0">Automated Event Templates</h5>
+    <p class="text-muted small mb-0 mt-1">These stay empty until you click Create order templates.</p>
     <span class="badge badge-label-secondary">Vendor #<?= (int)$vendor_id ?></span>
   </div>
   <div class="card-body p-0">
