@@ -222,6 +222,18 @@ class Sk_Whatsapp_cloud_model extends CI_Model {
             ->result_array();
     }
 
+    public function rebind_conversation_phone(int $conversationId, string $phoneNumberId): void
+    {
+        $phoneNumberId = trim($phoneNumberId);
+        if ($conversationId < 1 || $phoneNumberId === '') {
+            return;
+        }
+        $this->db->where('id', $conversationId)->update('wa_cloud_conversations', [
+            'phone_number_id' => $phoneNumberId,
+            'updated_at'      => date('Y-m-d H:i:s'),
+        ]);
+    }
+
     public function get_conversation(int $id, ?int $vendorId = null): ?array {
         $this->db->where('id', $id);
         if ($vendorId !== null && $vendorId > 0 && $this->db->field_exists('vendor_id', 'wa_cloud_conversations')) {

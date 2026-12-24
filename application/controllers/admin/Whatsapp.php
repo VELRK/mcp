@@ -130,6 +130,15 @@ class Whatsapp extends Sk_Base {
         if (!sk_wa_cloud_is_ready($settings, $vid > 0 ? $vid : null)) {
             return $this->json(['success' => false, 'message' => 'Connect Meta Cloud API in Settings → WhatsApp Cloud.']);
         }
+        $liveCfg = sk_wa_cloud_config($settings, $vid > 0 ? $vid : null);
+        $livePhoneId = trim((string)($liveCfg['phone_number_id'] ?? ''));
+        if ($livePhoneId !== '') {
+            $settings['_wa_phone_number_id'] = $livePhoneId;
+            if ($livePhoneId !== $phoneId) {
+                $this->Sk_Whatsapp_cloud_model->rebind_conversation_phone($convId, $livePhoneId);
+                $phoneId = $livePhoneId;
+            }
+        }
 
         $type = trim((string)$this->input->post('type', TRUE));
         if (!in_array($type, ['text', 'image', 'video', 'audio', 'document', 'template'], true)) {
@@ -329,11 +338,15 @@ class Whatsapp extends Sk_Base {
         if (!$conv) {
             return $this->json(['success' => false, 'message' => 'Conversation not found.'], 404);
         }
+        $settings = $this->Sk_Admin_model->get_settings();
         $phoneId = trim((string)($conv['phone_number_id'] ?? ''));
-        if ($phoneId === '') {
-            $settings = $this->Sk_Admin_model->get_settings();
-            $cfg = sk_wa_cloud_config($settings, (int)($conv['vendor_id'] ?? 0) ?: null);
-            $phoneId = trim((string)($cfg['phone_number_id'] ?? ''));
+        if ($phoneId !== '') {
+            $settings['_wa_phone_number_id'] = $phoneId;
+        }
+        $cfg = sk_wa_cloud_config($settings, (int)($conv['vendor_id'] ?? 0) ?: null);
+        $livePhoneId = trim((string)($cfg['phone_number_id'] ?? ''));
+        if ($livePhoneId !== '') {
+            $phoneId = $livePhoneId;
         }
         if ($phoneId === '') {
             return $this->json(['success' => false, 'message' => 'Missing phone_number_id for this chat.']);
@@ -1531,6 +1544,11 @@ class Whatsapp extends Sk_Base {
             $settings['_wa_phone_number_id'] = $phoneId;
         }
         $cfg = sk_wa_cloud_config($settings, $vid > 0 ? $vid : null);
+        $livePhoneId = trim((string)($cfg['phone_number_id'] ?? ''));
+        if ($livePhoneId !== '' && $livePhoneId !== $phoneId) {
+            $this->Sk_Whatsapp_cloud_model->rebind_conversation_phone((int)$conv['id'], $livePhoneId);
+            $conv['phone_number_id'] = $livePhoneId;
+        }
         $token = (string)($cfg['access_token'] ?? '');
         $base = (string)($cfg['graph_base'] ?? '');
         $done = 0;

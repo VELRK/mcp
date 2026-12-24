@@ -308,11 +308,13 @@ function sk_wa_cloud_config(?array $settings = null, ?int $vendorId = null): arr
 
     $account = null;
     $phoneHint = trim((string)($settings['_wa_phone_number_id'] ?? ''));
+    $hintIsActive = false;
     if ($phoneHint !== '') {
         $CI->load->model('Sk_Vendor_whatsapp_account_model');
         $byPhone = $CI->Sk_Vendor_whatsapp_account_model->get_by_phone($phoneHint);
         if ($byPhone) {
             $account = $byPhone;
+            $hintIsActive = true;
             if ($vendorId < 1 && !empty($byPhone['vendor_id'])) {
                 $vendorId = (int)$byPhone['vendor_id'];
             }
@@ -346,9 +348,9 @@ function sk_wa_cloud_config(?array $settings = null, ?int $vendorId = null): arr
         ?? getenv('WA_CLOUD_PHONE_NUMBER_ID')
         ?: ''
     ));
-    if ($phoneHint !== '') {
-        $phoneNumberId = $phoneHint;
-    }
+    // A chat can still store the previous Phone Number ID after the shop reconnects.
+    // Meta then rejects every send with (#100) because that old object is gone.
+    $phoneNumberId = sk_wa_cloud_pick_send_phone_id($phoneHint, $hintIsActive, $phoneNumberId);
     $wabaId = trim((string)(
         (isset($account['waba_id']) && trim((string)$account['waba_id']) !== ''
             ? $account['waba_id']
@@ -415,6 +417,23 @@ function sk_wa_cloud_config(?array $settings = null, ?int $vendorId = null): arr
             'api_version'=> sk_wa_cloud_setting([], 'wa_cloud_api_version', 'WA_CLOUD_API_VERSION') !== '',
         ],
     ];
+}
+
+/**
+ * Prefer the chat's Phone Number ID only while that number is still active.
+ * Otherwise send from the shop's current connected number.
+ */
+function sk_wa_cloud_pick_send_phone_id(string $hint, bool $hintIsActive, string $resolvedActiveId): string
+{
+    $hint = trim($hint);
+    $resolvedActiveId = trim($resolvedActiveId);
+    if ($hint !== '' && $hintIsActive) {
+        return $hint;
+    }
+    if ($resolvedActiveId !== '') {
+        return $resolvedActiveId;
+    }
+    return $hint;
 }
 
 function sk_wa_cloud_is_ready(?array $settings = null, ?int $vendorId = null): bool {
