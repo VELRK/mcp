@@ -51,6 +51,69 @@ class Sk_Whatsapp_cloud_model extends CI_Model {
         return $row ?: null;
     }
 
+    public function find_template_for_inbox(string $name, int $vendorId = 0): ?array {
+        $name = trim($name);
+        if ($name === '') {
+            return null;
+        }
+        if ($vendorId > 0 && $this->db->field_exists('vendor_id', 'wa_cloud_templates')) {
+            $row = $this->db->where('vendor_id', $vendorId)
+                ->where('name', $name)
+                ->order_by('id', 'DESC')
+                ->limit(1)
+                ->get('wa_cloud_templates')
+                ->row_array();
+            if ($row) {
+                return $row;
+            }
+        }
+        $row = $this->db->where('name', $name)
+            ->order_by('id', 'DESC')
+            ->limit(1)
+            ->get('wa_cloud_templates')
+            ->row_array();
+        return $row ?: null;
+    }
+
+    public function latest_message(int $conversationId): ?array {
+        if ($conversationId < 1) {
+            return null;
+        }
+        $row = $this->db->where('conversation_id', $conversationId)
+            ->order_by('id', 'DESC')
+            ->limit(1)
+            ->get('wa_cloud_messages')
+            ->row_array();
+        return $row ?: null;
+    }
+
+    /**
+     * @return array<string,string>
+     */
+    public function campaign_variables_by_wamid(string $wamid): array {
+        $wamid = trim($wamid);
+        if ($wamid === '' || !$this->db->table_exists('wa_cloud_campaign_recipients')) {
+            return [];
+        }
+        $row = $this->db->select('variables_json')
+            ->where('wamid', $wamid)
+            ->limit(1)
+            ->get('wa_cloud_campaign_recipients')
+            ->row_array();
+        $decoded = json_decode((string)($row['variables_json'] ?? ''), true);
+        if (!is_array($decoded)) {
+            return [];
+        }
+        $out = [];
+        foreach ($decoded as $key => $value) {
+            if (is_array($value) || is_object($value)) {
+                continue;
+            }
+            $out[(string)((int)$key)] = (string)$value;
+        }
+        return $out;
+    }
+
     public function list_event_templates(int $vendorId): array {
         if ($vendorId < 1 || !$this->db->field_exists('event_key', 'wa_cloud_templates')) {
             return [];

@@ -35,6 +35,10 @@ class Whatsapp extends Sk_Base {
             if (!empty($row['last_at'])) {
                 $row['last_at'] = sk_shift_datetime($row['last_at'], 'Asia/Kolkata');
             }
+            $preview = $this->_conversation_preview($row, $vid);
+            if ($preview !== '') {
+                $row['last_message'] = $preview;
+            }
         }
         unset($row);
         return $this->json(['success' => true, 'conversations' => $rows]);
@@ -60,7 +64,7 @@ class Whatsapp extends Sk_Base {
             $account = $this->Sk_Vendor_whatsapp_account_model->get_by_phone($phoneId, true);
             $businessPhone = trim((string)($account['display_phone'] ?? ''));
         }
-        $msgs = $this->_present_inbox_messages($msgs, (int)($conv['vendor_id'] ?? 0), (string)($conv['phone'] ?? ''), $businessPhone);
+        $msgs = $this->_present_inbox_messages($msgs, (int)($conv['vendor_id'] ?? 0), (string)($conv['phone'] ?? ''), $businessPhone, (string)($conv['name'] ?? ''));
         foreach ($msgs as &$msg) {
             if (!empty($msg['created_at'])) {
                 $msg['created_at'] = sk_shift_datetime($msg['created_at'], 'Asia/Kolkata');
@@ -152,6 +156,8 @@ class Whatsapp extends Sk_Base {
         $mediaId = '';
         $tplName = '';
         $downloadName = '';
+        $tplStore = [];
+        $tplPreview = [];
 
         if ($type === 'text') {
             if ($caption === '') {
@@ -177,9 +183,20 @@ class Whatsapp extends Sk_Base {
                 $tpl['language'],
                 $built['components']
             );
-            if ($caption === '') {
-                $caption = 'Template: ' . $tpl['name'];
+            $tplPreview = sk_wa_inbox_template_preview($tpl, $built['components'], $built['resolved']);
+            $filled = trim((string)($tplPreview['text'] ?? ''));
+            if ($caption === '' || sk_wa_inbox_is_label_body($caption)) {
+                $caption = $filled !== '' ? $filled : ('Template: ' . $tpl['name']);
             }
+            if (!empty($tplPreview['media_url']) && $mediaUrl === '') {
+                $mediaUrl = (string)$tplPreview['media_url'];
+            }
+            $tplStore = sk_wa_inbox_template_store_payload(
+                $tpl,
+                $built['components'],
+                $built['resolved'],
+                is_array($result['data'] ?? null) ? $result['data'] : (is_array($result) ? $result : [])
+            );
         } else {
             $file = $this->_store_upload($type);
             if (!empty($file['error'])) {
@@ -210,8 +227,16 @@ class Whatsapp extends Sk_Base {
             if ($mediaUrl !== '') {
                 $patch['media_url'] = $mediaUrl;
             }
-            if ($caption !== '' && trim((string)($existingSent['body'] ?? '')) === '') {
+            $existingBody = trim((string)($existingSent['body'] ?? ''));
+            if ($caption !== '' && ($existingBody === '' || sk_wa_inbox_is_label_body($existingBody))) {
                 $patch['body'] = $caption;
+            }
+            if ($type === 'template' && $tplStore) {
+                $patch['raw_json'] = json_encode($tplStore, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+                $patch['type'] = 'template';
+                if ($tplName !== '') {
+                    $patch['template_name'] = $tplName;
+                }
             }
             if ($type === 'document' && ($mediaUrl !== '' || $downloadName !== '')) {
                 $raw = sk_wa_inbox_decode_raw($existingSent['raw_json'] ?? '');
@@ -247,7 +272,7 @@ class Whatsapp extends Sk_Base {
             'template_name'   => $tplName ?: null,
             'status'          => $ok ? 'sent' : 'failed',
             'error_text'      => $ok ? null : ($result['message'] ?? 'Send failed'),
-            'raw_json'        => json_encode($result['data'] ?? $result, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES),
+            'raw_json'        => json_encode($tplStore ?: ($result['data'] ?? $result), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES),
             'created_at'      => $createdAt,
         ]);
         }
@@ -256,19 +281,23 @@ class Whatsapp extends Sk_Base {
             $this->Sk_Vendor_meta_agent_model->set_conversation_owner($convId, 'meta_agent', 'admin_send_released');
         }
 
-        $chatView = sk_wa_inbox_view([
-            'type'      => $type,
-            'body'      => $caption,
-            'media_url' => $mediaUrl,
-            'raw_json'  => $type === 'document' ? [
-                'type'     => 'document',
-                'document' => [
-                    'link'     => $mediaUrl,
-                    'filename' => $downloadName,
-                    'caption'  => $caption,
-                ],
-            ] : [],
-        ]);
+        if ($type === 'template' && $tplPreview) {
+            $chatView = $tplPreview;
+        } else {
+            $chatView = sk_wa_inbox_view([
+                'type'      => $type,
+                'body'      => $caption,
+                'media_url' => $mediaUrl,
+                'raw_json'  => $type === 'document' ? [
+                    'type'     => 'document',
+                    'document' => [
+                        'link'     => $mediaUrl,
+                        'filename' => $downloadName,
+                        'caption'  => $caption,
+                    ],
+                ] : [],
+            ]);
+        }
         return $this->json([
             'success' => $ok,
             'message' => $ok ? 'Sent.' : ($result['message'] ?? 'Send failed.'),
@@ -1121,6 +1150,17 @@ class Whatsapp extends Sk_Base {
                 $tpl['language'] ?: 'en',
                 $built['components']
             );
+            $tplPreview = sk_wa_inbox_template_preview($tpl, $built['components'], $built['resolved']);
+            $tplBody = trim((string)($tplPreview['text'] ?? ''));
+            if ($tplBody === '') {
+                $tplBody = 'Campaign: ' . $campaign['name'];
+            }
+            $tplStore = sk_wa_inbox_template_store_payload(
+                $tpl,
+                $built['components'],
+                $built['resolved'],
+                is_array($result['data'] ?? null) ? $result['data'] : (is_array($result) ? $result : [])
+            );
             $wamid = '';
             if (!empty($result['data']['messages'][0]['id'])) {
                 $wamid = (string)$result['data']['messages'][0]['id'];
@@ -1157,17 +1197,26 @@ class Whatsapp extends Sk_Base {
                 'sent_at'        => date('Y-m-d H:i:s'),
             ]);
             $conv = $this->Sk_Whatsapp_cloud_model->find_or_create_conversation((string)$row['phone'], (string)($row['name'] ?? ''), $vid);
-            if ($wamid === '' || !$this->Sk_Whatsapp_cloud_model->find_by_wamid($wamid)) {
+            $existingCamp = ($wamid !== '') ? $this->Sk_Whatsapp_cloud_model->find_by_wamid($wamid) : null;
+            if (!$existingCamp) {
             $this->Sk_Whatsapp_cloud_model->add_message((int)$conv['id'], [
                 'wamid'         => $wamid ?: null,
                 'direction'     => 'out',
                 'type'          => 'template',
-                'body'          => 'Campaign: ' . $campaign['name'],
+                'body'          => $tplBody,
+                'media_url'     => !empty($tplPreview['media_url']) ? (string)$tplPreview['media_url'] : null,
                 'template_name' => $tpl['name'],
                 'status'        => $ok ? 'sent' : 'failed',
                 'error_text'    => $ok ? null : ($result['message'] ?? 'Send failed'),
-                'raw_json'      => json_encode($result['data'] ?? $result, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES),
+                'raw_json'      => json_encode($tplStore, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES),
             ]);
+            } elseif (sk_wa_inbox_is_label_body((string)($existingCamp['body'] ?? ''))) {
+                $this->db->where('id', (int)$existingCamp['id'])->update('wa_cloud_messages', [
+                    'body'          => $tplBody,
+                    'type'          => 'template',
+                    'template_name' => $tpl['name'],
+                    'raw_json'      => json_encode($tplStore, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES),
+                ]);
             }
             $processed++;
             if ($ok) {
@@ -1527,14 +1576,23 @@ class Whatsapp extends Sk_Base {
      * @param array<int,array<string,mixed>> $msgs
      * @return array<int,array<string,mixed>>
      */
-    private function _present_inbox_messages(array $msgs, int $vendorId, string $customerPhone = '', string $businessPhone = ''): array
+    private function _present_inbox_messages(array $msgs, int $vendorId, string $customerPhone = '', string $businessPhone = '', string $customerName = ''): array
     {
         $catalogIds = [];
         $snippets = [];
+        $templateCache = [];
         foreach ($msgs as $i => $msg) {
             $msgs[$i]['direction'] = sk_wa_inbox_direction($msg, $customerPhone, $businessPhone);
             $raw = sk_wa_inbox_decode_raw($msg['raw_json'] ?? []);
             $view = sk_wa_inbox_view($msg);
+            $filled = $this->_hydrate_template_view($msg, $raw, $view, $vendorId, $customerPhone, $customerName, $templateCache);
+            if ($filled) {
+                $view = $filled['view'];
+                $msgs[$i]['body'] = (string)($filled['body'] ?? $msg['body'] ?? '');
+                if (!empty($filled['media_url']) && empty($msgs[$i]['media_url'])) {
+                    $msgs[$i]['media_url'] = $filled['media_url'];
+                }
+            }
             $view['quote_id'] = sk_wa_inbox_quote_id($raw);
             if (($view['kind'] ?? '') === 'reaction') {
                 $view['emoji'] = trim((string)($raw['reaction']['emoji'] ?? $view['text'] ?? ''));
@@ -1604,5 +1662,147 @@ class Whatsapp extends Sk_Base {
             }
         }
         return $msgs;
+    }
+
+    /**
+     * Conversation list still stores old labels such as "Campaign: demo".
+     * Show the filled template copy the customer received.
+     *
+     * @param array<string,mixed> $row
+     */
+    private function _conversation_preview(array $row, int $vendorId): string
+    {
+        $last = trim((string)($row['last_message'] ?? ''));
+        if (!sk_wa_inbox_is_label_body($last)) {
+            return '';
+        }
+        $latest = $this->Sk_Whatsapp_cloud_model->latest_message((int)($row['id'] ?? 0));
+        if (!$latest) {
+            return '';
+        }
+        $cache = [];
+        $filled = $this->_hydrate_template_view(
+            $latest,
+            sk_wa_inbox_decode_raw($latest['raw_json'] ?? []),
+            sk_wa_inbox_view($latest),
+            (int)($row['vendor_id'] ?? $vendorId),
+            (string)($row['phone'] ?? ''),
+            (string)($row['name'] ?? ''),
+            $cache
+        );
+        $text = trim((string)($filled['body'] ?? $latest['body'] ?? ''));
+        if ($text === '' || sk_wa_inbox_is_label_body($text)) {
+            return '';
+        }
+        return mb_substr($text, 0, 180);
+    }
+
+    /**
+     * Rebuild the customer-facing template bubble, including the variable values that were sent.
+     *
+     * @param array<string,mixed> $msg
+     * @param array<string,mixed> $raw
+     * @param array<string,mixed> $view
+     * @param array<string,array<string,mixed>|null> $templateCache
+     * @return array{view:array<string,mixed>,body:string,media_url:string}|null
+     */
+    private function _hydrate_template_view(array $msg, array $raw, array $view, int $vendorId, string $customerPhone, string $customerName, array &$templateCache): ?array
+    {
+        $type = strtolower(trim((string)($msg['type'] ?? $raw['type'] ?? '')));
+        $body = trim((string)($msg['body'] ?? ''));
+        $tplName = trim((string)($msg['template_name'] ?? $raw['template']['name'] ?? $view['template_name'] ?? ''));
+        $isTemplate = $type === 'template' || $tplName !== '' || sk_wa_inbox_is_label_body($body);
+        if (!$isTemplate) {
+            return null;
+        }
+        if ($tplName === '' && preg_match('/^template\s*:\s*(.+)$/i', $body, $match)) {
+            $tplName = trim((string)$match[1]);
+        }
+        $previewText = trim((string)($view['text'] ?? ''));
+        $alreadyFilled = $previewText !== '' && !sk_wa_inbox_is_label_body($previewText) && strcasecmp($previewText, $tplName) !== 0;
+        if ($alreadyFilled && (!empty($view['header']) || !empty($view['buttons']))) {
+            return [
+                'view'      => $view,
+                'body'      => $previewText,
+                'media_url' => (string)($view['media_url'] ?? ''),
+            ];
+        }
+        if ($alreadyFilled && !empty($raw['inbox_preview']['text'])) {
+            return [
+                'view'      => $view,
+                'body'      => $previewText,
+                'media_url' => (string)($view['media_url'] ?? ''),
+            ];
+        }
+
+        $tpl = null;
+        if ($tplName !== '') {
+            $cacheKey = $vendorId . '|' . $tplName;
+            if (!array_key_exists($cacheKey, $templateCache)) {
+                $templateCache[$cacheKey] = $this->Sk_Whatsapp_cloud_model->find_template_for_inbox($tplName, $vendorId);
+            }
+            $tpl = $templateCache[$cacheKey];
+        }
+        if (!$tpl && $alreadyFilled) {
+            return [
+                'view'      => $view,
+                'body'      => $previewText,
+                'media_url' => (string)($view['media_url'] ?? ''),
+            ];
+        }
+        if (!$tpl) {
+            return null;
+        }
+
+        $components = is_array($raw['template']['components'] ?? null) ? $raw['template']['components'] : [];
+        $resolved = [];
+        if (!empty($raw['inbox_preview']['variables']) && is_array($raw['inbox_preview']['variables'])) {
+            foreach ($raw['inbox_preview']['variables'] as $item) {
+                if (!is_array($item)) {
+                    continue;
+                }
+                $resolved[(string)((int)($item['n'] ?? 0))] = (string)($item['value'] ?? '');
+            }
+        }
+        if (!$resolved) {
+            $resolved = sk_wa_inbox_template_param_values($components, 'body');
+        }
+        if (!$resolved) {
+            $resolved = $this->Sk_Whatsapp_cloud_model->campaign_variables_by_wamid((string)($msg['wamid'] ?? ''));
+        }
+        if (!$resolved) {
+            $user = $customerPhone !== '' ? $this->Sk_User_model->get_by_phone($customerPhone) : null;
+            $settings = $this->Sk_Admin_model->get_settings();
+            if ($vendorId > 0) {
+                $settings['vendor_id'] = $vendorId;
+            }
+            $ctx = sk_wa_cloud_load_customer_context($user ?: [
+                'name'  => $customerName,
+                'phone' => $customerPhone,
+            ], $settings);
+            $built = sk_wa_cloud_send_components($tpl, $ctx);
+            $resolved = is_array($built['resolved'] ?? null) ? $built['resolved'] : [];
+            if (!$components) {
+                $components = is_array($built['components'] ?? null) ? $built['components'] : [];
+            }
+        }
+        $preview = sk_wa_inbox_template_preview($tpl, $components, $resolved);
+        $mediaUrl = trim((string)($preview['media_url'] ?? ''));
+        if ($mediaUrl !== '' && !preg_match('#^https?://#i', $mediaUrl)) {
+            $preview['media_url'] = base_url(ltrim($mediaUrl, '/'));
+            $mediaUrl = (string)$preview['media_url'];
+        }
+        $text = trim((string)($preview['text'] ?? ''));
+        if ($text !== '' && !empty($msg['id']) && ($body === '' || sk_wa_inbox_is_label_body($body))) {
+            $this->db->where('id', (int)$msg['id'])->update('wa_cloud_messages', [
+                'body'          => $text,
+                'template_name' => $tplName !== '' ? $tplName : (string)($tpl['name'] ?? ''),
+            ]);
+        }
+        return [
+            'view'      => $preview,
+            'body'      => $text !== '' ? $text : $body,
+            'media_url' => $mediaUrl,
+        ];
     }
 }

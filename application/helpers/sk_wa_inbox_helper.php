@@ -120,6 +120,313 @@ function sk_wa_inbox_document_node(array $node): array
     ];
 }
 
+function sk_wa_inbox_is_label_body(string $body): bool
+{
+    $body = trim($body);
+    if ($body === '') {
+        return false;
+    }
+    if (strcasecmp($body, 'Template') === 0) {
+        return true;
+    }
+    return (bool)preg_match('/^(template|campaign)\s*:/i', $body);
+}
+
+/**
+ * @param array<string|int,mixed> $values
+ */
+function sk_wa_inbox_fill_placeholders(string $text, array $values): string
+{
+    if ($text === '' || strpos($text, '{{') === false) {
+        return $text;
+    }
+    $filled = preg_replace_callback('/\{\{\s*(\d+)\s*\}\}/', static function (array $match) use ($values): string {
+        $key = (string)((int)$match[1]);
+        if (array_key_exists($key, $values)) {
+            return (string)$values[$key];
+        }
+        if (array_key_exists((int)$key, $values)) {
+            return (string)$values[(int)$key];
+        }
+        return $match[0];
+    }, $text);
+    return is_string($filled) ? $filled : $text;
+}
+
+/**
+ * Text values Meta received for a template header or body, in {{1}}, {{2}} order.
+ *
+ * @param array<int,mixed> $components
+ * @return array<string,string>
+ */
+function sk_wa_inbox_template_param_values(array $components, string $part = 'body'): array
+{
+    $part = strtolower($part);
+    $values = [];
+    foreach ($components as $component) {
+        if (!is_array($component) || strtolower((string)($component['type'] ?? '')) !== $part) {
+            continue;
+        }
+        $n = 1;
+        foreach ((array)($component['parameters'] ?? []) as $param) {
+            if (!is_array($param)) {
+                $n++;
+                continue;
+            }
+            $ptype = strtolower((string)($param['type'] ?? 'text'));
+            $text = '';
+            if ($ptype === 'text') {
+                $text = (string)($param['text'] ?? '');
+            } elseif ($ptype === 'currency') {
+                $text = (string)($param['currency']['fallback_value'] ?? '');
+            } elseif ($ptype === 'date_time') {
+                $text = (string)($param['date_time']['fallback_value'] ?? '');
+            } else {
+                $n++;
+                continue;
+            }
+            $values[(string)$n] = $text;
+            $n++;
+        }
+    }
+    return $values;
+}
+
+/**
+ * @param array<string,mixed> $template
+ * @return array<int,array<string,mixed>>
+ */
+function sk_wa_inbox_template_button_list(array $template): array
+{
+    $items = [];
+    $raw = $template['buttons_json'] ?? '';
+    if (is_array($raw)) {
+        $items = $raw;
+    } elseif (is_string($raw) && trim($raw) !== '') {
+        $decoded = json_decode($raw, true);
+        if (is_array($decoded)) {
+            $items = $decoded;
+        }
+    }
+    if (!$items && !empty($template['meta_payload'])) {
+        $meta = is_array($template['meta_payload']) ? $template['meta_payload'] : json_decode((string)$template['meta_payload'], true);
+        foreach ((array)($meta['components'] ?? []) as $component) {
+            if (is_array($component) && strtoupper((string)($component['type'] ?? '')) === 'BUTTONS' && is_array($component['buttons'] ?? null)) {
+                $items = $component['buttons'];
+                break;
+            }
+        }
+    }
+    $buttons = [];
+    foreach ($items as $btn) {
+        if (!is_array($btn)) {
+            continue;
+        }
+        $type = strtoupper(trim((string)($btn['type'] ?? '')));
+        $title = trim((string)($btn['text'] ?? $btn['title'] ?? ''));
+        if ($title === '' && $type === 'COPY_CODE') {
+            $title = 'Copy code';
+        }
+        if ($title === '') {
+            continue;
+        }
+        $row = ['title' => $title];
+        if ($type === 'URL') {
+            $url = trim((string)($btn['url'] ?? ''));
+            if ($url !== '') {
+                $row['url'] = $url;
+            }
+        }
+        if ($type === 'FLOW') {
+            $row['flow'] = true;
+        }
+        $buttons[] = $row;
+    }
+    return $buttons;
+}
+
+/**
+ * Header media that was attached when the template was sent.
+ *
+ * @param array<int,mixed> $components
+ * @return array{kind:string,link:string,id:string,filename:string}
+ */
+function sk_wa_inbox_template_header_media(array $components): array
+{
+    $empty = ['kind' => '', 'link' => '', 'id' => '', 'filename' => ''];
+    foreach ($components as $component) {
+        if (!is_array($component) || strtolower((string)($component['type'] ?? '')) !== 'header') {
+            continue;
+        }
+        foreach ((array)($component['parameters'] ?? []) as $param) {
+            if (!is_array($param)) {
+                continue;
+            }
+            $kind = strtolower((string)($param['type'] ?? ''));
+            if (!in_array($kind, ['image', 'video', 'document'], true) || !is_array($param[$kind] ?? null)) {
+                continue;
+            }
+            $node = $param[$kind];
+            return [
+                'kind'     => $kind,
+                'link'     => trim((string)($node['link'] ?? '')),
+                'id'       => trim((string)($node['id'] ?? '')),
+                'filename' => trim((string)($node['filename'] ?? '')),
+            ];
+        }
+    }
+    return $empty;
+}
+
+/**
+ * Phone-style copy of a template: header, filled body, footer, buttons, and the values that were sent.
+ *
+ * @param array<string,mixed> $template
+ * @param array<int,mixed> $components
+ * @param array<string|int,mixed> $resolved
+ * @return array<string,mixed>
+ */
+function sk_wa_inbox_template_preview(array $template, array $components = [], array $resolved = []): array
+{
+    $bodyValues = sk_wa_inbox_template_param_values($components, 'body');
+    if (!$bodyValues && $resolved) {
+        foreach ($resolved as $key => $value) {
+            if (is_array($value) || is_object($value)) {
+                continue;
+            }
+            $idx = (string)((int)$key);
+            if ($idx === '0' && (string)$key !== '0') {
+                continue;
+            }
+            $bodyValues[$idx] = (string)$value;
+        }
+    }
+    $headerValues = sk_wa_inbox_template_param_values($components, 'header');
+    if (!$headerValues) {
+        $headerValues = $bodyValues;
+    }
+    $header = sk_wa_inbox_fill_placeholders(trim((string)($template['header_text'] ?? '')), $headerValues);
+    $text = sk_wa_inbox_fill_placeholders(trim((string)($template['body_text'] ?? '')), $bodyValues);
+    $footer = trim((string)($template['footer_text'] ?? ''));
+    $buttons = sk_wa_inbox_template_button_list($template);
+    $media = sk_wa_inbox_template_header_media($components);
+    $kindName = strtolower(trim((string)($template['kind'] ?? 'text')));
+    $mediaUrl = '';
+    $filename = '';
+    if ($media['link'] !== '' && preg_match('#^https?://#i', $media['link'])) {
+        $mediaUrl = $media['link'];
+    }
+    if ($mediaUrl === '') {
+        $stored = trim((string)($template['media_url'] ?? ''));
+        if ($stored !== '' && preg_match('#^https?://#i', $stored)) {
+            $mediaUrl = $stored;
+        } elseif ($stored !== '' && function_exists('base_url')) {
+            $mediaUrl = base_url(ltrim($stored, '/'));
+        } elseif ($stored !== '') {
+            $mediaUrl = $stored;
+        }
+    }
+    if ($media['kind'] === 'document' || $kindName === 'document') {
+        $filename = $media['filename'] !== '' ? $media['filename'] : 'Document.pdf';
+    }
+    $kind = 'template';
+    if ($filename !== '' || $media['kind'] === 'document' || $kindName === 'document') {
+        $kind = 'document';
+    } elseif ($buttons) {
+        $hasFlow = false;
+        foreach ($buttons as $button) {
+            if (!empty($button['flow'])) {
+                $hasFlow = true;
+                break;
+            }
+        }
+        $kind = $hasFlow ? 'flow' : 'buttons';
+    } elseif ($media['kind'] === 'image' || $kindName === 'image') {
+        $kind = 'image';
+    } elseif ($media['kind'] === 'video' || $kindName === 'video') {
+        $kind = 'video';
+    }
+    if ($text === '') {
+        $text = trim((string)($template['name'] ?? 'Template'));
+    }
+    $card = sk_wa_inbox_card($kind, $text, $mediaUrl, $buttons, [], [], $header, $filename, $footer);
+    $variables = [];
+    foreach ($bodyValues as $n => $value) {
+        $variables[] = ['n' => (int)$n, 'value' => (string)$value];
+    }
+    $card['variables'] = $variables;
+    $card['template_name'] = trim((string)($template['name'] ?? ''));
+    return $card;
+}
+
+/**
+ * Payload stored with an outbound template so the inbox can redraw the customer copy.
+ *
+ * @param array<string,mixed> $template
+ * @param array<int,mixed> $components
+ * @param array<string|int,mixed> $resolved
+ * @param array<string,mixed> $metaResponse
+ * @return array<string,mixed>
+ */
+function sk_wa_inbox_template_store_payload(array $template, array $components, array $resolved, array $metaResponse = []): array
+{
+    $preview = sk_wa_inbox_template_preview($template, $components, $resolved);
+    return [
+        'type'     => 'template',
+        'template' => [
+            'name'       => (string)($template['name'] ?? ''),
+            'language'   => ['code' => (string)($template['language'] ?? 'en')],
+            'components' => $components,
+        ],
+        'inbox_preview' => [
+            'kind'          => (string)($preview['kind'] ?? 'template'),
+            'header'        => (string)($preview['header'] ?? ''),
+            'text'          => (string)($preview['text'] ?? ''),
+            'footer'        => (string)($preview['footer'] ?? ''),
+            'media_url'     => (string)($preview['media_url'] ?? ''),
+            'filename'      => (string)($preview['filename'] ?? ''),
+            'buttons'       => (array)($preview['buttons'] ?? []),
+            'variables'     => (array)($preview['variables'] ?? []),
+            'template_name' => (string)($preview['template_name'] ?? ''),
+        ],
+        'meta_response' => $metaResponse,
+    ];
+}
+
+/**
+ * @param array<string,mixed> $preview
+ * @return array<string,mixed>
+ */
+function sk_wa_inbox_view_from_preview(array $preview, string $fallback = '', string $mediaUrl = ''): array
+{
+    $kind = trim((string)($preview['kind'] ?? 'template'));
+    if ($kind === '' || strlen($kind) > 16) {
+        $kind = 'template';
+    }
+    $text = trim((string)($preview['text'] ?? ''));
+    if ($text === '') {
+        $text = $fallback;
+    }
+    $url = trim((string)($preview['media_url'] ?? ''));
+    if ($url === '') {
+        $url = $mediaUrl;
+    }
+    $card = sk_wa_inbox_card(
+        $kind,
+        $text,
+        $url,
+        is_array($preview['buttons'] ?? null) ? $preview['buttons'] : [],
+        [],
+        [],
+        trim((string)($preview['header'] ?? '')),
+        trim((string)($preview['filename'] ?? '')),
+        trim((string)($preview['footer'] ?? ''))
+    );
+    $card['variables'] = is_array($preview['variables'] ?? null) ? $preview['variables'] : [];
+    $card['template_name'] = trim((string)($preview['template_name'] ?? ''));
+    return $card;
+}
+
 /**
  * @param array<string,mixed> $row
  * @return array<string,mixed>
@@ -175,21 +482,51 @@ function sk_wa_inbox_view(array $row): array
         return sk_wa_inbox_order(is_array($raw['order'] ?? null) ? $raw['order'] : [], $fallback);
     }
     if ($type === 'template') {
+        $preview = is_array($raw['inbox_preview'] ?? null) ? $raw['inbox_preview'] : [];
         $doc = sk_wa_inbox_document($raw);
-        $name = trim((string)($raw['template']['name'] ?? ''));
+        $name = trim((string)($raw['template']['name'] ?? $row['template_name'] ?? ''));
+        if ($preview && trim((string)($preview['text'] ?? '')) !== '') {
+            if ($http !== '' && trim((string)($preview['media_url'] ?? '')) === '') {
+                $preview['media_url'] = $http;
+            }
+            if ($name !== '' && trim((string)($preview['template_name'] ?? '')) === '') {
+                $preview['template_name'] = $name;
+            }
+            $view = sk_wa_inbox_view_from_preview($preview, $fallback, $http);
+            if (($doc['id'] !== '' || $doc['link'] !== '' || $doc['filename'] !== '') && ($view['kind'] ?? '') !== 'document') {
+                $view['kind'] = 'document';
+                $view['filename'] = $doc['filename'] !== '' ? $doc['filename'] : 'Document.pdf';
+                if ($http === '' && preg_match('#^https?://#i', $doc['link'])) {
+                    $view['media_url'] = $doc['link'];
+                }
+            }
+            return $view;
+        }
         if ($doc['id'] !== '' || $doc['link'] !== '' || $doc['filename'] !== '') {
             $link = $doc['link'];
             if ($http === '' && preg_match('#^https?://#i', $link)) {
                 $http = $link;
             }
             $text = $fallback;
-            if ($text === '' || preg_match('/^(template|campaign)\s*:/i', $text)) {
+            if ($text === '' || sk_wa_inbox_is_label_body($text)) {
                 $text = $name !== '' ? $name : $doc['caption'];
             }
-            return sk_wa_inbox_card('document', $text, $http, [], [], [], '', $doc['filename'] !== '' ? $doc['filename'] : 'Document.pdf');
+            $card = sk_wa_inbox_card('document', $text, $http, [], [], [], '', $doc['filename'] !== '' ? $doc['filename'] : 'Document.pdf');
+            $card['template_name'] = $name;
+            return $card;
         }
-        $text = $fallback !== '' ? $fallback : ($name !== '' ? $name : 'Template');
-        return sk_wa_inbox_card('template', $text, '', [], [], [], '');
+        $components = is_array($raw['template']['components'] ?? null) ? $raw['template']['components'] : [];
+        $text = $fallback;
+        if ($text === '' || sk_wa_inbox_is_label_body($text)) {
+            $text = $name !== '' ? $name : 'Template';
+        }
+        $card = sk_wa_inbox_card('template', $text, $http, [], [], [], '');
+        $card['template_name'] = $name;
+        $card['variables'] = [];
+        foreach (sk_wa_inbox_template_param_values($components, 'body') as $n => $value) {
+            $card['variables'][] = ['n' => (int)$n, 'value' => (string)$value];
+        }
+        return $card;
     }
     if ($type === 'reaction') {
         $emoji = trim((string)($raw['reaction']['emoji'] ?? ''));
@@ -331,7 +668,10 @@ function sk_wa_inbox_upgrade_message(array $existing, array $payload, array $vie
             + (trim((string)($card['media_url'] ?? '')) !== '' ? 1 : 0)
             + (trim((string)($card['filename'] ?? '')) !== '' ? 2 : 0);
     };
-    if ($score($view) <= $score($old)) {
+    $oldBody = trim((string)($existing['body'] ?? $old['text'] ?? ''));
+    $newBody = trim((string)($view['text'] ?? ''));
+    $fillsLabel = ($oldBody === '' || sk_wa_inbox_is_label_body($oldBody)) && $newBody !== '' && !sk_wa_inbox_is_label_body($newBody);
+    if ($score($view) <= $score($old) && !$fillsLabel) {
         return;
     }
     $CI =& get_instance();
@@ -370,6 +710,23 @@ function sk_wa_inbox_store_outbound(string $to, array $payload, array $result, i
     }
     $wamid = trim((string)($result['data']['messages'][0]['id'] ?? ''));
     $view = sk_wa_inbox_view(['raw_json' => $payload]);
+    if (strtolower(trim((string)($payload['type'] ?? ''))) === 'template') {
+        $rendered = sk_wa_inbox_render_outbound_template($payload, $vendorId);
+        if ($rendered) {
+            $view = $rendered;
+            $payload['inbox_preview'] = [
+                'kind'          => (string)($rendered['kind'] ?? 'template'),
+                'header'        => (string)($rendered['header'] ?? ''),
+                'text'          => (string)($rendered['text'] ?? ''),
+                'footer'        => (string)($rendered['footer'] ?? ''),
+                'media_url'     => (string)($rendered['media_url'] ?? ''),
+                'filename'      => (string)($rendered['filename'] ?? ''),
+                'buttons'       => (array)($rendered['buttons'] ?? []),
+                'variables'     => (array)($rendered['variables'] ?? []),
+                'template_name' => (string)($rendered['template_name'] ?? ''),
+            ];
+        }
+    }
     if ($wamid !== '') {
         $existing = $CI->Sk_Whatsapp_cloud_model->find_by_wamid($wamid);
         if ($existing) {
@@ -389,7 +746,9 @@ function sk_wa_inbox_store_outbound(string $to, array $payload, array $result, i
     if ($body === '' && $doc['filename'] !== '') {
         $body = $doc['filename'];
     }
-    $mediaUrl = preg_match('#^https?://#i', (string)$doc['link']) ? $doc['link'] : null;
+    $mediaUrl = preg_match('#^https?://#i', (string)($view['media_url'] ?? ''))
+        ? (string)$view['media_url']
+        : (preg_match('#^https?://#i', (string)$doc['link']) ? $doc['link'] : null);
     $conv = $CI->Sk_Whatsapp_cloud_model->find_or_create_conversation(
         $phone,
         '',
@@ -405,10 +764,43 @@ function sk_wa_inbox_store_outbound(string $to, array $payload, array $result, i
         'body'            => $body,
         'media_id'        => $doc['id'] !== '' ? $doc['id'] : null,
         'media_url'       => $mediaUrl,
+        'template_name'   => trim((string)($payload['template']['name'] ?? $view['template_name'] ?? '')) ?: null,
         'status'          => !empty($result['success']) ? 'sent' : 'failed',
         'error_text'      => !empty($result['success']) ? null : (string)($result['message'] ?? 'Send failed'),
         'raw_json'        => json_encode($payload, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES),
     ]);
+}
+
+/**
+ * Load the shop template and fill the values that were sent with this payload.
+ *
+ * @param array<string,mixed> $payload
+ * @return array<string,mixed>
+ */
+function sk_wa_inbox_render_outbound_template(array $payload, int $vendorId = 0): array
+{
+    $name = trim((string)($payload['template']['name'] ?? ''));
+    if ($name === '') {
+        return [];
+    }
+    $CI =& get_instance();
+    if (!$CI || !isset($CI->load)) {
+        return [];
+    }
+    $CI->load->model('Sk_Whatsapp_cloud_model');
+    $lang = trim((string)($payload['template']['language']['code'] ?? 'en'));
+    $tpl = null;
+    if ($vendorId > 0 && method_exists($CI->Sk_Whatsapp_cloud_model, 'find_template_by_name')) {
+        $tpl = $CI->Sk_Whatsapp_cloud_model->find_template_by_name($vendorId, $name, $lang !== '' ? $lang : 'en');
+    }
+    if (!$tpl && method_exists($CI->Sk_Whatsapp_cloud_model, 'find_template_for_inbox')) {
+        $tpl = $CI->Sk_Whatsapp_cloud_model->find_template_for_inbox($name, $vendorId);
+    }
+    if (!$tpl) {
+        return [];
+    }
+    $components = is_array($payload['template']['components'] ?? null) ? $payload['template']['components'] : [];
+    return sk_wa_inbox_template_preview($tpl, $components);
 }
 
 /**
@@ -707,6 +1099,8 @@ function sk_wa_inbox_card(string $kind, string $text, string $mediaUrl, array $b
         'quote_id'  => '',
         'quote'     => '',
         'emoji'     => '',
+        'variables' => [],
+        'template_name' => '',
     ];
 }
 

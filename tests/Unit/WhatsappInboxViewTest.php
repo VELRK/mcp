@@ -302,4 +302,52 @@ final class WhatsappInboxViewTest extends TestCase
         ]);
         $this->assertSame('text', $chat['kind']);
     }
+
+    public function testTemplateInboxShowsFilledCopyAndSentVariables(): void
+    {
+        $this->assertTrue(sk_wa_inbox_is_label_body('Template: admintest'));
+        $this->assertTrue(sk_wa_inbox_is_label_body('Campaign: demo'));
+        $this->assertSame('Hello Ravi, order ORD-12 is ready.', sk_wa_inbox_fill_placeholders(
+            'Hello {{1}}, order {{2}} is ready.',
+            ['1' => 'Ravi', '2' => 'ORD-12']
+        ));
+
+        $template = [
+            'name'        => 'admintest',
+            'kind'        => 'text',
+            'header_text' => 'Hi {{1}}',
+            'body_text'   => 'Hello {{1}}, your order {{2}} is ready.',
+            'footer_text' => 'Talk AI Pilot',
+            'buttons_json'=> json_encode([
+                ['type' => 'QUICK_REPLY', 'text' => 'Track order'],
+            ]),
+        ];
+        $components = [[
+            'type' => 'body',
+            'parameters' => [
+                ['type' => 'text', 'text' => 'Ravi'],
+                ['type' => 'text', 'text' => 'ORD-12'],
+            ],
+        ]];
+        $preview = sk_wa_inbox_template_preview($template, $components, ['1' => 'Ravi', '2' => 'ORD-12']);
+        $this->assertSame('buttons', $preview['kind']);
+        $this->assertSame('Hi Ravi', $preview['header']);
+        $this->assertSame('Hello Ravi, your order ORD-12 is ready.', $preview['text']);
+        $this->assertSame('Talk AI Pilot', $preview['footer']);
+        $this->assertSame('Track order', $preview['buttons'][0]['title']);
+        $this->assertSame('Ravi', $preview['variables'][0]['value']);
+        $this->assertSame('ORD-12', $preview['variables'][1]['value']);
+
+        $stored = sk_wa_inbox_template_store_payload($template, $components, ['1' => 'Ravi', '2' => 'ORD-12']);
+        $view = sk_wa_inbox_view([
+            'type' => 'template',
+            'body' => 'Campaign: demo',
+            'template_name' => 'admintest',
+            'raw_json' => $stored,
+        ]);
+        $this->assertSame('Hello Ravi, your order ORD-12 is ready.', $view['text']);
+        $this->assertSame('Hi Ravi', $view['header']);
+        $this->assertSame('ORD-12', $view['variables'][1]['value']);
+        $this->assertSame('admintest', $view['template_name']);
+    }
 }

@@ -106,6 +106,7 @@ $this->load->view('admin/partials/page_title', compact('page_title', 'page_subti
 #waApp .wa-card-header { font-weight: 600; padding: 6px 8px 0; }
 #waApp .wa-card-body { padding: 6px 8px 4px; white-space: pre-wrap; word-break: break-word; }
 #waApp .wa-card-footer { color: #667781; font-size: 12px; padding: 0 8px 6px; }
+#waApp .wa-card-vars { color: #667781; font-size: 11px; padding: 0 8px 6px; }
 #waApp .wa-card-btn {
   display: flex;
   align-items: center;
@@ -475,11 +476,15 @@ $this->load->view('admin/partials/page_title', compact('page_title', 'page_subti
     if (view && view.kind === 'reaction') {
       var emoji = String(view.emoji || view.text || '');
       inner = '<div class="wa-react">' + (emoji ? esc(emoji) : '👍') + '</div>' + waQuote(view);
-    } else if (view && view.kind && view.kind !== 'text' && view.kind !== 'reply' && view.kind !== 'template') {
+    } else if (view && view.kind && view.kind !== 'text' && view.kind !== 'reply') {
       var kind = String(view.kind);
       var mediaKind = (kind === 'image' || kind === 'video' || kind === 'audio' || kind === 'document' || kind === 'sticker') ? kind : 'image';
+      if (kind === 'template' && view.filename) mediaKind = 'document';
       var media = waMediaHtml(mediaKind, view.media_url || m.media_url || '', view.filename || '');
-      if (kind !== 'image' && kind !== 'video' && kind !== 'audio' && kind !== 'document' && kind !== 'sticker' && !(view.media_url || m.media_url)) {
+      if (kind !== 'image' && kind !== 'video' && kind !== 'audio' && kind !== 'document' && kind !== 'sticker' && kind !== 'template' && !(view.media_url || m.media_url)) {
+        media = '';
+      }
+      if (kind === 'template' && !(view.media_url || m.media_url) && !view.filename) {
         media = '';
       }
       var products = (view.products || []).map(function (p) {
@@ -501,12 +506,16 @@ $this->load->view('admin/partials/page_title', compact('page_title', 'page_subti
         }
         return '<div class="wa-card-btn">' + icon + esc(b.title || '') + '</div>';
       }).join('');
+      var vars = (view.variables || []).map(function (v) {
+        return '{{' + esc(String(v.n || '')) + '}} ' + esc(String(v.value || ''));
+      }).join(' · ');
       inner = '<div class="wa-card">'
         + waQuote(view)
         + media
         + (view.header ? '<div class="wa-card-header">' + waFmt(view.header) + '</div>' : '')
         + (view.text ? '<div class="wa-card-body">' + waFmt(view.text) + '</div>' : '')
         + (view.footer ? '<div class="wa-card-footer">' + waFmt(view.footer) + '</div>' : '')
+        + (vars ? '<div class="wa-card-vars">' + vars + '</div>' : '')
         + products
         + rows
         + buttons
@@ -527,7 +536,10 @@ $this->load->view('admin/partials/page_title', compact('page_title', 'page_subti
       }
       var label = String((view && view.text) || m.body || '');
       var skipText = media && (label === '' || label.toLowerCase() === type || type === 'document');
-      inner = waQuote(view) + media + (skipText ? '' : (label ? '<p class="chat-bubble">' + waFmt(label) + '</p>' : ''));
+      var vars = ((view && view.variables) || []).map(function (v) {
+        return '{{' + esc(String(v.n || '')) + '}} ' + esc(String(v.value || ''));
+      }).join(' · ');
+      inner = waQuote(view) + media + (skipText ? '' : (label ? '<p class="chat-bubble">' + waFmt(label) + (vars ? '<span class="d-block text-muted mt-1" style="font-size:11px;">' + vars + '</span>' : '') + '</p>' : ''));
     }
     var failNote = '';
     if (end && String(m.status || '') === 'failed') {
