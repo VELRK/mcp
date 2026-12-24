@@ -137,7 +137,6 @@ $this->load->view('admin/partials/page_title', compact('page_title', 'page_subti
         <a href="<?= site_url('admin/whatsapp/flow-responses/export?campaign_id=' . $flowCampId . '&format=csv') ?>" class="btn btn-sm btn-outline-success"><i class="mdi mdi-download me-1"></i>Export CSV</a>
         <a href="<?= site_url('admin/whatsapp/flow-responses?campaign_id=' . $flowCampId) ?>" class="btn btn-sm btn-light border">Open Full Response Log</a>
       <?php endif; ?>
-      <a href="<?= site_url('admin/whatsapp/dvm-enquiries') ?>" class="btn btn-sm btn-light border">DVM Enquiries</a>
     </div>
   </div>
   <div class="card-body p-0">
