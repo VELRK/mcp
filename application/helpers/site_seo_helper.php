@@ -29,6 +29,8 @@ function site_seo_og_image()
 
 /**
  * One entry per indexable landing URL. Paths are canonical (no aliases).
+ * Set lastmod only when the main content or other significant SEO content changes.
+ * Deployment timestamps are not content modification dates.
  *
  * @return array<string,array<string,mixed>>
  */
@@ -37,6 +39,7 @@ function site_seo_pages()
 	return array(
 		'home' => array(
 			'path' => '',
+			'lastmod' => '2026-12-27',
 			'priority' => '1.0',
 			'software' => true,
 			'faq' => true,
@@ -70,6 +73,7 @@ function site_seo_pages()
 		),
 		'pricing' => array(
 			'path' => 'pricing',
+			'lastmod' => '2026-12-28',
 			'priority' => '0.9',
 			'software' => true,
 			'faq' => false,
@@ -440,55 +444,23 @@ function site_seo_sitemap_xml()
 		require_once $blogHelper;
 		if (function_exists('site_blog_posts')) {
 			foreach (site_blog_posts() as $post) {
-				$lastmod = $post['date'];
-				$candidates = array(
-					APPPATH.'views/'.$post['body_view'].'.php',
-					APPPATH.'views/website/blog_post.php',
-				);
-				foreach ($candidates as $file) {
-					if (is_file($file)) {
-						$fileDay = gmdate('Y-m-d', (int) filemtime($file));
-						if ($fileDay > $lastmod) {
-							$lastmod = $fileDay;
-						}
-					}
-				}
 				$entries['blog-'.$post['slug']] = array(
 					'path' => 'blog/'.$post['slug'],
 					'priority' => '0.7',
-					'lastmod' => $lastmod,
+					'lastmod' => isset($post['lastmod']) ? $post['lastmod'] : null,
 				);
 			}
 		}
 	}
-	$viewByKey = array(
-		'home' => 'website/home_landing.php',
-		'platform' => 'website/marketing_page.php',
-		'channels' => 'website/marketing_page.php',
-		'solutions' => 'website/marketing_page.php',
-		'pricing' => 'website/marketing_page.php',
-		'about' => 'website/marketing_page.php',
-		'services' => 'website/marketing_page.php',
-		'contact' => 'website/marketing_page.php',
-		'privacy' => 'website/marketing_page.php',
-		'terms' => 'website/marketing_page.php',
-		'refund' => 'website/marketing_page.php',
-		'blog' => 'website/blog_index.php',
-	);
 	foreach ($entries as $key => $page) {
 		$loc = htmlspecialchars(site_seo_url($page['path']), ENT_XML1 | ENT_QUOTES, 'UTF-8');
 		$priority = htmlspecialchars($page['priority'], ENT_XML1 | ENT_QUOTES, 'UTF-8');
-		if (!empty($page['lastmod'])) {
-			$lastmod = $page['lastmod'];
-		} elseif (isset($viewByKey[$key])) {
-			$lastmod = site_seo_file_lastmod(APPPATH.'views/'.$viewByKey[$key]);
-		} else {
-			$lastmod = gmdate('Y-m-d');
-		}
-		$lastmod = htmlspecialchars($lastmod, ENT_XML1 | ENT_QUOTES, 'UTF-8');
 		$xml .= "  <url>\n";
 		$xml .= "    <loc>{$loc}</loc>\n";
-		$xml .= "    <lastmod>{$lastmod}</lastmod>\n";
+		if (!empty($page['lastmod'])) {
+			$lastmod = htmlspecialchars($page['lastmod'], ENT_XML1 | ENT_QUOTES, 'UTF-8');
+			$xml .= "    <lastmod>{$lastmod}</lastmod>\n";
+		}
 		$xml .= "    <priority>{$priority}</priority>\n";
 		$xml .= "  </url>\n";
 	}

@@ -22,7 +22,7 @@
           <a href="<?= site_url('blog') ?>">Blog</a> ·
           <span><?= htmlspecialchars($post['title'], ENT_QUOTES, 'UTF-8') ?></span>
         </nav>
-        <span class="blog-kicker">Talk AI Pilot · <time datetime="<?= htmlspecialchars($post['date'], ENT_QUOTES, 'UTF-8') ?>"><?= htmlspecialchars($post['date_label'], ENT_QUOTES, 'UTF-8') ?></time></span>
+        <span class="blog-kicker">Talk AI Pilot · <time datetime="<?= htmlspecialchars($post['date'], ENT_QUOTES, 'UTF-8') ?>"><?= htmlspecialchars($post['date_label'], ENT_QUOTES, 'UTF-8') ?></time><?php if (!empty($post['lastmod'])): ?> · Updated <time datetime="<?= htmlspecialchars($post['lastmod'], ENT_QUOTES, 'UTF-8') ?>"><?= htmlspecialchars(gmdate('j F Y', strtotime($post['lastmod'].' UTC')), ENT_QUOTES, 'UTF-8') ?></time><?php endif; ?></span>
         <h1><?= htmlspecialchars($post['title'], ENT_QUOTES, 'UTF-8') ?></h1>
         <img class="cover" src="<?= base_url($post['image']) ?>" alt="<?= htmlspecialchars($post['image_alt'], ENT_QUOTES, 'UTF-8') ?>" width="1200" height="630">
         <div class="blog-prose">
