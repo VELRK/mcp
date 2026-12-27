@@ -40,7 +40,7 @@ function site_blog_posts()
 				),
 				array(
 					'q' => 'How much does the WhatsApp Business API cost?',
-					'a' => 'Meta charges by conversation. The type of conversation and the country both matter, and Meta can change the rates, so use Meta\'s current pricing rather than a copied figure. Talk AI Pilot\'s software plan is a separate bill. Compare those plans on the pricing page.',
+					'a' => 'Meta generally charges for delivered business messages, based on message category and the recipient\'s country. Free allowances may apply. Meta Business Agent messages have token-based charges. Check Meta\'s current pricing; Talk AI Pilot\'s software subscription is separate.',
 				),
 				array(
 					'q' => 'Can a small shop use a WhatsApp chatbot without a website?',
@@ -75,7 +75,7 @@ function site_blog_posts()
 				),
 				array(
 					'q' => 'What do the plans cost?',
-					'a' => 'Monthly plans are ₹999, ₹2,999, and ₹5,999. Compare them on the pricing page. WhatsApp conversation charges from Meta are separate from the software plan.',
+					'a' => 'Monthly plans are ₹999, ₹2,999, and ₹5,999. Compare them on the pricing page. Meta WhatsApp messaging and applicable AI usage charges are separate from the software plan.',
 				),
 			),
 		),

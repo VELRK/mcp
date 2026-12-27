@@ -238,7 +238,7 @@ class Marketing_site extends CI_Controller {
             ],
             'service_outcomes' => [
                 ['Zero Lock-In', 'Cancel or upgrade your subscription anytime with 1-click billing management.'],
-                ['Official Meta Rates', 'Direct conversation fees paid to Meta at official baseline partner rates.'],
+                ['Official Meta Rates', 'Meta messaging and applicable AI usage fees are separate from the software subscription; see current Meta pricing.'],
                 ['Free Onboarding', 'Our architects assist you in connecting your first channel and setting up your AI knowledge base.']
             ]
         ]);

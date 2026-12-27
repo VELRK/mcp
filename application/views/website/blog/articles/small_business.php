@@ -79,7 +79,7 @@
 
 <p>Talk AI Pilot has three monthly plans: ₹999, ₹2,999, and ₹5,999. The comparison sits on the <a href="<?= site_url('pricing') ?>">pricing page</a>. A single counter that wants answers, a catalogue, and payment links is a different job from a team that needs several people watching the same inbox. Choose from the work you actually do this month. You can move later.</p>
 
-<p>Meta bills WhatsApp conversations separately from the software plan. Check Meta's current rates when you connect the number.</p>
+<p>Meta WhatsApp messaging and applicable AI usage charges are separate from the software plan. Check <a href="https://developers.facebook.com/documentation/business-messaging/whatsapp/pricing">Meta's current pricing</a> for message categories, recipient countries and free allowances before connecting your number.</p>
 
 <h2>A practical first week</h2>
 

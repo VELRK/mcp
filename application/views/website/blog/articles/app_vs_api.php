@@ -82,9 +82,9 @@
 
 <h2>What you pay</h2>
 
-<p>Meta prices the WhatsApp Business API by conversation, not as one flat bundle of unlimited messages. A chat the customer starts is not billed the same way as a marketing message you send later, or as a utility update about an order. The country matters too. Meta changes the rates, so read Meta's own conversation pricing when you connect the number, and check again if the volume grows.</p>
+<p>Meta generally charges for delivered business messages, rather than charging for each conversation. The message category (such as marketing, utility, authentication or service) and the recipient's country determine the rate. Free allowances may apply, and messages powered by Meta Business Agent have token-based charges. Check <a href="https://developers.facebook.com/documentation/business-messaging/whatsapp/pricing">Meta's current WhatsApp pricing</a> before connecting your number and as message volume grows.</p>
 
-<p>The inbox and the bot are a separate bill. Talk AI Pilot's plans are on the <a href="<?= site_url('pricing') ?>">pricing page</a>. Meta's conversation charges are not part of the software plan.</p>
+<p>The inbox and the bot are a separate bill. Talk AI Pilot's plans are on the <a href="<?= site_url('pricing') ?>">pricing page</a>. Meta messaging and applicable AI usage charges are separate from the software subscription.</p>
 
 <h2>A sensible order</h2>
 
