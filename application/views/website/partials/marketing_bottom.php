@@ -62,7 +62,7 @@
             <a href="<?= site_url('admin/vendor/login') ?>">Admin &amp; Vendor Login</a>
             <a href="<?= site_url('privacy') ?>">Privacy Policy</a>
             <a href="<?= site_url('terms') ?>">Terms &amp; Conditions</a>
-            <a href="<?= site_url('refund-policy') ?>">Cancellation &amp; Refund Policy</a>
+            <a href="<?= site_url('refund') ?>">Cancellation &amp; Refund Policy</a>
           </div>
         </div>
       </div>
