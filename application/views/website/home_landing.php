@@ -957,6 +957,25 @@
       </div>
     </section>
 
+    <section id="whatsapp-guides">
+      <div class="wrap">
+        <div class="section-head">
+          <span class="kicker">Practical guides for Indian businesses</span>
+          <h2>Learn how to sell on WhatsApp</h2>
+          <p>Explore how to get started with a WhatsApp chatbot, take orders, and answer customers in their own language.</p>
+        </div>
+        <div class="faq-wrap">
+          <ul>
+            <li><a href="<?= site_url('blog/whatsapp-business-app-vs-api-india') ?>">WhatsApp Business App vs WhatsApp Business API</a></li>
+            <li><a href="<?= site_url('blog/whatsapp-chatbot-for-small-business-india') ?>">WhatsApp chatbot setup for small businesses in India</a></li>
+            <li><a href="<?= site_url('blog/whatsapp-orders-and-upi-payments') ?>">How to take orders and UPI payments on WhatsApp</a></li>
+            <li><a href="<?= site_url('blog/tamil-whatsapp-chatbot') ?>">Tamil and Tanglish WhatsApp chatbot guide</a></li>
+          </ul>
+          <p><a href="<?= site_url('blog') ?>">Explore all WhatsApp chatbot guides</a></p>
+        </div>
+      </div>
+    </section>
+
     <!-- ============================================================
          FINAL CALL TO ACTION BANNER
     ============================================================ -->
