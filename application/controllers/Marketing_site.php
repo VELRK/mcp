@@ -128,17 +128,17 @@ class Marketing_site extends CI_Controller {
             'active' => 'solutions',
             'seo_key' => 'solutions',
             'eyebrow' => 'Industry Solutions & Blueprints',
-            'title' => 'WhatsApp Chatbot Solutions for Indian Businesses',
-            'lead' => 'From retail e-commerce to consulting, travel, education, and multi-branch retail — deploy robotic AI tailored to your exact industry workflows.',
+            'title' => 'WhatsApp Chatbot for Retail and Service Businesses in India',
+            'lead' => 'Turn WhatsApp enquiries into orders for boutiques, small shops and online sellers. Answer questions about price and stock in English, Tamil or Hindi, send UPI payment links and hand special requests to your team.',
             'hero_img' => base_url('assets/images/website/solutions_automation.jpg'),
             'hero_img_alt' => 'Talk AI Pilot Multi-Industry Automation & In-Chat Commerce Operations Cockpit',
             'hero_img_width' => 1376,
             'hero_img_height' => 768,
             'sections' => [
                 [
-                    'E-Commerce & D2C Brands',
-                    'Automate product discovery, abandoned cart recovery, in-chat payments, and shipping updates.',
-                    ['Interactive catalog browsing inside WhatsApp & IG', 'Razorpay & UPI instant payment links', 'Automated PDF invoice generation and delivery', 'Live order tracking with BlueDart & Delhivery webhooks']
+                    'Boutiques, Clothing Stores & D2C Brands',
+                    'Help shoppers find the right saree, size or colour, check stock, and place their order over WhatsApp without sending the same product details repeatedly.',
+                    ['Product catalogue, variant and stock enquiries', 'Cart confirmation and Razorpay UPI payment links', 'PDF invoices and order status updates', 'Staff handoff for custom orders or exchanges']
                 ],
                 [
                     'Professional Consulting & B2B Services',

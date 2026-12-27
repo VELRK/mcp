@@ -182,6 +182,36 @@
     </section>
     <?php endif; ?>
 
+    <?php if (($active ?? '') === 'solutions'): ?>
+    <section id="retail-whatsapp-orders">
+      <div class="wrap">
+        <div class="section-head">
+          <span class="kicker">For small businesses in India</span>
+          <h2>How WhatsApp orders work for a boutique or small shop</h2>
+          <p>Start with the questions you already answer every day. A customer can browse products, ask about availability and confirm an order in the same conversation.</p>
+        </div>
+        <div class="grid-3">
+          <article class="card">
+            <h3>Answer price and stock enquiries</h3>
+            <p>For a boutique in Chennai or a home seller in Tamil Nadu, a shopper might ask whether a colour or size is in stock. Use your catalogue and current stock to answer in Tamil, Tanglish or English.</p>
+            <a href="<?= site_url('blog/tamil-whatsapp-chatbot') ?>">Read the Tamil and Tanglish chatbot guide</a>
+          </article>
+          <article class="card">
+            <h3>Take orders and collect UPI payments</h3>
+            <p>Confirm the items, quantities and total before sending a Razorpay payment link. When the payment is confirmed, send an invoice and keep the customer informed about their order.</p>
+            <a href="<?= site_url('blog/whatsapp-orders-and-upi-payments') ?>">See the WhatsApp order and payment workflow</a>
+          </article>
+          <article class="card">
+            <h3>Keep your team in control</h3>
+            <p>Let the chatbot handle routine questions while a person takes over custom requests, complaints or anything the system cannot answer reliably. Begin with a small set of popular products.</p>
+            <a href="<?= site_url('blog/whatsapp-chatbot-for-small-business-india') ?>">Read the small-business setup guide</a>
+          </article>
+        </div>
+        <p style="text-align:center;margin-top:28px;"><a class="btn btn-primary" href="<?= site_url('contact') ?>">Request a demo for your shop</a></p>
+      </div>
+    </section>
+    <?php endif; ?>
+
     <!-- Pricing Grid (If Pricing Page) -->
     <?php if (!empty($pricing)): ?>
     <section class="pricing" id="pricing-plans">

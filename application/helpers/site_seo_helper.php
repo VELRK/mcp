@@ -65,11 +65,12 @@ function site_seo_pages()
 		),
 		'solutions' => array(
 			'path' => 'solutions',
+			'lastmod' => '2026-12-28',
 			'priority' => '0.8',
 			'software' => false,
 			'faq' => false,
-			'title' => 'WhatsApp Chatbot for Business in India | Talk AI Pilot',
-			'description' => 'WhatsApp AI chatbot solutions for retail, services and D2C brands in India. Handle product questions, orders and payments, then hand off to your team.',
+			'title' => 'WhatsApp Chatbot for Retail & Services | Talk AI Pilot',
+			'description' => 'WhatsApp chatbot for Indian boutiques, retail shops and service businesses. Answer product questions in Tamil or English, take orders and send UPI links.',
 		),
 		'pricing' => array(
 			'path' => 'pricing',
