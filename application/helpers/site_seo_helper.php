@@ -99,11 +99,12 @@ function site_seo_pages()
 		),
 		'contact' => array(
 			'path' => 'contact',
+			'lastmod' => '2026-12-28',
 			'priority' => '0.7',
 			'software' => false,
 			'faq' => false,
 			'title' => 'Contact Talk AI Pilot | WhatsApp AI Chatbot',
-			'description' => 'Talk to Talk AI Pilot about a WhatsApp AI sales chatbot for your business in India. Email support@talkaipilot.com for sales and customer support help.',
+			'description' => 'Talk to Talk AI Pilot about WhatsApp AI chatbot setup for your business in India. Call or WhatsApp +91 75989 33686, or request a demo online.',
 		),
 		'privacy' => array(
 			'path' => 'privacy',

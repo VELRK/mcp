@@ -327,9 +327,14 @@
 
           <div style="padding:18px 22px;border-radius:14px;background:var(--soft);border:1px solid var(--line);font-size:13px;line-height:1.7;color:var(--muted);">
             <strong style="color:var(--ink);display:block;margin-bottom:4px;">Merchant &amp; Customer Support:</strong>
-            <div><strong>Email:</strong> support@talkaipilot.com</div>
+            <div><strong>Email:</strong> <a href="mailto:support@talkaipilot.com">support@talkaipilot.com</a></div>
+            <div><strong>Phone:</strong> <a href="tel:+917598933686" data-contact-action="call">+91 75989 33686</a></div>
             <div><strong>Hours:</strong> Mon – Sat, 9:30 AM – 6:30 PM IST</div>
             <div><strong>Product:</strong> B2B Conversational AI SaaS &amp; Automation Platform</div>
+            <div style="display:flex;flex-wrap:wrap;gap:10px;margin-top:16px;">
+              <a class="btn btn-primary" href="https://wa.me/917598933686" target="_blank" rel="noopener" data-contact-action="whatsapp">Chat on WhatsApp</a>
+              <a class="btn btn-dark" href="tel:+917598933686" data-contact-action="call">Call us</a>
+            </div>
           </div>
         </div>
 
