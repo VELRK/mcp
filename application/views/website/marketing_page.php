@@ -32,7 +32,7 @@
               <span class="pulse-dot"></span>
               <?= htmlspecialchars($eyebrow ?? 'Autonomous AI Robot') ?>
             </span>
-            <span class="pill meta">Official Meta Partner Ready</span>
+            <span class="pill meta"><?= ($active ?? '') === 'contact' ? 'WhatsApp Business API' : 'Official Meta Partner Ready' ?></span>
           </div>
 
           <h1><?= htmlspecialchars($title) ?></h1>
@@ -40,7 +40,7 @@
 
           <div class="hero-actions">
             <a class="btn btn-primary btn-lg" href="<?= ($active ?? '') === 'contact' ? '#contact-form' : site_url('contact') ?>">
-              <span><?= ($active ?? '') === 'contact' ? 'Share Your Requirements ↓' : 'Get Started Free →' ?></span>
+              <span><?= ($active ?? '') === 'contact' ? 'Request a Demo ↓' : 'Get Started Free →' ?></span>
             </a>
             <?php if (($active ?? '') !== 'pricing'): ?>
             <a class="btn btn-dark btn-lg" href="<?= site_url('pricing') ?>">
@@ -53,6 +53,10 @@
             <?php if (($active ?? '') === 'channels'): ?>
             <span>✓ Official WhatsApp Cloud API</span>
             <span>✓ Customer consent and approved templates</span>
+            <span>✓ Human handoff</span>
+            <?php elseif (($active ?? '') === 'contact'): ?>
+            <span>✓ Tamil, Tanglish &amp; English</span>
+            <span>✓ Product enquiries and orders</span>
             <span>✓ Human handoff</span>
             <?php else: ?>
             <span>✓ Multi-Channel Connected</span>
@@ -90,23 +94,23 @@
         <div class="hero-ui">
           <div class="ui-main" style="padding:32px;background:#0d1629;color:#fff;border-color:rgba(255,255,255,0.1);">
             <div style="font-size:12px;font-weight:800;color:#34d399;text-transform:uppercase;letter-spacing:0.08em;margin-bottom:12px;">
-              ⚡ Autonomous Workflow Engine
+              <?= ($active ?? '') === 'contact' ? 'WhatsApp Sales Workflow' : '⚡ Autonomous Workflow Engine' ?>
             </div>
             <p style="font-size:24px;margin:0 0 14px;color:#fff;font-weight:850;line-height:1.25;">
-              Turn Customer Messages Into Revenue 24/7
+              <?= ($active ?? '') === 'contact' ? 'From Customer Enquiry to Order' : 'Turn Customer Messages Into Revenue 24/7' ?>
             </p>
             <p style="color:#94a3b8;font-size:14.5px;line-height:1.65;margin:0 0 20px;">
-              Deploy intelligent conversational agents that understand customer questions, query inventory, issue payment links, and notify staff with zero latency.
+              <?= ($active ?? '') === 'contact' ? 'Explore how to answer product questions, collect order details and share payment links while keeping your team involved.' : 'Deploy intelligent conversational agents that understand customer questions, query inventory, issue payment links, and notify staff with zero latency.' ?>
             </p>
             <div style="display:grid;gap:10px;font-size:13px;font-weight:700;">
               <div style="padding:10px 14px;background:rgba(255,255,255,0.06);border-radius:10px;border:1px solid rgba(255,255,255,0.1);display:flex;align-items:center;gap:10px;">
                 <span style="color:#34d399;">✓</span> WhatsApp Cloud API &amp; Meta Agent Connectors
               </div>
               <div style="padding:10px 14px;background:rgba(255,255,255,0.06);border-radius:10px;border:1px solid rgba(255,255,255,0.1);display:flex;align-items:center;gap:10px;">
-                <span style="color:#34d399;">✓</span> Instagram DMs, Reels Comments &amp; Stories
+                <span style="color:#34d399;">✓</span> <?= ($active ?? '') === 'contact' ? 'Product enquiries in Tamil, Tanglish and English' : 'Instagram DMs, Reels Comments &amp; Stories' ?>
               </div>
               <div style="padding:10px 14px;background:rgba(255,255,255,0.06);border-radius:10px;border:1px solid rgba(255,255,255,0.1);display:flex;align-items:center;gap:10px;">
-                <span style="color:#34d399;">✓</span> In-Chat UPI / Razorpay Payment Links &amp; PDF Invoices
+                <span style="color:#34d399;">✓</span> <?= ($active ?? '') === 'contact' ? 'Order details and UPI payment links' : 'In-Chat UPI / Razorpay Payment Links &amp; PDF Invoices' ?>
               </div>
             </div>
           </div>
@@ -291,8 +295,8 @@
     <section class="stats-band">
       <div class="wrap">
         <div class="section-head" style="margin-bottom:36px;">
-          <span class="kicker" style="background:rgba(255,255,255,0.1);color:#34d399;border-color:rgba(255,255,255,0.2);">Measurable Impact</span>
-          <h2 style="color:#fff;">What Changes When You Activate Robotic AI</h2>
+          <span class="kicker" style="background:rgba(255,255,255,0.1);color:#34d399;border-color:rgba(255,255,255,0.2);"><?= ($active ?? '') === 'contact' ? 'How We Can Help' : 'Measurable Impact' ?></span>
+          <h2 style="color:#fff;"><?= ($active ?? '') === 'contact' ? 'Talk to Us About Your Business' : 'What Changes When You Activate Robotic AI' ?></h2>
         </div>
         <div class="stats-grid" style="grid-template-columns:repeat(3, 1fr);">
           <?php foreach ($service_outcomes as $outcome): ?>
@@ -335,10 +339,10 @@
         <div>
           <span class="kicker">Consultation &amp; Setup</span>
           <h2 style="font-size:clamp(30px,3.8vw,42px);font-weight:900;letter-spacing:-0.035em;margin:12px 0 16px;line-height:1.15;">
-            Map Your Multi-Channel Journey in Minutes
+            Plan Your WhatsApp Sales Workflow
           </h2>
           <p style="color:var(--muted);font-size:16.5px;line-height:1.7;margin-bottom:28px;">
-            Tell us where your customers message and what your team currently handles manually. We’ll show you a working prototype.
+            Tell us what customers ask about and which tasks your team handles manually. We can discuss the best way to automate them.
           </p>
 
           <div style="display:grid;gap:14px;margin-bottom:28px;">
@@ -358,7 +362,7 @@
           <div style="padding:18px 22px;border-radius:14px;background:#0d1629;color:#fff;display:flex;align-items:center;gap:14px;margin-bottom:14px;">
             <div class="pulse-dot"></div>
             <div style="font-size:13px;">
-              <strong>SLA Response Guarantee:</strong> Our solution engineers respond within 2 business hours.
+              <strong>Prefer a quick conversation?</strong> Use WhatsApp or call us to discuss your requirements.
             </div>
           </div>
 
@@ -377,8 +381,8 @@
 
         <!-- Live Contact Form -->
         <div style="background:var(--soft);border:1px solid var(--line);border-radius:24px;padding:36px;box-shadow:var(--shadow-md);">
-          <h3 style="margin:0 0 8px;font-size:22px;font-weight:850;color:var(--ink);">Schedule Architecture Call</h3>
-          <p style="margin:0 0 24px;font-size:14px;color:var(--muted);">Fill out your requirements below to test a live demo.</p>
+          <h3 style="margin:0 0 8px;font-size:22px;font-weight:850;color:var(--ink);">Request a Product Demo</h3>
+          <p style="margin:0 0 24px;font-size:14px;color:var(--muted);">Share a few details about your business so we can discuss a relevant demo.</p>
 
           <form class="js-contact-ajax" method="post" action="<?= site_url('contact/save') ?>" style="display:grid;grid-template-columns:1fr 1fr;gap:16px;">
             <?= sk_csrf_field() ?>
@@ -405,7 +409,7 @@
             </div>
 
             <div style="grid-column:1/-1;display:grid;gap:6px;">
-              <label for="subject" style="font-size:12px;font-weight:800;color:#334155;">What Channels Do You Want to Automate?</label>
+              <label for="subject" style="font-size:12px;font-weight:800;color:#334155;">What would you like to automate?</label>
               <select id="subject" name="subject" style="width:100%;padding:12px;border-radius:10px;border:1px solid var(--line);font-size:14px;background:#fff;outline:none;">
                 <option>WhatsApp Cloud API Automation</option>
                 <option>Instagram DMs &amp; Reel Comments</option>
@@ -417,7 +421,7 @@
 
             <div style="grid-column:1/-1;display:grid;gap:6px;">
               <label for="message" style="font-size:12px;font-weight:800;color:#334155;">Briefly Describe Your Current Workflow</label>
-              <textarea id="message" name="message" required rows="4" placeholder="How many inquiries do you receive daily? Which systems (Shopify, CRM, ERP) do you use?" style="width:100%;padding:12px;border-radius:10px;border:1px solid var(--line);font-size:14px;outline:none;resize:vertical;"></textarea>
+              <textarea id="message" name="message" required rows="4" placeholder="What do you sell? What questions or orders do customers send on WhatsApp?" style="width:100%;padding:12px;border-radius:10px;border:1px solid var(--line);font-size:14px;outline:none;resize:vertical;"></textarea>
             </div>
 
             <div style="grid-column:1/-1;">
@@ -426,7 +430,7 @@
 
             <div style="grid-column:1/-1;">
               <button class="btn btn-primary btn-lg" type="submit" style="width:100%;">
-                <span>Submit &amp; Request Demo Prototype →</span>
+                <span>Request Demo →</span>
               </button>
             </div>
           </form>
@@ -452,14 +456,14 @@
       <div class="wrap">
         <div class="cta-box">
           <div>
-            <h2>Ready to Connect Your Channels with Robotic AI?</h2>
+            <h2><?= ($active ?? '') === 'contact' ? 'Ready to Discuss WhatsApp Automation?' : 'Ready to Connect Your Channels with Robotic AI?' ?></h2>
             <p>
-              Join forward-thinking businesses converting chats into orders 24/7 across WhatsApp, Instagram, and Web.
+              <?= ($active ?? '') === 'contact' ? 'Tell us about your shop and how you handle customer enquiries and orders today.' : 'Join forward-thinking businesses converting chats into orders 24/7 across WhatsApp, Instagram, and Web.' ?>
             </p>
           </div>
           <div class="cta-actions">
-            <a class="btn btn-white btn-lg" href="<?= site_url('contact') ?>">
-              <span>Start Free 14-Day Trial →</span>
+            <a class="btn btn-white btn-lg" href="<?= ($active ?? '') === 'contact' ? '#contact-form' : site_url('contact') ?>">
+              <span><?= ($active ?? '') === 'contact' ? 'Request a Demo →' : 'Start Free 14-Day Trial →' ?></span>
             </a>
             <a class="btn btn-outline-white" href="<?= site_url('pricing') ?>">
               <span>Explore Pricing Plans</span>

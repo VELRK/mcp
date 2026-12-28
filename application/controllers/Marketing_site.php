@@ -362,19 +362,19 @@ class Marketing_site extends CI_Controller {
             'active' => 'contact',
             'seo_key' => 'contact',
             'page_variant' => 'contact',
-            'eyebrow' => 'Connect With Our Architects',
-            'title' => 'Contact Us About a WhatsApp AI Sales Chatbot',
-            'lead' => 'Tell us which channels your customers reach out on and what processes you want to automate. We’ll demonstrate a live working prototype tailored to your brand.',
+            'eyebrow' => 'Talk to Our Team',
+            'title' => 'Request a WhatsApp AI Chatbot Demo',
+            'lead' => 'Do customers ask about products, prices, stock or orders on WhatsApp? Tell us how your business works and we can discuss a demo of Talk AI Pilot for your shop.',
             'contact_form' => true,
             'contact_topics' => [
-                ['01', 'Channel Architecture', 'Connect WhatsApp Business Cloud API, Instagram DMs, Facebook Messenger, YouTube, Website Chat or Mobile App.'],
-                ['02', 'Robotic AI & Conversational Commerce', 'Custom product catalog sync, Razorpay/UPI payment links, automated PDF invoices, and intelligent human handoff.'],
-                ['03', 'Enterprise & Multi-Vendor Systems', 'Custom ERP integration, multi-agent unified inbox routing, CRM 360, and dedicated SLA architecture.'],
+                ['01', 'WhatsApp Setup', 'Discuss your existing WhatsApp Business number, product enquiries and how to get started.'],
+                ['02', 'Product Enquiries & Orders', 'Explore Tamil, Tanglish and English replies, order collection and payment links for your business.'],
+                ['03', 'Your Team & Workflow', 'Tell us when a staff member needs to take over and what systems your team already uses.'],
             ],
             'service_outcomes' => [
-                ['Direct WhatsApp Access', 'Prefer chatting? Message our solution architect directly on WhatsApp for instant guidance.'],
-                ['< 2-Hour Response Time', 'Our team reviews your submission and responds with a customized workflow recommendation.'],
-                ['Free Live Architecture Demo', 'Experience an interactive multi-channel demo pre-loaded with your brand’s products.']
+                ['Direct WhatsApp Access', 'Prefer chatting? Message our team directly on WhatsApp about your business requirements.'],
+                ['Discuss Your Requirements', 'Share your current sales process so we can identify the right automation options.'],
+                ['Request a Product Demo', 'See how WhatsApp enquiries, orders and payment links could work for your business.']
             ]
         ]);
     }
