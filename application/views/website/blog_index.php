@@ -30,7 +30,12 @@
         <?php foreach ($posts as $i => $post): ?>
         <article class="blog-card">
           <a href="<?= site_url('blog/'.$post['slug']) ?>">
-            <img src="<?= base_url($post['image']) ?>" alt="<?= htmlspecialchars($post['image_alt'], ENT_QUOTES, 'UTF-8') ?>" width="1200" height="630"<?= $i === 0 ? '' : ' loading="lazy"' ?>>
+            <picture>
+              <?php if (!empty($post['image_webp'])): ?>
+              <source type="image/webp" srcset="<?= base_url($post['image_webp']) ?>">
+              <?php endif; ?>
+              <img src="<?= base_url($post['image']) ?>" alt="<?= htmlspecialchars($post['image_alt'], ENT_QUOTES, 'UTF-8') ?>" width="1200" height="630"<?= $i === 0 ? '' : ' loading="lazy"' ?>>
+            </picture>
           </a>
           <div>
             <div class="blog-date"><time datetime="<?= htmlspecialchars($post['date'], ENT_QUOTES, 'UTF-8') ?>"><?= htmlspecialchars($post['date_label'], ENT_QUOTES, 'UTF-8') ?></time></div>
