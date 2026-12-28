@@ -94,6 +94,7 @@ function site_blog_posts()
 			'meta_description' => 'How a WhatsApp order bot shows price and stock, builds a cart, and sends a Razorpay UPI link for GPay, PhonePe or Paytm, plus a PDF invoice and delivery update.',
 			'excerpt' => 'Show the product, confirm the cart, send one UPI payment link, and follow with an invoice and a delivery update without retyping the bill.',
 			'date' => $date,
+			'lastmod' => '2026-12-29',
 			'date_label' => $dateLabel,
 			'image' => 'assets/seo/blog-upi-payments.png?v=2',
 			'image_webp' => 'assets/seo/blog-upi-payments.webp',

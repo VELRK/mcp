@@ -38,10 +38,23 @@
   <li>The amount on the link must match the cart the customer just confirmed. Do not round it in your head and type a different number.</li>
   <li>Say what the link is for, in the same message: the items and the total.</li>
   <li>If you add a delivery charge, show it as its own line before the link goes out.</li>
-  <li>Do not send a second link for the same order unless the first one failed or expired. Two live links cause double payment.</li>
+  <li>Check the status of the first link before creating another for the same order. Reuse an active link where appropriate; two active links can lead to duplicate payment.</li>
 </ul>
 
 <p>Put the link in the WhatsApp chat, on the phone the customer is already holding, rather than in an email they may not open.</p>
+
+<h2>How to verify a WhatsApp UPI payment before packing the order</h2>
+
+<p>Imagine a boutique has accepted an order for two kurtis at ₹350 each and ₹60 delivery. The ₹760 payment link has gone out, but the customer sends a screenshot saying they have paid. Before packing, open the payment provider's dashboard and match the order reference, amount and payment status. A screenshot or a message saying "paid" is not enough on its own.</p>
+
+<ul>
+  <li><strong>Waiting for payment:</strong> keep the order pending until the provider confirms it. If the customer says they paid but there is no confirmation, check the existing link before asking them to pay again.</li>
+  <li><strong>Paid in full:</strong> match the confirmed ₹760 against the order, record the payment reference and send the order confirmation.</li>
+  <li><strong>Partially paid:</strong> record the amount received and the balance separately. Razorpay supports partial payments on eligible Standard Payment Links, not its dedicated UPI Payment Links. Agree on the deposit rules for custom orders, rather than marking a deposit as full payment.</li>
+  <li><strong>Expired or cancelled:</strong> check that the previous link cannot be used before generating a replacement.</li>
+</ul>
+
+<p>For an automated order flow, ask your provider how it verifies payment notifications from the gateway, handles repeated notifications without creating duplicate invoices, and checks the latest status if a notification is delayed. Then test the pending, successful and failed-payment scenarios before using the flow with real customers. Read <a href="https://razorpay.com/docs/payments/payment-links/states">Razorpay's payment link status guide</a> and its <a href="https://razorpay.com/docs/webhooks/validate-test">webhook verification and testing documentation</a> for the gateway-side details.</p>
 
 <h2>Invoice and delivery update</h2>
 
@@ -76,7 +89,7 @@
   <li>Check that the reply shows the current price and stock.</li>
   <li>Add a second product and remove the first. The cart should follow you.</li>
   <li>Give an address inside your delivery area, then one outside it.</li>
-  <li>Pay a small real amount with the UPI app you expect customers to use. Try GPay or PhonePe, not only the app you personally prefer.</li>
+  <li>Start with the provider's test mode. After the flow is verified, you can choose a controlled live test using the payment method your customers normally use. Verify the paid amount and order reference before confirming the order.</li>
   <li>Confirm the PDF invoice arrives in the chat and the amount matches.</li>
   <li>Trigger a delivery update and read it as if you were the customer.</li>
   <li>Type that you want a person. The bot should stop, and someone on your team should see the thread.</li>
@@ -85,5 +98,7 @@
 <p>If any step is wrong, fix the catalogue or the rule before you advertise the number. A test order costs less than a week of confused customers.</p>
 
 <p>The software plans are ₹999, ₹2,999, and ₹5,999 per month. See what each plan includes on the <a href="<?= site_url('pricing') ?>">pricing page</a>. The <a href="<?= site_url('platform') ?>">platform page</a> shows how catalogue, cart, payment link, invoice, and handoff fit together. For the wider setup, read the <a href="<?= site_url('blog/whatsapp-chatbot-for-small-business-india') ?>">practical guide for small businesses</a>. If your customers write in Tamil or Tanglish, use the <a href="<?= site_url('blog/tamil-whatsapp-chatbot') ?>">Tamil WhatsApp chatbot guide</a> as well. The payment link works in those languages the same way. The words around it change.</p>
+
+<p>See the complete enquiry and order workflow for <a href="<?= site_url('whatsapp-chatbot-for-boutiques') ?>">boutiques and clothing shops</a> or the <a href="<?= site_url('whatsapp-chatbot-for-bakeries') ?>">custom cake enquiry flow for bakeries</a>.</p>
 
 <p>To see the flow on your own products, book a demo on the <a href="<?= site_url('contact') ?>">contact page</a>, or WhatsApp or call +91 75989 33686.</p>
