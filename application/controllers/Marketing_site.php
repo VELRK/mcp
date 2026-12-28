@@ -123,6 +123,10 @@ class Marketing_site extends CI_Controller {
         ]);
     }
 
+    public function boutique(): void {
+        $this->load->view('website/boutique_landing');
+    }
+
     public function solutions(): void {
         $this->render([
             'active' => 'solutions',

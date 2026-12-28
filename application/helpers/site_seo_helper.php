@@ -73,6 +73,15 @@ function site_seo_pages()
 			'title' => 'WhatsApp Chatbot for Retail & Services | Talk AI Pilot',
 			'description' => 'WhatsApp chatbot for Indian boutiques, retail shops and service businesses. Answer product questions in Tamil or English, take orders and send UPI links.',
 		),
+		'boutique' => array(
+			'path' => 'whatsapp-chatbot-for-boutiques',
+			'lastmod' => '2026-12-28',
+			'priority' => '0.8',
+			'software' => false,
+			'faq' => false,
+			'title' => 'WhatsApp Chatbot for Boutiques & Saree Shops | Talk AI Pilot',
+			'description' => 'Help your boutique answer price, colour and stock enquiries in Tamil, Tanglish or English, confirm orders and send UPI payment links. Request a demo.',
+		),
 		'pricing' => array(
 			'path' => 'pricing',
 			'lastmod' => '2026-12-28',
