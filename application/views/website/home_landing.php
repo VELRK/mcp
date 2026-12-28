@@ -518,7 +518,10 @@
             <a class="btn btn-primary" href="<?= site_url('contact') ?>">See E-Commerce Demo →</a>
           </div>
           <div class="feature-visual">
-            <img src="<?= base_url('assets/images/website/solutions_automation.jpg') ?>" alt="Illustration of in-chat product sales and a mobile payment checkout" width="1376" height="768" loading="lazy">
+            <picture>
+              <source type="image/webp" srcset="<?= base_url('assets/seo/home-solutions-automation.webp') ?>">
+              <img src="<?= base_url('assets/images/website/solutions_automation.jpg') ?>" alt="Illustration of in-chat product sales and a mobile payment checkout" width="1376" height="768" loading="lazy">
+            </picture>
             <div class="visual-overlay-card">
               <div>
                 <strong>UPI &amp; Razorpay Integrated</strong>
@@ -543,7 +546,10 @@
             <a class="btn btn-dark" href="<?= site_url('contact') ?>">Explore Team Inbox →</a>
           </div>
           <div class="feature-visual">
-            <img src="<?= base_url('assets/images/website/platform_ai_core.jpg') ?>" alt="Illustration of a shared team inbox for WhatsApp customer chats" width="1376" height="768" loading="lazy">
+            <picture>
+              <source type="image/webp" srcset="<?= base_url('assets/seo/home-platform-ai-core.webp') ?>">
+              <img src="<?= base_url('assets/images/website/platform_ai_core.jpg') ?>" alt="Illustration of a shared team inbox for WhatsApp customer chats" width="1376" height="768" loading="lazy">
+            </picture>
             <div class="visual-overlay-card">
               <div>
                 <strong>Unified Team Inbox</strong>
@@ -568,7 +574,10 @@
             <a class="btn btn-primary" href="<?= site_url('contact') ?>">Connect WhatsApp Cloud API →</a>
           </div>
           <div class="feature-visual">
-            <img src="<?= base_url('assets/images/website/channels_ai_hub.jpg') ?>" alt="Illustration of WhatsApp Cloud API message routing" width="1376" height="768" loading="lazy">
+            <picture>
+              <source type="image/webp" srcset="<?= base_url('assets/seo/home-channels-ai-hub.webp') ?>">
+              <img src="<?= base_url('assets/images/website/channels_ai_hub.jpg') ?>" alt="Illustration of WhatsApp Cloud API message routing" width="1376" height="768" loading="lazy">
+            </picture>
             <div class="visual-overlay-card">
               <div>
                 <strong>Official Meta Partner Stack</strong>
