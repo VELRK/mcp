@@ -39,7 +39,7 @@ function site_seo_pages()
 	return array(
 		'home' => array(
 			'path' => '',
-			'lastmod' => '2026-12-27',
+			'lastmod' => '2026-12-28',
 			'priority' => '1.0',
 			'software' => true,
 			'faq' => true,

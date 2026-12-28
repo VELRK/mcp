@@ -16,7 +16,7 @@ function site_blog_posts()
 		array(
 			'slug' => 'whatsapp-business-app-vs-api-india',
 			'title' => 'WhatsApp Business App vs WhatsApp Business API: Which One Does Your Indian Business Need?',
-			'meta_title' => 'WhatsApp Business App vs WhatsApp Business API: Which One Does Your Indian Business Need?',
+			'meta_title' => 'WhatsApp Business App vs API in India | Talk AI Pilot',
 			'meta_description' => 'Simple guide for Indian shop owners: the difference between the WhatsApp Business App and the API, when to switch, and how an AI chatbot fits in.',
 			'excerpt' => 'What the free Business App is good at, when a shop in India should move to the WhatsApp Business API, and where an AI chatbot fits.',
 			'date' => '2026-12-10',
