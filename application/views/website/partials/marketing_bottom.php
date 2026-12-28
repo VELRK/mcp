@@ -47,6 +47,8 @@
             <a href="<?= site_url('solutions') ?>">Travel &amp; Hospitality</a>
             <a href="<?= site_url('solutions') ?>">Coaching &amp; Education</a>
             <a href="<?= site_url('solutions') ?>">Local Retail &amp; Stores</a>
+            <a href="<?= site_url('whatsapp-chatbot-for-boutiques') ?>">Boutiques &amp; Saree Shops</a>
+            <a href="<?= site_url('whatsapp-chatbot-for-bakeries') ?>">Bakeries &amp; Home Bakers</a>
             <a href="<?= site_url('solutions') ?>">Multi-Branch Enterprise</a>
           </div>
         </div>
@@ -59,6 +61,8 @@
             <a href="<?= site_url('services') ?>">Implementation Services</a>
             <a href="<?= site_url('pricing') ?>">Pricing Plans</a>
             <a href="<?= site_url('contact') ?>">Contact Team</a>
+            <a href="tel:+917598933686" data-contact-action="call">Call +91 75989 33686</a>
+            <a href="mailto:support@talkaipilot.com">Email our team</a>
             <a href="<?= site_url('admin/vendor/login') ?>">Admin &amp; Vendor Login</a>
             <a href="<?= site_url('privacy') ?>">Privacy Policy</a>
             <a href="<?= site_url('terms') ?>">Terms &amp; Conditions</a>
