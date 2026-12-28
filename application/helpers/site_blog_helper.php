@@ -20,7 +20,7 @@ function site_blog_posts()
 			'meta_description' => 'Simple guide for Indian shop owners: the difference between the WhatsApp Business App and the API, when to switch, and how an AI chatbot fits in.',
 			'excerpt' => 'What the free Business App is good at, when a shop in India should move to the WhatsApp Business API, and where an AI chatbot fits.',
 			'date' => '2026-12-10',
-			'lastmod' => '2026-12-28',
+			'lastmod' => '2026-12-29',
 			'date_label' => '10 December 2026',
 			'image' => 'assets/seo/blog-whatsapp-app-vs-api.png?v=1',
 			'image_webp' => 'assets/seo/blog-whatsapp-app-vs-api.webp',
@@ -31,6 +31,10 @@ function site_blog_posts()
 				array(
 					'q' => 'What is the difference between the WhatsApp Business App and the API?',
 					'a' => 'The WhatsApp Business App is the free app on a phone. You type replies, use quick replies, and can send a limited broadcast. The WhatsApp Business API, also called the Cloud API, connects that business number to software so more than one person can reply, and a chatbot can answer from your prices, stock, and shop rules.',
+				),
+				array(
+					'q' => 'Can I keep my existing WhatsApp Business number when connecting the API?',
+					'a' => 'Eligible businesses can use Meta coexistence to keep the Business App and Cloud API on the same number through a compatible onboarding flow. Confirm eligibility, supported app features, chat history options and charges with your provider before changing your account.',
 				),
 				array(
 					'q' => 'How do I get the WhatsApp Business API in India?',

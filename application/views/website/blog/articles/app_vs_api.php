@@ -66,6 +66,21 @@
   <li><strong>Add the facts the bot will repeat:</strong> product name, price, stock, delivery area, and hours. Message the number yourself before you print it on the bill.</li>
 </ol>
 
+<h2>Can I keep my existing WhatsApp Business number?</h2>
+
+<p>For some businesses, yes. Meta offers a setup called <a href="https://developers.facebook.com/documentation/business-messaging/whatsapp/embedded-signup/onboarding-business-app-users">WhatsApp Business app coexistence</a>. When an eligible number is connected through a compatible onboarding flow, you can continue one-to-one conversations on the Business App while also using the Cloud API. Customers do not need to save a new number.</p>
+
+<p>Before changing your shop number, check these four things with your provider:</p>
+
+<ul>
+  <li><strong>Eligibility:</strong> ask whether your existing number and account can use coexistence, and whether your provider supports the required setup.</li>
+  <li><strong>Chat history:</strong> recent individual conversations can be synchronized if you permit it. Group conversations are not imported into the API. Keep your own records of orders you still need.</li>
+  <li><strong>App features:</strong> Meta changes some features after connection. For example, existing app broadcast lists become read-only, and linked devices may need to be connected again.</li>
+  <li><strong>Charges:</strong> messages you send from the Business App remain separate from messages sent through the API. Check the applicable Meta API rates before enabling automation.</li>
+</ul>
+
+<p>Do not delete your existing WhatsApp account or disconnect your number before checking the setup. If keeping the same number matters to your boutique, bakery or shop, <a href="<?= site_url('contact') ?>">request a demo and ask about eligibility</a> before making a change.</p>
+
 <h2>Where an AI sales chatbot fits</h2>
 
 <p>Talk AI Pilot is a WhatsApp AI sales chatbot on that API connection. The <a href="<?= site_url('platform') ?>">platform page</a> shows how the pieces fit. On an open chat it can:</p>
