@@ -421,6 +421,7 @@ function site_seo_robots_txt()
 		'Disallow: /case-studies',
 		'Disallow: /service/',
 		'Disallow: /services/',
+		'Allow: /services/$', // Let crawlers see the public redirect, not legacy children.
 		'',
 		'Sitemap: '.site_seo_url('sitemap.xml'),
 		'',
