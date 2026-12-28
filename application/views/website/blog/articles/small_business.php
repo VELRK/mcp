@@ -24,9 +24,15 @@
 
 <p>Your customers message the business number you already print on the bill, the packing slip, and the board outside the shop. The bot reads the message, checks the catalogue you connected, and replies in the same chat.</p>
 
-<p>Two habits keep the setup healthy. First, treat an open conversation differently from a message you send days later out of nowhere. While the customer is talking to you, the bot can answer freely. A later update, such as "your order is out for delivery", is normally sent as an approved WhatsApp template. Second, do not message people who never wrote to you and never agreed to hear from the shop. Use the bot for real enquiries and for updates about orders those customers placed.</p>
+<p>On the Cloud API, you can answer a customer's message without a template for 24 hours after their most recent message. To start a conversation or send a message outside that window, use an approved template for its intended purpose. Before sending follow-ups, make sure the customer has provided their number or username and agreed to receive those messages. An earlier enquiry alone is not permission for future promotions.</p>
+
+<h3>How to collect WhatsApp opt-in for order updates and offers</h3>
+
+<p>At checkout or when someone asks for delivery details, explain what messages they can expect. For example, a bakery can ask, "Would you like order and pickup updates on WhatsApp from our bakery?" Ask separately if the customer wants occasional offers. Keep a record of the choice, when it was made and how it was obtained. Do not add numbers from public directories or purchased lists to a broadcast. If someone asks to stop receiving messages, honour that request. For automated chats, give customers a clear way to reach a person when they need help. See the <a href="https://business.whatsapp.com/policy">official WhatsApp Business Messaging Policy</a>.</p>
 
 <p>The <a href="<?= site_url('platform') ?>">platform page</a> describes catalogue replies, carts, payment links, invoices, and handoff.</p>
+
+<p>For a more specific workflow, see <a href="<?= site_url('whatsapp-chatbot-for-boutiques') ?>">WhatsApp automation for boutiques and saree shops</a> or <a href="<?= site_url('whatsapp-chatbot-for-bakeries') ?>">WhatsApp automation for bakeries and home bakers</a>. Both include an illustrative enquiry and a direct demo link.</p>
 
 <h2>From the first message to a paid order</h2>
 

@@ -61,7 +61,7 @@ function site_blog_posts()
 			'meta_description' => 'WhatsApp chatbot guide for small businesses in India: Cloud API replies, price and stock, UPI payment links, invoices, and when a person should take over.',
 			'excerpt' => 'What to automate on your business WhatsApp number, what to leave to a person, and how to set up the first week without a new website.',
 			'date' => $date,
-			'lastmod' => '2026-12-28',
+			'lastmod' => '2026-12-29',
 			'date_label' => $dateLabel,
 			'image' => 'assets/seo/blog-small-business.png?v=2',
 			'image_webp' => 'assets/seo/blog-small-business.webp',
