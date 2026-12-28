@@ -82,6 +82,15 @@ function site_seo_pages()
 			'title' => 'WhatsApp Chatbot for Boutiques & Saree Shops | Talk AI Pilot',
 			'description' => 'Help your boutique answer price, colour and stock enquiries in Tamil, Tanglish or English, confirm orders and send UPI payment links. Request a demo.',
 		),
+		'bakery' => array(
+			'path' => 'whatsapp-chatbot-for-bakeries',
+			'lastmod' => '2026-12-28',
+			'priority' => '0.8',
+			'software' => false,
+			'faq' => false,
+			'title' => 'WhatsApp Chatbot for Bakeries & Home Bakers | Talk AI Pilot',
+			'description' => 'Handle cake and bakery enquiries, collect order details and share UPI payment links on WhatsApp. Request a Talk AI Pilot demo in Tamil, Tanglish or English.',
+		),
 		'pricing' => array(
 			'path' => 'pricing',
 			'lastmod' => '2026-12-28',

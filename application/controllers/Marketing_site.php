@@ -127,6 +127,10 @@ class Marketing_site extends CI_Controller {
         $this->load->view('website/boutique_landing');
     }
 
+    public function bakery(): void {
+        $this->load->view('website/bakery_landing');
+    }
+
     public function solutions(): void {
         $this->render([
             'active' => 'solutions',

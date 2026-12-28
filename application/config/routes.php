@@ -65,6 +65,7 @@ $route['platform'] = 'Marketing_site/platform';
 $route['channels'] = 'Marketing_site/channels';
 $route['solutions'] = 'Marketing_site/solutions';
 $route['whatsapp-chatbot-for-boutiques'] = 'Marketing_site/boutique';
+$route['whatsapp-chatbot-for-bakeries'] = 'Marketing_site/bakery';
 $route['pricing'] = 'Marketing_site/pricing';
 $route['about'] = 'Marketing_site/about';
 $route['about-us'] = 'Marketing_site/about';

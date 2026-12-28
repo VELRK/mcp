@@ -218,7 +218,7 @@
           </article>
         </div>
         <p style="text-align:center;margin-top:28px;"><a class="btn btn-primary" href="<?= site_url('contact') ?>">Request a demo for your shop</a></p>
-        <p style="text-align:center;margin-top:12px;"><a href="<?= site_url('whatsapp-chatbot-for-boutiques') ?>">Explore Talk AI Pilot for boutiques and saree shops</a></p>
+        <p style="text-align:center;margin-top:12px;"><a href="<?= site_url('whatsapp-chatbot-for-boutiques') ?>">Explore Talk AI Pilot for boutiques and saree shops</a> · <a href="<?= site_url('whatsapp-chatbot-for-bakeries') ?>">WhatsApp order automation for bakeries and home bakers</a></p>
       </div>
     </section>
     <?php endif; ?>
