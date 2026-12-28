@@ -13,7 +13,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800;900&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   
   <!-- Stylesheet -->
-  <link rel="stylesheet" href="<?= base_url('assets/website/css/landing.css') ?>">
+  <link rel="stylesheet" href="<?= base_url('assets/website/css/landing.css') ?>?v=20261228-contact">
   <?php if (($active ?? '') === 'contact'): ?>
   <?= sk_recaptcha_script_tag() ?>
   <?php endif; ?>
