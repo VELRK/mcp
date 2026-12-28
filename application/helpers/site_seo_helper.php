@@ -57,11 +57,12 @@ function site_seo_pages()
 		),
 		'channels' => array(
 			'path' => 'channels',
+			'lastmod' => '2026-12-28',
 			'priority' => '0.8',
 			'software' => false,
 			'faq' => false,
-			'title' => 'WhatsApp Sales Chatbot for Businesses | Talk AI Pilot',
-			'description' => 'WhatsApp sales chatbot for businesses in India. Answer customers, take orders and send payment links on WhatsApp in English, Tamil and Hindi. From ₹999/month.',
+			'title' => 'WhatsApp Business API & Messaging Channels | Talk AI Pilot',
+			'description' => 'Plan your WhatsApp Business API setup in India: account onboarding, customer service replies, approved templates, order enquiries and human handoff.',
 		),
 		'solutions' => array(
 			'path' => 'solutions',

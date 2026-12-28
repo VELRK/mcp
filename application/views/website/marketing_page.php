@@ -50,9 +50,15 @@
           </div>
 
           <div class="hero-trust">
+            <?php if (($active ?? '') === 'channels'): ?>
+            <span>✓ Official WhatsApp Cloud API</span>
+            <span>✓ Customer consent and approved templates</span>
+            <span>✓ Human handoff</span>
+            <?php else: ?>
             <span>✓ Multi-Channel Connected</span>
             <span>✓ Sub-Second Response Latency</span>
             <span>✓ 100% Human Handoff Control</span>
+            <?php endif; ?>
           </div>
         </div>
 
@@ -151,7 +157,7 @@
         <div class="section-head">
           <span class="kicker"><?= !empty($page_variant) && $page_variant === 'services' ? 'Bespoke Services' : (!empty($page_variant) && $page_variant === 'about' ? 'Core Capabilities' : 'Product Breakdown') ?></span>
           <h2>
-            <?= !empty($page_variant) && $page_variant === 'services' ? 'Complete Path from Architecture to Live AI Scaling' : (!empty($page_variant) && $page_variant === 'about' ? 'Built with Responsible, Commercial AI Principles' : 'Explore the Platform Modules') ?>
+            <?= !empty($page_variant) && $page_variant === 'services' ? 'Complete Path from Architecture to Live AI Scaling' : (!empty($page_variant) && $page_variant === 'about' ? 'Built with Responsible, Commercial AI Principles' : (($active ?? '') === 'channels' ? 'Messaging Channels and Integration Options' : 'Explore the Platform Modules')) ?>
           </h2>
           <p>
             <?= !empty($page_variant) && $page_variant === 'services' ? 'Everything you need to successfully deploy multi-channel conversational automation.' : 'Built as one unified layer combining messaging, catalog intelligence, and commerce.' ?>
@@ -208,6 +214,36 @@
           </article>
         </div>
         <p style="text-align:center;margin-top:28px;"><a class="btn btn-primary" href="<?= site_url('contact') ?>">Request a demo for your shop</a></p>
+      </div>
+    </section>
+    <?php endif; ?>
+
+    <?php if (($active ?? '') === 'channels'): ?>
+    <section id="whatsapp-business-api-setup">
+      <div class="wrap">
+        <div class="section-head">
+          <span class="kicker">Plan your WhatsApp setup</span>
+          <h2>What to prepare before connecting WhatsApp Business API</h2>
+          <p>If you already sell through WhatsApp Business, start with the enquiries your team handles most often. Plan the account setup, customer consent and staff handoff before automating replies.</p>
+        </div>
+        <div class="grid-3">
+          <article class="card">
+            <h3>Choose the right account setup</h3>
+            <p>Bring your existing business number and describe how you take orders today. The right onboarding path depends on your account eligibility and whether your current setup supports the Business Platform.</p>
+            <a href="<?= site_url('blog/whatsapp-business-app-vs-api-india') ?>">Compare WhatsApp Business App and API</a>
+          </article>
+          <article class="card">
+            <h3>Plan customer replies and follow-ups</h3>
+            <p>Reply to customers during the 24-hour service window. Outside that window, use an approved template where permitted and only contact customers who have opted in. Always respect opt-out requests.</p>
+            <a href="https://business.whatsapp.com/policy">Read the WhatsApp Business Messaging Policy</a>
+          </article>
+          <article class="card">
+            <h3>Prepare a catalogue and a staff handoff</h3>
+            <p>Begin with accurate stock, prices, delivery details and frequently asked questions. Test a real product enquiry, an order and a situation that needs human help before launching.</p>
+            <a href="<?= site_url('blog/whatsapp-chatbot-for-small-business-india') ?>">Read the small-business setup guide</a>
+          </article>
+        </div>
+        <p style="text-align:center;margin-top:28px;"><a class="btn btn-primary" href="<?= site_url('contact') ?>">Discuss your WhatsApp Business API setup</a></p>
       </div>
     </section>
     <?php endif; ?>

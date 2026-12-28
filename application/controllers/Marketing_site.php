@@ -69,9 +69,9 @@ class Marketing_site extends CI_Controller {
         $this->render([
             'active' => 'channels',
             'seo_key' => 'channels',
-            'eyebrow' => 'Connected Omnichannel Ecosystem',
-            'title' => 'WhatsApp Sales Chatbot for Businesses in India',
-            'lead' => 'Serve customers with flawless consistency on WhatsApp, Instagram, Facebook Messenger, YouTube, Website Live Chat, and Mobile Apps — sharing one continuous customer record.',
+            'eyebrow' => 'Business Messaging Channels',
+            'title' => 'WhatsApp Business API and Messaging Channels',
+            'lead' => 'Start with the WhatsApp Business Platform to handle customer enquiries, orders and team replies. Discuss your Instagram, Facebook, website or other channel requirements during a demo, as availability depends on account setup and integrations.',
             'hero_img' => base_url('assets/images/website/channels_ai_hub.jpg'),
             'hero_img_alt' => 'Talk AI Pilot Omnichannel Robotic Command Center - WhatsApp, Instagram, Messenger, YouTube & Live Chat',
             'hero_img_width' => 1376,
@@ -79,8 +79,8 @@ class Marketing_site extends CI_Controller {
             'sections' => [
                 [
                     'Official WhatsApp Business Cloud API',
-                    'Direct Meta Cloud API integration with maximum message deliverability, blue badge readiness, and zero ban risk.',
-                    ['Official Cloud API inbox with 24-hour window sync', 'Pre-approved marketing & utility template broadcasts', 'In-chat catalog browsing, payments & PDF invoices', 'High-speed automated AI replies 24/7']
+                    'Connect through the official WhatsApp Cloud API. Account eligibility, message delivery and verification depend on Meta policies and your account status.',
+                    ['Customer service replies within the 24-hour window', 'Approved message templates and recipient consent for outbound messages', 'Product enquiries, order capture and payment links', 'Human handoff for questions requiring staff attention']
                 ],
                 [
                     'Instagram DMs, Stories & Reels Comments',
@@ -112,13 +112,13 @@ class Marketing_site extends CI_Controller {
             'steps' => [
                 ['Receive', 'A message, comment, or app event enters the shared multi-channel webhook gateway.'],
                 ['Match', 'Talk AI Pilot matches identity across phone, email, and social handle into one CRM profile.'],
-                ['Respond', 'Robotic AI delivers a context-aware response, catalog card, or payment link in < 0.4s.'],
+                ['Respond', 'The assistant responds using available business information and can escalate complex enquiries to staff.'],
                 ['Measure', 'The conversation outcome and revenue generated are logged in real-time dashboards.'],
             ],
             'service_outcomes' => [
-                ['Zero Channel Fragmentation', 'Never lose context when a customer moves from an Instagram reel to WhatsApp.'],
-                ['Universal 24/7 Availability', 'Your brand responds across all time zones in less than half a second.'],
-                ['Unified Reporting', 'Compare lead conversion and customer acquisition cost across every channel.']
+                ['Channel Planning', 'Choose which channels to connect and how your team will manage enquiries.'],
+                ['AI-Assisted Responses', 'Reduce repeated manual replies while keeping staff available for complex requests.'],
+                ['Measure Business Outcomes', 'Review the enquiries, orders and follow-up needs that your connected channels actually produce.']
             ]
         ]);
     }
