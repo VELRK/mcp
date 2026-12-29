@@ -108,6 +108,7 @@ final class Sk_Admin_navigation {
         if ($c['platform']) $reports[]=$i('reports','Commerce reports','admin/reports','mdi-chart-bar');
         $settings=[];
         if ($c['vendor']) {
+            if ($c['marketing']) $settings[]=$i('api-integrations','External WhatsApp API','admin/api-integrations','mdi-key-outline');
             $settings[]=$i('wa-number','WhatsApp number','admin/whatsapp_requests','mdi-phone-plus-outline');
             $settings[]=$i('store-settings','Store settings','admin/stores/edit/'.(int)$c['vendor_id'],'mdi-storefront-outline');
             $settings[]=$i('razorpay','Razorpay','admin/stores/razorpay','mdi-credit-card-outline');
