@@ -59,9 +59,9 @@
         <div>
           <span class="kicker">For boutiques, saree shops and clothing sellers in India</span>
           <h1>WhatsApp AI Chatbot for Boutiques and Saree Shops</h1>
-          <p>Customers often message to ask whether a saree, size or shade is available. Talk AI Pilot helps your team answer routine product questions, capture orders and share payment links over WhatsApp, while staff handle custom requests.</p>
+          <p>Customers often message to ask whether a saree, size or shade is available. Talk AI Pilot helps your team answer routine product questions, collect product preferences using WhatsApp Flows and share relevant bulk messages with opted-in customers.</p>
           <div class="boutique-actions">
-            <a class="btn btn-primary btn-lg" href="https://wa.me/917598933686?text=<?= rawurlencode('Hi Talk AI Pilot, I run a boutique and would like a demo of WhatsApp order automation.') ?>" data-contact-action="whatsapp">Chat on WhatsApp for a demo</a>
+            <a class="btn btn-primary btn-lg" href="https://wa.me/917598933686?text=<?= rawurlencode('Hi Talk AI Pilot, I run a boutique and would like a demo of WhatsApp chatbot, Flows and bulk messaging.') ?>" data-contact-action="whatsapp">Chat on WhatsApp for a demo</a>
             <a class="btn btn-dark btn-lg" href="<?= site_url('contact') ?>#contact-form">Request a demo online</a>
           </div>
         </div>
@@ -71,7 +71,7 @@
           <div class="message customer">Indha green silk saree stock-la irukka?</div>
           <div class="message">I can check that. Which design or product code are you looking at?</div>
           <div class="message customer">Green silk saree from today's collection.</div>
-          <div class="message">Once the exact item and stock are confirmed, I can help you confirm the order and share a payment link.</div>
+          <div class="message">Please share your size and colour preference. Our team will confirm availability.</div>
         </aside>
       </div>
     </section>
@@ -85,13 +85,13 @@
           <a href="<?= site_url('blog/tamil-whatsapp-chatbot') ?>">Read the Tamil and Tanglish chatbot guide</a>
         </article>
         <article class="card">
-          <h3>Confirm orders and send payment links</h3>
-          <p>Confirm the exact item, variant, quantity and total before sending a Razorpay or UPI payment link. Your team can handle delivery timing, exchanges or exceptions that need a person.</p>
-          <a href="<?= site_url('blog/whatsapp-orders-and-upi-payments') ?>">See the WhatsApp order and payment workflow</a>
+          <h3>Collect preferences with WhatsApp Flows</h3>
+          <p>Create a short WhatsApp Flow for the customer's item, size, colour and preferred contact time. Your team confirms availability, pricing and delivery details before making a promise.</p>
+          <a href="<?= site_url('platform') ?>#whatsapp-flows">Explore WhatsApp Flows</a>
         </article>
         <article class="card">
           <h3>Keep custom orders with your staff</h3>
-          <p>For a blouse alteration, personalised saree order or complaint, the assistant can hand off the conversation. Set clear rules about discounts, delivery promises and exceptions to make the buyer's experience consistent.</p>
+          <p>For a blouse alteration, personalised saree order or complaint, the assistant can direct customers to your team. Set clear rules about discounts, delivery promises and exceptions to make the buyer's experience consistent.</p>
           <a href="<?= site_url('solutions') ?>#retail-whatsapp-orders">Explore retail WhatsApp automation</a>
         </article>
       </div>
@@ -103,7 +103,7 @@
           <li>Five popular products with current prices, sizes, colours and stock.</li>
           <li>Your normal customer enquiries, shipping or pickup details and shop hours.</li>
           <li>Rules for alteration requests, exchanges and staff handoff.</li>
-          <li>Your current WhatsApp Business setup and how you confirm payments.</li>
+          <li>Your current WhatsApp Business setup and consent-based audience for collection updates.</li>
         </ul>
         <p>We can discuss an appropriate onboarding path for your account before you change your number or setup. See our <a href="<?= site_url('channels') ?>">WhatsApp Business API setup guide</a> and <a href="<?= site_url('blog/whatsapp-chatbot-for-small-business-india') ?>">small-business chatbot guide</a>.</p>
       </div>
@@ -120,7 +120,7 @@
           <p>The onboarding options depend on your current account and eligibility on the WhatsApp Business Platform. Share your setup during a demo so we can discuss the appropriate path before making changes.</p>
         </div>
         <div class="boutique-faq">
-          <h3>Can I send promotions to all my past customers?</h3>
+          <h3>Can I use WhatsApp Bulk Messaging for collection announcements?</h3>
           <p>Follow WhatsApp's consent and template requirements. Only contact customers where permitted and respect opt-out requests. Avoid unsolicited bulk messages.</p>
         </div>
         <div class="boutique-faq">

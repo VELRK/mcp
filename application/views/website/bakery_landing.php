@@ -59,9 +59,9 @@
         <div>
           <span class="kicker">For cake shops, home bakers and small bakeries in India</span>
           <h1>WhatsApp AI Chatbot for Bakeries and Home Bakers</h1>
-          <p>Spend less time repeating your cake menu. If customers find your bakery on Instagram or WhatsApp, Talk AI Pilot can help your team answer product questions, collect order details and share payment links on WhatsApp. Keep custom cake quotes and final availability decisions with your bakery staff.</p>
+          <p>Spend less time repeating your cake menu. If customers find your bakery on Instagram or WhatsApp, Talk AI Pilot can help your team answer product questions, collect enquiry details with WhatsApp Flows and send opt-in seasonal announcements through WhatsApp Bulk Messaging. Keep custom cake quotes and final availability decisions with your bakery staff.</p>
           <div class="bakery-actions">
-            <a class="btn btn-primary btn-lg" href="https://wa.me/917598933686?text=<?= rawurlencode('Hi Talk AI Pilot, I run a bakery and would like to see a WhatsApp order demo.') ?>" data-contact-action="whatsapp">Request a bakery demo on WhatsApp</a>
+            <a class="btn btn-primary btn-lg" href="https://wa.me/917598933686?text=<?= rawurlencode('Hi Talk AI Pilot, I run a bakery and would like to see a WhatsApp chatbot and Flows demo.') ?>" data-contact-action="whatsapp">Request a bakery demo on WhatsApp</a>
             <a class="btn btn-dark btn-lg" href="<?= site_url('contact') ?>#contact-form">Request a demo online</a>
           </div>
         </div>
@@ -90,9 +90,9 @@
           <p>Custom decorations, dietary requirements and final availability need confirmation from the bakery. Do not let automation promise an allergen-free product or an unavailable baking slot.</p>
         </article>
         <article class="card">
-          <h3>Quote and payment</h3>
-          <p>After the team agrees the final price and any advance amount, share the payment link. Confirm receipt before marking an order paid. For standard cakes and packaged bakes, a clear price list helps answer routine questions consistently.</p>
-          <a href="<?= site_url('blog/whatsapp-orders-and-upi-payments') ?>">Read the WhatsApp orders and UPI payment guide</a>
+          <h3>Collect enquiry details with WhatsApp Flows</h3>
+          <p>Ask customers to fill in a short form with flavour, weight, design and preferred date. Your staff confirms capacity, price and availability separately. For standard cakes, a clear menu helps the chatbot answer routine questions.</p>
+          <a href="<?= site_url('platform') ?>#whatsapp-flows">Explore WhatsApp Flows</a>
         </article>
       </div>
     </section>
@@ -102,7 +102,7 @@
         <ol>
           <li>Prepare your best-selling products, menu, price list and pickup or delivery policy.</li>
           <li>List the questions customers repeatedly ask and what information your staff needs to collect before confirming a cake order.</li>
-          <li>Discuss how to pass bespoke requests to the team and share payment links for agreed orders.</li>
+          <li>Discuss how to route bespoke requests to the team and share seasonal updates with customers who opted in.</li>
           <li>Test sample conversations in Tamil, Tanglish and English before using the workflow with customers.</li>
         </ol>
         <p>See our <a href="<?= site_url('blog/tamil-whatsapp-chatbot') ?>">regional-language chatbot guide</a> and <a href="<?= site_url('channels') ?>">WhatsApp Business API setup guide</a> for more information about onboarding.</p>
@@ -120,15 +120,15 @@
           <p>Your bakery should confirm capacity, design and final price before committing. We can discuss how to collect relevant details and route special requests to your team.</p>
         </div>
         <div class="bakery-faq">
-          <h3>Do my customers need an Instagram chatbot?</h3>
-          <p>No. You can direct people who discover your bakery on Instagram to your WhatsApp Business contact. Our proposed workflow focuses on WhatsApp.</p>
+          <h3>Can I send updates about festive cakes?</h3>
+          <p>Use WhatsApp Bulk Messaging for relevant updates only to customers who opted in, following Meta’s approved template and opt-out rules.</p>
         </div>
         <div class="bakery-faq">
           <h3>How much does it cost?</h3>
           <p>Request a demo to discuss your needs and the appropriate plan. WhatsApp messaging charges and Talk AI Pilot software fees are separate.</p>
         </div>
         <div class="bakery-actions">
-          <a class="btn btn-primary btn-lg" href="https://wa.me/917598933686?text=<?= rawurlencode('Hi Talk AI Pilot, I would like to discuss WhatsApp order automation for my bakery.') ?>" data-contact-action="whatsapp">Talk to us about your bakery</a>
+          <a class="btn btn-primary btn-lg" href="https://wa.me/917598933686?text=<?= rawurlencode('Hi Talk AI Pilot, I would like to discuss WhatsApp chatbot, Flows and bulk messaging for my bakery.') ?>" data-contact-action="whatsapp">Talk to us about your bakery</a>
           <a class="btn btn-dark btn-lg" href="<?= site_url('contact') ?>#contact-form">Contact the team</a>
         </div>
       </div>

@@ -5,7 +5,7 @@ class Contact extends CI_Controller {
 
 	public function index()
 	{
-		$this->output->set_output(render_template('contact.html', 'contact'));
+		$this->output->set_status_header(301)->set_header('Location: '.site_url('contact'));
 	}
 
 	public function save()
