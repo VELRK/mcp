@@ -15,6 +15,12 @@
   <!-- Stylesheet -->
   <link rel="stylesheet" href="<?= base_url('assets/website/css/landing.css') ?>?v=20261228-contact">
   <?php if (($active ?? '') === 'contact'): ?>
+  <style>
+    #contact-form .js-contact-ajax :is(input,select,textarea):focus-visible {
+      outline: 2px solid #047857;
+      outline-offset: 2px;
+    }
+  </style>
   <?= sk_recaptcha_script_tag() ?>
   <?php endif; ?>
 </head>
@@ -391,27 +397,27 @@
 
             <div style="display:grid;gap:6px;">
               <label for="name" style="font-size:12px;font-weight:800;color:#334155;">Full Name *</label>
-              <input id="name" name="name" autocomplete="name" required placeholder="e.g. Rahul Sharma" style="width:100%;padding:12px;border-radius:10px;border:1px solid var(--line);font-size:14px;outline:none;">
+              <input id="name" name="name" autocomplete="name" required placeholder="e.g. Rahul Sharma" style="width:100%;padding:12px;border-radius:10px;border:1px solid var(--line);font-size:14px;">
             </div>
 
             <div style="display:grid;gap:6px;">
               <label for="email" style="font-size:12px;font-weight:800;color:#334155;">Email Address *</label>
-              <input id="email" type="email" name="email" autocomplete="email" required placeholder="rahul@company.com" style="width:100%;padding:12px;border-radius:10px;border:1px solid var(--line);font-size:14px;outline:none;">
+              <input id="email" type="email" name="email" autocomplete="email" required placeholder="rahul@company.com" style="width:100%;padding:12px;border-radius:10px;border:1px solid var(--line);font-size:14px;">
             </div>
 
             <div style="display:grid;gap:6px;">
               <label for="phone" style="font-size:12px;font-weight:800;color:#334155;">WhatsApp Phone *</label>
-              <input id="phone" type="tel" name="phone" autocomplete="tel" required placeholder="+91 98765 43210" style="width:100%;padding:12px;border-radius:10px;border:1px solid var(--line);font-size:14px;outline:none;">
+              <input id="phone" type="tel" name="phone" autocomplete="tel" required placeholder="+91 98765 43210" style="width:100%;padding:12px;border-radius:10px;border:1px solid var(--line);font-size:14px;">
             </div>
 
             <div style="display:grid;gap:6px;">
               <label for="business" style="font-size:12px;font-weight:800;color:#334155;">Company / Store Name</label>
-              <input id="business" name="business" autocomplete="organization" placeholder="Brand / E-Store Name" style="width:100%;padding:12px;border-radius:10px;border:1px solid var(--line);font-size:14px;outline:none;">
+              <input id="business" name="business" autocomplete="organization" placeholder="Brand / E-Store Name" style="width:100%;padding:12px;border-radius:10px;border:1px solid var(--line);font-size:14px;">
             </div>
 
             <div style="grid-column:1/-1;display:grid;gap:6px;">
               <label for="subject" style="font-size:12px;font-weight:800;color:#334155;">What would you like to automate?</label>
-              <select id="subject" name="subject" style="width:100%;padding:12px;border-radius:10px;border:1px solid var(--line);font-size:14px;background:#fff;outline:none;">
+              <select id="subject" name="subject" style="width:100%;padding:12px;border-radius:10px;border:1px solid var(--line);font-size:14px;background:#fff;">
                 <option>Set up WhatsApp Business API</option>
                 <option>Answer product, price and stock enquiries</option>
                 <option>Take orders and share UPI payment links</option>
@@ -424,7 +430,7 @@
 
             <div style="grid-column:1/-1;display:grid;gap:6px;">
               <label for="message" style="font-size:12px;font-weight:800;color:#334155;">Briefly Describe Your Current Workflow</label>
-              <textarea id="message" name="message" required rows="4" placeholder="What do you sell? What questions or orders do customers send on WhatsApp?" style="width:100%;padding:12px;border-radius:10px;border:1px solid var(--line);font-size:14px;outline:none;resize:vertical;"></textarea>
+              <textarea id="message" name="message" required rows="4" placeholder="What do you sell? What questions or orders do customers send on WhatsApp?" style="width:100%;padding:12px;border-radius:10px;border:1px solid var(--line);font-size:14px;resize:vertical;"></textarea>
             </div>
 
             <div style="grid-column:1/-1;">
