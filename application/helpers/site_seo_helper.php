@@ -358,7 +358,7 @@ function site_seo_software($softwareId, $orgId)
 		'applicationCategory' => 'BusinessApplication',
 		'operatingSystem' => 'Web',
 		'url' => site_seo_origin().'/',
-		'description' => 'WhatsApp AI sales chatbot for businesses in India. Orders, UPI and Razorpay payment links, invoices, and human handoff. English, Tamil and Hindi.',
+		'description' => 'WhatsApp AI chatbot, interactive WhatsApp Flows and opt-in bulk messaging for businesses in India.',
 		'provider' => array('@id' => $orgId),
 		'offers' => $offers,
 	);
@@ -372,24 +372,24 @@ function site_seo_faq_page()
 {
 	$faqs = array(
 		array(
-			'How does the Robotic AI Auto-Reply work across multiple channels?',
-			'Talk AI Pilot connects to official webhooks from WhatsApp Cloud API, Instagram Graph API, Facebook Messenger, YouTube, and your website. When a customer reaches out on any channel, the incoming message is analyzed by our Robotic AI engine in under 50ms. The AI matches customer intent with your synced product database, FAQs, and shipping rules to deliver a natural, accurate response in less than 0.4 seconds.',
+			'How does the WhatsApp AI chatbot work?',
+			'The chatbot uses your configured business information to answer customer questions on WhatsApp, including product and service enquiries in Tamil, Tanglish or English. The information and response depend on your setup and the customer\'s question.',
 		),
 		array(
-			'Is this an official Meta WhatsApp Cloud API solution?',
-			'Yes, 100%. Talk AI Pilot operates exclusively via official Meta WhatsApp Business Cloud API architecture. Unlike dangerous QR-code scrapers that risk sudden phone number bans, our official API integration provides rock-solid uptime, official green-badge verification eligibility, high message delivery rates, and enterprise data security.',
+			'Can I send WhatsApp bulk messages using the official API?',
+			'Talk AI Pilot uses the Meta WhatsApp Business Cloud API. Use approved message templates when required and send updates only to customers who have opted in. Delivery and account verification are subject to Meta\'s policies.',
 		),
 		array(
-			'Can the AI robot show our products and collect payments?',
-			'Absolutely. Our system integrates directly with your product inventory. When a customer asks for a product (e.g., "Do you have crimson silk sarees?"), the robot presents rich product cards with photos, descriptions, and variant prices. The customer can click to generate an instant Razorpay/UPI payment link, and upon payment confirmation, the bot immediately attaches a downloadable branded PDF invoice right in the chat.',
+			'How can WhatsApp Flows collect customer enquiries?',
+			'WhatsApp Flows can collect structured information inside WhatsApp, such as a preferred product, cake order details, budget or appointment request. Your team can review the responses and confirm the next step. Ask us about your existing commerce setup during the demo.',
 		),
 		array(
 			'What happens if a customer asks a complex question that requires a human?',
-			'Human control is always at the center of Talk AI Pilot. When the robotic agent encounters a sensitive, complex, or escalated issue — or when the customer types "human agent" — it automatically locks the AI auto-responder, tags the conversation as "Needs Human Intervention", and notifies your staff in the unified inbox. Your team steps into the conversation with the full context already visible.',
+			'Your staff can take over a conversation when AI assistance is not enough. The handoff depends on how the chatbot and business rules are configured, so we recommend reviewing common escalation scenarios during setup.',
 		),
 		array(
-			'How long does it take to connect our channels and go live?',
-			'Most businesses go live within 15 to 30 minutes! Connecting WhatsApp Cloud API requires just an active phone number and a Meta Business account. Connecting Instagram, Facebook, and your Website Chat takes just a few clicks. Our onboarding team is also available to help map your first workflow for free.',
+			'How long does it take to connect WhatsApp and go live?',
+			'Setup depends on your Meta Business account, WhatsApp number, message template approval and the workflows you need. Request a demo to discuss your account, requirements and onboarding timeline.',
 		),
 	);
 

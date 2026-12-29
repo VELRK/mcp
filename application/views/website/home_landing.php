@@ -71,9 +71,9 @@
 
   <!-- Top Robotic AI Announcement Banner -->
   <div class="promo">
-    <span class="promo-badge"><span class="pulse-dot"></span> Robotic AI v4.2 Active</span>
+    <span class="promo-badge"><span class="pulse-dot"></span> WhatsApp Business Automation</span>
     <span>Connected to <strong>Official Meta WhatsApp Cloud API</strong> &amp; Omnichannel Social Ingestion</span>
-    <a class="promo-link" href="<?= site_url('contact') ?>">Start 14-Day Free Trial →</a>
+    <a class="promo-link" href="<?= site_url('contact') ?>">Request a WhatsApp Demo →</a>
   </div>
 
   <!-- Header Navigation -->
@@ -458,15 +458,15 @@
         <div class="section-head">
           <span class="kicker">Autonomous Architecture</span>
           <h2>How the Robotic Auto-Reply Engine Operates</h2>
-          <p>From the millisecond a customer sends a message on WhatsApp or Instagram, our robotic pipeline takes over with enterprise precision.</p>
+          <p>When a customer sends a WhatsApp message, your configured automation can process the enquiry and help answer it.</p>
         </div>
 
         <div class="steps-grid">
           <div class="step-card">
             <div class="step-number">01</div>
             <h3>Omnichannel Ingestion</h3>
-            <p>Messages, story replies, reels comments, or app chats hit our webhook cluster in under 50 milliseconds across all connected channels.</p>
-            <span class="step-tag">Cloud Webhook &lt; 50ms</span>
+            <p>Messages from connected services reach the configured webhook. Availability and timing depend on the connected service and setup.</p>
+            <span class="step-tag">Cloud Webhook</span>
           </div>
 
           <div class="step-card">
@@ -525,9 +525,9 @@
             <div class="visual-overlay-card">
               <div>
                 <strong>UPI &amp; Razorpay Integrated</strong>
-                <small>Average checkout time: 47 seconds</small>
+                <small>Example checkout workflow</small>
               </div>
-              <span class="badge">98.4% Success</span>
+              <span class="badge">Illustration</span>
             </div>
           </div>
         </div>
@@ -553,7 +553,7 @@
             <div class="visual-overlay-card">
               <div>
                 <strong>Unified Team Inbox</strong>
-                <small>Multi-agent routing with zero collision</small>
+                <small>Multi-agent routing</small>
               </div>
               <span class="badge" style="background:#6366f1">100% Control</span>
             </div>
@@ -564,12 +564,12 @@
         <div class="feature-row">
           <div class="feature-copy">
             <h3>Powered by Official Meta WhatsApp Cloud API Architecture</h3>
-            <p>Never worry about unofficial WhatsApp scrapers getting your business phone number blocked. We build on official Meta Cloud API infrastructure with maximum message deliverability and blue-badge readiness.</p>
+            <p>Talk AI Pilot uses the official Meta WhatsApp Cloud API. Businesses must follow Meta's template, consent and messaging rules; delivery and verification are determined by Meta.</p>
             <ul class="feature-list">
               <li>Official Meta WhatsApp Cloud API with 24-hour service window management</li>
               <li>Pre-approved template messaging for broadcasts, alerts, and re-engagement</li>
               <li>Meta Business Agent connector tools for catalog queries, pricing, and orders</li>
-              <li>High-throughput multi-agent handling with 99.99% uptime guarantee</li>
+              <li>Multi-agent message handling</li>
             </ul>
             <a class="btn btn-primary" href="<?= site_url('contact') ?>">Connect WhatsApp Cloud API →</a>
           </div>
@@ -943,37 +943,37 @@
 
         <div class="faq-wrap">
           <details open>
-            <summary>How does the Robotic AI Auto-Reply work across multiple channels?</summary>
+            <summary>How does the WhatsApp AI chatbot work?</summary>
             <p>
-              Talk AI Pilot connects to official webhooks from WhatsApp Cloud API, Instagram Graph API, Facebook Messenger, YouTube, and your website. When a customer reaches out on any channel, the incoming message is analyzed by our Robotic AI engine in under 50ms. The AI matches customer intent with your synced product database, FAQs, and shipping rules to deliver a natural, accurate response in less than 0.4 seconds.
+              The chatbot uses your configured business information to answer customer questions on WhatsApp, including product and service enquiries in Tamil, Tanglish or English. The information and response depend on your setup and the customer's question.
             </p>
           </details>
 
           <details>
-            <summary>Is this an official Meta WhatsApp Cloud API solution?</summary>
+            <summary>Can I send WhatsApp bulk messages using the official API?</summary>
             <p>
-              Yes, 100%. Talk AI Pilot operates exclusively via official Meta WhatsApp Business Cloud API architecture. Unlike dangerous QR-code scrapers that risk sudden phone number bans, our official API integration provides rock-solid uptime, official green-badge verification eligibility, high message delivery rates, and enterprise data security.
+              Talk AI Pilot uses the Meta WhatsApp Business Cloud API. Use approved message templates when required and send updates only to customers who have opted in. Delivery and account verification are subject to Meta's policies.
             </p>
           </details>
 
           <details>
-            <summary>Can the AI robot show our products and collect payments?</summary>
+            <summary>How can WhatsApp Flows collect customer enquiries?</summary>
             <p>
-              Absolutely. Our system integrates directly with your product inventory. When a customer asks for a product (e.g., "Do you have crimson silk sarees?"), the robot presents rich product cards with photos, descriptions, and variant prices. The customer can click to generate an instant Razorpay/UPI payment link, and upon payment confirmation, the bot immediately attaches a downloadable branded PDF invoice right in the chat.
+              WhatsApp Flows can collect structured information inside WhatsApp, such as a preferred product, cake order details, budget or appointment request. Your team can review the responses and confirm the next step. Ask us about your existing commerce setup during the demo.
             </p>
           </details>
 
           <details>
             <summary>What happens if a customer asks a complex question that requires a human?</summary>
             <p>
-              Human control is always at the center of Talk AI Pilot. When the robotic agent encounters a sensitive, complex, or escalated issue — or when the customer types "human agent" — it automatically locks the AI auto-responder, tags the conversation as "Needs Human Intervention", and notifies your staff in the unified inbox. Your team steps into the conversation with the full context already visible.
+              Your staff can take over a conversation when AI assistance is not enough. The handoff depends on how the chatbot and business rules are configured, so we recommend reviewing common escalation scenarios during setup.
             </p>
           </details>
 
           <details>
-            <summary>How long does it take to connect our channels and go live?</summary>
+            <summary>How long does it take to connect WhatsApp and go live?</summary>
             <p>
-              Most businesses go live within 15 to 30 minutes! Connecting WhatsApp Cloud API requires just an active phone number and a Meta Business account. Connecting Instagram, Facebook, and your Website Chat takes just a few clicks. Our onboarding team is also available to help map your first workflow for free.
+              Setup depends on your Meta Business account, WhatsApp number, message template approval and the workflows you need. Request a demo to discuss your account, requirements and onboarding timeline.
             </p>
           </details>
         </div>
@@ -1006,17 +1006,17 @@
       <div class="wrap">
         <div class="cta-box">
           <div>
-            <h2>Ready to Put Your Multi-Channel Sales on Autopilot?</h2>
+            <h2>Ready to Automate Your WhatsApp Customer Enquiries?</h2>
             <p>
-              Join hundreds of businesses converting chats into revenue 24/7. Connect WhatsApp, Instagram, Facebook &amp; your site today with zero coding required.
+              Explore WhatsApp AI chatbot replies, interactive Flows and opt-in bulk messaging for your business. See how a workflow could fit your customer enquiries.
             </p>
           </div>
           <div class="cta-actions">
             <a class="btn btn-white btn-lg" href="<?= site_url('contact') ?>">
-              <span>Start Free 14-Day Trial →</span>
+              <span>Request a WhatsApp Demo →</span>
             </a>
             <a class="btn btn-outline-white" href="<?= site_url('contact') ?>">
-              <span>Schedule Architecture Demo</span>
+              <span>Discuss Your Business Requirements</span>
             </a>
           </div>
         </div>
@@ -1040,7 +1040,7 @@
           </p>
           <div class="footer-status-pill">
             <span class="pulse-dot"></span>
-            All AI Systems Operational · 99.99% Uptime
+            WhatsApp Cloud API integration
           </div>
         </div>
 
