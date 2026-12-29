@@ -38,6 +38,10 @@ try:
     check("/insecure","POST",body,headers,403,"https_required")
     check("/disabled","POST",body,headers,503,"api_disabled")
     check(endpoint,"POST",body,{**headers,"Authorization":"Bearer wrong"},401,"unauthorized")
+    assert call(endpoint,"POST",body,{**headers,"Authorization":"Bearer wrong"})[2].get("WWW-Authenticate")=="Bearer realm=\"Talk AI Pilot\""
+    check("/rate","POST",body,headers,429,"rate_limit")
+    assert call("/rate","POST",body,headers)[2].get("Retry-After")=="60"
+    check(endpoint,"POST",{**body,"template_name":"fixture_duplicate"},headers,200,"queued")
     check(endpoint,"POST",body,{**headers,"Content-Type":"text/plain"},415,"application_json_required")
     check(endpoint,"POST",b'{"template_name":"x","template_name":"y"}',headers,400,"duplicate_json_key")
     check(endpoint,"POST",{**body,"vendor_id":3},headers,400,"unknown_field")

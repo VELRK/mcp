@@ -4,17 +4,27 @@ require_once APPPATH.'libraries/Sk_External_wa_rules.php';
 
 /** Dedicated service API. Does NOT inherit legacy JWT, CORS wildcard, session or MCP-token fallback. */
 class Sk_External_whatsapp extends CI_Controller {
+    private int $responseStatus=500;
     public function __construct(){
         parent::__construct();
         $this->load->database();$this->load->helper('sk_dotenv');$this->load->model('Sk_External_wa_model','external_wa');
     }
     private function respond(array $payload,int $status): void {
-        $this->output->set_status_header($status)->set_content_type('application/json','utf-8')
+        $this->responseStatus=$status;
+        // CI3's CGI status helper may emit only a Status header; set the native
+        // HTTP code as well, including at final output below.
+        http_response_code($status);
+        $this->output->set_content_type('application/json','utf-8')
             ->set_header('Cache-Control: no-store, private, max-age=0')
             ->set_header('X-Content-Type-Options: nosniff')
             ->set_output(Sk_External_wa_rules::encode($payload));
         if($status===429)$this->output->set_header('Retry-After: 60');
         if($status===401)$this->output->set_header('WWW-Authenticate: Bearer realm="Talk AI Pilot"');
+    }
+    /** CI_Output calls this when emitting the final body. Keep this API's status authoritative. */
+    public function _output(string $body): void {
+        http_response_code($this->responseStatus);
+        echo $body;
     }
     private function handle(string $method,callable $fn): void {
         try{
