@@ -63,13 +63,26 @@ RewriteCond %{HTTP:Authorization} .
 RewriteRule ^ - [E=HTTP_AUTHORIZATION:%{HTTP:Authorization}]
 
 # ── CORS ──────────────────────────────────────────────────────
+# Do not attach wildcard CORS headers to signed server-to-server API routes.
+<IfModule mod_setenvif.c>
+    SetEnvIfNoCase Request_URI "^/(index\.php/)?api/(v1/whatsapp|sk[_-]external[_-]whatsapp)(/|$)" TAP_EXTWA_API=1
+</IfModule>
 <IfModule mod_headers.c>
     Header always set Access-Control-Allow-Origin "*"
     Header always set Access-Control-Allow-Methods "GET, POST, PUT, DELETE, OPTIONS"
     Header always set Access-Control-Allow-Headers "Content-Type, Authorization, X-Auth-Token, X-Requested-With, X-Session-ID, X-Api-Key, X-MCP-Token"
+    Header always unset Access-Control-Allow-Origin env=TAP_EXTWA_API
+    Header always unset Access-Control-Allow-Methods env=TAP_EXTWA_API
+    Header always unset Access-Control-Allow-Headers env=TAP_EXTWA_API
+    Header always unset Access-Control-Allow-Credentials env=TAP_EXTWA_API
+    Header always unset Access-Control-Allow-Origin env=REDIRECT_TAP_EXTWA_API
+    Header always unset Access-Control-Allow-Methods env=REDIRECT_TAP_EXTWA_API
+    Header always unset Access-Control-Allow-Headers env=REDIRECT_TAP_EXTWA_API
+    Header always unset Access-Control-Allow-Credentials env=REDIRECT_TAP_EXTWA_API
 </IfModule>
 
 RewriteCond %{REQUEST_METHOD} OPTIONS
+RewriteCond %{REQUEST_URI} !^/(index\.php/)?api/(v1/whatsapp|sk[_-]external[_-]whatsapp)(/|$) [NC]
 RewriteRule ^ - [R=200,L]
 
 # Service worker
