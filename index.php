@@ -1,11 +1,29 @@
 <?php
-// ── CORS headers — must be first, before any output ──────────────────────────
-header('Access-Control-Allow-Origin: *');
-header('Access-Control-Allow-Methods: GET, POST, PUT, DELETE, OPTIONS');
-header('Access-Control-Allow-Headers: Content-Type, Authorization, X-Requested-With, X-Session-ID, X-Api-Key, X-MCP-Token');
-if ($_SERVER['REQUEST_METHOD'] === 'OPTIONS') {
-    http_response_code(200);
-    exit;
+// API-only CORS exception: this service accepts signed server-to-server requests, not browsers.
+$skExternalApiPath = (string) parse_url((string) ($_SERVER['REQUEST_URI'] ?? ''), PHP_URL_PATH);
+$skExternalApi = (bool) preg_match('#^/(?:index\.php/)?api/(?:v1/whatsapp|sk[_-]external[_-]whatsapp)(?:/|$)#iD', $skExternalApiPath);
+if ($skExternalApi) {
+    header_remove('Access-Control-Allow-Origin');
+    header_remove('Access-Control-Allow-Methods');
+    header_remove('Access-Control-Allow-Headers');
+    header_remove('Access-Control-Allow-Credentials');
+    if (isset($_SERVER['HTTP_ORIGIN']) || isset($_SERVER['HTTP_ACCESS_CONTROL_REQUEST_METHOD']) || ($_SERVER['REQUEST_METHOD'] ?? '') === 'OPTIONS') {
+        http_response_code(403);
+        header('Content-Type: application/json; charset=utf-8');
+        header('Cache-Control: no-store, private, max-age=0');
+        header('X-Content-Type-Options: nosniff');
+        echo '{"success":false,"error":"browser_origin_not_allowed"}';
+        exit;
+    }
+} else {
+    // Preserve legacy browser behavior for all other endpoints.
+    header('Access-Control-Allow-Origin: *');
+    header('Access-Control-Allow-Methods: GET, POST, PUT, DELETE, OPTIONS');
+    header('Access-Control-Allow-Headers: Content-Type, Authorization, X-Requested-With, X-Session-ID, X-Api-Key, X-MCP-Token');
+    if (($_SERVER['REQUEST_METHOD'] ?? '') === 'OPTIONS') {
+        http_response_code(200);
+        exit;
+    }
 }
 
 // Canonical public host for browser navigations: https://talkaipilot.com

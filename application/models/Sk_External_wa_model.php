@@ -5,7 +5,7 @@ require_once APPPATH.'libraries/Sk_External_wa_rules.php';
 /** Strict tenant/account/integration boundary. No legacy user lookup or implicit account fallback. */
 class Sk_External_wa_model extends CI_Model {
     private ?bool $schemaReady=null;
-    private const TABLES=['integrations','credentials','template_grants','contacts','consents','consent_events','media','campaigns','messages','outbox','rate'];
+    private const TABLES=['integrations','credentials','template_grants','contacts','consents','consent_events','media','campaigns','messages','outbox','rate','signing_keys','nonces'];
     public function ready(): bool {
         if($this->schemaReady!==null)return $this->schemaReady;
         $this->schemaReady=false;
@@ -89,7 +89,11 @@ class Sk_External_wa_model extends CI_Model {
         $key=Sk_External_wa_rules::token();$expires=gmdate('Y-m-d H:i:s',time()+90*86400);
         $this->q('INSERT INTO sk_extwa_credentials(integration_id,vendor_id,key_prefix,secret_hash,expires_at,created_at) VALUES(?,?,?,?,?,?)',
             [$i,$v,$key['prefix'],$key['hash'],$expires,$this->now()]);
-        return ['integration_id'=>$i,'credential'=>$key['token'],'expires_at'=>$expires];
+        $credentialId=(int)$this->db->insert_id();$signingSecret=Sk_External_wa_rules::signing_secret();
+        $cipher=Sk_External_wa_rules::encrypt($signingSecret,'signing:'.$v.':'.$i.':'.$credentialId);
+        $this->q('INSERT INTO sk_extwa_signing_keys(credential_id,vendor_id,integration_id,secret_cipher,created_at) VALUES(?,?,?,?,?)',
+            [$credentialId,$v,$i,$cipher,$this->now()]);
+        return ['integration_id'=>$i,'credential'=>$key['token'],'signing_secret'=>$signingSecret,'expires_at'=>$expires];
     }
     public function create_integration(int $v,int $account,int $template,string $name,string $actor): array {
         $this->require_ready();Sk_External_wa_rules::data_key();$name=Sk_External_wa_rules::text($name,120,'invalid_name');
@@ -104,6 +108,7 @@ class Sk_External_wa_model extends CI_Model {
         return $this->tx(function()use($v,$i){
             $this->integration($v,$i,true);Sk_External_wa_rules::data_key();
             $this->q('UPDATE sk_extwa_credentials SET revoked_at=? WHERE vendor_id=? AND integration_id=? AND revoked_at IS NULL',[$this->now(),$v,$i]);
+            $this->q('DELETE FROM sk_extwa_signing_keys WHERE vendor_id=? AND integration_id=?',[$v,$i]);
             return $this->new_key($v,$i);
         });
     }
@@ -112,6 +117,7 @@ class Sk_External_wa_model extends CI_Model {
             $this->integration($v,$i,true,false);
             $this->q("UPDATE sk_extwa_integrations SET status='disabled',updated_at=? WHERE vendor_id=? AND id=?",[$this->now(),$v,$i]);
             $this->q('UPDATE sk_extwa_credentials SET revoked_at=? WHERE vendor_id=? AND integration_id=? AND revoked_at IS NULL',[$this->now(),$v,$i]);
+            $this->q('DELETE FROM sk_extwa_signing_keys WHERE vendor_id=? AND integration_id=?',[$v,$i]);
         });
     }
     public function set_grant(int $v,int $i,int $tpl,bool $enabled): void {
@@ -172,6 +178,34 @@ class Sk_External_wa_model extends CI_Model {
         $r=$this->one('SELECT n FROM sk_extwa_rate WHERE scope_hash=? AND bucket=? FOR UPDATE',[$hash,$bucket]);
         if((int)$r['n']>$limit)Sk_External_wa_rules::fail('rate_limit',429);
     }
+    /** Bound anonymous abuse to a fixed number of minute buckets, using only trusted peer REMOTE_ADDR. */
+    public function preauth_quota(string $peer): void {
+        $this->require_ready();$packed=@inet_pton($peer);
+        if($packed===false)Sk_External_wa_rules::fail('invalid_network_peer',403);
+        $slot=hexdec(substr(hash('sha256',$packed),0,2));$bucket=gmdate('YmdHi');
+        $this->tx(function()use($slot,$bucket){
+            $this->q('DELETE FROM sk_extwa_rate WHERE expires_at<? LIMIT 512',[$this->now()]);
+            $this->rate('preauth:global',$bucket,1800,180);
+            $this->rate('preauth:slot:'.$slot,$bucket,120,180);
+        });
+    }
+    /** Validate the exact request and reserve its nonce atomically before any business side effect. */
+    public function verify_signed(array $auth,array $h,string $input): void {
+        $this->tx(function()use($auth,$h,$input){
+            $i=$this->bound($auth,true);
+            $k=$this->one('SELECT secret_cipher FROM sk_extwa_signing_keys WHERE credential_id=? AND vendor_id=? AND integration_id=?',
+                [$auth['credential_id'],$i['vendor_id'],$i['id']]);
+            if(!$k)Sk_External_wa_rules::fail('credential_signing_rotation_required',401);
+            $secret=Sk_External_wa_rules::decrypt($k['secret_cipher'],'signing:'.$i['vendor_id'].':'.$i['id'].':'.$auth['credential_id']);
+            Sk_External_wa_rules::verify_signature($secret,$input,$h['signature']);
+            // Read/insert uses the same exact scoped key. Locking credential serializes concurrent claims.
+            if(abs(time()-(int)$h['timestamp'])>300)Sk_External_wa_rules::fail('invalid_signature',401);
+            $this->q('DELETE FROM sk_extwa_nonces WHERE expires_at<? LIMIT 512',[$this->now()]);
+            $this->q('INSERT IGNORE INTO sk_extwa_nonces(credential_id,nonce_hash,expires_at) VALUES(?,?,?)',
+                [$auth['credential_id'],hash('sha256',$h['nonce']),gmdate('Y-m-d H:i:s',time()+601)]);
+            if((int)$this->db->affected_rows()!==1)Sk_External_wa_rules::fail('nonce_replay',409);
+        });
+    }
     /** All authenticated endpoints consume bounded request quota, not only sends. */
     public function request_quota(array $auth): void {
         $this->tx(function()use($auth){
@@ -201,7 +235,7 @@ class Sk_External_wa_model extends CI_Model {
         if(count($match)!==1)Sk_External_wa_rules::fail(count($match)>1?'template_language_required':'template_not_available',422);return $match[0];
     }
     protected function inspect_pdf(string $path): string {return Sk_External_wa_rules::scan_pdf($path);}
-    public function upload_pdf(array $auth,string $path): array {
+    public function upload_pdf(array $auth,string $path,?string $expectedDigest=null): array {
         // Charge and validate before expensive scan; unsuccessful scans also consume upload quota.
         Sk_External_wa_rules::data_key();
         $this->tx(function()use($auth){
@@ -211,7 +245,9 @@ class Sk_External_wa_model extends CI_Model {
             $b=gmdate('YmdHi');$this->rate('pdf:vendor:'.$i['vendor_id'],$b,20,180);$this->rate('pdf:integration:'.$i['id'],$b,10,180);
             $day=gmdate('Ymd');$this->rate('pdf:daily:vendor:'.$i['vendor_id'],$day,100,172800);$this->rate('pdf:daily:integration:'.$i['id'],$day,50,172800);
         });
-        return $this->store_pdf($auth,$this->inspect_pdf($path));
+        $bytes=$this->inspect_pdf($path);
+        if($expectedDigest!==null&&!hash_equals($expectedDigest,hash('sha256',$bytes)))Sk_External_wa_rules::fail('media_changed_after_signature',422);
+        return $this->store_pdf($auth,$bytes);
     }
     private function store_pdf(array $auth,string $bytes): array {
         // Only called after successful mandatory upload scan (isolated tests inject a scanner fixture).
@@ -475,6 +511,7 @@ class Sk_External_wa_model extends CI_Model {
         $this->q('UPDATE sk_extwa_media SET cipher=NULL WHERE expires_at<=? AND cipher IS NOT NULL',[$now]);
         $this->q("UPDATE sk_extwa_messages SET params_cipher=NULL WHERE created_at<=? AND status IN('accepted','delivered','read','failed','unknown') AND params_cipher IS NOT NULL",[gmdate('Y-m-d H:i:s',time()-30*86400)]);
         $this->q('DELETE FROM sk_extwa_rate WHERE expires_at<?',[$now]);
+        $this->q('DELETE FROM sk_extwa_nonces WHERE expires_at<?',[$now]);
     }
     public function admin_summary(int $v): array {
         $this->require_ready();if($v<1)Sk_External_wa_rules::fail('business_scope_required',403);

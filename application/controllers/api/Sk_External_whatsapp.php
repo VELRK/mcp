@@ -5,6 +5,9 @@ require_once APPPATH.'libraries/Sk_External_wa_rules.php';
 /** Dedicated service API. Does NOT inherit legacy JWT, CORS wildcard, session or MCP-token fallback. */
 class Sk_External_whatsapp extends CI_Controller {
     private int $responseStatus=500;
+    private array $signedTarget=[];
+    private ?string $signedBody=null;
+    private ?string $signedPdfDigest=null;
     public function __construct(){
         parent::__construct();
         $this->load->database();$this->load->helper('sk_dotenv');$this->load->model('Sk_External_wa_model','external_wa');
@@ -23,34 +26,73 @@ class Sk_External_whatsapp extends CI_Controller {
     }
     /** CI_Output calls this when emitting the final body. Keep this API's status authoritative. */
     public function _output(string $body): void {
+        foreach(['Access-Control-Allow-Origin','Access-Control-Allow-Methods','Access-Control-Allow-Headers','Access-Control-Allow-Credentials'] as $header)header_remove($header);
         http_response_code($this->responseStatus);
         echo $body;
     }
+    private function header(string $name): string {return (string)$this->input->get_request_header($name,false);}
     private function handle(string $method,callable $fn): void {
         try{
+            // Native clients only: never permit browser cross-origin or preflight traffic.
+            if($this->header('Origin')!==''||isset($_SERVER['HTTP_ORIGIN'])||$this->header('Access-Control-Request-Method')!=='')
+                Sk_External_wa_rules::fail('browser_origin_not_allowed',403);
             if(strtoupper($this->input->method(true))!==$method)Sk_External_wa_rules::fail('method_not_allowed',405);
-            // Require the web server's TLS indicator; never trust caller-controlled X-Forwarded-Proto.
             $https=strtolower((string)($_SERVER['HTTPS']??''));
             if(!in_array($https,['on','1'],true)&&(int)($_SERVER['SERVER_PORT']??0)!==443)Sk_External_wa_rules::fail('https_required',403);
             if(!Sk_External_wa_rules::flag('TAP_WA_EXTERNAL_API_ENABLED'))Sk_External_wa_rules::fail('api_disabled',503);
-            $auth=$this->external_wa->authenticate((string)$this->input->get_request_header('Authorization',false));
+            $this->signedTarget=Sk_External_wa_rules::canonical_uri((string)($_SERVER['REQUEST_URI']??''));
+            $this->external_wa->preauth_quota((string)($_SERVER['REMOTE_ADDR']??''));
+            $auth=$this->external_wa->authenticate($this->header('Authorization'));
+            $h=Sk_External_wa_rules::signing_headers(['timestamp'=>$this->header('X-TAP-Timestamp'),
+                'nonce'=>$this->header('X-TAP-Nonce'),'signature'=>$this->header('X-TAP-Signature')],time());
+            $idem=$this->header('Idempotency-Key');
+            $path=$this->signedTarget['path'];$digest=hash('sha256','');
+            if($method==='POST'&&$path==='/api/v1/whatsapp/messages/template'){
+                Sk_External_wa_rules::idempotency($idem);
+                $this->signedBody=$this->read_json_bytes();$digest=hash('sha256',$this->signedBody);
+            }elseif($method==='POST'&&$path==='/api/v1/whatsapp/media'){
+                if($idem!=='')Sk_External_wa_rules::fail('unexpected_idempotency_key');
+                $f=$this->pdf_file();$digest=hash_file('sha256',$f['tmp_name']);
+                if(!is_string($digest))Sk_External_wa_rules::fail('media_read_failed',503);
+                $this->signedPdfDigest=$digest;
+            }else{
+                if($idem!=='')Sk_External_wa_rules::fail('unexpected_idempotency_key');
+                if((int)($_SERVER['CONTENT_LENGTH']??0)>0||file_get_contents('php://input',false,null,0,1)!=='')Sk_External_wa_rules::fail('unexpected_request_body');
+            }
+            $input=Sk_External_wa_rules::signature_input($method,$path,$this->signedTarget['query'],$digest,$idem,$h['timestamp'],$h['nonce']);
+            $this->external_wa->verify_signed($auth,$h,$input);
             $this->external_wa->request_quota($auth);
             [$payload,$status]=$fn($auth);$this->respond(['success'=>true]+$payload,$status);
         }catch(Sk_External_wa_error $e){$this->respond(['success'=>false,'error'=>$e->reason],$e->http);}
         catch(Throwable $e){log_message('error','External WhatsApp API request failed');$this->respond(['success'=>false,'error'=>'service_unavailable'],503);}
     }
     private function query(array $allowed): array {
-        $q=$this->input->get(null,false);if(!is_array($q))$q=[];
+        $q=$this->signedTarget['pairs']??[];
         foreach($q as $k=>$v)if(!in_array($k,$allowed,true)||!is_string($v))Sk_External_wa_rules::fail('unknown_query_parameter');
         return $q;
     }
-    private function json_body(): object {
-        $type=strtolower(trim(explode(';',(string)$this->input->get_request_header('Content-Type',false))[0]));
+    private function read_json_bytes(): string {
+        $type=strtolower(trim(explode(';',$this->header('Content-Type'))[0]));
         if($type!=='application/json')Sk_External_wa_rules::fail('application_json_required',415);
         if((int)($_SERVER['CONTENT_LENGTH']??0)>Sk_External_wa_rules::MAX_JSON)Sk_External_wa_rules::fail('invalid_request_size',413);
         $raw=file_get_contents('php://input',false,null,0,Sk_External_wa_rules::MAX_JSON+1);
-        if(!is_string($raw))Sk_External_wa_rules::fail('invalid_json');
-        return Sk_External_wa_rules::json_object($raw);
+        if(!is_string($raw)||strlen($raw)>Sk_External_wa_rules::MAX_JSON)Sk_External_wa_rules::fail('invalid_request_size',413);
+        return $raw;
+    }
+    private function json_body(): object {
+        if($this->signedBody===null)Sk_External_wa_rules::fail('invalid_request_target');
+        return Sk_External_wa_rules::json_object($this->signedBody);
+    }
+    private function pdf_file(): array {
+        $type=strtolower($this->header('Content-Type'));
+        if(strpos($type,'multipart/form-data;')!==0)Sk_External_wa_rules::fail('multipart_required',415);
+        if((int)($_SERVER['CONTENT_LENGTH']??0)>Sk_External_wa_rules::MAX_PDF+65536)Sk_External_wa_rules::fail('invalid_pdf_size',413);
+        if(!empty($_POST)||array_keys($_FILES)!==['file'])Sk_External_wa_rules::fail('one_pdf_file_required');
+        $f=$_FILES['file'];
+        if(!is_array($f)||($f['error']??null)!==UPLOAD_ERR_OK||!is_string($f['tmp_name']??null)||
+            !is_uploaded_file($f['tmp_name'])||!is_int($f['size']??null)||$f['size']>Sk_External_wa_rules::MAX_PDF||
+            $f['size']!==filesize($f['tmp_name']))Sk_External_wa_rules::fail('invalid_pdf_upload',422);
+        return $f;
     }
     public function templates($name=null): void {
         $this->handle('GET',function($auth)use($name){
@@ -62,15 +104,9 @@ class Sk_External_whatsapp extends CI_Controller {
     public function upload(): void {
         $this->handle('POST',function($auth){
             $this->query([]);
-            $type=strtolower((string)$this->input->get_request_header('Content-Type',false));
-            if(strpos($type,'multipart/form-data;')!==0)Sk_External_wa_rules::fail('multipart_required',415);
-            if((int)($_SERVER['CONTENT_LENGTH']??0)>Sk_External_wa_rules::MAX_PDF+65536)Sk_External_wa_rules::fail('invalid_pdf_size',413);
-            if(!empty($_POST)||array_keys($_FILES)!==['file'])Sk_External_wa_rules::fail('one_pdf_file_required');
-            $f=$_FILES['file'];
-            if(!is_array($f)||($f['error']??null)!==UPLOAD_ERR_OK||!is_string($f['tmp_name']??null)||
-                !is_uploaded_file($f['tmp_name'])||!is_int($f['size']??null)||$f['size']>Sk_External_wa_rules::MAX_PDF)
-                Sk_External_wa_rules::fail('invalid_pdf_upload',422);
-            return [$this->external_wa->upload_pdf($auth,$f['tmp_name']),201];
+            $f=$this->pdf_file();
+            if($this->signedPdfDigest===null)Sk_External_wa_rules::fail('invalid_request_target');
+            return [$this->external_wa->upload_pdf($auth,$f['tmp_name'],$this->signedPdfDigest),201];
         });
     }
     public function send(): void {

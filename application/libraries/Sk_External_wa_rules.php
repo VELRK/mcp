@@ -113,6 +113,36 @@ final class Sk_External_wa_rules {
         if(!is_string($header)||!preg_match('/^Bearer (tap_([a-f0-9]{16})_[a-f0-9]{64})$/D',$header,$m))self::fail('unauthorized',401);
         return ['prefix'=>$m[2],'hash'=>hash('sha256',$m[1])];
     }
+    public static function signing_secret(): string {return bin2hex(random_bytes(32));}
+    /** Canonical path is the published API route, never an alternate CI controller/URL alias. */
+    public static function canonical_uri(string $uri): array {
+        if(strlen($uri)>2048||strpos($uri,'#')!==false||strpos($uri,'?')!==strrpos($uri,'?'))self::fail('invalid_request_target');
+        [$path,$query]=array_pad(explode('?',$uri,2),2,'');
+        if(!preg_match('#^/api/v1/whatsapp/(?:templates(?:/[a-z0-9_]{1,190})?|media|messages/(?:template|msg_[0-9a-f]{32})|campaigns(?:/cmp_[0-9a-f]{32}/messages)?)$#D',$path))self::fail('invalid_request_target');
+        $pairs=[];
+        if($query!==''){
+            foreach(explode('&',$query) as $p){
+                if(!preg_match('/^(language|month|page)=([A-Za-z0-9_-]{1,20})$/D',$p,$m)||isset($pairs[$m[1]]))self::fail('invalid_request_target');
+                $pairs[$m[1]]=$m[2];
+            }
+        }
+        ksort($pairs,SORT_STRING);$normalized=http_build_query($pairs,'','&',PHP_QUERY_RFC3986);
+        return ['path'=>$path,'query'=>$normalized,'pairs'=>$pairs];
+    }
+    /** Sender signs exact bytes, including whitespace. Nonce must change for every HTTP attempt. */
+    public static function signature_input(string $method,string $path,string $query,string $digest,string $idem,string $timestamp,string $nonce): string {
+        return implode("\n",['TAP-WA-HMAC-V1',$method,$path,$query,$digest,$idem,$timestamp,$nonce]);
+    }
+    public static function signing_headers(array $h,int $now): array {
+        $time=$h['timestamp']??'';$nonce=$h['nonce']??'';$sig=$h['signature']??'';
+        if(!is_string($time)||!preg_match('/^[1-9][0-9]{9}$/D',$time)||abs($now-(int)$time)>300||
+            !is_string($nonce)||!preg_match('/^[a-f0-9]{32,64}$/D',$nonce)||
+            !is_string($sig)||!preg_match('/^v1=([a-f0-9]{64})$/D',$sig,$m))self::fail('invalid_signature',401);
+        return ['timestamp'=>$time,'nonce'=>$nonce,'signature'=>$m[1]];
+    }
+    public static function verify_signature(string $secret,string $input,string $provided): void {
+        if(!preg_match('/^[a-f0-9]{64}$/D',$secret)||!hash_equals(hash_hmac('sha256',$input,$secret),$provided))self::fail('invalid_signature',401);
+    }
     private static function placeholders(string $text): int {
         preg_match_all('/\{\{([1-9][0-9]*)\}\}/',$text,$m);
         $rest=preg_replace('/\{\{[1-9][0-9]*\}\}/','',$text);

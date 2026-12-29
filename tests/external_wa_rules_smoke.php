@@ -37,4 +37,18 @@ try{$r::phone('00000');throw new RuntimeException('invalid phone accepted');}cat
 try{$r::idempotency('short');throw new RuntimeException('weak idempotency accepted');}catch(Sk_External_wa_error $e){check(true,'short idempotency rejected');}
 try{$r::pdf_bytes("<html>no</html>");throw new RuntimeException('non PDF accepted');}catch(Sk_External_wa_error $e){check(true,'non PDF rejected');}
 try{$r::pdf_bytes("%PDF-1.4\n/JavaScript\n%%EOF\n");throw new RuntimeException('active PDF accepted');}catch(Sk_External_wa_error $e){check(true,'active PDF rejected');}
+$now=time();$secret=$r::signing_secret();$nonce=bin2hex(random_bytes(16));$stamp=(string)$now;
+$target=$r::canonical_uri('/api/v1/whatsapp/templates?page=1&language=en');
+check($target['query']==='language=en&page=1','canonical sorted query');
+rejects(fn()=>$r::canonical_uri('/api/v1/whatsapp/templates?language=en&language=ta'),'invalid_request_target');
+rejects(fn()=>$r::canonical_uri('/api/Sk_External_whatsapp/templates'),'invalid_request_target');
+rejects(fn()=>$r::canonical_uri('/api/v1/whatsapp/templates/%65n'),'invalid_request_target');
+$input=$r::signature_input('GET','/api/v1/whatsapp/templates','language=en',hash('sha256',''),'',$stamp,$nonce);
+$sig=hash_hmac('sha256',$input,$secret);$h=$r::signing_headers(['timestamp'=>$stamp,'nonce'=>$nonce,'signature'=>'v1='.$sig],$now);
+$r::verify_signature($secret,$input,$h['signature']);check(true,'valid HMAC SHA256 canonical request');
+rejects(fn()=>$r::verify_signature($secret,$input.'x',$sig),'invalid_signature');
+rejects(fn()=>$r::verify_signature($r::signing_secret(),$input,$sig),'invalid_signature');
+rejects(fn()=>$r::signing_headers(['timestamp'=>(string)($now-301),'nonce'=>$nonce,'signature'=>'v1='.$sig],$now),'invalid_signature');
+rejects(fn()=>$r::signing_headers(['timestamp'=>(string)($now+301),'nonce'=>$nonce,'signature'=>'v1='.$sig],$now),'invalid_signature');
+rejects(fn()=>$r::signing_headers(['timestamp'=>$stamp,'nonce'=>'bad','signature'=>'v1='.$sig],$now),'invalid_signature');
 echo "$n rule checks passed\n";
