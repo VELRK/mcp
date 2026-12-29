@@ -105,6 +105,7 @@ final class Sk_Admin_navigation {
             $i('tokens','Token usage','admin/whatsapp/tokens','mdi-chart-donut-variant'),
             $i('contacts','Website contacts','admin/contacts','mdi-email-outline'),
         ];
+        if ($c['vendor'] && $c['marketing']) $reports[]=$i('api-reports','External API Reports','admin/api-reports','mdi-chart-box-outline');
         if ($c['platform']) $reports[]=$i('reports','Commerce reports','admin/reports','mdi-chart-bar');
         $settings=[];
         if ($c['vendor']) {

@@ -183,5 +183,20 @@ try{
  $db->query('INSERT INTO sk_extwa_rate(scope_hash,bucket,n,expires_at) VALUES(?,?,1800,?) ON DUPLICATE KEY UPDATE n=1800',
   [hash('sha256','preauth:global'),gmdate('YmdHi'),gmdate('Y-m-d H:i:s',time()+180)]);
  rejects(fn()=>$model->preauth_quota('192.0.2.1'),'rate_limit');
+ $month=gmdate('Y-m');
+ $countBefore=(int)row($db,'SELECT COUNT(*) n FROM sk_extwa_messages WHERE vendor_id=1')['n'];
+ $rep=$model->vendor_report(1,$month,1,$report['campaign_id'],1);
+ check((int)$rep['summary']['total']===$countBefore&&count($rep['messages'])===1,'vendor monthly totals and selected report message');
+ check(!array_intersect(['params_cipher','phone_e164','media_id'],array_keys($rep['messages'][0])),'report message metadata excludes sensitive payload');
+ rejects(fn()=>$model->vendor_report(2,$month,1,$report['campaign_id'],1),'campaign_not_found');
+ rejects(fn()=>$model->vendor_report(0,$month,1,null,1),'business_scope_required');
+ rejects(fn()=>$model->vendor_report(1,'2026-13',1,null,1),'invalid_report_month');
+ rejects(fn()=>$model->vendor_report(1,$month,0,null,1),'invalid_page');
+ rejects(fn()=>$model->vendor_report(1,'2000-01',1,$report['campaign_id'],1),'campaign_not_found');
+ $empty=$model->vendor_report(1,'2000-01',1,null,1);
+ check((int)$empty['summary']['total']===0&&$empty['campaigns']===[],'empty month shows recorded zero not invented data');
+ $page2=$model->vendor_report(1,$month,2,$report['campaign_id'],2);
+ check($page2['messages']===[]&&$page2['campaigns']===[],'pagination bounds and empty pages');
+ check((int)row($db,'SELECT COUNT(*) n FROM sk_extwa_messages WHERE vendor_id=1')['n']===$countBefore,'report is read-only');
  echo "$n database checks passed\n";
 }finally{$m->query("DROP DATABASE $schema");}
