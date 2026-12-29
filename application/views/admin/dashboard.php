@@ -1,9 +1,16 @@
 <?php
 $currency = $currency ?? sk_currency_symbol($settings ?? []);
-$is_admin = empty($is_vendor_view);
-$name = $is_admin
-    ? htmlspecialchars($admin['name'] ?? 'Admin')
-    : htmlspecialchars($vendor['owner_name'] ?: ($admin['name'] ?? 'Vendor'));
+$is_admin = !empty($is_platform_view);
+$is_business = !empty($is_vendor_view);
+$commerceReady = !empty($commerce_available);
+$metrics = is_array($workspace_metrics??null)?$workspace_metrics:[];
+$refundsAvailable=$is_admin&&!empty($metrics['refunds_available']);
+$h=static function($v){return htmlspecialchars((string)$v,ENT_QUOTES|ENT_SUBSTITUTE,'UTF-8');};
+$name = $is_business ? $h(($vendor['owner_name']??'')?:($admin['name']??'Business')) : $h($admin['name']??'Admin');
+require_once APPPATH . 'libraries/Sk_Admin_navigation.php';
+$navAdmin=is_array($admin??null)?$admin:[];
+$navCtx=Sk_Admin_navigation::context($navAdmin,$vendor_context??null,!empty($vendor_logged_in),!empty($impersonating),(bool)$this->session->userdata('sk_admin_id'));
+$canMarketing=$navCtx['marketing'];
 $s = $is_admin ? [] : ($stats ?? []);
 $monthly = (float) ($is_admin ? ($monthly_revenue ?? 0) : ($s['monthly_revenue'] ?? 0));
 $totalRev = (float) ($is_admin ? ($total_revenue ?? 0) : ($s['revenue'] ?? 0));
@@ -25,7 +32,7 @@ $pack = $chart_pack ?? [
     'week_labels' => [], 'week_orders' => [], 'earnings_percent' => 0,
 ];
 $money = static function ($n) use ($currency) {
-    return $currency . number_format((float) $n, 0);
+    return htmlspecialchars((string)$currency,ENT_QUOTES|ENT_SUBSTITUTE,'UTF-8') . number_format((float) $n, 0);
 };
 $statusMeta = [
     'pending'    => ['Pending', 'warning', 'mdi-clock-outline'],
@@ -52,8 +59,6 @@ $orderBadge = static function (string $status): string {
     ];
     return $map[$status] ?? 'badge-label-secondary';
 };
-$wa = $sidebar_wa ?? ['sent_today' => 0, 'sent_total' => 0, 'unread' => 0, 'mcp_enabled' => false, 'mcp_open' => false, 'mcp_label' => 'Closed'];
-$waOpen = !empty($wa['mcp_open']);
 $metaPay = is_array($meta_payments ?? null) ? $meta_payments : ['mode' => 'list', 'rows' => []];
 $metaPayRows = is_array($metaPay['rows'] ?? null) ? $metaPay['rows'] : [];
 $metaPayOne = ($metaPay['mode'] ?? '') === 'one';
@@ -66,167 +71,156 @@ $metaMoney = static function (array $row, string $amountKey): string {
 $pipelineTotal = array_sum(array_map('intval', $statusCounts));
 $weekOrders = array_sum($pack['week_orders'] ?? []);
 
-$page_title = 'Overview';
-$page_subtitle = $is_admin
-    ? 'Sales, orders, and WhatsApp AI in one place.'
-    : 'Your store sales, WhatsApp inbox, and stock health.';
-$breadcrumb = [
-    ['label' => 'Dashboard', 'url' => site_url('admin/dashboard')],
-    'Overview',
-];
-$page_actions = '<a href="' . site_url('admin/whatsapp') . '" class="btn btn-sm btn-light"><i class="mdi mdi-whatsapp me-1 text-success"></i>Inbox</a>'
-    . '<a href="' . site_url('admin/orders') . '" class="btn btn-sm btn-light"><i class="mdi mdi-cart-outline me-1"></i>Orders</a>'
-    . '<a href="' . site_url('admin/products/add') . '" class="btn btn-sm btn-primary"><i class="mdi mdi-plus me-1"></i>Add Product</a>';
-$this->load->view('admin/partials/page_title', compact('page_title', 'page_subtitle', 'breadcrumb', 'page_actions'));
+
+$num=static function($n){return $n===null?'Unavailable':number_format((int)$n);};
+$kpi=static function($label,$value,$note,$icon,$route='')use($h,$num) {
+    $unknown=$value===null;
+    $tag=$route!==''?'a':'div';
+    $valueText=$unknown?'Unavailable':(is_numeric($value)?number_format((float)$value):$value);
+    echo '<'.$tag.' class="tap-kpi'.($unknown?' is-unavailable':'').'"'.($route!==''?' href="'.$h(Sk_Admin_navigation::url($route)).'"':'').'>'
+        .'<div class="tap-kpi-label"><span>'.$h($label).'</span><span class="tap-kpi-icon"><i class="mdi '.$h($icon).'" aria-hidden="true"></i></span></div>'
+        .'<div class="tap-kpi-value">'.$h($valueText).'</div><div class="tap-kpi-note">'.$h($note).'</div></'.$tag.'>';
+};
+$quick=static function($label,$route,$icon)use($h){
+    echo '<a class="tap-quick-link" href="'.$h(Sk_Admin_navigation::url($route)).'"><i class="mdi '.$h($icon).'" aria-hidden="true"></i><span>'.$h($label).'</span><i class="mdi mdi-chevron-right" aria-hidden="true"></i></a>';
+};
+$localMonth=$h($metrics['local_month']??date('Y-m'));
+$localDate=$h($metrics['local_date']??date('Y-m-d'));
+$marketingMonth=$h($metrics['marketing_month_utc']??gmdate('Y-m'));
+$activeAccount=$metrics['active_accounts']??null;
+$accountState=$activeAccount===null?'Records unavailable':($activeAccount>0?'Active record(s) found':'No active number records');
+$page_title=$is_admin?'Platform overview':($is_business?'Business overview':'Workspace overview');
+$page_subtitle=$is_admin?'Manage businesses, number provisioning, WhatsApp activity and billing.':($is_business?'Manage customer conversations, campaigns, lead follow-ups and business results.':'Choose an assigned business workspace to access its metrics.');
+$breadcrumb=[$page_title];
+$page_actions='<a href="'.site_url('admin/whatsapp').'" class="btn btn-sm btn-light"><i class="mdi mdi-whatsapp me-1" aria-hidden="true"></i>Inbox</a>'
+    .'<a href="'.site_url('admin/whatsapp/campaigns').'" class="btn btn-sm btn-primary"><i class="mdi mdi-bullhorn-outline me-1" aria-hidden="true"></i>Campaigns</a>';
+$this->load->view('admin/partials/page_title',compact('page_title','page_subtitle','breadcrumb','page_actions'));
 ?>
-
-<div class="dash">
-  <div class="dash-hello mb-3">
-    <div class="dash-hello-orb" aria-hidden="true"></div>
-    <div class="min-w-0 position-relative" style="z-index:2;">
-      <div class="dash-hello-kicker">
-        <span class="sk-wa-dot <?= $waOpen ? 'is-open' : 'is-closed' ?>"></span>
-        <?= $waOpen ? 'AI auto-reply is live' : 'AI auto-reply is paused' ?>
-        <?php if ($is_admin && $activeSessions > 0): ?>
-          <span class="dash-hello-sep">·</span>
-          <?= number_format($activeSessions) ?> active sessions
-        <?php endif; ?>
-      </div>
-      <h2 class="dash-hello-title mb-1">Welcome back, <?= $name ?></h2>
-      <p class="dash-hello-sub mb-0">
-        <?= $is_admin
-            ? number_format((int)($vendorCounts['pending'] ?? 0)) . ' vendors waiting · ' . number_format($pendingCount) . ' orders to fulfill'
-            : number_format($pendingCount) . ' pending orders · ' . number_format((int)($s['low_stock'] ?? 0)) . ' low-stock alerts' ?>
-      </p>
+<div class="tap-dashboard dash">
+<?php if(!$is_admin&&!$is_business): ?>
+  <div class="alert alert-info">This session does not have a business workspace or platform administrator scope. Business and platform statistics are not shown.</div>
+<?php else: ?>
+  <section class="tap-dashboard-hero" aria-label="Workspace summary">
+    <div class="min-w-0">
+      <div class="tap-eyebrow"><i class="mdi <?= $is_admin?'mdi-shield-account-outline':'mdi-whatsapp' ?>" aria-hidden="true"></i><?= $is_admin?'Platform administration':'WhatsApp growth workspace' ?></div>
+      <h2>Welcome back, <?= $name ?></h2>
+      <p><?= $is_admin?'Oversee onboarding, number records and platform operations. Open individual business workspaces for tenant-level work.':'Start with unread conversations, campaign responses and your next follow-up. Commerce is available below whenever you need it.' ?></p>
     </div>
-    <div class="dash-hello-actions">
-      <a href="<?= site_url('admin/whatsapp') ?>" class="btn btn-sm btn-hero-mint"><i class="mdi mdi-whatsapp me-1"></i>Open Inbox</a>
-      <a href="<?= site_url('admin/whatsapp/campaigns') ?>" class="btn btn-sm btn-hero-glass"><i class="mdi mdi-bullhorn-outline me-1"></i>Campaigns</a>
-      <a href="<?= site_url('admin/reports') ?>" class="btn btn-sm btn-hero-glass"><i class="mdi mdi-chart-line me-1"></i>Reports</a>
+    <div class="tap-dashboard-hero-actions">
+      <?php if($is_admin): ?>
+      <a href="<?= site_url('admin/vendors') ?>" class="btn btn-light"><i class="mdi mdi-account-multiple-outline me-1" aria-hidden="true"></i>Vendors</a>
+      <a href="<?= site_url('admin/saas-billing') ?>" class="btn btn-primary"><i class="mdi mdi-receipt me-1" aria-hidden="true"></i>SaaS billing</a>
+      <?php else: ?>
+      <a href="<?= site_url('admin/whatsapp') ?>" class="btn btn-primary"><i class="mdi mdi-whatsapp me-1" aria-hidden="true"></i>Open inbox</a>
+      <?php if($canMarketing):?><a href="<?= $h(Sk_Admin_navigation::url('admin/marketing-hub?tab=tasks')) ?>" class="btn btn-light"><i class="mdi mdi-checkbox-marked-circle-outline me-1" aria-hidden="true"></i>Follow-up tasks</a><?php endif;?>
+      <?php endif; ?>
     </div>
-  </div>
+  </section>
 
-  <div class="row g-3 mb-3">
-    <?php
-    $statCards = [
-        ['Revenue', $money($totalRev), 'All paid orders', 'mdi-cash-multiple', 'success'],
-        ['This month', $money($monthly), $money($avgOrder) . ' avg order', 'mdi-calendar-month-outline', 'primary'],
-        ['Orders', number_format($orderCount), number_format($pendingCount) . ' pending', 'mdi-cart-outline', 'info'],
-        [
-            $is_admin ? 'Customers' : 'Products',
-            number_format($is_admin ? $customerCount : $productCount),
-            $is_admin ? (number_format($newCustomers) . ' new this month') : (number_format((int)($s['low_stock'] ?? 0)) . ' low stock'),
-            $is_admin ? 'mdi-account-group-outline' : 'mdi-package-variant-closed',
-            'warning',
-        ],
-    ];
-    foreach ($statCards as $card): ?>
-    <div class="col-sm-6 col-lg-3">
-      <div class="card sk-stat-card dash-kpi h-100 mb-0">
-        <div class="card-body">
-          <div class="d-flex align-items-start justify-content-between gap-2 mb-3">
-            <span class="dash-kpi-label"><?= $card[0] ?></span>
-            <span class="sk-stat-icon bg-<?= $card[4] ?>-subtle text-<?= $card[4] ?>">
-              <i class="mdi <?= $card[3] ?>"></i>
-            </span>
+<?php if($is_admin): ?>
+  <section aria-labelledby="tap-platform-section">
+    <div class="tap-section-head"><h2 id="tap-platform-section">Platform operations</h2><small>Business records and billing</small></div>
+    <div class="tap-kpi-grid">
+      <?php
+      $kpi('Total vendors',$metrics['vendors_total']??null,'Business records, excluding deleted','mdi-account-multiple-outline','admin/vendors');
+      $kpi('Approved vendors',$metrics['vendors_approved']??null,'Approved business workspaces','mdi-check-decagram-outline','admin/vendors');
+      $kpi('Pending vendor approvals',$metrics['vendors_pending']??null,'Awaiting review','mdi-account-clock-outline','admin/vendors');
+      $kpi('Number requests',$metrics['vendor_requests']??null,'Pending provisioning requests','mdi-phone-plus-outline','admin/whatsapp_requests/pending');
+      $kpi('Final billing records',$metrics['billing_days_month']??null,$localMonth.' • vendor-day records','mdi-receipt','admin/saas-billing');
+      $kpi('Usage requests today',$metrics['usage_requests_today']??null,$localDate.' • stored usage records','mdi-chart-donut-variant','admin/saas-billing/requests');
+      $kpi('Active number records',$metrics['active_accounts']??null,'Configured active, across platform','mdi-cellphone','admin/meta');
+      $kpi('Pending number records',$metrics['pending_accounts']??null,'Configured pending','mdi-clock-outline','admin/whatsapp_requests/pending');
+      ?>
+    </div>
+  </section>
+<?php endif; ?>
+
+  <section aria-labelledby="tap-whatsapp-section">
+    <div class="tap-section-head"><h2 id="tap-whatsapp-section"><?= $is_admin?'Platform WhatsApp activity':'WhatsApp performance' ?></h2><small>Recorded activity · <?= $localDate ?> / <?= $localMonth ?></small></div>
+    <div class="tap-kpi-grid mb-3">
+      <?php
+      $kpi('Unread messages',$metrics['unread']??null,'Current unread counter','mdi-message-text-outline','admin/whatsapp');
+      $kpi('Outbound today',$metrics['outbound_today']??null,'Logged sent, delivered or read','mdi-send-outline','admin/whatsapp-report');
+      $kpi('Inbound today',$metrics['inbound_today']??null,'Logged customer messages','mdi-inbox-arrow-down-outline','admin/whatsapp');
+      $kpi('Broadcast campaigns',$metrics['broadcast_month']??null,'Created this month','mdi-bullhorn-outline','admin/whatsapp/campaigns');
+      $kpi('Flow campaigns',$metrics['flow_campaign_month']??null,'Created this month','mdi-send-circle-outline',$navCtx['flow_campaigns']?'admin/whatsapp/flow-campaigns':'');
+      $kpi('Completed Flow responses',$metrics['flow_submissions_month']??null,'Submitted this month','mdi-clipboard-check-outline','admin/whatsapp/flow-responses');
+      if(!$is_admin){
+          $kpi('Active number records',$activeAccount,'Configured active, not a live API probe','mdi-cellphone','admin/whatsapp_requests');
+          $kpi('Number records',$metrics['accounts']??null,'All statuses in this workspace','mdi-cellphone','admin/whatsapp_requests');
+      }
+      ?>
+    </div>
+  </section>
+
+<?php if($is_business&&$canMarketing): ?>
+  <section aria-labelledby="tap-leads-section">
+    <div class="tap-section-head"><h2 id="tap-leads-section">Marketing &amp; follow-up</h2><small><?= !empty($metrics['hub_enabled'])?'Marketing Hub · '.$marketingMonth.' UTC':'Marketing Hub not enabled' ?></small></div>
+    <div class="tap-kpi-grid">
+      <?php
+      $kpi('New leads this month',$metrics['leads_month']??null,'Recorded first observations · UTC','mdi-account-search-outline','admin/marketing-hub?tab=leads');
+      $kpi('Qualified leads',$metrics['qualified_leads']??null,'Qualified and not opted out','mdi-account-check-outline','admin/marketing-hub?tab=leads');
+      $kpi('Open follow-up tasks',$metrics['open_tasks']??null,'Internal tasks awaiting action','mdi-checkbox-marked-circle-outline','admin/marketing-hub?tab=tasks');
+      $kpi('ROI dashboard', 'View report','Review recorded cost & conversions','mdi-chart-line','admin/marketing-hub?tab=overview');
+      ?>
+    </div>
+    <?php if(empty($metrics['hub_enabled'])): ?><div class="alert alert-info mt-3 mb-0">Marketing metrics are unavailable while the Marketing Hub is disabled. Open the Hub to review its availability.</div><?php endif; ?>
+  </section>
+<?php endif; ?>
+
+  <section aria-label="WhatsApp account records and quick actions">
+    <div class="row g-3">
+      <div class="col-xl-7">
+        <div class="tap-health-panel">
+          <div class="tap-health-title"><h3>WhatsApp account records</h3><span class="tap-health-indicator <?= $activeAccount!==null&&$activeAccount>0?'is-active':'' ?>"><?= $h($accountState) ?></span></div>
+          <div class="tap-health-details">
+            <div><strong><?= $h($num($metrics['active_accounts']??null)) ?></strong><small>Active</small></div>
+            <div><strong><?= $h($num($metrics['pending_accounts']??null)) ?></strong><small>Pending</small></div>
+            <div><strong><?= $h($num($metrics['other_accounts']??null)) ?></strong><small>Other statuses</small></div>
           </div>
-          <div class="dash-kpi-value"><?= $card[1] ?></div>
-          <div class="dash-kpi-meta">
-            <span class="sk-wa-dot is-open" style="width:6px;height:6px;animation:none;box-shadow:none;"></span>
-            <span><?= htmlspecialchars($card[2]) ?></span>
-          </div>
+          <p class="small text-muted mt-3 mb-2">Statuses are from saved account records, not a real-time Meta API health test. Review the account settings for current connection details.</p>
+          <a class="btn btn-sm btn-light" href="<?= site_url($is_admin?'admin/meta':'admin/whatsapp_requests') ?>"><?= $is_admin?'Meta Connect':'Manage WhatsApp number' ?></a>
         </div>
       </div>
+      <div class="col-xl-5"><div class="tap-quick-panel">
+        <h3>Quick actions</h3><div class="tap-quick-list">
+          <?php $quick('Open inbox','admin/whatsapp','mdi-whatsapp');$quick('Create broadcast campaign','admin/whatsapp/campaigns/add','mdi-bullhorn-outline');$quick('Design a WhatsApp Flow','admin/whatsapp/flow-studio','mdi-sitemap');$quick('Review delivery report','admin/whatsapp-report','mdi-chart-box-outline');?>
+        </div>
+      </div></div>
     </div>
-    <?php endforeach; ?>
-  </div>
+  </section>
 
-  <div class="row g-3 mb-3">
-    <div class="col-xl-8 d-flex">
-      <div class="card dash-panel w-100 mb-0">
-        <div class="card-header">
-          <div>
-            <h5 class="card-title mb-0">Revenue</h5>
-            <small class="text-muted">Paid sales vs refunds by month</small>
-          </div>
-          <div class="d-flex align-items-center gap-3">
-            <div class="text-end d-none d-md-block">
-              <span class="text-muted small d-block">Refunds</span>
-              <span class="fw-semibold text-danger"><?= $money($refunds) ?></span>
-            </div>
-            <a href="<?= site_url('admin/reports') ?>" class="btn btn-sm btn-label-primary">Reports</a>
-          </div>
-        </div>
-        <div class="card-body pt-1">
-          <div id="salesSummaryChart" class="apex-charts" dir="ltr"></div>
-        </div>
-      </div>
+<section aria-labelledby="tap-commerce-section">
+  <div class="tap-section-head"><h2 id="tap-commerce-section">Commerce overview</h2><small>Orders, paid sales and stock</small></div>
+  <?php if(!$commerceReady): ?>
+    <div class="alert alert-warning mb-0">Commerce data is unavailable right now. WhatsApp metrics above are independent. Open Commerce to review the original modules.</div>
+  <?php else: ?>
+    <div class="tap-kpi-grid mb-3">
+      <?php
+      $kpi('Paid revenue',$currency.number_format($totalRev,0),'All paid orders','mdi-cash-multiple','admin/orders');
+      $kpi('This month',$currency.number_format($monthly,0),'Recorded paid revenue','mdi-calendar-month-outline','admin/orders');
+      $kpi('Orders',$orderCount,number_format($pendingCount).' pending','mdi-cart-outline','admin/orders');
+      $kpi($is_admin?'Customers':'Products',$is_admin?$customerCount:$productCount,$is_admin?'Customer records':number_format((int)($s['low_stock']??0)).' low stock','mdi-package-variant-closed',$is_admin?'admin/customers':'admin/products');
+      ?>
     </div>
-
-    <div class="col-xl-4 d-flex">
-      <div class="card dash-panel w-100 mb-0">
-        <div class="card-header">
-          <div class="d-flex align-items-center gap-2">
-            <i class="mdi mdi-whatsapp text-success fs-18"></i>
-            <h5 class="card-title mb-0">WhatsApp</h5>
-          </div>
-          <span class="badge <?= $waOpen ? 'badge-label-success' : 'badge-label-danger' ?>">
-            <?= htmlspecialchars($wa['mcp_label'] ?? 'Closed') ?>
-          </span>
-        </div>
-        <div class="card-body d-flex flex-column gap-2">
-          <div class="row g-2">
-            <div class="col-4">
-              <a href="<?= site_url('admin/whatsapp') ?>" class="dash-metric">
-                <span class="dash-metric-n"><?= number_format((int)($wa['unread'] ?? 0)) ?></span>
-                <span class="dash-metric-l">Unread</span>
-              </a>
-            </div>
-            <div class="col-4">
-              <a href="<?= site_url('admin/whatsapp-report') ?>" class="dash-metric">
-                <span class="dash-metric-n"><?= number_format((int)($wa['sent_today'] ?? 0)) ?></span>
-                <span class="dash-metric-l">Today</span>
-              </a>
-            </div>
-            <div class="col-4">
-              <a href="<?= site_url('admin/whatsapp-report') ?>" class="dash-metric">
-                <span class="dash-metric-n"><?= number_format((int)($wa['sent_total'] ?? 0)) ?></span>
-                <span class="dash-metric-l">Total</span>
-              </a>
-            </div>
-          </div>
-
-          <div class="dash-week">
-            <div class="d-flex justify-content-between align-items-center mb-1">
-              <span class="text-muted small">Orders last 7 days</span>
-              <span class="fw-semibold"><?= number_format((int)$weekOrders) ?></span>
-            </div>
-            <?php if ((int)$weekOrders > 0): ?>
-              <div id="weeklyOrdersChart" class="apex-charts" dir="ltr"></div>
-            <?php else: ?>
-              <div class="text-muted small py-2">No orders recorded in the last 7 days.</div>
-            <?php endif; ?>
-          </div>
-
-          <div class="d-grid gap-2 mt-auto">
-            <a href="<?= site_url('admin/whatsapp') ?>" class="btn btn-sm btn-primary">Open inbox</a>
-            <div class="d-flex gap-2">
-              <a href="<?= site_url('admin/whatsapp/templates') ?>" class="btn btn-sm btn-light flex-fill">Templates</a>
-              <a href="<?= site_url('admin/whatsapp/flow-studio') ?>" class="btn btn-sm btn-light flex-fill">Flows</a>
-            </div>
-          </div>
-        </div>
-      </div>
+    <div class="row g-3 mb-3">
+      <div class="col-xl-8 d-flex"><div class="card dash-panel w-100 mb-0"><div class="card-header">
+        <div><h5 class="card-title">Paid revenue<?= $refundsAvailable?' &amp; refunds':'' ?></h5><small class="text-muted">Monthly recorded sales<?= !$refundsAvailable?' • refund data unavailable':'' ?></small></div>
+        <a class="btn btn-sm btn-light" href="<?= site_url($is_admin?'admin/reports':'admin/orders') ?>"><?= $is_admin?'Reports':'Orders' ?></a>
+      </div><div class="card-body"><div id="salesSummaryChart" class="apex-charts" dir="ltr"></div></div></div></div>
+      <div class="col-xl-4 d-flex"><div class="card dash-panel w-100 mb-0"><div class="card-header"><h5 class="card-title">Orders, last 7 days</h5></div><div class="card-body">
+        <div class="tap-kpi-value mb-3"><?= number_format((int)$weekOrders) ?></div>
+        <?php if($weekOrders>0):?><div id="weeklyOrdersChart" class="apex-charts" dir="ltr"></div><?php else:?><p class="small text-muted">No orders recorded in the last 7 days.</p><?php endif; ?>
+        <a class="btn btn-sm btn-light mt-3" href="<?= site_url('admin/orders') ?>">Review orders</a>
+      </div></div></div>
     </div>
-  </div>
-
   <div class="row g-3 mb-3">
     <div class="col-xl-4 d-flex">
       <div class="card dash-panel w-100 mb-0">
         <div class="card-header">
           <div>
             <h5 class="card-title mb-0">Order pipeline</h5>
-            <small class="text-muted"><?= number_format($pipelineTotal) ?> active in funnel</small>
+            <small class="text-muted"><?= number_format($pipelineTotal) ?> recorded orders</small>
           </div>
           <a href="<?= site_url('admin/orders') ?>" class="small fw-medium text-decoration-none">All</a>
         </div>
@@ -247,7 +241,7 @@ $this->load->view('admin/partials/page_title', compact('page_title', 'page_subti
                   <span class="fw-semibold"><?= number_format($count) ?></span>
                 </div>
                 <div class="dash-pipeline-bar">
-                  <span class="bg-<?= $meta[1] ?>" style="width:<?= max(2, $pct) ?>%"></span>
+                  <span class="bg-<?= $meta[1] ?>" style="width:<?= $pct ?>%"></span>
                 </div>
               </div>
               <?php endforeach; ?>
@@ -290,7 +284,7 @@ $this->load->view('admin/partials/page_title', compact('page_title', 'page_subti
                     <a href="<?= site_url('admin/orders/view/'.$o['id']) ?>" class="fw-semibold text-body text-decoration-none">#<?= htmlspecialchars($o['order_number']) ?></a>
                   </td>
                   <td style="max-width:12rem;"><span class="d-block text-truncate"><?= htmlspecialchars($o['customer_name'] ?? '-') ?></span></td>
-                  <td class="fw-semibold"><?= $currency . number_format((float)($o['vendor_total'] ?? $o['total'] ?? 0), 2) ?></td>
+                  <td class="fw-semibold"><?= $h($currency) . number_format((float)($o['vendor_total'] ?? $o['total'] ?? 0), 2) ?></td>
                   <td><span class="badge <?= $orderBadge($st) ?>"><?= htmlspecialchars(class_exists('Sk_Order_model') ? Sk_Order_model::status_label($st) : ucfirst($st)) ?></span></td>
                   <td><span class="badge <?= $orderBadge($pay) ?>"><?= htmlspecialchars(ucfirst($pay)) ?></span></td>
                   <td class="text-muted small"><?= !empty($o['created_at']) ? date('d M Y', strtotime($o['created_at'])) : '-' ?></td>
@@ -356,15 +350,15 @@ $this->load->view('admin/partials/page_title', compact('page_title', 'page_subti
           <?php else: ?>
             <div class="rich-list dash-list">
               <?php foreach (array_slice($topCustomers, 0, 6) as $cust):
-                $initial = strtoupper(substr((string)($cust['name'] ?: '?'), 0, 1));
+                $initial = strtoupper(substr((string)(($cust['name'] ?? '') ?: '?'), 0, 1));
               ?>
               <div class="rich-list-item px-0 py-2">
                 <div class="rich-list-prepend">
-                  <div class="avatar avatar-sm avatar-circle bg-info-subtle text-info fw-semibold d-flex align-items-center justify-content-center"><?= $initial ?></div>
+                  <div class="avatar avatar-sm avatar-circle bg-info-subtle text-info fw-semibold d-flex align-items-center justify-content-center"><?= $h($initial) ?></div>
                 </div>
                 <div class="rich-list-content">
                   <a href="<?= !empty($cust['id']) ? site_url('admin/customers/view/'.$cust['id']) : '#' ?>" class="rich-list-title text-body fs-14 fw-semibold">
-                    <?= htmlspecialchars($cust['name'] ?: 'Guest') ?>
+                    <?= htmlspecialchars(($cust['name'] ?? '') ?: 'Guest') ?>
                   </a>
                   <span class="rich-list-subtitle"><?= number_format((int)($cust['orders'] ?? 0)) ?> orders</span>
                 </div>
@@ -440,8 +434,11 @@ $this->load->view('admin/partials/page_title', compact('page_title', 'page_subti
       <?php endif; ?>
     </div>
   </div>
+  <?php endif; ?>
+</section>
+<?php endif; ?>
 </div>
-
+<?php if(($is_admin||$is_business)&&$commerceReady): ?>
 <?php
 $monthLabels = $pack['months'] ?? [];
 $monthRevenue = array_map('floatval', $pack['revenue'] ?? []);
@@ -455,9 +452,9 @@ $monthRefunds = array_map('floatval', $pack['refunds'] ?? []);
     var v = getComputedStyle(document.documentElement).getPropertyValue(name).trim();
     return v || fallback;
   }
-  var primary = cssColor('--bs-primary', '#059669');
+  var primary = getComputedStyle(document.body).getPropertyValue('--bs-primary').trim() || '#087f72';
   var danger = '#ef4444';
-  var money = <?= json_encode($currency) ?>;
+  var money = <?= json_encode($currency,JSON_HEX_TAG|JSON_HEX_AMP|JSON_HEX_APOS|JSON_HEX_QUOT) ?>;
   function kAxis(v) {
     var n = (Number(v) || 0) / 1000;
     return money + (Math.abs(n) >= 10 ? n.toFixed(0) : n.toFixed(1)) + 'k';
@@ -472,15 +469,16 @@ $monthRefunds = array_map('floatval', $pack['refunds'] ?? []);
   }
   var monthRevenue = <?= json_encode(array_values($monthRevenue)) ?>;
   var monthRefunds = <?= json_encode(array_values($monthRefunds)) ?>;
-  var monthMax = axisMax(monthRevenue.concat(monthRefunds));
+  var hasRefunds = <?= $refundsAvailable?'true':'false' ?>;
+  var monthMax = axisMax(hasRefunds ? monthRevenue.concat(monthRefunds) : monthRevenue);
 
   var salesEl = document.querySelector('#salesSummaryChart');
   if (salesEl) {
     new ApexCharts(salesEl, {
-      series: [
+      series: hasRefunds ? [
         { name: 'Revenue', type: 'area', data: monthRevenue },
         { name: 'Refunds', type: 'line', data: monthRefunds }
-      ],
+      ] : [{name:'Paid revenue',type:'area',data:monthRevenue}],
       chart: {
         height: 305,
         toolbar: { show: false },
@@ -488,13 +486,13 @@ $monthRefunds = array_map('floatval', $pack['refunds'] ?? []);
         fontFamily: 'Inter, sans-serif',
         animations: { enabled: true, easing: 'easeinout', speed: 850, animateGradually: { enabled: true, delay: 120 } }
       },
-      stroke: { width: [3, 2.5], curve: 'smooth' },
+      stroke: { width: hasRefunds?[3,2.5]:3, curve: 'smooth' },
       markers: { size: [0, 0], hover: { size: 6 } },
       fill: {
-        type: ['gradient', 'solid'],
+        type: hasRefunds?['gradient','solid']:'gradient',
         gradient: { shadeIntensity: 1, opacityFrom: 0.34, opacityTo: 0.02, stops: [0, 90, 100] }
       },
-      colors: [primary, danger],
+      colors: hasRefunds?[primary,danger]:[primary],
       dataLabels: { enabled: false },
       xaxis: {
         categories: <?= json_encode(array_values($monthLabels)) ?>,
@@ -527,3 +525,4 @@ $monthRefunds = array_map('floatval', $pack['refunds'] ?? []);
   }
 })();
 </script>
+<?php endif; ?>

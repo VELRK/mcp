@@ -8,25 +8,41 @@ class Dashboard extends Sk_Base {
     public function __construct() {
         parent::__construct();
         $this->load->model('Sk_Dashboard_model');
+        $this->load->model('Sk_Admin_workspace_metrics');
     }
 
     public function index() {
+        $vid = (int)$this->current_vendor_id();
+        $platform = $vid<1 && $this->is_super_admin();
+        $metrics = ['scope'=>$vid>0?'business':($platform?'platform':'unassigned')];
         try {
-            $this->_load_dashboard();
+            $role = strtolower((string)($this->admin['role'] ?? ''));
+            $marketingAccess = $vid>0 && in_array($role,['vendor','vendor_admin','admin','superadmin'],true);
+            $metrics = $this->Sk_Admin_workspace_metrics->snapshot($vid ?: null, $platform, $marketingAccess);
+        } catch (Throwable $e) {
+            log_message('error', 'Workspace metrics unavailable');
+        }
+        // Fail closed for a session with neither a business scope nor platform privilege.
+        if ($vid<1 && !$platform) {
+            $this->_render_empty_dashboard($metrics, $vid, $platform);
+            return;
+        }
+        try {
+            $this->_load_dashboard($metrics, $vid, $platform);
         } catch (Throwable $e) {
             log_message('error', 'Admin dashboard: '.$e->getMessage());
-            $this->_render_empty_dashboard();
+            $this->_render_empty_dashboard($metrics, $vid, $platform);
         }
     }
 
-    private function _load_dashboard(): void {
-        $vid = $this->current_vendor_id();
+    private function _load_dashboard(array $metrics, int $vid, bool $platform): void {
+        $data = ['workspace_metrics'=>$metrics,'is_platform_view'=>$platform,'commerce_available'=>true];
         $currency = sk_currency_symbol($this->Sk_Admin_model->get_settings());
 
         if ($vid) {
             $vendor = $this->Sk_Vendor_model->get_by_id($vid, false);
             $stats  = $this->Sk_Dashboard_model->vendor_stats($vid);
-            $data['title']           = 'Vendor Dashboard';
+            $data['title']           = 'Business Overview - Talk AI Pilot';
             $data['is_vendor_view']  = true;
             $data['vendor']          = $vendor;
             $data['stats']           = $stats;
@@ -36,7 +52,7 @@ class Dashboard extends Sk_Base {
             $data['recent_orders']   = $this->Sk_Dashboard_model->vendor_recent_orders($vid, 8);
         } else {
             $stats = $this->Sk_Dashboard_model->platform_stats();
-            $data['title']           = 'Dashboard - Talk AI Pilot Admin';
+            $data['title']           = 'Platform Overview - Talk AI Pilot';
             $data['is_vendor_view']  = false;
             $data['stats']           = $stats;
             $data['currency']        = $currency;
@@ -78,7 +94,7 @@ class Dashboard extends Sk_Base {
 
         if ($vid) {
             $data['new_customers']  = 0;
-            $data['refunds_total']  = 0;
+            $data['refunds_total']  = null;
             $data['status_counts']  = $this->Sk_Dashboard_model->order_status_counts($vid);
             $data['category_sales'] = $this->Sk_Dashboard_model->sales_by_category($vid, 6);
             $data['top_customers']  = $this->Sk_Dashboard_model->top_customers($vid, 6);
@@ -87,7 +103,7 @@ class Dashboard extends Sk_Base {
         $this->render('dashboard', $data);
     }
 
-    private function _render_empty_dashboard(): void {
+    private function _render_empty_dashboard(array $metrics, int $vid, bool $platform): void {
         $currency = '₹';
         try {
             $currency = sk_currency_symbol($this->Sk_Admin_model->get_settings());
@@ -96,7 +112,10 @@ class Dashboard extends Sk_Base {
         }
         $this->render('dashboard', [
             'title'           => 'Dashboard - Talk AI Pilot Admin',
-            'is_vendor_view'  => false,
+            'is_vendor_view'  => $vid>0,
+            'is_platform_view'=> $platform,
+            'workspace_metrics'=> $metrics,
+            'commerce_available'=> false,
             'currency'        => $currency,
             'total_orders'    => 0,
             'pending_orders'  => 0,
