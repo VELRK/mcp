@@ -59,7 +59,7 @@
         <div>
           <span class="kicker">For cake shops, home bakers and small bakeries in India</span>
           <h1>WhatsApp AI Chatbot for Bakeries and Home Bakers</h1>
-          <p>Spend less time repeating your cake menu. If customers find your bakery on Instagram or WhatsApp, Talk AI Pilot can help your team answer product questions, collect order details and share payment links on WhatsApp. Keep custom cake quotes and final availability decisions with your bakery staff.</p>
+          <p>Spend less time repeating your cake menu. Talk AI Pilot helps your bakery answer routine questions with a WhatsApp AI chatbot and collect order enquiries with WhatsApp Flows. Use consent-based bulk messaging for menu or seasonal updates. Keep custom cake quotes, payment arrangements and final availability decisions with your staff.</p>
           <div class="bakery-actions">
             <a class="btn btn-primary btn-lg" href="https://wa.me/917598933686?text=<?= rawurlencode('Hi Talk AI Pilot, I run a bakery and would like to see a WhatsApp order demo.') ?>" data-contact-action="whatsapp">Request a bakery demo on WhatsApp</a>
             <a class="btn btn-dark btn-lg" href="<?= site_url('contact') ?>#contact-form">Request a demo online</a>
@@ -78,7 +78,7 @@
     <section>
       <div class="wrap bakery-body">
         <h2>What should a custom cake enquiry contain?</h2>
-        <p>A long chat can hide important order details. Use a consistent checklist when taking enquiries for birthday cakes, cupcakes, brownies or festive hampers.</p>
+        <p>A long chat can hide important order details. A WhatsApp Flow can present a consistent enquiry form for birthday cakes, cupcakes, brownies or festive hampers. Ask for the occasion, date, flavour, size, eggless preference, pickup or delivery area and cake message in one conversation. Your bakery confirms availability and the final price.</p>
         <article class="card">
           <h3>Cake requirements</h3>
           <ul>
@@ -101,9 +101,9 @@
         <h2>Plan a WhatsApp sales workflow around your bakery</h2>
         <ol>
           <li>Prepare your best-selling products, menu, price list and pickup or delivery policy.</li>
-          <li>List the questions customers repeatedly ask and what information your staff needs to collect before confirming a cake order.</li>
+          <li>List the questions customers repeatedly ask and the fields your WhatsApp Flow should collect before staff confirm a cake order.</li>
           <li>Discuss how to pass bespoke requests to the team and share payment links for agreed orders.</li>
-          <li>Test sample conversations in Tamil, Tanglish and English before using the workflow with customers.</li>
+          <li>Test sample conversations in Tamil, Tanglish and English; plan seasonal bulk updates only for customers who opted in.</li>
         </ol>
         <p>See our <a href="<?= site_url('blog/tamil-whatsapp-chatbot') ?>">regional-language chatbot guide</a> and <a href="<?= site_url('channels') ?>">WhatsApp Business API setup guide</a> for more information about onboarding.</p>
       </div>

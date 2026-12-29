@@ -59,7 +59,7 @@
         <div>
           <span class="kicker">For boutiques, saree shops and clothing sellers in India</span>
           <h1>WhatsApp AI Chatbot for Boutiques and Saree Shops</h1>
-          <p>Customers often message to ask whether a saree, size or shade is available. Talk AI Pilot helps your team answer routine product questions, capture orders and share payment links over WhatsApp, while staff handle custom requests.</p>
+          <p>Customers often message to ask whether a saree, size or shade is available. Use a WhatsApp AI chatbot for routine product questions and WhatsApp Flows to collect structured enquiries, while your staff handle custom requests and confirm orders. Send collection updates through bulk messaging to customers who have opted in.</p>
           <div class="boutique-actions">
             <a class="btn btn-primary btn-lg" href="https://wa.me/917598933686?text=<?= rawurlencode('Hi Talk AI Pilot, I run a boutique and would like a demo of WhatsApp order automation.') ?>" data-contact-action="whatsapp">Chat on WhatsApp for a demo</a>
             <a class="btn btn-dark btn-lg" href="<?= site_url('contact') ?>#contact-form">Request a demo online</a>
@@ -78,7 +78,7 @@
     <section>
       <div class="wrap boutique-body">
         <h2>Make WhatsApp enquiries easier to manage</h2>
-        <p>If you sell sarees, kurtis or dresses through Instagram, a storefront or your existing WhatsApp chat, customers want an answer to simple questions before they buy. Start by automating those questions instead of changing your entire sales process.</p>
+        <p>If you sell sarees, kurtis or dresses through Instagram or your shop, start with the questions customers already ask. In a demo, we can show a WhatsApp Flow that collects the product code, preferred colour, size and quantity in one form. Your team confirms the price and stock before accepting the order.</p>
         <article class="card">
           <h3>Price, size, colour and availability</h3>
           <p>Use your product catalogue and current stock information to respond to common enquiries in Tamil, Tanglish or English. When details are missing, ask for the product code or pass the enquiry to your team rather than guessing.</p>
@@ -101,7 +101,7 @@
         <h2>Prepare a small test catalogue for your demo</h2>
         <ul>
           <li>Five popular products with current prices, sizes, colours and stock.</li>
-          <li>Your normal customer enquiries, shipping or pickup details and shop hours.</li>
+          <li>Your normal customer enquiries, preferred Flow fields, shipping or pickup details and shop hours.</li>
           <li>Rules for alteration requests, exchanges and staff handoff.</li>
           <li>Your current WhatsApp Business setup and how you confirm payments.</li>
         </ul>
@@ -121,7 +121,7 @@
         </div>
         <div class="boutique-faq">
           <h3>Can I send promotions to all my past customers?</h3>
-          <p>Follow WhatsApp's consent and template requirements. Only contact customers where permitted and respect opt-out requests. Avoid unsolicited bulk messages.</p>
+          <p>Use bulk messaging for collection launches or offers only for customers who have opted in to receive them. Follow WhatsApp's template requirements, respect opt-outs and avoid unsolicited messages.</p>
         </div>
         <div class="boutique-faq">
           <h3>How do I get started?</h3>
