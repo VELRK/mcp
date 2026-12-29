@@ -978,3 +978,15 @@ $route['admin/marketing-hub'] = 'admin/Marketing_hub/index';
 $route['admin/marketing-hub/action']['POST'] = 'admin/Marketing_hub/action';
 $route['admin/marketing-hub/simulate']['POST'] = 'admin/Marketing_hub/simulate';
 $route['cron/marketing-journeys'] = 'cron/Marketing_journeys/run';
+
+/* Scoped, opt-in external template API. The controller checks verb and TLS independently. */
+$route['api/v1/whatsapp/templates']['GET']='api/Sk_External_whatsapp/templates';
+$route['api/v1/whatsapp/templates/(:any)']['GET']='api/Sk_External_whatsapp/templates/$1';
+$route['api/v1/whatsapp/media']['POST']='api/Sk_External_whatsapp/upload';
+$route['api/v1/whatsapp/messages/template']['POST']='api/Sk_External_whatsapp/send';
+$route['api/v1/whatsapp/messages/(:any)']['GET']='api/Sk_External_whatsapp/message/$1';
+$route['api/v1/whatsapp/campaigns']['GET']='api/Sk_External_whatsapp/campaigns';
+$route['api/v1/whatsapp/campaigns/(:any)/messages']['GET']='api/Sk_External_whatsapp/campaign_messages/$1';
+$route['admin/api-integrations']='admin/Api_integrations/index';
+$route['admin/api-integrations/action']['POST']='admin/Api_integrations/action';
+$route['cron/external-wa']='cron/External_wa/run';
