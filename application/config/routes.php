@@ -990,3 +990,6 @@ $route['api/v1/whatsapp/campaigns/(:any)/messages']['GET']='api/Sk_External_what
 $route['admin/api-integrations']='admin/Api_integrations/index';
 $route['admin/api-integrations/action']['POST']='admin/Api_integrations/action';
 $route['cron/external-wa']='cron/External_wa/run';
+
+$route['admin/api-reports']['GET']='admin/Api_reports/index';
+$route['admin/api-reports/validate']['POST']='admin/Api_reports/validate';

@@ -375,6 +375,34 @@ class Sk_External_wa_model extends CI_Model {
             FROM sk_extwa_messages WHERE vendor_id=? AND integration_id=? AND campaign_id=? ORDER BY created_at DESC,id LIMIT 50 OFFSET $offset",[$i['vendor_id'],$i['id'],$p['id']]);
     }
 
+    /** Read-only vendor reporting. No bearer key, provider calls, reconciliation or message data. */
+    public function vendor_report(int $vendor,string $month,int $page,?string $campaign,int $messagePage): array {
+        $this->require_ready();
+        if($vendor<1)Sk_External_wa_rules::fail('business_scope_required',403);
+        if(!preg_match('/^20[0-9]{2}-(0[1-9]|1[0-2])$/D',$month))Sk_External_wa_rules::fail('invalid_report_month');
+        if($page<1||$page>10000||$messagePage<1||$messagePage>10000)Sk_External_wa_rules::fail('invalid_page');
+        if($campaign!==null)Sk_External_wa_rules::public_id($campaign,'cmp');
+        $counts="COUNT(m.id) AS total,COALESCE(SUM(m.status='queued'),0) AS queued,
+            COALESCE(SUM(m.status='processing'),0) AS processing,COALESCE(SUM(m.status='accepted'),0) AS accepted,
+            COALESCE(SUM(m.status='delivered'),0) AS delivered,COALESCE(SUM(m.status='read'),0) AS read_count,
+            COALESCE(SUM(m.status='failed'),0) AS failed,COALESCE(SUM(m.status='unknown'),0) AS unknown_count";
+        $join=" FROM sk_extwa_campaigns p LEFT JOIN sk_extwa_messages m ON m.campaign_id=p.id AND m.vendor_id=p.vendor_id AND m.integration_id=p.integration_id WHERE p.vendor_id=? AND p.report_month=?";
+        $summary=$this->one("SELECT ".$counts.$join,[$vendor,$month]);
+        $offset=($page-1)*25;
+        $rows=$this->all("SELECT p.public_id AS campaign_id,p.template_name,p.language,p.integration_id,".$counts.$join.
+            " GROUP BY p.id,p.public_id,p.template_name,p.language,p.integration_id ORDER BY p.id DESC LIMIT 26 OFFSET $offset",[$vendor,$month]);
+        $more=count($rows)>25;if($more)array_pop($rows);
+        $detail=null;$messages=[];$messageMore=false;
+        if($campaign!==null){
+            $detail=$this->one('SELECT id,public_id AS campaign_id,integration_id,template_name,language FROM sk_extwa_campaigns WHERE vendor_id=? AND report_month=? AND public_id=?',[$vendor,$month,$campaign]);
+            if(!$detail)Sk_External_wa_rules::fail('campaign_not_found',404);
+            $offset=($messagePage-1)*50;
+            $messages=$this->all("SELECT id AS message_id,status,error_code,created_at,updated_at,inbox_synced FROM sk_extwa_messages WHERE vendor_id=? AND integration_id=? AND campaign_id=? ORDER BY created_at DESC,id DESC LIMIT 51 OFFSET $offset",[$vendor,$detail['integration_id'],$detail['id']]);
+            $messageMore=count($messages)>50;if($messageMore)array_pop($messages);unset($detail['id']);
+        }
+        return ['summary'=>$summary,'campaigns'=>$rows,'more'=>$more,'selected'=>$detail,'messages'=>$messages,'message_more'=>$messageMore];
+    }
+
     /** Claim commits before any provider operation. An expired pre-send lease is reclaimable; dispatching is not. */
     public function recover(): void {
         $now=$this->now();
