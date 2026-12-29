@@ -4,7 +4,7 @@ $page_subtitle = $page_subtitle ?? '';
 $crumbs = $breadcrumb ?? [];
 $actions_html = $page_actions ?? '';
 ?>
-<div class="sk-page-head">
+<div class="sk-page-head tap-page-head">
   <div class="min-w-0">
     <?php if (!empty($crumbs)): ?>
     <nav aria-label="breadcrumb">
@@ -19,10 +19,10 @@ $actions_html = $page_actions ?? '';
           $url = is_array($crumb) ? ($crumb['url'] ?? '') : '';
           $last = $i === count($crumbs) - 1;
         ?>
-        <li class="text-muted opacity-50">/</li>
+        <li class="text-muted opacity-50" aria-hidden="true"><i class="mdi mdi-chevron-right" aria-hidden="true"></i></li>
         <li class="<?= $last ? 'fw-medium text-body' : '' ?>"<?= $last ? ' aria-current="page"' : '' ?>>
           <?php if (!$last && $url !== ''): ?>
-            <a href="<?= $url ?>"><?= htmlspecialchars((string)$label) ?></a>
+            <a href="<?= htmlspecialchars((string)$url,ENT_QUOTES|ENT_SUBSTITUTE,'UTF-8') ?>"><?= htmlspecialchars((string)$label) ?></a>
           <?php else: ?>
             <span><?= htmlspecialchars((string)$label) ?></span>
           <?php endif; ?>

@@ -9,6 +9,26 @@ $page_actions = '<a href="' . site_url('admin/whatsapp/templates') . '" class="b
     . '<a href="' . site_url('admin/whatsapp/campaigns/add') . '" class="btn btn-sm btn-primary"><i class="mdi mdi-plus me-1"></i>New campaign</a>';
 $this->load->view('admin/partials/page_title', compact('page_title', 'page_subtitle', 'breadcrumb', 'page_actions'));
 ?>
+<?php
+$rows=is_array($campaigns??null)?$campaigns:null;
+$summary=['total'=>null,'draft'=>null,'sending'=>null,'sent'=>null];
+if($rows!==null){
+    $summary=['total'=>count($rows),'draft'=>0,'sending'=>0,'sent'=>0];
+    foreach($rows as $row){
+        $status=strtolower((string)($row['status']??''));
+        if(isset($summary[$status])&&$status!=='total')$summary[$status]++;
+    }
+}
+?>
+<div class="tap-kpi-grid mb-3" aria-label="Campaign list summary">
+<?php foreach([['Campaigns loaded','total','mdi-bullhorn-outline'],['Draft','draft','mdi-file-document-edit-outline'],['Sending','sending','mdi-send-clock-outline'],['Sent','sent','mdi-check-circle-outline']] as [$label,$key,$icon]): ?>
+  <div class="tap-kpi <?= $summary[$key]===null?'is-unavailable':'' ?>">
+    <div class="tap-kpi-label"><span><?= htmlspecialchars($label) ?></span><span class="tap-kpi-icon"><i class="mdi <?= htmlspecialchars($icon) ?>" aria-hidden="true"></i></span></div>
+    <div class="tap-kpi-value"><?= $summary[$key]===null?'Unavailable':number_format($summary[$key]) ?></div>
+    <small class="tap-kpi-note">Current campaign list</small>
+  </div>
+<?php endforeach; ?>
+</div>
 
 <?php if (empty($ready)): ?>
 <div class="alert alert-warning d-flex align-items-center gap-2">
@@ -19,8 +39,8 @@ $this->load->view('admin/partials/page_title', compact('page_title', 'page_subti
 
 <div class="card sk-table-card">
   <div class="card-header">
-    <h5 class="card-title mb-0">Broadcast Campaigns</h5>
-    <span class="badge badge-label-secondary"><?= count($campaigns ?? []) ?> total</span>
+    <div><h5 class="card-title mb-0">Broadcast campaigns</h5><small class="text-muted">Track delivery and responses for approved message templates.</small></div>
+    <span class="badge badge-label-secondary"><?= $summary['total']===null?'Unavailable':number_format($summary['total']).' loaded' ?></span>
   </div>
   <div class="card-body p-0">
     <div class="table-responsive">
@@ -41,7 +61,7 @@ $this->load->view('admin/partials/page_title', compact('page_title', 'page_subti
         </thead>
         <tbody>
           <?php if (empty($campaigns)): ?>
-          <tr><td colspan="10" class="sk-empty-state"><i class="mdi mdi-bullhorn-outline"></i>No campaigns yet. Map customer details on an approved template, then launch a campaign.</td></tr>
+          <tr><td colspan="10" class="sk-empty-state"><i class="mdi mdi-bullhorn-outline"></i><span class="d-block mb-2">No campaigns yet. Prepare a campaign from an approved template.</span><a href="<?= site_url('admin/whatsapp/campaigns/add') ?>" class="btn btn-sm btn-primary">Create campaign</a></td></tr>
           <?php endif; ?>
           <?php $respCounts = $response_counts ?? []; ?>
           <?php foreach (($campaigns ?? []) as $c): $rCnt = (int)($respCounts[(int)$c['id']] ?? 0); ?>

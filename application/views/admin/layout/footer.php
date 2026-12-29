@@ -7,12 +7,12 @@
             &copy; <script>document.write(new Date().getFullYear())</script> Talk AI Pilot.
           </div>
           <div class="col-sm-6">
-            <div class="text-sm-end d-none d-sm-block text-muted small">WhatsApp Commerce &amp; AI Automation</div>
+            <div class="text-sm-end d-none d-sm-block text-muted small">WhatsApp Marketing &amp; Business Automation</div>
           </div>
         </div>
       </div>
     </footer>
-  </div> <!-- main-content -->
+  </main> <!-- main-content -->
 </div> <!-- END layout-wrapper -->
 
 <div id="skToastStack" class="sk-toast-stack" aria-live="polite"></div>
@@ -47,6 +47,7 @@
 <script src="https://cdn.datatables.net/1.13.8/js/jquery.dataTables.min.js"></script>
 <script src="https://cdn.datatables.net/1.13.8/js/dataTables.bootstrap5.min.js"></script>
 <script src="<?= base_url('assets/aquiry/js/app.js') ?>"></script>
+<script src="<?= base_url('assets/admin/js/workspace.js?v=' . (@filemtime(FCPATH . 'assets/admin/js/workspace.js') ?: '20261229')) ?>"></script>
 
 <script>
 // Auto-dismiss flash messages

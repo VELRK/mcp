@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <title><?= htmlspecialchars($title ?? 'Talk AI Pilot') ?></title>
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="robots" content="noindex, nofollow">
   <meta name="csrf-token-name" content="<?= htmlspecialchars($this->security->get_csrf_token_name(), ENT_QUOTES) ?>">
   <meta name="csrf-token" content="<?= htmlspecialchars($this->security->get_csrf_hash(), ENT_QUOTES) ?>">
@@ -21,119 +21,81 @@
   <?php if (!empty($load_quill) || !empty($extra_js)): ?>
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/quill@1.3.7/dist/quill.snow.css">
   <?php endif; ?>
+  <link rel="stylesheet" href="<?= base_url('assets/admin/css/workspace.css?v=' . (@filemtime(FCPATH . 'assets/admin/css/workspace.css') ?: '20261229')) ?>">
 </head>
-<body>
+<?php
+require_once APPPATH . 'libraries/Sk_Admin_navigation.php';
+$navAdmin = is_array($admin ?? null) ? $admin : [];
+if (empty($navAdmin['role'])) $navAdmin['role']=(string)$this->session->userdata('sk_admin_role');
+$navContext = Sk_Admin_navigation::context($navAdmin, $vendor_context ?? null, !empty($vendor_logged_in), !empty($impersonating), (bool)$this->session->userdata('sk_admin_id'));
+$navTab = $this->input->get('tab');
+$navActive = Sk_Admin_navigation::active((string)$this->uri->uri_string(), is_string($navTab)?$navTab:'');
+$eh = static function ($v) { return htmlspecialchars((string)$v,ENT_QUOTES|ENT_SUBSTITUTE,'UTF-8'); };
+$roleLabel = $navContext['platform']?'Platform admin':($navContext['vendor']?'Business workspace':'Workspace');
+$quick = [
+  ['overview','Overview','admin/dashboard'],
+  ['inbox','Inbox','admin/whatsapp'],
+  ['campaigns','Campaigns','admin/whatsapp/campaigns'],
+  ['flows','Flows','admin/whatsapp/flow-studio'],
+];
+?>
+<body class="tap-admin">
+<a class="tap-skip-link" href="#tap-main">Skip to content</a>
 <div id="skRouteBar" class="sk-route-bar" aria-hidden="true"></div>
 <div id="layout-wrapper">
-  <header id="page-topbar">
-    <div class="navbar-header">
-      <div class="navbar-logo-box">
-        <a href="<?= site_url('admin/dashboard') ?>" class="logo logo-dark">
-          <span class="logo-sm">
-            <img src="<?= base_url('assets/images/logo/favicon.svg') ?>" alt="AI" style="height:26px;width:26px;">
-          </span>
-          <span class="logo-lg">
-            <img src="<?= base_url('assets/images/logo/logo.svg') ?>" alt="Talk AI Pilot" style="height:30px;width:auto;">
-          </span>
-        </a>
-        <a href="<?= site_url('admin/dashboard') ?>" class="logo logo-light">
-          <span class="logo-sm">
-            <img src="<?= base_url('assets/images/logo/favicon.svg') ?>" alt="AI" style="height:26px;width:26px;">
-          </span>
-          <span class="logo-lg">
-            <img src="<?= base_url('assets/images/logo/logo-white.svg') ?>" alt="Talk AI Pilot" style="height:30px;width:auto;">
-          </span>
-        </a>
-        <button type="button" class="btn btn-icon top-icon sidebar-btn" id="sidebar-btn" aria-label="Toggle navigation">
-          <i class="mdi mdi-menu-open align-middle fs-18"></i>
+  <header id="page-topbar" class="tap-topbar">
+    <div class="navbar-header tap-navbar">
+      <div class="navbar-logo-box tap-brand">
+        <button type="button" class="btn btn-icon tap-nav-toggle" id="tap-nav-toggle" aria-label="Toggle navigation" aria-controls="tap-admin-nav" aria-expanded="true">
+          <i class="mdi mdi-menu fs-20" aria-hidden="true"></i>
         </button>
+        <a href="<?= site_url('admin/dashboard') ?>" class="tap-brand-link" aria-label="Talk AI Pilot overview">
+          <img class="tap-logo-light" src="<?= base_url('assets/images/logo/logo.svg') ?>" alt="Talk AI Pilot">
+          <img class="tap-logo-dark" src="<?= base_url('assets/images/logo/logo-white.svg') ?>" alt="Talk AI Pilot">
+        </a>
       </div>
-
-      <div class="d-flex justify-content-between align-items-center flex-grow-1 px-3 px-lg-4 gap-2">
-        <div class="d-flex align-items-center gap-2">
-          <?php if (!empty($impersonating)): ?>
-          <span class="sk-top-pill bg-info-subtle border-info-subtle text-info-emphasis">
-            <i class="mdi mdi-account-switch-outline"></i>
-            <span>Viewing as <?= htmlspecialchars($admin['shop_name'] ?? $admin['name'] ?? 'Vendor') ?></span>
-            <a href="<?= site_url('admin/vendors/stop_impersonate') ?>" class="fw-bold text-decoration-underline ms-1">Exit</a>
-          </span>
-          <?php elseif (!empty($vendor_logged_in)): ?>
-          <span class="sk-top-pill d-none d-md-inline-flex">
-            <i class="mdi mdi-storefront-outline text-primary"></i>
-            <span><?= htmlspecialchars($admin['shop_name'] ?? $admin['name'] ?? 'Store') ?></span>
-          </span>
-          <?php endif; ?>
-
-          <?php $waStat = $sidebar_wa ?? []; $waOpen = !empty($waStat['mcp_open']); ?>
-          <a href="<?= site_url('admin/whatsapp') ?>" class="sk-top-pill <?= $waOpen ? 'is-live' : '' ?> d-none d-md-inline-flex" title="WhatsApp Automation Status">
-            <span class="sk-wa-dot <?= $waOpen ? 'is-open' : 'is-closed' ?>"></span>
-            <span>WA Bot: <?= htmlspecialchars($waStat['mcp_label'] ?? ($waOpen ? 'Active' : 'Closed')) ?></span>
-            <?php if (!empty($waStat['unread'])): ?>
-            <span class="badge rounded-pill bg-primary ms-1"><?= (int) $waStat['unread'] ?></span>
-            <?php endif; ?>
-          </a>
-        </div>
-
-        <div class="d-flex align-items-center gap-2 ms-auto">
-          <form class="sk-topbar-search d-none d-lg-block me-1" action="<?= site_url('admin/products') ?>" method="get">
-            <div class="position-relative">
-              <i class="mdi mdi-magnify sk-search-ico"></i>
-              <input type="text" id="skGlobalSearch" class="form-control" name="search" placeholder="Search products...">
-              <span class="sk-kbd">/</span>
-            </div>
-          </form>
-
-          <button type="button" class="sk-icon-btn d-none d-sm-inline-flex" id="light-dark-mode" aria-label="Toggle Light/Dark" title="Switch theme">
-            <i class="mdi mdi-brightness-7 align-middle fs-17"></i>
-            <i class="mdi mdi-white-balance-sunny align-middle fs-17"></i>
+      <nav class="tap-top-links" aria-label="Quick navigation">
+        <?php foreach($quick as $q): $selected=$navActive===$q[0]||($q[0]==='campaigns'&&$navActive==='flow-campaigns')||($q[0]==='flows'&&$navActive==='flow-responses'); ?>
+          <a class="<?= $selected?'is-current':'' ?>" href="<?= $eh(site_url($q[2])) ?>"<?= $selected?' aria-current="page"':'' ?>><?= $eh($q[1]) ?></a>
+        <?php endforeach; ?>
+      </nav>
+      <div class="tap-top-actions">
+        <?php if($navContext['impersonating']): ?>
+        <span class="tap-impersonation" role="status"><i class="mdi mdi-account-switch-outline" aria-hidden="true"></i><span class="tap-impersonation-label">Viewing as <?= $eh($navAdmin['shop_name']??$navAdmin['name']??'Vendor') ?></span><a href="<?= site_url('admin/vendors/stop_impersonate') ?>">Exit view</a></span>
+        <?php else: ?>
+        <span class="tap-workspace-label"><i class="mdi <?= $navContext['platform']?'mdi-shield-account-outline':'mdi-storefront-outline' ?>" aria-hidden="true"></i><?= $eh($roleLabel) ?></span>
+        <?php endif; ?>
+        <form class="sk-topbar-search tap-product-search" action="<?= site_url('admin/products') ?>" method="get" role="search">
+          <div class="position-relative">
+            <i class="mdi mdi-magnify sk-search-ico" aria-hidden="true"></i>
+            <input type="text" id="skGlobalSearch" class="form-control" name="search" placeholder="Search products..." aria-label="Search products">
+            <span class="sk-kbd" aria-hidden="true">/</span>
+          </div>
+        </form>
+        <button type="button" class="sk-icon-btn tap-theme-btn" id="light-dark-mode" aria-label="Toggle light or dark theme" title="Switch theme"><i class="mdi mdi-brightness-6" aria-hidden="true"></i></button>
+        <?php if($navContext['platform']): ?>
+        <a href="<?= site_url('admin/whatsapp_requests/pending') ?>" class="sk-icon-btn tap-request-btn" aria-label="Vendor number requests" title="Vendor number requests"><i class="mdi mdi-bell-outline" aria-hidden="true"></i></a>
+        <?php endif; ?>
+        <div class="dropdown admin-user-info tap-profile">
+          <button type="button" class="btn tap-profile-btn" id="page-header-user-dropdown" data-bs-toggle="dropdown" aria-expanded="false" aria-label="Account menu">
+            <span class="tap-profile-avatar"><?= $eh(strtoupper(substr((string)($navAdmin['name']??'A'),0,1))) ?></span>
+            <span class="tap-profile-name"><strong><?= $eh($navAdmin['name']??'Account') ?></strong><small><?= $eh($roleLabel) ?></small></span>
+            <i class="mdi mdi-chevron-down tap-profile-chevron" aria-hidden="true"></i>
           </button>
-
-          <?php if (empty($impersonating) && empty($vendor_logged_in) && ($admin['role'] ?? '') === 'superadmin'): ?>
-          <?php
-            $pending_count = 0;
-            try {
-                $this->load->model('Sk_Wa_Provision_request_model');
-                if (isset($this->Sk_Wa_Provision_request_model)) {
-                    $pending = $this->Sk_Wa_Provision_request_model->get_pending();
-                    $pending_count = is_array($pending) ? count($pending) : 0;
-                }
-            } catch (Throwable $e) {}
-          ?>
-          <a href="<?= site_url('admin/whatsapp_requests/pending') ?>" class="sk-icon-btn position-relative <?= $pending_count > 0 ? 'sk-bell-pulse' : '' ?>" aria-label="WhatsApp requests" title="Pending WhatsApp requests">
-            <i class="mdi mdi-bell-outline fs-18"></i>
-            <?php if ($pending_count > 0): ?>
-            <span class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger" style="font-size:10px;"><?= (int) $pending_count ?></span>
+          <div class="dropdown-menu dropdown-menu-end" style="min-width:210px">
+            <div class="dropdown-header"><h6 class="mb-0"><?= $eh($navAdmin['name']??'Account') ?></h6><span class="small text-muted"><?= $eh($navAdmin['email']??'') ?></span></div>
+            <div class="dropdown-divider"></div>
+            <a class="dropdown-item" href="<?= site_url('admin/dashboard') ?>"><i class="mdi mdi-view-dashboard-outline me-2" aria-hidden="true"></i>Overview</a>
+            <?php if($navContext['vendor_login']): ?>
+            <a class="dropdown-item" href="<?= site_url('admin/vendor/account/password') ?>"><i class="mdi mdi-shield-lock-outline me-2" aria-hidden="true"></i>Change password</a>
             <?php endif; ?>
-          </a>
-          <?php endif; ?>
-
-          <div class="dropdown d-inline-block ps-2 ms-1 border-start admin-user-info">
-            <button type="button" class="btn btn-sm d-flex align-items-center gap-2 px-2 py-1 border-0 bg-transparent" id="page-header-user-dropdown" data-bs-toggle="dropdown" aria-expanded="false">
-              <span class="avatar avatar-xs avatar-circle bg-primary-subtle text-primary fw-bold d-inline-flex align-items-center justify-content-center">
-                <?= strtoupper(substr((string) ($admin['name'] ?? 'A'), 0, 1)) ?>
-              </span>
-              <span class="d-none d-xl-inline-block text-start lh-sm">
-                <span class="d-block fw-semibold fs-13 text-body"><?= htmlspecialchars($admin['name'] ?? 'Admin') ?></span>
-              </span>
-              <i class="mdi mdi-chevron-down align-middle fs-16 text-muted d-none d-xl-inline-block"></i>
-            </button>
-            <div class="dropdown-menu dropdown-menu-end dropdown-menu-animated" style="min-width:210px;">
-              <div class="dropdown-header pb-2">
-                <h6 class="mb-0 fs-13 fw-semibold"><?= htmlspecialchars($admin['name'] ?? 'Admin') ?></h6>
-                <span class="text-muted fs-12"><?= htmlspecialchars($admin['email'] ?? '') ?></span>
-              </div>
-              <div class="dropdown-divider my-1"></div>
-              <a class="dropdown-item" href="<?= site_url('admin/dashboard') ?>"><i class="mdi mdi-view-dashboard-outline me-2 text-muted"></i>Dashboard</a>
-              <?php if (!empty($vendor_logged_in)): ?>
-              <a class="dropdown-item" href="<?= site_url('admin/vendor/account/password') ?>"><i class="mdi mdi-shield-lock-outline me-2 text-muted"></i>Change Password</a>
-              <?php else: ?>
-              <a class="dropdown-item" href="<?= site_url('admin/settings') ?>"><i class="mdi mdi-cog-outline me-2 text-muted"></i>Settings</a>
-              <?php endif; ?>
-              <div class="dropdown-divider my-1"></div>
-              <a class="dropdown-item text-danger" href="<?= site_url(!empty($vendor_logged_in) ? 'admin/vendor/logout' : 'admin/logout') ?>">
-                <i class="mdi mdi-logout me-2"></i>Sign out
-              </a>
-            </div>
+            <?php if($navContext['platform']): ?>
+            <a class="dropdown-item" href="<?= site_url('admin/settings') ?>"><i class="mdi mdi-cog-outline me-2" aria-hidden="true"></i>Platform settings</a>
+            <?php elseif($navContext['vendor']): ?>
+            <a class="dropdown-item" href="<?= site_url('admin/stores/edit/'.(int)$navContext['vendor_id']) ?>"><i class="mdi mdi-storefront-outline me-2" aria-hidden="true"></i>Store settings</a>
+            <?php endif; ?>
+            <div class="dropdown-divider"></div>
+            <a class="dropdown-item text-danger" href="<?= site_url($navContext['vendor_login']?'admin/vendor/logout':'admin/logout') ?>"><i class="mdi mdi-logout me-2" aria-hidden="true"></i>Sign out</a>
           </div>
         </div>
       </div>
