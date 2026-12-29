@@ -69,56 +69,56 @@ class Marketing_site extends CI_Controller {
         $this->render([
             'active' => 'channels',
             'seo_key' => 'channels',
-            'eyebrow' => 'Business Messaging Channels',
-            'title' => 'WhatsApp Business API and Messaging Channels',
-            'lead' => 'Start with the WhatsApp Business Platform to handle customer enquiries, orders and team replies. Discuss your Instagram, Facebook, website or other channel requirements during a demo, as availability depends on account setup and integrations.',
+            'eyebrow' => 'WhatsApp Business Cloud API',
+            'title' => 'WhatsApp Business API, Bulk Messaging and WhatsApp Flows',
+            'lead' => 'Talk AI Pilot supports AI-assisted customer replies, consent-based bulk WhatsApp campaigns and interactive WhatsApp Flows for enquiries and bookings. Start with the WhatsApp Business Platform, and discuss other channel requirements during your demo.',
             'hero_img' => base_url('assets/images/website/channels_ai_hub.jpg'),
-            'hero_img_alt' => 'Talk AI Pilot Omnichannel Robotic Command Center - WhatsApp, Instagram, Messenger, YouTube & Live Chat',
+            'hero_img_alt' => 'Illustration of business messaging channel integration options',
             'hero_img_width' => 1376,
             'hero_img_height' => 768,
             'sections' => [
                 [
                     'Official WhatsApp Business Cloud API',
-                    'Connect through the official WhatsApp Cloud API. Account eligibility, message delivery and verification depend on Meta policies and your account status.',
-                    ['Customer service replies within the 24-hour window', 'Approved message templates and recipient consent for outbound messages', 'Product enquiries, order capture and payment links', 'Human handoff for questions requiring staff attention']
+                    'Connect through the official WhatsApp Cloud API. Account eligibility, verification and message delivery depend on Meta policies and your account status.',
+                    ['Customer service replies within the 24-hour window', 'Approved message templates and customer consent for outbound messages', 'Discuss onboarding your existing business number', 'Human handoff for questions requiring staff attention']
                 ],
                 [
-                    'Instagram DMs, Stories & Reels Comments',
-                    'Turn viral social engagement into revenue by auto-replying to reel comments, story mentions, and direct messages.',
-                    ['Instant comment-to-DM automated response', 'Story mention lead capture & coupon distribution', 'VIP influencer and brand inquiry routing', '1-click handoff to sales specialists']
+                    'WhatsApp Bulk Messaging for Business',
+                    'Send relevant campaign messages to customers who have opted in. A boutique might announce a new collection, while a bakery can share a seasonal preorder offer.',
+                    ['Use approved marketing templates where required', 'Separate promotional updates from order and service notifications', 'Respect opt-outs and remove customers who withdraw consent', 'Avoid purchased contact lists; delivery and account limits are subject to Meta policies']
                 ],
                 [
-                    'Facebook Messenger & Page Engagement',
-                    'Unify Messenger inquiries and post engagement into the same automated sales and support engine.',
-                    ['Automated Messenger sales copilot', 'Page post comment auto-responder', 'Meeting scheduling & calendar booking', 'Unified customer matching with WhatsApp records']
+                    'WhatsApp Flows for Lead Capture and Bookings',
+                    'Give customers a guided form inside WhatsApp instead of asking them to type every detail in chat. Discuss a Flow tailored to your enquiry or booking process.',
+                    ['Product enquiry: item, size or quantity and contact preference', 'Appointment request: service and preferred date or time', 'Property enquiry: location, budget range and site-visit request', 'Confirm availability and collect only the information needed; an enquiry is not a confirmed booking']
                 ],
                 [
-                    'YouTube Video Comment Lead Capture',
-                    'Detect buyer intent in video comments, generate automated replies with tracking links, and route viewers into chat.',
-                    ['Automated comment intent detection', 'Lead qualification & WhatsApp link routing', 'Product recommendation links in replies', 'Real-time click & conversion tracking']
+                    'AI-Assisted Customer Replies',
+                    'Help your team answer repeated price, product and stock questions in Tamil, Tanglish or English. Escalate complex requests to a person.',
+                    ['Product and availability enquiries', 'Business FAQs and delivery questions', 'Staff handoff for custom requests', 'Test the replies against your actual business information']
                 ],
                 [
-                    'Website Live AI Chatbot Widget',
-                    'Embed an intelligent robotic copilot on your website for instant product discovery, checkout assistance, and support.',
-                    ['Dynamic product search & live cart integration', 'Smart lead capture forms & booking tools', 'Instant human handoff switch with full chat transcript', 'Custom branded floating widget']
+                    'WhatsApp Orders and Payment Links',
+                    'Help customers move from an enquiry to an order without repeating their selections. Verify the actual availability and amount before requesting payment.',
+                    ['Confirm item, quantity and total', 'Share UPI payment links with the customer', 'Verify payment before dispatch', 'Keep staff involved when an order needs exceptions']
                 ],
                 [
-                    'Mobile App SDK (iOS & Android)',
-                    'Connect native in-app messaging, push notifications, and customer events to the exact same customer record.',
-                    ['Native iOS and Android SDK support', 'Push notification sync & order status triggers', 'In-app support ticket resolution', 'Full context shared with WhatsApp & Web']
+                    'Other Messaging Channels and Integrations',
+                    'If your enquiries also arrive through Instagram, Facebook, a website or another channel, bring that requirement to your demo. Availability depends on your account and the integration needed.',
+                    ['Identify where your leads arrive today', 'Choose the first WhatsApp workflow to automate', 'Discuss required integrations and permissions', 'Agree on the setup before promising a launch date']
                 ],
             ],
-            'steps_title' => 'One Customer, One Continuous History Across All Channels',
+            'steps_title' => 'Plan Your WhatsApp Campaign and Flow',
             'steps' => [
-                ['Receive', 'A message, comment, or app event enters the shared multi-channel webhook gateway.'],
-                ['Match', 'Talk AI Pilot matches identity across phone, email, and social handle into one CRM profile.'],
-                ['Respond', 'The assistant responds using available business information and can escalate complex enquiries to staff.'],
-                ['Measure', 'The conversation outcome and revenue generated are logged in real-time dashboards.'],
+                ['Choose a goal', 'Decide whether you want product enquiries, appointment requests, orders or a relevant customer campaign.'],
+                ['Prepare your audience', 'Use consent-based contact lists, appropriate approved templates and a clear way to opt out.'],
+                ['Design the Flow', 'Choose the smallest set of useful questions, then test the form and staff handoff using sample enquiries.'],
+                ['Review the outcome', 'Check actual replies, successful form submissions and qualified enquiries before expanding the campaign.'],
             ],
             'service_outcomes' => [
-                ['Channel Planning', 'Choose which channels to connect and how your team will manage enquiries.'],
-                ['AI-Assisted Responses', 'Reduce repeated manual replies while keeping staff available for complex requests.'],
-                ['Measure Business Outcomes', 'Review the enquiries, orders and follow-up needs that your connected channels actually produce.']
+                ['Relevant Campaigns', 'Reach customers who asked to hear from your business rather than sending unsolicited messages.'],
+                ['Structured Enquiries', 'Use WhatsApp Flows to collect useful details together for your team to act on.'],
+                ['Human Follow-up', 'Have staff confirm availability, appointments or exceptional orders when necessary.']
             ]
         ]);
     }

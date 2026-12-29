@@ -57,12 +57,12 @@ function site_seo_pages()
 		),
 		'channels' => array(
 			'path' => 'channels',
-			'lastmod' => '2026-12-28',
+			'lastmod' => '2026-12-29',
 			'priority' => '0.8',
 			'software' => false,
 			'faq' => false,
-			'title' => 'WhatsApp Business API & Messaging Channels | Talk AI Pilot',
-			'description' => 'Plan your WhatsApp Business API setup in India: account onboarding, customer service replies, approved templates, order enquiries and human handoff.',
+			'title' => 'WhatsApp Business API, Bulk Messaging & Flows | Talk AI Pilot',
+			'description' => 'WhatsApp Business API for India: opt-in bulk messaging, WhatsApp Flows for enquiries and bookings, AI customer replies and orders. Request a demo.',
 		),
 		'solutions' => array(
 			'path' => 'solutions',

@@ -32,7 +32,7 @@
               <span class="pulse-dot"></span>
               <?= htmlspecialchars($eyebrow ?? 'Autonomous AI Robot') ?>
             </span>
-            <span class="pill meta"><?= ($active ?? '') === 'contact' ? 'WhatsApp Business API' : 'Official Meta Partner Ready' ?></span>
+            <span class="pill meta"><?= in_array(($active ?? ''), ['contact', 'channels'], true) ? 'WhatsApp Business API' : 'Official Meta Partner Ready' ?></span>
           </div>
 
           <h1><?= htmlspecialchars($title) ?></h1>
@@ -40,7 +40,7 @@
 
           <div class="hero-actions">
             <a class="btn btn-primary btn-lg" href="<?= ($active ?? '') === 'contact' ? '#contact-form' : site_url('contact') ?>">
-              <span><?= ($active ?? '') === 'contact' ? 'Request a Demo ↓' : 'Get Started Free →' ?></span>
+              <span><?= in_array(($active ?? ''), ['contact', 'channels'], true) ? 'Request a Demo ↓' : 'Get Started Free →' ?></span>
             </a>
             <?php if (($active ?? '') !== 'pricing'): ?>
             <a class="btn btn-dark btn-lg" href="<?= site_url('pricing') ?>">
@@ -73,8 +73,8 @@
             <div class="visual-overlay-card">
               <div>
                 <?php if (($active ?? '') === 'channels'): ?>
-                  <strong>Talk AI Pilot · Omnichannel Hub</strong>
-                  <small>WhatsApp · Instagram · FB · YouTube · Web</small>
+                  <strong>Talk AI Pilot · WhatsApp Business</strong>
+                  <small>AI replies · Bulk campaigns · WhatsApp Flows</small>
                 <?php elseif (($active ?? '') === 'solutions'): ?>
                   <strong>Talk AI Pilot · Industry Automation</strong>
                   <small>E-Commerce · Consulting · Travel · SaaS</small>
@@ -86,7 +86,7 @@
                   <small>Enterprise Autonomous Conversational OS</small>
                 <?php endif; ?>
               </div>
-              <span class="badge" style="background:#10b981;">Online &amp; Active</span>
+              <span class="badge" style="background:#10b981;"><?= ($active ?? '') === 'channels' ? 'WhatsApp' : 'Online &amp; Active' ?></span>
             </div>
           </div>
         </div>
@@ -161,10 +161,10 @@
         <div class="section-head">
           <span class="kicker"><?= !empty($page_variant) && $page_variant === 'services' ? 'Bespoke Services' : (!empty($page_variant) && $page_variant === 'about' ? 'Core Capabilities' : 'Product Breakdown') ?></span>
           <h2>
-            <?= !empty($page_variant) && $page_variant === 'services' ? 'Complete Path from Architecture to Live AI Scaling' : (!empty($page_variant) && $page_variant === 'about' ? 'Built with Responsible, Commercial AI Principles' : (($active ?? '') === 'channels' ? 'Messaging Channels and Integration Options' : 'Explore the Platform Modules')) ?>
+            <?= !empty($page_variant) && $page_variant === 'services' ? 'Complete Path from Architecture to Live AI Scaling' : (!empty($page_variant) && $page_variant === 'about' ? 'Built with Responsible, Commercial AI Principles' : (($active ?? '') === 'channels' ? 'WhatsApp Bulk Messaging, Flows and AI Chatbot' : 'Explore the Platform Modules')) ?>
           </h2>
           <p>
-            <?= !empty($page_variant) && $page_variant === 'services' ? 'Everything you need to successfully deploy multi-channel conversational automation.' : 'Built as one unified layer combining messaging, catalog intelligence, and commerce.' ?>
+            <?= !empty($page_variant) && $page_variant === 'services' ? 'Everything you need to successfully deploy multi-channel conversational automation.' : (($active ?? '') === 'channels' ? 'Connect customer replies, permission-based campaigns and structured enquiries on WhatsApp.' : 'Built as one unified layer combining messaging, catalog intelligence, and commerce.') ?>
           </p>
         </div>
 
@@ -248,7 +248,8 @@
             <a href="<?= site_url('blog/whatsapp-chatbot-for-small-business-india') ?>">Read the small-business setup guide</a>
           </article>
         </div>
-        <p style="text-align:center;margin-top:28px;"><a class="btn btn-primary" href="<?= site_url('contact') ?>">Discuss your WhatsApp Business API setup</a></p>
+        <p>For structured in-chat forms, see <a href="https://developers.facebook.com/docs/whatsapp/guides/interactive-messages/">Meta's official guide to interactive messages and WhatsApp Flows</a>.</p>
+        <p style="text-align:center;margin-top:28px;"><a class="btn btn-primary" href="<?= site_url('contact') ?>#contact-form">Discuss your WhatsApp campaign or Flow</a></p>
       </div>
     </section>
     <?php endif; ?>
@@ -415,6 +416,8 @@
                 <option>Answer product, price and stock enquiries</option>
                 <option>Take orders and share UPI payment links</option>
                 <option>Collect customer enquiries and hand off to staff</option>
+                <option>Send opt-in WhatsApp bulk campaigns</option>
+                <option>Build WhatsApp Flows for enquiries or bookings</option>
                 <option>Discuss other channels or integrations</option>
               </select>
             </div>
@@ -457,14 +460,14 @@
       <div class="wrap">
         <div class="cta-box">
           <div>
-            <h2><?= ($active ?? '') === 'contact' ? 'Ready to Discuss WhatsApp Automation?' : 'Ready to Connect Your Channels with Robotic AI?' ?></h2>
+            <h2><?= ($active ?? '') === 'contact' ? 'Ready to Discuss WhatsApp Automation?' : (($active ?? '') === 'channels' ? 'Ready to Try WhatsApp Bulk Messaging or Flows?' : 'Ready to Connect Your Channels with Robotic AI?') ?></h2>
             <p>
-              <?= ($active ?? '') === 'contact' ? 'Tell us about your shop and how you handle customer enquiries and orders today.' : 'Join forward-thinking businesses converting chats into orders 24/7 across WhatsApp, Instagram, and Web.' ?>
+              <?= ($active ?? '') === 'contact' ? 'Tell us about your shop and how you handle customer enquiries and orders today.' : (($active ?? '') === 'channels' ? 'Tell us what you want to send, which customer details you need, and how your team follows up. Request a demo for your business.' : 'Join forward-thinking businesses converting chats into orders 24/7 across WhatsApp, Instagram, and Web.') ?>
             </p>
           </div>
           <div class="cta-actions">
             <a class="btn btn-white btn-lg" href="<?= ($active ?? '') === 'contact' ? '#contact-form' : site_url('contact') ?>">
-              <span><?= ($active ?? '') === 'contact' ? 'Request a Demo →' : 'Start Free 14-Day Trial →' ?></span>
+              <span><?= in_array(($active ?? ''), ['contact', 'channels'], true) ? 'Request a Demo →' : 'Start Free 14-Day Trial →' ?></span>
             </a>
             <a class="btn btn-outline-white" href="<?= site_url('pricing') ?>">
               <span>Explore Pricing Plans</span>
