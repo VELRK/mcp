@@ -40,9 +40,9 @@
           <?php endforeach; ?>
 
           <div class="blog-cta">
-            <h2 style="color:#fff;margin-top:0;">See a WhatsApp demo for your business</h2>
+            <h2 style="color:#fff;margin-top:0;">See it on your own catalogue</h2>
             <p>WhatsApp or call <a href="tel:+917598933686">+91 75989 33686</a>, or <a href="<?= site_url('contact') ?>">book a demo</a>. You can also message that number on WhatsApp: <a href="https://wa.me/917598933686">wa.me/917598933686</a>.</p>
-            <p style="margin:0;"><a href="<?= site_url('pricing') ?>">Discuss pricing</a> · <a href="<?= site_url('platform') ?>">Explore our three WhatsApp products</a></p>
+            <p style="margin:0;"><a href="<?= site_url('pricing') ?>">View plans from ₹999 a month</a> · <a href="<?= site_url('platform') ?>">See the WhatsApp platform</a></p>
           </div>
 
           <?php if (!empty($others)): ?>

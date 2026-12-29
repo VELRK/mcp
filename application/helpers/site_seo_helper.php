@@ -41,38 +41,19 @@ function site_seo_pages()
 			'path' => '',
 			'lastmod' => '2026-12-29',
 			'priority' => '1.0',
-			'software' => false,
+			'software' => true,
 			'faq' => true,
 			'title' => 'WhatsApp Chatbot, Flows & Bulk Messaging | Talk AI Pilot',
-			'description' => 'Talk AI Pilot provides WhatsApp AI Chatbot, WhatsApp Flows and opt-in bulk messaging for Indian businesses. Request a demo in Tamil, Tanglish or English.',
-			'keywords' => 'WhatsApp AI chatbot, WhatsApp Flows, WhatsApp bulk messaging, WhatsApp Business API India',
+			'description' => 'Explore Talk AI Pilot’s WhatsApp AI chatbot, interactive WhatsApp Flows and opt-in bulk messaging for businesses in India. Request a demo.',
+			'keywords' => 'WhatsApp AI chatbot, WhatsApp Flows, WhatsApp bulk messaging, WhatsApp Business API India, Tamil WhatsApp chatbot',
 		),
 		'platform' => array(
 			'path' => 'platform',
-			'lastmod' => '2026-12-29',
 			'priority' => '0.8',
 			'software' => false,
 			'faq' => false,
-			'title' => 'WhatsApp AI Chatbot, Flows & Bulk Messaging | Products',
-			'description' => 'Explore Talk AI Pilot’s three WhatsApp products: AI chatbot for customer questions, native Flows for enquiries and opt-in bulk messaging campaigns.',
-		),
-		'flows' => array(
-			'path' => 'whatsapp-flows',
-			'lastmod' => '2026-12-29',
-			'priority' => '0.9',
-			'software' => false,
-			'faq' => false,
-			'title' => 'WhatsApp Flows for Customer Enquiries | Talk AI Pilot',
-			'description' => 'Build native WhatsApp enquiry forms for retail, custom cake requests, and property visits. Discuss WhatsApp Flows for your business in India.',
-		),
-		'bulk_messaging' => array(
-			'path' => 'whatsapp-bulk-messaging',
-			'lastmod' => '2026-12-29',
-			'priority' => '0.9',
-			'software' => false,
-			'faq' => false,
-			'title' => 'WhatsApp Bulk Messaging Software India | Talk AI Pilot',
-			'description' => 'Plan opt-in bulk WhatsApp messaging for Indian businesses, with relevant campaigns, approved templates and Meta messaging rules. Request a demo.',
+			'title' => 'WhatsApp AI Chatbot Platform for India | Talk AI Pilot',
+			'description' => 'WhatsApp chatbot for business: product replies, order capture, UPI and Razorpay payment links, PDF invoices and human handoff for sales teams in India.',
 		),
 		'channels' => array(
 			'path' => 'channels',
@@ -80,17 +61,17 @@ function site_seo_pages()
 			'priority' => '0.8',
 			'software' => false,
 			'faq' => false,
-			'title' => 'WhatsApp Business API Setup in India | Talk AI Pilot',
-			'description' => 'Plan WhatsApp Cloud API setup for AI chatbot, WhatsApp Flows and consent-based bulk campaigns. Account eligibility and Meta messaging rules apply.',
+			'title' => 'WhatsApp Business API, Bulk Messaging & Flows | Talk AI Pilot',
+			'description' => 'WhatsApp Business API for India: opt-in bulk messaging, WhatsApp Flows for enquiries and bookings, AI customer replies and orders. Request a demo.',
 		),
 		'solutions' => array(
 			'path' => 'solutions',
-			'lastmod' => '2026-12-29',
+			'lastmod' => '2026-12-28',
 			'priority' => '0.8',
 			'software' => false,
 			'faq' => false,
-			'title' => 'WhatsApp Automation for Retail & Services | Talk AI Pilot',
-			'description' => 'WhatsApp AI chatbot, Flows and bulk messaging for boutiques, bakeries and local services in India. Answer FAQs and collect structured customer enquiries.',
+			'title' => 'WhatsApp Chatbot for Retail & Services | Talk AI Pilot',
+			'description' => 'WhatsApp chatbot for Indian boutiques, retail shops and service businesses. Answer product questions in Tamil or English, take orders and send UPI links.',
 		),
 		'boutique' => array(
 			'path' => 'whatsapp-chatbot-for-boutiques',
@@ -99,43 +80,41 @@ function site_seo_pages()
 			'software' => false,
 			'faq' => false,
 			'title' => 'WhatsApp Chatbot for Boutiques & Saree Shops | Talk AI Pilot',
-			'description' => 'Answer saree, price and colour enquiries in Tamil or English, collect preferences with WhatsApp Flows and send opt-in bulk collection announcements.',
+			'description' => 'Help your boutique answer price, colour and stock enquiries in Tamil, Tanglish or English, confirm orders and send UPI payment links. Request a demo.',
 		),
 		'bakery' => array(
 			'path' => 'whatsapp-chatbot-for-bakeries',
-			'lastmod' => '2026-12-29',
+			'lastmod' => '2026-12-28',
 			'priority' => '0.8',
 			'software' => false,
 			'faq' => false,
 			'title' => 'WhatsApp Chatbot for Bakeries & Home Bakers | Talk AI Pilot',
-			'description' => 'Answer cake and bakery FAQs, collect custom cake enquiries with WhatsApp Flows and share opt-in seasonal messages. Request a demo for your bakery.',
+			'description' => 'Handle cake and bakery enquiries, collect order details and share UPI payment links on WhatsApp. Request a Talk AI Pilot demo in Tamil, Tanglish or English.',
 		),
 		'pricing' => array(
 			'path' => 'pricing',
-			'lastmod' => '2026-12-29',
+			'lastmod' => '2026-12-28',
 			'priority' => '0.9',
-			'software' => false,
+			'software' => true,
 			'faq' => false,
-			'title' => 'WhatsApp Chatbot, Flows & Bulk Messaging Pricing',
-			'description' => 'Request a Talk AI Pilot quote for WhatsApp AI chatbot, Flows or bulk messaging. Software charges and Meta messaging costs are separate.',
+			'title' => 'WhatsApp Order and Payment Bot Pricing | Talk AI Pilot',
+			'description' => 'WhatsApp order and payment bot pricing in India: Starter ₹999, Growth ₹2,999 and Business ₹5,999 per month, with invoices and human handoff. For Indian shops.',
 		),
 		'about' => array(
 			'path' => 'about',
-			'lastmod' => '2026-12-29',
 			'priority' => '0.6',
 			'software' => false,
 			'faq' => false,
-			'title' => 'About Talk AI Pilot | WhatsApp Business Automation',
-			'description' => 'Talk AI Pilot provides WhatsApp AI Chatbot, WhatsApp Flows and consent-based WhatsApp Bulk Messaging for Indian businesses.',
+			'title' => 'About Our WhatsApp AI Chatbot | Talk AI Pilot',
+			'description' => 'Talk AI Pilot Technologies builds a WhatsApp AI sales chatbot for Indian businesses, with English, Tamil and Hindi replies, orders and in-chat payment links.',
 		),
 		'services' => array(
 			'path' => 'services',
-			'lastmod' => '2026-12-29',
 			'priority' => '0.7',
 			'software' => false,
 			'faq' => false,
-			'title' => 'WhatsApp Chatbot, Flows & Bulk Messaging Setup',
-			'description' => 'Discuss onboarding for WhatsApp AI Chatbot, Flows or bulk messaging. Prepare business FAQs, enquiry forms, approved templates and consent-based contacts.',
+			'title' => 'WhatsApp Chatbot Setup for India | Talk AI Pilot',
+			'description' => 'WhatsApp Business Cloud API setup for Indian businesses: connect a number, train catalogs and FAQs, and turn WhatsApp chats into orders and payments today.',
 		),
 		'contact' => array(
 			'path' => 'contact',
@@ -143,8 +122,8 @@ function site_seo_pages()
 			'priority' => '0.7',
 			'software' => false,
 			'faq' => false,
-			'title' => 'Request a WhatsApp Product Demo | Talk AI Pilot',
-			'description' => 'Contact Talk AI Pilot for a WhatsApp AI Chatbot, WhatsApp Flows or WhatsApp Bulk Messaging demo. Call or WhatsApp +91 75989 33686.',
+			'title' => 'Contact Talk AI Pilot | WhatsApp AI Chatbot',
+			'description' => 'Talk to Talk AI Pilot about WhatsApp AI chatbot setup for your business in India. Call or WhatsApp +91 75989 33686, or request a demo online.',
 		),
 		'privacy' => array(
 			'path' => 'privacy',
@@ -172,13 +151,12 @@ function site_seo_pages()
 		),
 		'blog' => array(
 			'path' => 'blog',
-			'lastmod' => '2026-12-29',
 			'priority' => '0.8',
 			'software' => false,
 			'faq' => false,
-			'title' => 'WhatsApp Business Automation Guides | Talk AI Pilot',
-			'description' => 'Practical guides for WhatsApp Business API, AI chatbot, Tamil and Tanglish conversations, structured enquiries and responsible messaging.',
-			'keywords' => 'WhatsApp AI chatbot, WhatsApp Flows, WhatsApp bulk messaging, WhatsApp Business API India',
+			'title' => 'WhatsApp Chatbot Guides for India | Talk AI Pilot',
+			'description' => 'Practical WhatsApp chatbot guides for small businesses in India: orders, UPI payment links, Tamil and Tanglish replies, invoices, and human handoff.',
+			'keywords' => 'WhatsApp chatbot for small business, WhatsApp AI chatbot India, WhatsApp order bot, Tamil WhatsApp chatbot',
 		),
 	);
 }
@@ -205,7 +183,7 @@ function site_seo_head_html($key, $overrides = array())
 	if (strpos($image, 'http://') !== 0 && strpos($image, 'https://') !== 0) {
 		$image = site_seo_url($image);
 	}
-	$imageAlt = !empty($page['image_alt']) ? $page['image_alt'] : 'Talk AI Pilot — WhatsApp AI Chatbot, Flows and Bulk Messaging';
+	$imageAlt = !empty($page['image_alt']) ? $page['image_alt'] : 'Talk AI Pilot — WhatsApp AI sales chatbot for India';
 	$ogType = !empty($page['og_type']) ? $page['og_type'] : 'website';
 	$e = function ($value) {
 		return htmlspecialchars((string) $value, ENT_QUOTES, 'UTF-8');
@@ -345,38 +323,95 @@ function site_seo_organization($orgId)
 
 function site_seo_software($softwareId, $orgId)
 {
-    return array(
-        '@type' => 'SoftwareApplication',
-        '@id' => $softwareId,
-        'name' => 'Talk AI Pilot',
-        'applicationCategory' => 'BusinessApplication',
-        'operatingSystem' => 'Web',
-        'url' => site_seo_origin().'/',
-        'description' => 'WhatsApp AI Chatbot, WhatsApp Flows and WhatsApp Bulk Messaging for businesses in India.',
-        'provider' => array('@id' => $orgId),
-    );
+	$offers = array();
+	foreach (array(
+		array('Starter', '999'),
+		array('Growth', '2999'),
+		array('Business', '5999'),
+	) as $plan) {
+		$offers[] = array(
+			'@type' => 'Offer',
+			'name' => $plan[0],
+			'url' => site_seo_url('pricing'),
+			'price' => $plan[1],
+			'priceCurrency' => 'INR',
+			'availability' => 'https://schema.org/InStock',
+			'priceSpecification' => array(
+				'@type' => 'UnitPriceSpecification',
+				'price' => $plan[1],
+				'priceCurrency' => 'INR',
+				'unitText' => 'MONTH',
+				'referenceQuantity' => array(
+					'@type' => 'QuantitativeValue',
+					'value' => 1,
+					'unitCode' => 'MON',
+				),
+			),
+		);
+	}
+
+	return array(
+		'@type' => 'SoftwareApplication',
+		'@id' => $softwareId,
+		'name' => 'Talk AI Pilot WhatsApp AI Sales Chatbot',
+		'applicationCategory' => 'BusinessApplication',
+		'operatingSystem' => 'Web',
+		'url' => site_seo_origin().'/',
+		'description' => 'WhatsApp AI sales chatbot for businesses in India. Orders, UPI and Razorpay payment links, invoices, and human handoff. English, Tamil and Hindi.',
+		'provider' => array('@id' => $orgId),
+		'offers' => $offers,
+	);
 }
 
-/** Shared visible homepage and JSON-LD FAQ copy. */
-function site_seo_home_faqs()
-{
-    return array(
-        array('What does Talk AI Pilot provide?', 'Talk AI Pilot currently provides three WhatsApp products: AI Chatbot, WhatsApp Flows and WhatsApp Bulk Messaging.'),
-        array('What is a WhatsApp AI chatbot?', 'An AI chatbot helps answer customer questions on WhatsApp based on business information. Test the replies and have your team confirm unusual or complex requests.'),
-        array('What are WhatsApp Flows?', 'WhatsApp Flows are interactive forms inside WhatsApp that collect structured information such as product enquiries, appointment requests or feedback.'),
-        array('Can I send bulk WhatsApp messages to any customer?', 'No. Send relevant messages to recipients who have opted in, use approved templates as applicable, and respect opt-out requests. Meta account and messaging limits apply.'),
-        array('Can I use Tamil or Tanglish with the chatbot?', 'Talk AI Pilot supports Tamil, Tanglish and English chatbot conversations. Request a demo to test your own business questions.'),
-        array('How do I get pricing and a demo?', 'Request a demo with the WhatsApp product you need and your business requirements. Discuss a software quote and separate Meta messaging or applicable AI usage charges before committing.'),
-    );
-}
-
+/**
+ * FAQ text matches the visible homepage accordion. Do not rewrite it here
+ * without changing the same sentences in home_landing.php.
+ */
 function site_seo_faq_page()
 {
-    $main = array();
-    foreach (site_seo_home_faqs() as $faq) {
-        $main[] = array('@type' => 'Question', 'name' => $faq[0], 'acceptedAnswer' => array('@type' => 'Answer', 'text' => $faq[1]));
-    }
-    return array('@type' => 'FAQPage', '@id' => site_seo_origin().'/#faq', 'url' => site_seo_origin().'/#faq', 'inLanguage' => 'en-IN', 'isPartOf' => array('@id' => site_seo_origin().'/#website'), 'mainEntity' => $main);
+	$faqs = array(
+		array(
+			'How does the Robotic AI Auto-Reply work across multiple channels?',
+			'Talk AI Pilot connects to official webhooks from WhatsApp Cloud API, Instagram Graph API, Facebook Messenger, YouTube, and your website. When a customer reaches out on any channel, the incoming message is analyzed by our Robotic AI engine in under 50ms. The AI matches customer intent with your synced product database, FAQs, and shipping rules to deliver a natural, accurate response in less than 0.4 seconds.',
+		),
+		array(
+			'Is this an official Meta WhatsApp Cloud API solution?',
+			'Yes, 100%. Talk AI Pilot operates exclusively via official Meta WhatsApp Business Cloud API architecture. Unlike dangerous QR-code scrapers that risk sudden phone number bans, our official API integration provides rock-solid uptime, official green-badge verification eligibility, high message delivery rates, and enterprise data security.',
+		),
+		array(
+			'Can the AI robot show our products and collect payments?',
+			'Absolutely. Our system integrates directly with your product inventory. When a customer asks for a product (e.g., "Do you have crimson silk sarees?"), the robot presents rich product cards with photos, descriptions, and variant prices. The customer can click to generate an instant Razorpay/UPI payment link, and upon payment confirmation, the bot immediately attaches a downloadable branded PDF invoice right in the chat.',
+		),
+		array(
+			'What happens if a customer asks a complex question that requires a human?',
+			'Human control is always at the center of Talk AI Pilot. When the robotic agent encounters a sensitive, complex, or escalated issue — or when the customer types "human agent" — it automatically locks the AI auto-responder, tags the conversation as "Needs Human Intervention", and notifies your staff in the unified inbox. Your team steps into the conversation with the full context already visible.',
+		),
+		array(
+			'How long does it take to connect our channels and go live?',
+			'Most businesses go live within 15 to 30 minutes! Connecting WhatsApp Cloud API requires just an active phone number and a Meta Business account. Connecting Instagram, Facebook, and your Website Chat takes just a few clicks. Our onboarding team is also available to help map your first workflow for free.',
+		),
+	);
+
+	$main = array();
+	foreach ($faqs as $faq) {
+		$main[] = array(
+			'@type' => 'Question',
+			'name' => $faq[0],
+			'acceptedAnswer' => array(
+				'@type' => 'Answer',
+				'text' => $faq[1],
+			),
+		);
+	}
+
+	return array(
+		'@type' => 'FAQPage',
+		'@id' => site_seo_origin().'/#faq',
+		'url' => site_seo_origin().'/#faq',
+		'inLanguage' => 'en-IN',
+		'isPartOf' => array('@id' => site_seo_origin().'/#website'),
+		'mainEntity' => $main,
+	);
 }
 
 function site_seo_robots_txt()

@@ -1,87 +1,338 @@
 <!doctype html>
 <html lang="en-IN">
 <head>
-  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
   <?php $this->load->helper('site_seo'); echo site_seo_head_html($seo_key ?? 'home'); ?>
   <link rel="icon" type="image/svg+xml" href="<?= base_url('assets/images/logo/favicon.svg') ?>">
+  <link rel="alternate icon" href="<?= base_url('assets/images/logo/favicon.svg') ?>">
+  
+  <!-- Preconnect & Google Fonts -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800;900&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="<?= base_url('assets/website/css/landing.css') ?>?v=20261229-whatsapp">
-  <?php if (($active ?? '') === 'contact'): ?><?= sk_recaptcha_script_tag() ?><?php endif; ?>
-  <style>
-  .wa-public .wa-page-hero{padding:76px 0 67px;background:radial-gradient(ellipse at top right,#dff6e8,transparent 62%),#f4faf6;border-bottom:1px solid #dce9e2}
-  .wa-page-hero .wrap{display:grid;grid-template-columns:1.15fr .85fr;gap:40px;align-items:center}
-  .wa-page-hero h1{font-size:clamp(36px,5vw,62px);line-height:1.12;letter-spacing:-.045em;margin:14px 0;max-width:820px;color:#142b26}.wa-page-hero p{max-width:740px;font-size:17px;line-height:1.7;color:#53675c;margin-bottom:25px}
-  .wa-actions{display:flex;flex-wrap:wrap;gap:10px}.wa-card-stack{border:1px solid #cddfd4;border-radius:25px;background:#fff;padding:20px;display:grid;gap:10px;box-shadow:0 18px 54px rgba(2,67,39,.1)}
-  .wa-card-stack>span{font-size:11px;font-weight:850;letter-spacing:.1em;color:#56806b}.wa-card-stack a{display:flex;gap:12px;align-items:center;text-decoration:none;color:#17362b;background:#f3f9f4;border-radius:13px;padding:14px;font-weight:800;line-height:1.35}.wa-card-stack b{color:#087f5b;font-size:20px}.wa-section{padding:65px 0}.wa-section .card{padding:24px;scroll-margin-top:110px}
-  .wa-section .card h3{font-size:22px;letter-spacing:-.03em}.wa-section .card p{font-size:15px;line-height:1.65}.wa-section .card ul{padding-left:20px;display:grid;gap:7px;color:#436154}.wa-section .card a{font-weight:750;color:#087f5b;display:inline-block;margin-top:10px}
-  .wa-note{padding:24px;border:1px solid #dce9e2;background:#f4faf6;border-radius:17px;margin-top:30px;line-height:1.7}.wa-note a{color:#087f5b;font-weight:750}.wa-bottom{background:#e7f7ed;padding:58px 0}.wa-bottom h2{font-size:clamp(28px,4vw,42px);line-height:1.2;letter-spacing:-.04em;color:#142b26}.wa-bottom .wrap{display:flex;align-items:center;justify-content:space-between;gap:20px}.wa-bottom p{color:#53675c;margin:10px 0}
-  @media(max-width:850px){.wa-page-hero .wrap{grid-template-columns:1fr;gap:24px}.wa-public .wa-page-hero{padding:48px 0}.wa-bottom .wrap{flex-direction:column;align-items:flex-start}.wa-section{padding:45px 0}}@media(max-width:500px){.wa-actions{width:100%;align-items:stretch}.wa-actions .btn{width:100%;white-space:normal;justify-content:center}.wa-card-stack{padding:13px}}
-  </style>
+  
+  <!-- Stylesheet -->
+  <link rel="stylesheet" href="<?= base_url('assets/website/css/landing.css') ?>?v=20261228-contact">
+  <?php if (($active ?? '') === 'contact'): ?>
+  <?= sk_recaptcha_script_tag() ?>
+  <?php endif; ?>
 </head>
-<body class="wa-public">
+<body>
+
   <?php $this->load->view('website/partials/marketing_top', array('active' => $active ?? '')); ?>
+
   <main>
-    <section class="wa-page-hero">
-      <div class="wrap">
-        <div>
-          <span class="kicker"><?= htmlspecialchars($eyebrow ?? 'Talk AI Pilot') ?></span>
+    <!-- Subpage Hero Section -->
+    <section class="hero" style="padding: 70px 0 80px;">
+      <div class="wrap hero-grid">
+        <div class="hero-content">
+          <div class="hero-badges">
+            <span class="pill robot">
+              <span class="pulse-dot"></span>
+              <?= htmlspecialchars($eyebrow ?? 'Autonomous AI Robot') ?>
+            </span>
+            <span class="pill meta"><?= in_array(($active ?? ''), ['contact', 'channels'], true) ? 'WhatsApp Business API' : 'Official Meta Partner Ready' ?></span>
+          </div>
+
           <h1><?= htmlspecialchars($title) ?></h1>
-          <p><?= htmlspecialchars($lead) ?></p>
-          <?php if (empty($legal_html)): ?>
-          <div class="wa-actions"><a class="btn btn-primary btn-lg" href="<?= ($active ?? '') === 'contact' ? '#contact-form' : site_url('contact').'#contact-form' ?>">Request a demo →</a><a class="btn btn-dark btn-lg" href="https://wa.me/917598933686" data-contact-action="whatsapp">Chat on WhatsApp</a></div>
-          <?php endif; ?>
+          <p class="hero-lead"><?= htmlspecialchars($lead) ?></p>
+
+          <div class="hero-actions">
+            <a class="btn btn-primary btn-lg" href="<?= ($active ?? '') === 'contact' ? '#contact-form' : site_url('contact') ?>">
+              <span><?= in_array(($active ?? ''), ['contact', 'channels'], true) ? 'Request a Demo ↓' : 'Get Started Free →' ?></span>
+            </a>
+            <?php if (($active ?? '') !== 'pricing'): ?>
+            <a class="btn btn-dark btn-lg" href="<?= site_url('pricing') ?>">
+              <span>View Pricing Plans</span>
+            </a>
+            <?php endif; ?>
+          </div>
+
+          <div class="hero-trust">
+            <?php if (($active ?? '') === 'channels'): ?>
+            <span>✓ Official WhatsApp Cloud API</span>
+            <span>✓ Customer consent and approved templates</span>
+            <span>✓ Human handoff</span>
+            <?php elseif (($active ?? '') === 'contact'): ?>
+            <span>✓ Tamil, Tanglish &amp; English</span>
+            <span>✓ Product enquiries and orders</span>
+            <span>✓ Human handoff</span>
+            <?php else: ?>
+            <span>✓ Multi-Channel Connected</span>
+            <span>✓ Sub-Second Response Latency</span>
+            <span>✓ 100% Human Handoff Control</span>
+            <?php endif; ?>
+          </div>
         </div>
-        <?php if (empty($legal_html)): ?>
-        <aside class="wa-card-stack" aria-label="Three WhatsApp products">
-          <span>EXPLORE OUR PRODUCTS</span>
-          <a href="<?= site_url('platform') ?>#whatsapp-ai-chatbot"><b>✳</b> WhatsApp AI Chatbot</a>
-          <a href="<?= site_url('whatsapp-flows') ?>"><b>▤</b> WhatsApp Flows</a>
-          <a href="<?= site_url('whatsapp-bulk-messaging') ?>"><b>↗</b> WhatsApp Bulk Messaging</a>
-        </aside>
+
+        <?php if (!empty($hero_img)): ?>
+        <div class="hero-ui">
+          <div class="feature-visual" style="border-radius:24px;box-shadow:0 25px 60px rgba(15,23,42,0.14);">
+            <img src="<?= htmlspecialchars($hero_img) ?>" alt="<?= htmlspecialchars($hero_img_alt ?? $title) ?>" width="<?= (int) ($hero_img_width ?? 1376) ?>" height="<?= (int) ($hero_img_height ?? 768) ?>" style="aspect-ratio:16/11;object-fit:cover;width:100%;">
+            <div class="visual-overlay-card">
+              <div>
+                <?php if (($active ?? '') === 'channels'): ?>
+                  <strong>Talk AI Pilot · WhatsApp Business</strong>
+                  <small>AI replies · Bulk campaigns · WhatsApp Flows</small>
+                <?php elseif (($active ?? '') === 'solutions'): ?>
+                  <strong>Talk AI Pilot · Industry Automation</strong>
+                  <small>E-Commerce · Consulting · Travel · SaaS</small>
+                <?php elseif (($active ?? '') === 'platform'): ?>
+                  <strong>Talk AI Pilot · Cybernetic Core OS</strong>
+                  <small>0.4s Sub-Second AI · Catalog &amp; UPI Pay</small>
+                <?php else: ?>
+                  <strong>Talk AI Pilot · <?= htmlspecialchars($eyebrow ?? 'Robotic Platform') ?></strong>
+                  <small>Enterprise Autonomous Conversational OS</small>
+                <?php endif; ?>
+              </div>
+              <span class="badge" style="background:#10b981;"><?= ($active ?? '') === 'channels' ? 'WhatsApp' : 'Online &amp; Active' ?></span>
+            </div>
+          </div>
+        </div>
+        <?php else: ?>
+        <div class="hero-ui">
+          <div class="ui-main" style="padding:32px;background:#0d1629;color:#fff;border-color:rgba(255,255,255,0.1);">
+            <div style="font-size:12px;font-weight:800;color:#34d399;text-transform:uppercase;letter-spacing:0.08em;margin-bottom:12px;">
+              <?= ($active ?? '') === 'contact' ? 'WhatsApp Sales Workflow' : '⚡ Autonomous Workflow Engine' ?>
+            </div>
+            <p style="font-size:24px;margin:0 0 14px;color:#fff;font-weight:850;line-height:1.25;">
+              <?= ($active ?? '') === 'contact' ? 'From Customer Enquiry to Order' : 'Turn Customer Messages Into Revenue 24/7' ?>
+            </p>
+            <p style="color:#94a3b8;font-size:14.5px;line-height:1.65;margin:0 0 20px;">
+              <?= ($active ?? '') === 'contact' ? 'Explore how to answer product questions, collect order details and share payment links while keeping your team involved.' : 'Deploy intelligent conversational agents that understand customer questions, query inventory, issue payment links, and notify staff with zero latency.' ?>
+            </p>
+            <div style="display:grid;gap:10px;font-size:13px;font-weight:700;">
+              <div style="padding:10px 14px;background:rgba(255,255,255,0.06);border-radius:10px;border:1px solid rgba(255,255,255,0.1);display:flex;align-items:center;gap:10px;">
+                <span style="color:#34d399;">✓</span> WhatsApp Cloud API &amp; Meta Agent Connectors
+              </div>
+              <div style="padding:10px 14px;background:rgba(255,255,255,0.06);border-radius:10px;border:1px solid rgba(255,255,255,0.1);display:flex;align-items:center;gap:10px;">
+                <span style="color:#34d399;">✓</span> <?= ($active ?? '') === 'contact' ? 'Product enquiries in Tamil, Tanglish and English' : 'Instagram DMs, Reels Comments &amp; Stories' ?>
+              </div>
+              <div style="padding:10px 14px;background:rgba(255,255,255,0.06);border-radius:10px;border:1px solid rgba(255,255,255,0.1);display:flex;align-items:center;gap:10px;">
+                <span style="color:#34d399;">✓</span> <?= ($active ?? '') === 'contact' ? 'Order details and UPI payment links' : 'In-Chat UPI / Razorpay Payment Links &amp; PDF Invoices' ?>
+              </div>
+            </div>
+          </div>
+        </div>
         <?php endif; ?>
       </div>
     </section>
-    <?php if (!empty($sections)): ?>
-    <section class="wa-section" <?= ($active ?? '') === 'solutions' ? 'id="retail-whatsapp-orders"' : '' ?>>
+
+    <!-- About Story Section (If about page) -->
+    <?php if (!empty($about_story)): ?>
+    <section style="background:var(--white);border-top:1px solid var(--line);border-bottom:1px solid var(--line);">
       <div class="wrap">
-        <div class="section-head"><span class="kicker">WhatsApp Business solutions</span><h2><?= htmlspecialchars($section_title ?? (($active ?? '') === 'platform' ? 'Three products for different customer needs' : 'Choose your WhatsApp workflow')) ?></h2></div>
+        <div style="display:grid;grid-template-columns:1fr 1.3fr;gap:60px;align-items:start;">
+          <div>
+            <span class="kicker">Why Talk AI Pilot Exists</span>
+            <h2 style="font-size:clamp(30px,3.8vw,42px);font-weight:900;letter-spacing:-0.035em;margin:12px 0 20px;line-height:1.15;">
+              Customer Communication Should Never Feel Broken or Slow.
+            </h2>
+            <p style="color:var(--muted);font-size:16px;line-height:1.7;">
+              We believe every business deserves enterprise-grade conversational AI that drives real commerce without replacing the human touch.
+            </p>
+          </div>
+          <div style="display:grid;gap:18px;font-size:16px;line-height:1.7;color:#334155;">
+            <?php foreach ($about_story as $paragraph): ?>
+            <p style="margin:0;"><?= htmlspecialchars($paragraph) ?></p>
+            <?php endforeach; ?>
+          </div>
+        </div>
+
+        <?php if (!empty($about_stats)): ?>
+        <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:20px;margin-top:54px;">
+          <?php foreach ($about_stats as $stat): ?>
+          <div style="padding:26px 20px;border-radius:16px;background:var(--soft);border:1px solid var(--line);text-align:center;">
+            <strong style="display:block;font-size:38px;font-weight:900;color:#059669;letter-spacing:-0.04em;line-height:1.1;margin-bottom:6px;"><?= htmlspecialchars($stat[0]) ?></strong>
+            <span style="font-size:13px;font-weight:750;color:var(--muted);text-transform:uppercase;letter-spacing:0.04em;"><?= htmlspecialchars($stat[1]) ?></span>
+          </div>
+          <?php endforeach; ?>
+        </div>
+        <?php endif; ?>
+      </div>
+    </section>
+    <?php endif; ?>
+
+    <!-- Deep Sections Cards -->
+    <?php if (!empty($sections)): ?>
+    <section style="background:var(--soft);border-top:1px solid var(--line);border-bottom:1px solid var(--line);">
+      <div class="wrap">
+        <div class="section-head">
+          <span class="kicker"><?= !empty($page_variant) && $page_variant === 'services' ? 'Bespoke Services' : (!empty($page_variant) && $page_variant === 'about' ? 'Core Capabilities' : 'Product Breakdown') ?></span>
+          <h2>
+            <?= !empty($page_variant) && $page_variant === 'services' ? 'Complete Path from Architecture to Live AI Scaling' : (!empty($page_variant) && $page_variant === 'about' ? 'Built with Responsible, Commercial AI Principles' : (($active ?? '') === 'channels' ? 'WhatsApp Bulk Messaging, Flows and AI Chatbot' : 'Explore the Platform Modules')) ?>
+          </h2>
+          <p>
+            <?= !empty($page_variant) && $page_variant === 'services' ? 'Everything you need to successfully deploy multi-channel conversational automation.' : (($active ?? '') === 'channels' ? 'Connect customer replies, permission-based campaigns and structured enquiries on WhatsApp.' : 'Built as one unified layer combining messaging, catalog intelligence, and commerce.') ?>
+          </p>
+        </div>
+
         <div class="grid-3">
           <?php foreach ($sections as $i => $section): ?>
-          <article class="card" <?= !empty($section[3]) ? 'id="'.htmlspecialchars($section[3], ENT_QUOTES, 'UTF-8').'"' : '' ?>>
-            <span class="kicker"><?= str_pad((string)($i + 1), 2, '0', STR_PAD_LEFT) ?></span>
-            <h3><?= htmlspecialchars($section[0]) ?></h3><p><?= htmlspecialchars($section[1]) ?></p>
-            <ul><?php foreach ($section[2] as $item): ?><li><?= htmlspecialchars($item) ?></li><?php endforeach; ?></ul>
-            <?php if (($seo_key ?? '') === 'platform' && in_array($section[3] ?? '', ['whatsapp-flows','whatsapp-bulk-messaging'], true)): ?>
-            <a href="<?= site_url($section[3]) ?>">Explore <?= htmlspecialchars($section[0]) ?> →</a>
-            <?php else: ?><a href="<?= site_url('contact') ?>#contact-form">Discuss this use case →</a><?php endif; ?>
+          <article class="card">
+            <div style="width:40px;height:40px;border-radius:10px;background:#ecfdf5;border:1px solid rgba(16,185,129,0.3);color:#059669;font-weight:900;font-size:15px;display:grid;place-items:center;margin-bottom:16px;">
+              <?= str_pad((string)($i + 1), 2, '0', STR_PAD_LEFT) ?>
+            </div>
+            <h3 style="font-size:20px;margin:0 0 10px;color:var(--ink);font-weight:850;"><?= htmlspecialchars($section[0]) ?></h3>
+            <p style="margin:0 0 18px;color:var(--muted);font-size:14.5px;line-height:1.6;"><?= htmlspecialchars($section[1]) ?></p>
+            
+            <ul style="list-style:none;padding:14px 0 0;margin:0;border-top:1px solid var(--line);display:grid;gap:8px;font-size:13px;color:#334155;">
+              <?php foreach ($section[2] as $item): ?>
+              <li style="display:flex;align-items:flex-start;gap:8px;">
+                <span style="color:#10b981;font-weight:900;">✓</span>
+                <span><?= htmlspecialchars($item) ?></span>
+              </li>
+              <?php endforeach; ?>
+            </ul>
           </article>
           <?php endforeach; ?>
         </div>
-        <?php if (($active ?? '') === 'channels'): ?>
-        <div class="wa-note">Read the <a href="<?= site_url('blog/whatsapp-business-app-vs-api-india') ?>">WhatsApp Business App vs API guide</a>, <a href="https://business.whatsapp.com/policy">WhatsApp Business Messaging Policy</a> and <a href="https://developers.facebook.com/docs/whatsapp/guides/interactive-messages/">Meta’s interactive messages and Flows documentation</a>.</div>
-        <?php elseif (($active ?? '') === 'solutions'): ?>
-        <div class="wa-note">Explore <a href="<?= site_url('whatsapp-chatbot-for-boutiques') ?>">WhatsApp for boutiques</a> and <a href="<?= site_url('whatsapp-chatbot-for-bakeries') ?>">WhatsApp for bakeries</a>. See the <a href="<?= site_url('blog/tamil-whatsapp-chatbot') ?>">Tamil and Tanglish WhatsApp chatbot guide</a>.</div>
-        <?php elseif (($active ?? '') === 'pricing'): ?>
-        <div class="wa-note">Software pricing is discussed with our team. Refer to <a href="https://developers.facebook.com/documentation/business-messaging/whatsapp/pricing">Meta’s official WhatsApp pricing</a> for current message charges. Delivery depends on Meta policies and account eligibility.</div>
-        <?php endif; ?>
       </div>
     </section>
     <?php endif; ?>
-    <?php if (!empty($steps)): ?>
-    <section class="wa-section" style="background:#f4faf6"><div class="wrap"><div class="section-head"><span class="kicker">Getting started</span><h2><?= htmlspecialchars($steps_title ?? 'How to begin') ?></h2></div><div class="grid-3">
-      <?php foreach ($steps as $i => $step): ?><article class="card"><span class="kicker">STEP <?= (int)($i + 1) ?></span><h3><?= htmlspecialchars($step[0]) ?></h3><p><?= htmlspecialchars($step[1]) ?></p></article><?php endforeach; ?>
-    </div></div></section>
-    <?php endif; ?>
-    <?php if (!empty($questions)): ?>
-    <section class="wa-section"><div class="wrap"><div class="section-head"><span class="kicker">Common questions</span><h2>What to know before getting started</h2></div>
-      <div style="max-width:900px;margin:auto;display:grid;gap:12px">
-        <?php foreach ($questions as $question): ?><article class="card"><h3><?= htmlspecialchars($question[0]) ?></h3><p><?= htmlspecialchars($question[1]) ?></p></article><?php endforeach; ?>
+
+    <?php if (($active ?? '') === 'solutions'): ?>
+    <section id="retail-whatsapp-orders">
+      <div class="wrap">
+        <div class="section-head">
+          <span class="kicker">For small businesses in India</span>
+          <h2>How WhatsApp orders work for a boutique or small shop</h2>
+          <p>Start with the questions you already answer every day. A customer can browse products, ask about availability and confirm an order in the same conversation.</p>
+        </div>
+        <div class="grid-3">
+          <article class="card">
+            <h3>Answer price and stock enquiries</h3>
+            <p>For a boutique in Chennai or a home seller in Tamil Nadu, a shopper might ask whether a colour or size is in stock. Use your catalogue and current stock to answer in Tamil, Tanglish or English.</p>
+            <a href="<?= site_url('blog/tamil-whatsapp-chatbot') ?>">Read the Tamil and Tanglish chatbot guide</a>
+          </article>
+          <article class="card">
+            <h3>Take orders and collect UPI payments</h3>
+            <p>Confirm the items, quantities and total before sending a Razorpay payment link. When the payment is confirmed, send an invoice and keep the customer informed about their order.</p>
+            <a href="<?= site_url('blog/whatsapp-orders-and-upi-payments') ?>">See the WhatsApp order and payment workflow</a>
+          </article>
+          <article class="card">
+            <h3>Keep your team in control</h3>
+            <p>Let the chatbot handle routine questions while a person takes over custom requests, complaints or anything the system cannot answer reliably. Begin with a small set of popular products.</p>
+            <a href="<?= site_url('blog/whatsapp-chatbot-for-small-business-india') ?>">Read the small-business setup guide</a>
+          </article>
+        </div>
+        <p style="text-align:center;margin-top:28px;"><a class="btn btn-primary" href="<?= site_url('contact') ?>">Request a demo for your shop</a></p>
+        <p style="text-align:center;margin-top:12px;"><a href="<?= site_url('whatsapp-chatbot-for-boutiques') ?>">Explore Talk AI Pilot for boutiques and saree shops</a> · <a href="<?= site_url('whatsapp-chatbot-for-bakeries') ?>">WhatsApp order automation for bakeries and home bakers</a></p>
       </div>
-      <?php if (!empty($resources)): ?><div class="wa-note"><strong>Useful resources</strong><ul style="padding-left:20px;margin-bottom:0"><?php foreach ($resources as $resource): ?><li><a href="<?= htmlspecialchars($resource[1], ENT_QUOTES, 'UTF-8') ?>"><?= htmlspecialchars($resource[0]) ?></a></li><?php endforeach; ?></ul></div><?php endif; ?>
-    </div></section>
+    </section>
     <?php endif; ?>
+
+    <?php if (($active ?? '') === 'channels'): ?>
+    <section id="whatsapp-business-api-setup">
+      <div class="wrap">
+        <div class="section-head">
+          <span class="kicker">Plan your WhatsApp setup</span>
+          <h2>What to prepare before connecting WhatsApp Business API</h2>
+          <p>If you already sell through WhatsApp Business, start with the enquiries your team handles most often. Plan the account setup, customer consent and staff handoff before automating replies.</p>
+        </div>
+        <div class="grid-3">
+          <article class="card">
+            <h3>Choose the right account setup</h3>
+            <p>Bring your existing business number and describe how you take orders today. The right onboarding path depends on your account eligibility and whether your current setup supports the Business Platform.</p>
+            <a href="<?= site_url('blog/whatsapp-business-app-vs-api-india') ?>">Compare WhatsApp Business App and API</a>
+          </article>
+          <article class="card">
+            <h3>Plan customer replies and follow-ups</h3>
+            <p>Reply to customers during the 24-hour service window. Outside that window, use an approved template where permitted and only contact customers who have opted in. Always respect opt-out requests.</p>
+            <a href="https://business.whatsapp.com/policy">Read the WhatsApp Business Messaging Policy</a>
+          </article>
+          <article class="card">
+            <h3>Prepare a catalogue and a staff handoff</h3>
+            <p>Begin with accurate stock, prices, delivery details and frequently asked questions. Test a real product enquiry, an order and a situation that needs human help before launching.</p>
+            <a href="<?= site_url('blog/whatsapp-chatbot-for-small-business-india') ?>">Read the small-business setup guide</a>
+          </article>
+        </div>
+        <p>For structured in-chat forms, see <a href="https://developers.facebook.com/docs/whatsapp/guides/interactive-messages/">Meta's official guide to interactive messages and WhatsApp Flows</a>.</p>
+        <p style="text-align:center;margin-top:28px;"><a class="btn btn-primary" href="<?= site_url('contact') ?>#contact-form">Discuss your WhatsApp campaign or Flow</a></p>
+      </div>
+    </section>
+    <?php endif; ?>
+
+    <!-- Pricing Grid (If Pricing Page) -->
+    <?php if (!empty($pricing)): ?>
+    <section class="pricing" id="pricing-plans">
+      <div class="wrap">
+        <div class="section-head">
+          <span class="kicker">Choose Your Plan</span>
+          <h2>Clear, High-ROI Plans for Growing Teams</h2>
+          <p>All plans include official Meta Cloud API connectivity, in-chat commerce, and human handoff.</p>
+        </div>
+
+        <div class="price-grid">
+          <?php foreach ($pricing as $i => $plan): ?>
+          <article class="price-card <?= $i === 1 ? 'popular' : '' ?>">
+            <?php if ($i === 1): ?>
+            <span class="price-badge">Most Popular</span>
+            <?php endif; ?>
+
+            <div>
+              <h3><?= htmlspecialchars($plan[0]) ?></h3>
+              <p class="desc"><?= htmlspecialchars($plan[1]) ?></p>
+              <div class="amount"><?= htmlspecialchars($plan[2]) ?><small>/month</small></div>
+              <ul>
+                <?php foreach ($plan[3] as $item): ?>
+                <li><?= htmlspecialchars($item) ?></li>
+                <?php endforeach; ?>
+              </ul>
+            </div>
+            <a class="btn <?= $i === 1 ? 'btn-primary' : ($i === 2 ? 'btn-dark' : 'btn-primary') ?>" href="<?= site_url('contact') ?>">
+              <?= $i === 2 ? 'Talk to Enterprise Sales' : 'Get Started Now' ?>
+            </a>
+          </article>
+          <?php endforeach; ?>
+        </div>
+      </div>
+    </section>
+    <?php endif; ?>
+
+    <!-- Service Outcomes Highlight -->
+    <?php if (!empty($service_outcomes)): ?>
+    <section class="stats-band">
+      <div class="wrap">
+        <div class="section-head" style="margin-bottom:36px;">
+          <span class="kicker" style="background:rgba(255,255,255,0.1);color:#34d399;border-color:rgba(255,255,255,0.2);"><?= ($active ?? '') === 'contact' ? 'How We Can Help' : 'Measurable Impact' ?></span>
+          <h2 style="color:#fff;"><?= ($active ?? '') === 'contact' ? 'Talk to Us About Your Business' : 'What Changes When You Activate Robotic AI' ?></h2>
+        </div>
+        <div class="stats-grid" style="grid-template-columns:repeat(3, 1fr);">
+          <?php foreach ($service_outcomes as $outcome): ?>
+          <div class="stat-card" style="text-align:left;padding:28px 24px;">
+            <strong style="font-size:22px;color:#34d399;margin-bottom:8px;"><?= htmlspecialchars($outcome[0]) ?></strong>
+            <span style="font-size:14px;color:#cbd5e1;line-height:1.6;display:block;"><?= htmlspecialchars($outcome[1]) ?></span>
+          </div>
+          <?php endforeach; ?>
+        </div>
+      </div>
+    </section>
+    <?php endif; ?>
+
+    <!-- 4-Step Process Journey -->
+    <?php if (!empty($steps)): ?>
+    <section class="how-it-works-section">
+      <div class="wrap">
+        <div class="section-head">
+          <span class="kicker">Execution Framework</span>
+          <h2><?= htmlspecialchars($steps_title ?? 'How the Process Works') ?></h2>
+        </div>
+        <div class="steps-grid">
+          <?php foreach ($steps as $i => $step): ?>
+          <div class="step-card">
+            <div class="step-number"><?= str_pad((string)($i + 1), 2, '0', STR_PAD_LEFT) ?></div>
+            <h3><?= htmlspecialchars($step[0]) ?></h3>
+            <p><?= htmlspecialchars($step[1]) ?></p>
+            <span class="step-tag">Phase <?= $i + 1 ?></span>
+          </div>
+          <?php endforeach; ?>
+        </div>
+      </div>
+    </section>
+    <?php endif; ?>
+
     <!-- Contact Form & Topics (If Contact Page) -->
     <?php if (!empty($contact_form)): ?>
     <section id="contact-form" style="background:var(--white);">
@@ -89,10 +340,10 @@
         <div>
           <span class="kicker">Consultation &amp; Setup</span>
           <h2 style="font-size:clamp(30px,3.8vw,42px);font-weight:900;letter-spacing:-0.035em;margin:12px 0 16px;line-height:1.15;">
-            Choose your WhatsApp product
+            Plan Your WhatsApp Sales Workflow
           </h2>
           <p style="color:var(--muted);font-size:16.5px;line-height:1.7;margin-bottom:28px;">
-            Tell us which of our three WhatsApp products you need and how your business works.
+            Tell us what customers ask about and which tasks your team handles manually. We can discuss the best way to automate them.
           </p>
 
           <div style="display:grid;gap:14px;margin-bottom:28px;">
@@ -161,10 +412,13 @@
             <div style="grid-column:1/-1;display:grid;gap:6px;">
               <label for="subject" style="font-size:12px;font-weight:800;color:#334155;">What would you like to automate?</label>
               <select id="subject" name="subject" style="width:100%;padding:12px;border-radius:10px;border:1px solid var(--line);font-size:14px;background:#fff;outline:none;">
-                <option>WhatsApp AI Chatbot</option>
-                <option>WhatsApp Flows</option>
-                <option>WhatsApp Bulk Messaging</option>
-                <option>Help me choose a WhatsApp product</option>
+                <option>Set up WhatsApp Business API</option>
+                <option>Answer product, price and stock enquiries</option>
+                <option>Take orders and share UPI payment links</option>
+                <option>Collect customer enquiries and hand off to staff</option>
+                <option>Send opt-in WhatsApp bulk campaigns</option>
+                <option>Build WhatsApp Flows for enquiries or bookings</option>
+                <option>Discuss other channels or integrations</option>
               </select>
             </div>
 
@@ -190,7 +444,6 @@
     <?= site_contact_form_ajax_script('form.js-contact-ajax') ?>
     <?php endif; ?>
 
-
     <!-- Legal Terms / Privacy Documentation -->
     <?php if (!empty($legal_html)): ?>
     <section style="background:var(--soft);">
@@ -202,9 +455,30 @@
     </section>
     <?php endif; ?>
 
-
-    <?php if (empty($legal_html)): ?><section class="wa-bottom"><div class="wrap"><div><h2>See which WhatsApp product fits your business.</h2><p>Discuss the customer questions, forms or campaigns you want to use.</p></div><div class="wa-actions"><a class="btn btn-primary btn-lg" href="<?= site_url('contact') ?>#contact-form">Request a demo →</a><a class="btn btn-dark" href="tel:+917598933686" data-contact-action="call">Call us</a></div></div></section><?php endif; ?>
+    <!-- Final Call to Action Banner -->
+    <section class="cta-section">
+      <div class="wrap">
+        <div class="cta-box">
+          <div>
+            <h2><?= ($active ?? '') === 'contact' ? 'Ready to Discuss WhatsApp Automation?' : (($active ?? '') === 'channels' ? 'Ready to Try WhatsApp Bulk Messaging or Flows?' : 'Ready to Connect Your Channels with Robotic AI?') ?></h2>
+            <p>
+              <?= ($active ?? '') === 'contact' ? 'Tell us about your shop and how you handle customer enquiries and orders today.' : (($active ?? '') === 'channels' ? 'Tell us what you want to send, which customer details you need, and how your team follows up. Request a demo for your business.' : 'Join forward-thinking businesses converting chats into orders 24/7 across WhatsApp, Instagram, and Web.') ?>
+            </p>
+          </div>
+          <div class="cta-actions">
+            <a class="btn btn-white btn-lg" href="<?= ($active ?? '') === 'contact' ? '#contact-form' : site_url('contact') ?>">
+              <span><?= in_array(($active ?? ''), ['contact', 'channels'], true) ? 'Request a Demo →' : 'Start Free 14-Day Trial →' ?></span>
+            </a>
+            <a class="btn btn-outline-white" href="<?= site_url('pricing') ?>">
+              <span>Explore Pricing Plans</span>
+            </a>
+          </div>
+        </div>
+      </div>
+    </section>
   </main>
+
   <?php $this->load->view('website/partials/marketing_bottom'); ?>
+
 </body>
 </html>

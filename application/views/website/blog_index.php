@@ -22,7 +22,7 @@
         </nav>
         <span class="blog-kicker">WhatsApp guides for Indian shops</span>
         <h1>WhatsApp chatbot guides for small businesses</h1>
-        <p class="blog-lead">Practical guides to WhatsApp AI chatbot, native WhatsApp Flows, language-aware replies and consent-based bulk messaging for your business.</p>
+        <p class="blog-lead">Practical notes on selling with a WhatsApp AI chatbot: orders, UPI payment links, Tamil and Tanglish replies, invoices, and when a person should take the chat.</p>
       </div>
     </section>
     <section>

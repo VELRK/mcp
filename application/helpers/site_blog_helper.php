@@ -17,8 +17,8 @@ function site_blog_posts()
 			'slug' => 'whatsapp-business-app-vs-api-india',
 			'title' => 'WhatsApp Business App vs WhatsApp Business API: Which One Does Your Indian Business Need?',
 			'meta_title' => 'WhatsApp Business App vs API in India | Talk AI Pilot',
-			'meta_description' => 'Compare WhatsApp Business App and Cloud API in India, including AI chatbot, Flows, opt-in bulk messaging and account eligibility.',
-			'excerpt' => 'What the Business App does, when to explore the Cloud API, and how chatbot replies, Flows and bulk messaging differ.',
+			'meta_description' => 'Simple guide for Indian shop owners: the difference between the WhatsApp Business App and the API, when to switch, and how an AI chatbot fits in.',
+			'excerpt' => 'What the free Business App is good at, when a shop in India should move to the WhatsApp Business API, and where an AI chatbot fits.',
 			'date' => '2026-12-10',
 			'lastmod' => '2026-12-29',
 			'date_label' => '10 December 2026',
@@ -28,17 +28,38 @@ function site_blog_posts()
 			'keywords' => 'whatsapp business api india, whatsapp business app vs api, whatsapp business api for small business, whatsapp api chatbot india, how to get whatsapp business api, whatsapp automation for small business',
 			'body_view' => 'website/blog/articles/app_vs_api',
 			'faqs' => array(
-				array('q' => 'What is the difference between the WhatsApp Business App and API?', 'a' => 'The app is useful for manual replies. The API connects WhatsApp to software for permitted business messaging, chatbots and interactive forms.'),
-				array('q' => 'Can I keep my existing number?', 'a' => 'Meta coexistence is available for eligible numbers through compatible onboarding. Confirm your account eligibility before changing setup.'),
-				array('q' => 'What does Talk AI Pilot offer?', 'a' => 'WhatsApp AI Chatbot, WhatsApp Flows and WhatsApp Bulk Messaging for opted-in recipients.'),
+				array(
+					'q' => 'What is the difference between the WhatsApp Business App and the API?',
+					'a' => 'The WhatsApp Business App is the free app on a phone. You type replies, use quick replies, and can send a limited broadcast. The WhatsApp Business API, also called the Cloud API, connects that business number to software so more than one person can reply, and a chatbot can answer from your prices, stock, and shop rules.',
+				),
+				array(
+					'q' => 'Can I keep my existing WhatsApp Business number when connecting the API?',
+					'a' => 'Eligible businesses can use Meta coexistence to keep the Business App and Cloud API on the same number through a compatible onboarding flow. Confirm eligibility, supported app features, chat history options and charges with your provider before changing your account.',
+				),
+				array(
+					'q' => 'How do I get the WhatsApp Business API in India?',
+					'a' => 'Create a Meta Business account, choose a phone number that can receive a verification code, set a display name Meta can review, and connect through a provider on the official WhatsApp Cloud API. Then add the message templates you will send after an open chat ends. Talk AI Pilot can do that connection.',
+				),
+				array(
+					'q' => 'Does the WhatsApp Business API include the green tick?',
+					'a' => 'No. The green tick is Meta\'s verified badge. It is not turned on by installing the Business App or by connecting the API. Meta reviews notable businesses separately. A shop can sell on WhatsApp without a green tick.',
+				),
+				array(
+					'q' => 'How much does the WhatsApp Business API cost?',
+					'a' => 'Meta generally charges for delivered business messages, based on message category and the recipient\'s country. Free allowances may apply. Meta Business Agent messages have token-based charges. Check Meta\'s current pricing; Talk AI Pilot\'s software subscription is separate.',
+				),
+				array(
+					'q' => 'Can a small shop use a WhatsApp chatbot without a website?',
+					'a' => 'Yes. The customer stays in WhatsApp. You need a product list with prices and stock, short answers for delivery and shop hours, a number on the WhatsApp Cloud API, and a person who can take over when the question is not routine.',
+				),
 			),
 		),
 		array(
 			'slug' => 'whatsapp-chatbot-for-small-business-india',
 			'title' => 'WhatsApp Chatbot for Small Business in India: A Practical Guide',
 			'meta_title' => 'WhatsApp Chatbot for Small Business in India | Guide',
-			'meta_description' => 'Practical WhatsApp chatbot guide for Indian small businesses: product FAQs, native WhatsApp Flows, regional languages and opt-in bulk messaging.',
-			'excerpt' => 'Learn what to automate with a WhatsApp chatbot, when to use Flows, and how to send consent-based customer updates.',
+			'meta_description' => 'WhatsApp chatbot guide for small businesses in India: Cloud API replies, price and stock, UPI payment links, invoices, and when a person should take over.',
+			'excerpt' => 'What to automate on your business WhatsApp number, what to leave to a person, and how to set up the first week without a new website.',
 			'date' => $date,
 			'lastmod' => '2026-12-29',
 			'date_label' => $dateLabel,
@@ -48,37 +69,63 @@ function site_blog_posts()
 			'keywords' => 'whatsapp chatbot for small business, whatsapp ai chatbot india',
 			'body_view' => 'website/blog/articles/small_business',
 			'faqs' => array(
-				array('q' => 'Does a small shop need a website?', 'a' => 'A customer can message your business on WhatsApp. Prepare accurate FAQs and discuss your account setup.'),
-				array('q' => 'Which languages are supported?', 'a' => 'Talk AI Pilot supports Tamil, Tanglish and English chatbot conversations.'),
-				array('q' => 'How do I send bulk messages?', 'a' => 'Use a relevant opted-in audience, approved templates as applicable, and respect opt-outs.'),
+				array(
+					'q' => 'Does a small shop need a website before using a WhatsApp chatbot?',
+					'a' => 'No. The customer stays in WhatsApp. You do need a product list with prices and stock, short answers for delivery and shop hours, and a person who can take over when the question is not routine.',
+				),
+				array(
+					'q' => 'Is this connected to official WhatsApp?',
+					'a' => 'Talk AI Pilot connects through the official WhatsApp Cloud API. Customers message your business number. It is not a tool that controls a personal WhatsApp account by scanning a screen.',
+				),
+				array(
+					'q' => 'Which languages can the bot reply in?',
+					'a' => 'English, Tamil, Tanglish, and Hindi. The same WhatsApp chat can follow the language the customer uses.',
+				),
+				array(
+					'q' => 'What do the plans cost?',
+					'a' => 'Monthly plans are ₹999, ₹2,999, and ₹5,999. Compare them on the pricing page. Meta WhatsApp messaging and applicable AI usage charges are separate from the software plan.',
+				),
 			),
 		),
 		array(
 			'slug' => 'whatsapp-orders-and-upi-payments',
-			'title' => 'WhatsApp Order Enquiries and UPI: Keep Payment Verification Separate',
-			'meta_title' => 'WhatsApp Order Enquiries & UPI Verification | Guide',
-			'meta_description' => 'Educational guide: collect structured order enquiries on WhatsApp and independently verify UPI payments. Talk AI Pilot does not provide payment processing.',
-			'excerpt' => 'Collect product preferences, review the order enquiry and verify payments separately with your own payment provider.',
+			'title' => 'How to Take Orders and UPI Payments on WhatsApp Automatically',
+			'meta_title' => 'Take Orders and UPI Payments on WhatsApp | Guide',
+			'meta_description' => 'How a WhatsApp order bot shows price and stock, builds a cart, and sends a Razorpay UPI link for GPay, PhonePe or Paytm, plus a PDF invoice and delivery update.',
+			'excerpt' => 'Show the product, confirm the cart, send one UPI payment link, and follow with an invoice and a delivery update without retyping the bill.',
 			'date' => $date,
 			'lastmod' => '2026-12-29',
 			'date_label' => $dateLabel,
-			'image' => 'assets/seo/blog-upi-payments.png?v=3',
-			'image_webp' => 'assets/seo/blog-upi-payments.webp?v=3',
-			'image_alt' => 'Illustration reading WhatsApp order enquiries and separate payment verification',
-			'keywords' => 'WhatsApp order enquiry, WhatsApp Flow product enquiry, UPI payment verification',
+			'image' => 'assets/seo/blog-upi-payments.png?v=2',
+			'image_webp' => 'assets/seo/blog-upi-payments.webp',
+			'image_alt' => 'Cover image reading Orders and UPI Payments on WhatsApp, on a dark green Talk AI Pilot background',
+			'keywords' => 'whatsapp order bot, whatsapp payment link, upi payment on whatsapp',
 			'body_view' => 'website/blog/articles/upi_payments',
 			'faqs' => array(
-				array('q' => 'Can Talk AI Pilot process UPI payments?', 'a' => 'No. Talk AI Pilot currently provides AI Chatbot, WhatsApp Flows and Bulk Messaging, not payment processing or invoicing.'),
-				array('q' => 'What should an order enquiry contain?', 'a' => 'Item, quantity, variant and contact preference, with actual availability and total confirmed by the business.'),
-				array('q' => 'How should a business verify payment?', 'a' => 'Check the transaction in the business’s own bank or payment-provider dashboard before dispatch.'),
+				array(
+					'q' => 'Can a customer pay with GPay, PhonePe, or Paytm from the chat?',
+					'a' => 'The bot sends a Razorpay payment link in the WhatsApp chat. The customer opens it and pays by UPI in GPay, PhonePe, or Paytm, or by another method the link offers. The payment page is Razorpay. The result comes back to the order.',
+				),
+				array(
+					'q' => 'Does the bot show whether an item is in stock?',
+					'a' => 'Yes. It can show the product with its price and stock, and the customer can add it to a cart in the same WhatsApp chat.',
+				),
+				array(
+					'q' => 'When should a person take over an order chat?',
+					'a' => 'Hand the chat to a person for a custom request, a complaint, a payment that does not match the order, or any time the customer asks to talk to someone. The person sees the messages already sent.',
+				),
+				array(
+					'q' => 'Can the customer get an invoice on WhatsApp?',
+					'a' => 'After payment, the bot can send a PDF invoice in the chat. It can also send a delivery update when the order moves.',
+				),
 			),
 		),
 		array(
 			'slug' => 'tamil-whatsapp-chatbot',
 			'title' => 'Tamil WhatsApp Chatbot: Sell to Customers in Tamil and Tanglish',
 			'meta_title' => 'Tamil WhatsApp Chatbot for Tamil Nadu Shops | Guide',
-			'meta_description' => 'Tamil and Tanglish WhatsApp AI chatbot guide: sample customer questions, product details, structured WhatsApp Flows and opt-in messages.',
-			'excerpt' => 'Learn how to answer Tamil and Tanglish customer questions clearly and collect structured product preferences in WhatsApp.',
+			'meta_description' => 'Tamil WhatsApp chatbot for shops in Tamil Nadu. Reply in Tamil and Tanglish, keep product names clear, and take carts, UPI links, and invoices on WhatsApp.',
+			'excerpt' => 'Reply in Tamil script or Tanglish on one business number, keep the product name as printed, and take the UPI payment in the same chat.',
 			'date' => $date,
 			'date_label' => $dateLabel,
 			'image' => 'assets/seo/blog-tamil.png?v=2',
@@ -87,12 +134,24 @@ function site_blog_posts()
 			'keywords' => 'tamil whatsapp chatbot, whatsapp chatbot tamil nadu',
 			'body_view' => 'website/blog/articles/tamil',
 			'faqs' => array(
-				array('q' => 'What is Tanglish?', 'a' => 'Tanglish is Tamil written using English letters, such as indha colour iruka.'),
-				array('q' => 'Can customers message in Tamil script?', 'a' => 'Talk AI Pilot supports Tamil, Tanglish and English chatbot conversations. Test your own business questions in a demo.'),
-				array('q' => 'Should product codes be translated?', 'a' => 'Keep exact codes, names and sizes as printed, and explain the response in the customer’s language.'),
+				array(
+					'q' => 'What is Tanglish in a WhatsApp chat?',
+					'a' => 'Tanglish is Tamil written in English letters. A customer might type "indha colour iruka" or "size M available ah" instead of Tamil script. A Tamil WhatsApp chatbot should understand both.',
+				),
+				array(
+					'q' => 'Do I need a separate WhatsApp number for Tamil?',
+					'a' => 'No. One business number on the WhatsApp Cloud API can reply in Tamil, Tanglish, English, and Hindi in the same thread.',
+				),
+				array(
+					'q' => 'Should product names be translated into Tamil?',
+					'a' => 'Keep the product name, size, and code as you print them on the label. Explain the price, the stock, and how to order in Tamil or Tanglish around that name.',
+				),
+				array(
+					'q' => 'Can a Tamil chat still collect a UPI payment?',
+					'a' => 'Yes. The cart, Razorpay payment link, PDF invoice, and delivery update work in a Tamil or Tanglish conversation the same way they do in English.',
+				),
 			),
 		),
-
 	);
 }
 
