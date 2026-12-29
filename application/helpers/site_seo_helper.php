@@ -49,11 +49,12 @@ function site_seo_pages()
 		),
 		'platform' => array(
 			'path' => 'platform',
+			'lastmod' => '2026-12-29',
 			'priority' => '0.8',
 			'software' => false,
 			'faq' => false,
-			'title' => 'WhatsApp AI Chatbot Platform for India | Talk AI Pilot',
-			'description' => 'WhatsApp chatbot for business: product replies, order capture, UPI and Razorpay payment links, PDF invoices and human handoff for sales teams in India.',
+			'title' => 'WhatsApp Business Automation Platform | Talk AI Pilot',
+			'description' => 'Explore Talk AI Pilot’s WhatsApp AI chatbot, interactive Flows, opt-in campaigns and configured commerce tools for businesses in India. Request a demo.',
 		),
 		'channels' => array(
 			'path' => 'channels',
@@ -61,7 +62,7 @@ function site_seo_pages()
 			'priority' => '0.8',
 			'software' => false,
 			'faq' => false,
-			'title' => 'WhatsApp Business API, Bulk Messaging & Flows | Talk AI Pilot',
+			'title' => 'WhatsApp API, Bulk Messaging & Flows | Talk AI Pilot',
 			'description' => 'WhatsApp Business API for India: opt-in bulk messaging, WhatsApp Flows for enquiries and bookings, AI customer replies and orders. Request a demo.',
 		),
 		'solutions' => array(
@@ -97,8 +98,8 @@ function site_seo_pages()
 			'priority' => '0.9',
 			'software' => true,
 			'faq' => false,
-			'title' => 'WhatsApp Order and Payment Bot Pricing | Talk AI Pilot',
-			'description' => 'WhatsApp order and payment bot pricing in India: Starter ₹999, Growth ₹2,999 and Business ₹5,999 per month, with invoices and human handoff. For Indian shops.',
+			'title' => 'WhatsApp Business Automation Pricing | Talk AI Pilot',
+			'description' => 'Compare Talk AI Pilot plan options for WhatsApp business automation in India. Discuss your chatbot, Flow and bulk messaging needs before choosing a plan.',
 		),
 		'about' => array(
 			'path' => 'about',
@@ -122,8 +123,8 @@ function site_seo_pages()
 			'priority' => '0.7',
 			'software' => false,
 			'faq' => false,
-			'title' => 'Contact Talk AI Pilot | WhatsApp AI Chatbot',
-			'description' => 'Talk to Talk AI Pilot about WhatsApp AI chatbot setup for your business in India. Call or WhatsApp +91 75989 33686, or request a demo online.',
+			'title' => 'Request a WhatsApp Business Demo | Talk AI Pilot',
+			'description' => 'Explore WhatsApp AI chatbot, Flows and bulk messaging for your business. Call or WhatsApp +91 75989 33686 or request a demo online.',
 		),
 		'privacy' => array(
 			'path' => 'privacy',

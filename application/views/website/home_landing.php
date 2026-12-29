@@ -129,7 +129,7 @@
           </h1>
 
           <p class="hero-lead">
-            Connect <strong>WhatsApp Cloud API, Instagram DMs, Facebook, YouTube Comments, Website Chat &amp; Mobile Apps</strong> into one robotic brain. Instant 0.4s replies, catalogue recommendations, UPI payment links &amp; flawless human handoff — 24/7. Also collect customer enquiries with <strong>WhatsApp Flows</strong> and send consent-based <strong>WhatsApp Bulk Messaging</strong> campaigns.
+            Start with <strong>WhatsApp Cloud API</strong> for AI-assisted customer replies, catalogue enquiries, configured payment links and staff handoff. Collect customer enquiries with <strong>WhatsApp Flows</strong> and send consent-based <strong>WhatsApp Bulk Messaging</strong> campaigns. Discuss Instagram DMs, Facebook, YouTube Comments, Website Chat &amp; Mobile Apps requirements during your demo.
           </p>
 
           <div class="hero-actions">
@@ -721,21 +721,21 @@
             <tbody>
               <tr>
                 <td class="comp-feature">Response Speed (Latency)</td>
-                <td><span class="comp-bad">✗ 15 - 45 mins</span></td>
-                <td><span class="comp-bad">✗ 3 - 10 seconds</span></td>
-                <td class="winner-col"><span class="comp-good">✓ Under 0.4s (Instant)</span></td>
+                <td><span class="comp-bad">Depends on staffing</span></td>
+                <td><span class="comp-bad">Depends on bot setup</span></td>
+                <td class="winner-col"><span class="comp-good">✓ AI-assisted replies; speed varies</span></td>
               </tr>
               <tr>
                 <td class="comp-feature">Operating Availability</td>
-                <td><span class="comp-bad">✗ 9am - 6pm business hours</span></td>
+                <td><span class="comp-bad">Depends on staff hours</span></td>
                 <td><span class="comp-good">✓ 24/7 basic</span></td>
-                <td class="winner-col"><span class="comp-good">✓ 24/7/365 Autonomous</span></td>
+                <td class="winner-col"><span class="comp-good">✓ Automated replies when enabled</span></td>
               </tr>
               <tr>
                 <td class="comp-feature">Multi-Channel Synchronization</td>
                 <td><span class="comp-bad">✗ Disconnected inboxes</span></td>
                 <td><span class="comp-bad">✗ Single channel only</span></td>
-                <td class="winner-col"><span class="comp-good">✓ WhatsApp, IG, FB, YT &amp; Web Synced</span></td>
+                <td class="winner-col"><span class="comp-good">✓ WhatsApp; discuss other channels</span></td>
               </tr>
               <tr>
                 <td class="comp-feature">In-Chat Product Catalog &amp; Stock</td>
@@ -753,13 +753,13 @@
                 <td class="comp-feature">Language Understanding</td>
                 <td><span class="comp-bad">✗ Dependent on staff</span></td>
                 <td><span class="comp-bad">✗ Rigid exact keywords</span></td>
-                <td class="winner-col"><span class="comp-good">✓ 50+ Languages &amp; Hinglish NLP</span></td>
+                <td class="winner-col"><span class="comp-good">✓ Tamil, Tanglish &amp; English</span></td>
               </tr>
               <tr>
                 <td class="comp-feature">Human Handoff Workflow</td>
                 <td><span class="comp-good">✓ Native human</span></td>
                 <td><span class="comp-bad">✗ Broken or non-existent</span></td>
-                <td class="winner-col"><span class="comp-good">✓ Flawless One-Click Handoff</span></td>
+                <td class="winner-col"><span class="comp-good">✓ Staff handoff</span></td>
               </tr>
             </tbody>
           </table>
@@ -774,20 +774,20 @@
       <div class="wrap">
         <div class="stats-grid">
           <div class="stat-card">
-            <strong>10M+</strong>
-            <span>Messages Processed Globally</span>
+            <strong>AI</strong>
+            <span>Customer Enquiry Replies</span>
           </div>
           <div class="stat-card">
-            <strong>0.38s</strong>
-            <span>Average Auto-Reply Latency</span>
+            <strong>Flows</strong>
+            <span>Interactive Enquiry Forms</span>
           </div>
           <div class="stat-card">
-            <strong>3.8x</strong>
-            <span>Lift in Lead-to-Order Conversion</span>
+            <strong>Opt-in</strong>
+            <span>Relevant Bulk Campaigns</span>
           </div>
           <div class="stat-card">
-            <strong>99.99%</strong>
-            <span>Cloud API Uptime Guarantee</span>
+            <strong>Handoff</strong>
+            <span>Staff Follow-up for Complex Requests</span>
           </div>
         </div>
       </div>

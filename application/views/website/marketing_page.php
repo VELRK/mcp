@@ -80,7 +80,7 @@
                   <small>E-Commerce · Consulting · Travel · SaaS</small>
                 <?php elseif (($active ?? '') === 'platform'): ?>
                   <strong>Talk AI Pilot · Cybernetic Core OS</strong>
-                  <small>0.4s Sub-Second AI · Catalog &amp; UPI Pay</small>
+                  <small>AI-Assisted Replies · Catalog &amp; UPI Pay</small>
                 <?php else: ?>
                   <strong>Talk AI Pilot · <?= htmlspecialchars($eyebrow ?? 'Robotic Platform') ?></strong>
                   <small>Enterprise Autonomous Conversational OS</small>
@@ -100,7 +100,7 @@
               <?= ($active ?? '') === 'contact' ? 'From Customer Enquiry to Order' : 'Turn Customer Messages Into Revenue 24/7' ?>
             </p>
             <p style="color:#94a3b8;font-size:14.5px;line-height:1.65;margin:0 0 20px;">
-              <?= ($active ?? '') === 'contact' ? 'Explore how to answer product questions, collect order details and share payment links while keeping your team involved.' : 'Deploy intelligent conversational agents that understand customer questions, query inventory, issue payment links, and notify staff with zero latency.' ?>
+              <?= ($active ?? '') === 'contact' ? 'Explore how to answer product questions, collect order details and share payment links while keeping your team involved.' : 'Use AI-assisted replies for customer questions, catalog enquiries and configured payment links, with staff available for follow-up.' ?>
             </p>
             <div style="display:grid;gap:10px;font-size:13px;font-weight:700;">
               <div style="padding:10px 14px;background:rgba(255,255,255,0.06);border-radius:10px;border:1px solid rgba(255,255,255,0.1);display:flex;align-items:center;gap:10px;">

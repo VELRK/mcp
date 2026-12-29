@@ -13,7 +13,7 @@ class Marketing_site extends CI_Controller {
             'seo_key' => 'platform',
             'eyebrow' => 'Autonomous Robotic AI Platform',
             'title' => 'WhatsApp AI Chatbot Platform for Business Sales',
-            'lead' => 'Connect WhatsApp Cloud API, Instagram DMs, Facebook, YouTube & Web Chat into one robotic brain. Autonomous 0.4s replies, catalog search, in-chat payments, PDF invoices, and seamless human handoff.',
+            'lead' => 'Start with WhatsApp Cloud API: AI-assisted customer replies, interactive WhatsApp Flows and opt-in bulk campaigns. Explore catalog search, payment links, invoices and staff handoff according to your setup; discuss other channel requirements during your demo.',
             'hero_img' => base_url('assets/images/website/platform_ai_core.jpg'),
             'hero_img_alt' => 'Talk AI Pilot Robotic AI Cybernetic Core OS & Inventory Matching Dashboard',
             'hero_img_width' => 1376,
@@ -21,8 +21,8 @@ class Marketing_site extends CI_Controller {
             'sections' => [
                 [
                     'Autonomous Multi-Channel AI Agent',
-                    'Deliver human-grade auto-replies across WhatsApp, Instagram, Messenger, and Web with sub-second latency.',
-                    ['Sub-second response speed (< 0.4s)', 'Natural multi-lingual NLP (50+ languages & Hinglish)', 'Live product catalog and stock matching', 'Intent classification & smart lead qualification']
+                    'Help businesses answer customer enquiries on WhatsApp; discuss Instagram, Messenger and Web integration needs in your demo. Response times depend on the configuration and service availability.',
+                    ['AI-assisted replies when enabled', 'Tamil, Tanglish and English customer enquiries', 'Live product catalog and stock matching', 'Intent classification & smart lead qualification']
                 ],
                 [
                     'In-Chat Commerce & Instant Payments',
@@ -52,15 +52,15 @@ class Marketing_site extends CI_Controller {
             ],
             'steps_title' => 'How the Robotic Platform Architecture Operates',
             'steps' => [
-                ['Ingest', 'Inbound message, comment, or app event arrives via cloud webhook in < 50ms.'],
+                ['Ingest', 'Incoming messages arrive through the configured cloud webhook.'],
                 ['Analyze', 'Robotic NLP engine classifies intent, parses language, and retrieves live inventory & FAQs.'],
-                ['Execute', 'Autonomous agent auto-replies in 0.4s, presents product cards, or generates UPI payment links.'],
+                ['Execute', 'The configured agent responds, presents product information or shares payment links where enabled.'],
                 ['Handoff', 'Leads sync with CRM 360, and complex moments gracefully transfer to staff with full context.'],
             ],
             'service_outcomes' => [
-                ['< 0.4s Response Time', 'Customers receive instant, accurate answers 24/7 without waiting in operator queues.'],
-                ['3.8x Conversion Lift', 'Shoppers discover products, pay via UPI, and receive invoices directly in chat.'],
-                ['65% Cost Reduction', 'Robotic AI resolves repetitive inquiries, letting your human team focus on VIP deals.'],
+                ['AI-Assisted Replies', 'Handle common customer questions when your WhatsApp automation is enabled.'],
+                ['Structured Customer Enquiries', 'Use conversational replies and Flows to collect details, then guide interested customers to the next step.'],
+                ['Reduce Repetitive Work', 'Automate routine enquiries so your team can focus on complex questions and follow-up.'],
             ]
         ]);
     }
