@@ -154,6 +154,11 @@ class Marketing_site extends CI_Controller {
                     ['Product catalogue, variant and stock enquiries', 'Cart confirmation and Razorpay UPI payment links', 'PDF invoices and order status updates', 'Staff handoff for custom orders or exchanges']
                 ],
                 [
+                    'Real Estate Builders & Property Consultants',
+                    'For property teams in Tamil Nadu, use WhatsApp Flows to collect a buyer’s location, property type, budget range and preferred site-visit time in one enquiry. A member of your team can then confirm availability and follow up personally.',
+                    ['AI-assisted replies to common project enquiries in Tamil, Tanglish or English', 'Interactive property enquiry form with location, property type and budget', 'Preferred viewing date and time request, subject to staff confirmation', 'Relevant project updates for customers who opt in to receive them']
+                ],
+                [
                     'Professional Consulting & B2B Services',
                     'Automate client inquiries, discovery call scheduling, consultation reminders, and service proposals.',
                     ['Client requirements qualification', 'Discovery call scheduling with Google/Outlook calendar sync', 'Automated meeting reminders to reduce no-shows', 'Proposal & quotation delivery via WhatsApp']
