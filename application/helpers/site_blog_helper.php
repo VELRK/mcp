@@ -14,6 +14,39 @@ function site_blog_posts()
 
 	return array(
 		array(
+			'slug' => 'whatsapp-flows-lead-capture-india',
+			'title' => 'WhatsApp Flows for Lead Capture in India: A Practical Guide',
+			'meta_title' => 'WhatsApp Flows for Lead Capture in India | Talk AI Pilot',
+			'meta_description' => 'Learn to use WhatsApp Flows for qualified enquiries, callback requests and appointments in India, with chatbot and consent-based campaign examples.',
+			'excerpt' => 'Design a short enquiry Flow for a boutique, property team or training centre, then measure submissions and qualified leads.',
+			'date' => '2026-12-30',
+			'lastmod' => '2026-12-30',
+			'date_label' => '30 December 2026',
+			'image' => 'assets/seo/blog-whatsapp-flows-lead-capture.png',
+			'image_webp' => 'assets/seo/blog-whatsapp-flows-lead-capture.webp',
+			'image_alt' => 'WhatsApp Flows for lead capture in India: short enquiry form and staff follow-up',
+			'keywords' => 'WhatsApp Flows for lead capture, WhatsApp lead generation India, WhatsApp enquiry form, WhatsApp Flows appointment requests',
+			'body_view' => 'website/blog/articles/whatsapp_flows_lead_capture',
+			'faqs' => array(
+				array(
+					'q' => 'What is the difference between a WhatsApp chatbot and a WhatsApp Flow?',
+					'a' => 'A chatbot answers conversational questions. A Flow collects structured information in a short interactive experience. A business can use both, with staff confirming requests when necessary.',
+				),
+				array(
+					'q' => 'Can I use a WhatsApp Flow for appointment requests?',
+					'a' => 'Yes. A Flow can collect the preferred service, date and time. Unless availability is confirmed by the business, treat the submission as a request, not a confirmed appointment.',
+				),
+				array(
+					'q' => 'Can I send a WhatsApp Flow to a list of new prospects?',
+					'a' => 'Only contact recipients who have agreed to receive appropriate business messages. Use the correct approved template when required and honor opt-outs. An approved template does not grant consent.',
+				),
+				array(
+					'q' => 'How do I measure leads from a WhatsApp Flow?',
+					'a' => 'Count completed submissions, then separately record the enquiries your team qualifies and the appointments or sales it confirms. Do not count every submission as a sale.',
+				),
+			),
+		),
+		array(
 			'slug' => 'whatsapp-business-app-vs-api-india',
 			'title' => 'WhatsApp Business App vs WhatsApp Business API: Which One Does Your Indian Business Need?',
 			'meta_title' => 'WhatsApp Business App vs API in India | Talk AI Pilot',
