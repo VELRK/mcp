@@ -115,6 +115,14 @@ $workspaceRole = $is_super ? 'Platform Admin' : ($is_vendor ? 'Store Workspace' 
               <?php endif; ?>
             </ul>
           </li>
+          <?php if ($is_super || ($is_vendor && in_array($adminRole, ['vendor','vendor_admin','admin','superadmin'], true))): ?>
+          <li class="<?= $open(['marketing-hub','marketing_hub']) ?>">
+            <a href="<?= site_url('admin/marketing-hub') ?>" class="<?= in_array($uri, ['marketing-hub','marketing_hub'], true) ? 'active' : '' ?>">
+              <i class="mdi mdi-chart-timeline-variant"></i>
+              <span>Marketing Hub</span>
+            </a>
+          </li>
+          <?php endif; ?>
           <li class="<?= $open(['contacts']) ?>">
             <a href="<?= site_url('admin/contacts') ?>" class="<?= sk_active($uri, 'contacts') ?>">
               <i class="mdi mdi-email-outline"></i>

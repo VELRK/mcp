@@ -972,3 +972,9 @@ $route['admin/call-centre/save-department']    = 'admin/Call_centre/save_departm
 $route['admin/call-centre/save-employee']      = 'admin/Call_centre/save_employee';
 $route['admin/call-centre/schedule-callback']  = 'admin/Call_centre/schedule_callback';
 $route['admin/call-centre/supervisor/(:num)']  = 'admin/Call_centre/supervisor_action/$1';
+
+// Marketing Hub (tenant/number scoped; writes require POST and CSRF).
+$route['admin/marketing-hub'] = 'admin/Marketing_hub/index';
+$route['admin/marketing-hub/action']['POST'] = 'admin/Marketing_hub/action';
+$route['admin/marketing-hub/simulate']['POST'] = 'admin/Marketing_hub/simulate';
+$route['cron/marketing-journeys'] = 'cron/Marketing_journeys/run';
