@@ -37,8 +37,8 @@
         <aside class="wa-card-stack" aria-label="Three WhatsApp products">
           <span>EXPLORE OUR PRODUCTS</span>
           <a href="<?= site_url('platform') ?>#whatsapp-ai-chatbot"><b>✳</b> WhatsApp AI Chatbot</a>
-          <a href="<?= site_url('platform') ?>#whatsapp-flows"><b>▤</b> WhatsApp Flows</a>
-          <a href="<?= site_url('platform') ?>#whatsapp-bulk-messaging"><b>↗</b> WhatsApp Bulk Messaging</a>
+          <a href="<?= site_url('whatsapp-flows') ?>"><b>▤</b> WhatsApp Flows</a>
+          <a href="<?= site_url('whatsapp-bulk-messaging') ?>"><b>↗</b> WhatsApp Bulk Messaging</a>
         </aside>
         <?php endif; ?>
       </div>
@@ -46,14 +46,16 @@
     <?php if (!empty($sections)): ?>
     <section class="wa-section" <?= ($active ?? '') === 'solutions' ? 'id="retail-whatsapp-orders"' : '' ?>>
       <div class="wrap">
-        <div class="section-head"><span class="kicker">WhatsApp Business solutions</span><h2><?= ($active ?? '') === 'platform' ? 'Three products for different customer needs' : 'Choose your WhatsApp workflow' ?></h2></div>
+        <div class="section-head"><span class="kicker">WhatsApp Business solutions</span><h2><?= htmlspecialchars($section_title ?? (($active ?? '') === 'platform' ? 'Three products for different customer needs' : 'Choose your WhatsApp workflow')) ?></h2></div>
         <div class="grid-3">
           <?php foreach ($sections as $i => $section): ?>
           <article class="card" <?= !empty($section[3]) ? 'id="'.htmlspecialchars($section[3], ENT_QUOTES, 'UTF-8').'"' : '' ?>>
             <span class="kicker"><?= str_pad((string)($i + 1), 2, '0', STR_PAD_LEFT) ?></span>
             <h3><?= htmlspecialchars($section[0]) ?></h3><p><?= htmlspecialchars($section[1]) ?></p>
             <ul><?php foreach ($section[2] as $item): ?><li><?= htmlspecialchars($item) ?></li><?php endforeach; ?></ul>
-            <a href="<?= site_url('contact') ?>#contact-form">Discuss this use case →</a>
+            <?php if (($seo_key ?? '') === 'platform' && in_array($section[3] ?? '', ['whatsapp-flows','whatsapp-bulk-messaging'], true)): ?>
+            <a href="<?= site_url($section[3]) ?>">Explore <?= htmlspecialchars($section[0]) ?> →</a>
+            <?php else: ?><a href="<?= site_url('contact') ?>#contact-form">Discuss this use case →</a><?php endif; ?>
           </article>
           <?php endforeach; ?>
         </div>
@@ -71,6 +73,14 @@
     <section class="wa-section" style="background:#f4faf6"><div class="wrap"><div class="section-head"><span class="kicker">Getting started</span><h2><?= htmlspecialchars($steps_title ?? 'How to begin') ?></h2></div><div class="grid-3">
       <?php foreach ($steps as $i => $step): ?><article class="card"><span class="kicker">STEP <?= (int)($i + 1) ?></span><h3><?= htmlspecialchars($step[0]) ?></h3><p><?= htmlspecialchars($step[1]) ?></p></article><?php endforeach; ?>
     </div></div></section>
+    <?php endif; ?>
+    <?php if (!empty($questions)): ?>
+    <section class="wa-section"><div class="wrap"><div class="section-head"><span class="kicker">Common questions</span><h2>What to know before getting started</h2></div>
+      <div style="max-width:900px;margin:auto;display:grid;gap:12px">
+        <?php foreach ($questions as $question): ?><article class="card"><h3><?= htmlspecialchars($question[0]) ?></h3><p><?= htmlspecialchars($question[1]) ?></p></article><?php endforeach; ?>
+      </div>
+      <?php if (!empty($resources)): ?><div class="wa-note"><strong>Useful resources</strong><ul style="padding-left:20px;margin-bottom:0"><?php foreach ($resources as $resource): ?><li><a href="<?= htmlspecialchars($resource[1], ENT_QUOTES, 'UTF-8') ?>"><?= htmlspecialchars($resource[0]) ?></a></li><?php endforeach; ?></ul></div><?php endif; ?>
+    </div></section>
     <?php endif; ?>
     <!-- Contact Form & Topics (If Contact Page) -->
     <?php if (!empty($contact_form)): ?>

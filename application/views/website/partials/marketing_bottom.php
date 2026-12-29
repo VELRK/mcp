@@ -7,8 +7,8 @@
         </div>
         <div><div class="footer-title">Products</div><div class="footer-links">
           <a href="<?= site_url('platform') ?>#whatsapp-ai-chatbot">WhatsApp AI Chatbot</a>
-          <a href="<?= site_url('platform') ?>#whatsapp-flows">WhatsApp Flows</a>
-          <a href="<?= site_url('platform') ?>#whatsapp-bulk-messaging">WhatsApp Bulk Messaging</a>
+          <a href="<?= site_url('whatsapp-flows') ?>">WhatsApp Flows</a>
+          <a href="<?= site_url('whatsapp-bulk-messaging') ?>">WhatsApp Bulk Messaging</a>
           <a href="<?= site_url('channels') ?>">WhatsApp Cloud API setup</a>
           <a href="<?= site_url('pricing') ?>">Pricing</a>
         </div></div>

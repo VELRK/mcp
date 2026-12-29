@@ -28,6 +28,63 @@ class Marketing_site extends CI_Controller {
         ]);
     }
 
+
+    public function flows(): void {
+        $this->render([
+            'active' => 'platform', 'seo_key' => 'flows',
+            'eyebrow' => 'Native forms inside WhatsApp',
+            'title' => 'WhatsApp Flows for Customer Enquiries in India',
+            'lead' => 'Turn repeated questions and lengthy chats into a structured enquiry form inside WhatsApp. Talk AI Pilot helps retail and service businesses collect the details their team needs to respond.',
+            'section_title' => 'Three practical WhatsApp Flow examples',
+            'sections' => [
+                ['Boutique product enquiry', 'Let shoppers select the kind of item they are interested in, then share their preferences so your team can respond with relevant options.', ['Item category such as saree or kurti', 'Preferred colour, size and budget range', 'Optional notes for your team']],
+                ['Bakery custom cake enquiry', 'Ask the same useful questions once rather than across several messages. The baker reviews the request and confirms feasibility, price and availability separately.', ['Event date and serving size', 'Flavour and design preferences', 'Pickup or delivery preference']],
+                ['Property site visit request', 'Collect a buyer’s preferred project or location, budget range and possible visit dates. Your sales team can contact the buyer to arrange an actual appointment.', ['Preferred property type or project', 'Preferred visit date and time', 'Contact and follow-up preference']]
+            ],
+            'steps_title' => 'How to prepare a WhatsApp Flow',
+            'steps' => [
+                ['Map the enquiry', 'Choose the few questions your team genuinely needs. Keep the form short and avoid collecting unnecessary sensitive information.'],
+                ['Prepare the form', 'Discuss the screens, fields, labels, required answers and confirmation message. Test the customer experience before publishing.'],
+                ['Share and follow up', 'Use a supported WhatsApp message or approved template where required. A submitted Flow is a request, not a confirmed purchase or appointment.']
+            ],
+            'questions' => [
+                ['Do customers need to visit a separate website?', 'WhatsApp Flows present interactive forms within supported WhatsApp experiences. Eligibility and availability depend on your Meta setup.'],
+                ['Can I use a Flow for event registrations or customer feedback?', 'Yes. Plan relevant fields, clear instructions and a confirmation message that tells the customer what happens next.'],
+                ['Does a Flow automatically confirm an appointment?', 'Not by itself. Your team should confirm availability separately. Talk AI Pilot does not provide a CRM or payment processing.'],
+                ['What does it cost?', 'Request a quote for your form requirements. Applicable WhatsApp messaging charges are billed separately according to Meta’s pricing.']
+            ],
+            'resources' => [['WhatsApp Flows official overview', 'https://whatsappbusiness.com/products/whatsapp-flows/'], ['WhatsApp Business API setup', site_url('channels')], ['WhatsApp for boutiques', site_url('whatsapp-chatbot-for-boutiques')], ['WhatsApp for bakeries', site_url('whatsapp-chatbot-for-bakeries')], ['WhatsApp bulk messaging', site_url('whatsapp-bulk-messaging')]]
+        ]);
+    }
+
+    public function bulk_messaging(): void {
+        $this->render([
+            'active' => 'platform', 'seo_key' => 'bulk_messaging',
+            'eyebrow' => 'Responsible WhatsApp campaigns',
+            'title' => 'WhatsApp Bulk Messaging Software for Indian Businesses',
+            'lead' => 'Share business news, collection launches and relevant offers with customers who have agreed to receive WhatsApp messages. Discuss a consent-based campaign using the official WhatsApp Business Platform with Talk AI Pilot.',
+            'section_title' => 'Useful campaigns for opted-in customers',
+            'sections' => [
+                ['Boutique collection announcements', 'Notify interested customers when a new saree, kurti or festive collection is ready. Make it clear which business is sending the message.', ['Invite customers to reply with preferences', 'Send in the language that suits your audience', 'Avoid frequent or irrelevant messages']],
+                ['Bakery and local business updates', 'Share timely menu announcements, seasonal offers or changes to opening hours when customers have agreed to such updates.', ['Use relevant message content', 'Distinguish promotional messages from service updates', 'Give customers a straightforward way to opt out']],
+                ['Local service campaigns', 'Share useful announcements with an audience that requested them. Invite interested recipients to ask a question or submit a WhatsApp Flow enquiry.', ['Use a list with recorded permission', 'Check that a template matches its intended purpose', 'Review delivery and opt-outs before the next campaign']]
+            ],
+            'steps_title' => 'Plan a consent-based bulk messaging campaign',
+            'steps' => [
+                ['Confirm permission', 'Start with customers who provided their number and consented to receive your WhatsApp messages. Do not use scraped, rented or purchased contact lists.'],
+                ['Prepare the message', 'Choose relevant content and use an approved message template for business-initiated messages and outside the 24-hour customer service window.'],
+                ['Review results', 'Start with a suitable audience and volume, respect opt-outs immediately, and review Meta delivery restrictions and message charges.']
+            ],
+            'questions' => [
+                ['Can I send bulk messages to numbers I found online?', 'No. A publicly listed number is not permission to receive promotional WhatsApp messages. Obtain the recipient’s opt-in first.'],
+                ['Can I send unlimited messages?', 'No. Meta’s messaging limits, template approval, quality signals and delivery rules apply. No provider can guarantee delivery or immunity from restrictions.'],
+                ['Is bulk messaging free?', 'Ask for a software quote and review Meta’s current message charges, which depend on category and recipient market.'],
+                ['Can customers reply or submit an enquiry?', 'Customers can reply in WhatsApp. You can also discuss a native WhatsApp Flow when you need structured enquiry details.']
+            ],
+            'resources' => [['WhatsApp Business Messaging Policy', 'https://whatsappbusiness.com/policy/'], ['Meta’s WhatsApp pricing', 'https://developers.facebook.com/documentation/business-messaging/whatsapp/pricing'], ['WhatsApp Business API setup', site_url('channels')], ['WhatsApp Flows for customer enquiries', site_url('whatsapp-flows')]]
+        ]);
+    }
+
     public function channels(): void {
         $this->render([
             'active' => 'channels', 'seo_key' => 'channels',
