@@ -62,7 +62,7 @@
           <p>Customers often message to ask whether a saree, size or shade is available. Talk AI Pilot helps your team answer routine product questions, capture orders and share payment links over WhatsApp, while staff handle custom requests.</p>
           <div class="boutique-actions">
             <a class="btn btn-primary btn-lg" href="https://wa.me/917598933686?text=<?= rawurlencode('Hi Talk AI Pilot, I run a boutique and would like a demo of WhatsApp order automation.') ?>" data-contact-action="whatsapp">Chat on WhatsApp for a demo</a>
-            <a class="btn btn-dark btn-lg" href="<?= site_url('contact') ?>">Request a demo online</a>
+            <a class="btn btn-dark btn-lg" href="<?= site_url('contact') ?>#contact-form">Request a demo online</a>
           </div>
         </div>
         <aside class="boutique-chat" aria-label="Illustrative boutique conversation">
@@ -129,7 +129,7 @@
         </div>
         <div class="boutique-actions">
           <a class="btn btn-primary btn-lg" href="https://wa.me/917598933686?text=<?= rawurlencode('Hi Talk AI Pilot, I would like to discuss WhatsApp automation for my boutique.') ?>" data-contact-action="whatsapp">Request a boutique demo on WhatsApp</a>
-          <a class="btn btn-dark btn-lg" href="<?= site_url('contact') ?>">Contact the team</a>
+          <a class="btn btn-dark btn-lg" href="<?= site_url('contact') ?>#contact-form">Contact the team</a>
         </div>
       </div>
     </section>

@@ -75,7 +75,7 @@ function site_seo_pages()
 		),
 		'boutique' => array(
 			'path' => 'whatsapp-chatbot-for-boutiques',
-			'lastmod' => '2026-12-28',
+			'lastmod' => '2026-12-29',
 			'priority' => '0.8',
 			'software' => false,
 			'faq' => false,
@@ -118,7 +118,7 @@ function site_seo_pages()
 		),
 		'contact' => array(
 			'path' => 'contact',
-			'lastmod' => '2026-12-28',
+			'lastmod' => '2026-12-29',
 			'priority' => '0.7',
 			'software' => false,
 			'faq' => false,

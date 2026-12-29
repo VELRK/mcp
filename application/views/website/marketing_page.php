@@ -390,32 +390,32 @@
 
             <div style="display:grid;gap:6px;">
               <label for="name" style="font-size:12px;font-weight:800;color:#334155;">Full Name *</label>
-              <input id="name" name="name" required placeholder="e.g. Rahul Sharma" style="width:100%;padding:12px;border-radius:10px;border:1px solid var(--line);font-size:14px;outline:none;">
+              <input id="name" name="name" autocomplete="name" required placeholder="e.g. Rahul Sharma" style="width:100%;padding:12px;border-radius:10px;border:1px solid var(--line);font-size:14px;outline:none;">
             </div>
 
             <div style="display:grid;gap:6px;">
-              <label for="email" style="font-size:12px;font-weight:800;color:#334155;">Business Email *</label>
-              <input id="email" type="email" name="email" required placeholder="rahul@company.com" style="width:100%;padding:12px;border-radius:10px;border:1px solid var(--line);font-size:14px;outline:none;">
+              <label for="email" style="font-size:12px;font-weight:800;color:#334155;">Email Address *</label>
+              <input id="email" type="email" name="email" autocomplete="email" required placeholder="rahul@company.com" style="width:100%;padding:12px;border-radius:10px;border:1px solid var(--line);font-size:14px;outline:none;">
             </div>
 
             <div style="display:grid;gap:6px;">
               <label for="phone" style="font-size:12px;font-weight:800;color:#334155;">WhatsApp Phone *</label>
-              <input id="phone" name="phone" required placeholder="+91 98765 43210" style="width:100%;padding:12px;border-radius:10px;border:1px solid var(--line);font-size:14px;outline:none;">
+              <input id="phone" type="tel" name="phone" autocomplete="tel" required placeholder="+91 98765 43210" style="width:100%;padding:12px;border-radius:10px;border:1px solid var(--line);font-size:14px;outline:none;">
             </div>
 
             <div style="display:grid;gap:6px;">
               <label for="business" style="font-size:12px;font-weight:800;color:#334155;">Company / Store Name</label>
-              <input id="business" name="business" placeholder="Brand / E-Store Name" style="width:100%;padding:12px;border-radius:10px;border:1px solid var(--line);font-size:14px;outline:none;">
+              <input id="business" name="business" autocomplete="organization" placeholder="Brand / E-Store Name" style="width:100%;padding:12px;border-radius:10px;border:1px solid var(--line);font-size:14px;outline:none;">
             </div>
 
             <div style="grid-column:1/-1;display:grid;gap:6px;">
               <label for="subject" style="font-size:12px;font-weight:800;color:#334155;">What would you like to automate?</label>
               <select id="subject" name="subject" style="width:100%;padding:12px;border-radius:10px;border:1px solid var(--line);font-size:14px;background:#fff;outline:none;">
-                <option>WhatsApp Cloud API Automation</option>
-                <option>Instagram DMs &amp; Reel Comments</option>
-                <option>Multi-Channel Omnichannel Hub (WhatsApp + IG + FB + Web)</option>
-                <option>In-Chat E-Commerce &amp; Razorpay UPI Payments</option>
-                <option>Custom Enterprise Integration &amp; Multi-Vendor</option>
+                <option>Set up WhatsApp Business API</option>
+                <option>Answer product, price and stock enquiries</option>
+                <option>Take orders and share UPI payment links</option>
+                <option>Collect customer enquiries and hand off to staff</option>
+                <option>Discuss other channels or integrations</option>
               </select>
             </div>
 
@@ -432,6 +432,7 @@
               <button class="btn btn-primary btn-lg" type="submit" style="width:100%;">
                 <span>Request Demo →</span>
               </button>
+              <p style="margin:10px 0 0;color:var(--muted);font-size:12px;line-height:1.6;">We use your details to respond to your enquiry. See our <a href="<?= site_url('privacy') ?>">privacy policy</a>.</p>
             </div>
           </form>
         </div>
