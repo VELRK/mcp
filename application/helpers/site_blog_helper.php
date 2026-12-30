@@ -14,6 +14,39 @@ function site_blog_posts()
 
 	return array(
 		array(
+			'slug' => 'whatsapp-bulk-messaging-for-retailers-india',
+			'title' => 'WhatsApp Bulk Messaging for Indian Retailers: A Practical Guide',
+			'meta_title' => 'WhatsApp Bulk Messaging for Retailers | Talk AI Pilot',
+			'meta_description' => 'Plan permission-based WhatsApp bulk messaging in India, from customer opt-ins and approved templates to festival campaigns, replies and qualified enquiries.',
+			'excerpt' => 'Plan a relevant WhatsApp campaign for opted-in shoppers, choose the right template and measure replies and enquiries rather than message volume.',
+			'date' => '2026-12-30',
+			'lastmod' => '2026-12-30',
+			'date_label' => '30 December 2026',
+			'image' => 'assets/seo/blog-whatsapp-bulk-messaging-retailers.png',
+			'image_webp' => 'assets/seo/blog-whatsapp-bulk-messaging-retailers.webp',
+			'image_alt' => 'WhatsApp bulk messaging campaign checklist: customer permission, relevant offer and enquiry follow-up',
+			'keywords' => 'WhatsApp bulk messaging India, WhatsApp bulk messaging for retailers, WhatsApp marketing opt-in, Tamil Nadu WhatsApp campaign',
+			'body_view' => 'website/blog/articles/whatsapp_bulk_messaging_retailers',
+			'faqs' => array(
+				array(
+					'q' => 'Can I send bulk WhatsApp messages to purchased contact lists?',
+					'a' => 'No. Send relevant business messages only to people who have given appropriate permission. A public phone number, purchase history or approved template is not a substitute for consent.',
+				),
+				array(
+					'q' => 'Do promotional WhatsApp bulk messages need an approved template?',
+					'a' => 'Use a marketing message template approved by Meta when initiating promotional messages outside the customer service window. Follow the applicable rules and honor recipient preferences.',
+				),
+				array(
+					'q' => 'Can I invite shoppers to fill in a WhatsApp Flow?',
+					'a' => 'Yes. Where the approved message and Flow support it, invite opted-in shoppers to open a relevant enquiry form. Staff should confirm requests before promising fulfilment.',
+				),
+				array(
+					'q' => 'How can a retailer measure WhatsApp campaign results?',
+					'a' => 'Track delivered messages, replies, qualified enquiries, confirmed orders, opt-outs and attributable campaign costs separately. A delivered message is not a lead or a sale.',
+				),
+			),
+		),
+		array(
 			'slug' => 'whatsapp-flows-lead-capture-india',
 			'title' => 'WhatsApp Flows for Lead Capture in India: A Practical Guide',
 			'meta_title' => 'WhatsApp Flows for Lead Capture in India | Talk AI Pilot',
