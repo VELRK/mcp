@@ -124,10 +124,10 @@ function site_blog_posts()
 			'slug' => 'whatsapp-chatbot-for-small-business-india',
 			'title' => 'WhatsApp Chatbot for Small Business in India: A Practical Guide',
 			'meta_title' => 'WhatsApp Chatbot for Small Business in India | Guide',
-			'meta_description' => 'WhatsApp chatbot guide for small businesses in India: Cloud API replies, price and stock, UPI payment links, invoices, and when a person should take over.',
-			'excerpt' => 'What to automate on your business WhatsApp number, what to leave to a person, and how to set up the first week without a new website.',
+			'meta_description' => 'WhatsApp chatbot guide for small businesses in India: answer routine enquiries, collect details through WhatsApp Flows and run permission-based campaigns.',
+			'excerpt' => 'A practical first-week plan for WhatsApp replies, enquiry forms and opted-in customer updates.',
 			'date' => $date,
-			'lastmod' => '2026-12-29',
+			'lastmod' => '2026-12-31',
 			'date_label' => $dateLabel,
 			'image' => 'assets/seo/blog-small-business.png?v=2',
 			'image_webp' => 'assets/seo/blog-small-business.webp',
@@ -137,7 +137,7 @@ function site_blog_posts()
 			'faqs' => array(
 				array(
 					'q' => 'Does a small shop need a website before using a WhatsApp chatbot?',
-					'a' => 'No. The customer stays in WhatsApp. You do need a product list with prices and stock, short answers for delivery and shop hours, and a person who can take over when the question is not routine.',
+					'a' => 'No. Customers can use WhatsApp; prepare accurate business facts, short answers to common questions and a human contact for matters that need a person.',
 				),
 				array(
 					'q' => 'Is this connected to official WhatsApp?',
@@ -145,11 +145,15 @@ function site_blog_posts()
 				),
 				array(
 					'q' => 'Which languages can the bot reply in?',
-					'a' => 'English, Tamil, Tanglish, and Hindi. The same WhatsApp chat can follow the language the customer uses.',
+					'a' => 'Tamil, Tanglish and English. Test how the chatbot responds to the language your customers use.',
 				),
 				array(
-					'q' => 'What do the plans cost?',
-					'a' => 'Monthly plans are ₹999, ₹2,999, and ₹5,999. Compare them on the pricing page. Meta WhatsApp messaging and applicable AI usage charges are separate from the software plan.',
+					'q' => 'Can I send promotions to everyone who enquires?',
+					'a' => 'No. Ask for appropriate opt-in, use approved templates when required and honour opt-out requests. A previous enquiry is not permission for future promotions.',
+				),
+				array(
+					'q' => 'How should I choose a plan?',
+					'a' => 'Compare the current plans on the pricing page according to your workflow. Meta WhatsApp messaging and applicable AI usage charges are separate.',
 				),
 			),
 		),
