@@ -21,8 +21,8 @@
           <a href="<?= base_url() ?>">Home</a> · Blog
         </nav>
         <span class="blog-kicker">WhatsApp guides for Indian shops</span>
-        <h1>WhatsApp chatbot guides for small businesses</h1>
-        <p class="blog-lead">Practical notes on selling with a WhatsApp AI chatbot: orders, UPI payment links, Tamil and Tanglish replies, invoices, and when a person should take the chat.</p>
+        <h1>WhatsApp automation guides for small businesses</h1>
+        <p class="blog-lead">Learn how to answer customer questions with an AI chatbot, collect enquiries using WhatsApp Flows, and run consent-based bulk messaging campaigns. Explore practical examples for Indian shops or <a href="<?= site_url('contact') ?>#contact-form">request a tailored demo</a>.</p>
       </div>
     </section>
     <section>

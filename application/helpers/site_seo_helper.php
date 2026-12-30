@@ -155,9 +155,10 @@ function site_seo_pages()
 			'priority' => '0.8',
 			'software' => false,
 			'faq' => false,
-			'title' => 'WhatsApp Chatbot Guides for India | Talk AI Pilot',
-			'description' => 'Practical WhatsApp chatbot guides for small businesses in India: orders, UPI payment links, Tamil and Tanglish replies, invoices, and human handoff.',
-			'keywords' => 'WhatsApp chatbot for small business, WhatsApp AI chatbot India, WhatsApp order bot, Tamil WhatsApp chatbot',
+			'title' => 'WhatsApp Automation Guides for India | Talk AI Pilot',
+			'description' => 'Learn how Indian small businesses use WhatsApp AI chatbots, Flows for lead capture, consent-based bulk messaging, and Tamil and Tanglish customer replies.',
+			'keywords' => 'WhatsApp automation guides India, WhatsApp AI chatbot for small business, WhatsApp Flows for lead capture, WhatsApp bulk messaging India, Tamil WhatsApp chatbot',
+			'lastmod' => '2026-12-30',
 		),
 	);
 }
