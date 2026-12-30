@@ -54,7 +54,7 @@ function site_seo_pages()
 			'software' => false,
 			'faq' => false,
 			'title' => 'WhatsApp Business Automation Platform | Talk AI Pilot',
-			'description' => 'Explore Talk AI Pilot’s WhatsApp AI chatbot, interactive Flows, opt-in campaigns and configured commerce tools for businesses in India. Request a demo.',
+			'description' => 'Explore WhatsApp AI replies, interactive enquiry Flows and permission-based bulk messaging for Indian businesses. Request a Talk AI Pilot demo.',
 		),
 		'channels' => array(
 			'path' => 'channels',
@@ -63,7 +63,7 @@ function site_seo_pages()
 			'software' => false,
 			'faq' => false,
 			'title' => 'WhatsApp API, Bulk Messaging & Flows | Talk AI Pilot',
-			'description' => 'WhatsApp Business API for India: opt-in bulk messaging, WhatsApp Flows for enquiries and bookings, AI customer replies and orders. Request a demo.',
+			'description' => 'Connect the official WhatsApp Business API for AI customer replies, structured enquiries and opt-in bulk campaigns. Discuss your business setup.',
 		),
 		'solutions' => array(
 			'path' => 'solutions',
@@ -72,7 +72,7 @@ function site_seo_pages()
 			'software' => false,
 			'faq' => false,
 			'title' => 'WhatsApp Chatbot for Retail & Services | Talk AI Pilot',
-			'description' => 'WhatsApp chatbot and Flows for Indian boutiques, retailers, property teams and services. Handle customer enquiries, orders and site-visit requests.',
+			'description' => 'WhatsApp AI chatbot, Flows and opt-in messaging for Indian boutiques, retailers and property teams. Explore a workflow for your business.',
 		),
 		'boutique' => array(
 			'path' => 'whatsapp-chatbot-for-boutiques',
@@ -81,7 +81,7 @@ function site_seo_pages()
 			'software' => false,
 			'faq' => false,
 			'title' => 'WhatsApp Chatbot for Boutiques & Saree Shops | Talk AI Pilot',
-			'description' => 'Help your boutique answer price, colour and stock enquiries in Tamil, Tanglish or English, confirm orders and send UPI payment links. Request a demo.',
+			'description' => 'Answer saree price, colour and stock enquiries in Tamil, Tanglish or English. Collect size and quantity with WhatsApp Flows. Request a demo.',
 		),
 		'bakery' => array(
 			'path' => 'whatsapp-chatbot-for-bakeries',
@@ -90,7 +90,7 @@ function site_seo_pages()
 			'software' => false,
 			'faq' => false,
 			'title' => 'WhatsApp Chatbot for Bakeries & Home Bakers | Talk AI Pilot',
-			'description' => 'Handle cake and bakery enquiries, collect order details and share UPI payment links on WhatsApp. Request a Talk AI Pilot demo in Tamil, Tanglish or English.',
+			'description' => 'Collect cake flavour, size, event date and pickup preferences with WhatsApp Flows, and answer routine bakery questions. Request a demo.',
 		),
 		'pricing' => array(
 			'path' => 'pricing',
@@ -116,7 +116,7 @@ function site_seo_pages()
 			'software' => false,
 			'faq' => false,
 			'title' => 'WhatsApp Chatbot Setup for India | Talk AI Pilot',
-			'description' => 'WhatsApp Business Cloud API setup for Indian businesses: connect a number, train catalogs and FAQs, and turn WhatsApp chats into orders and payments today.',
+			'description' => 'Explore WhatsApp Cloud API onboarding, chatbot business information, interactive enquiry Flows and permission-based message templates. Discuss your setup.',
 		),
 		'contact' => array(
 			'path' => 'contact',

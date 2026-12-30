@@ -78,7 +78,7 @@
     <section>
       <div class="wrap bakery-body">
         <h2>What should a custom cake enquiry contain?</h2>
-        <p>A long chat can hide important order details. A WhatsApp Flow can present a consistent enquiry form for birthday cakes, cupcakes, brownies or festive hampers. Ask for the occasion, date, flavour, size, eggless preference, pickup or delivery area and cake message in one conversation. Your bakery confirms availability and the final price.</p>
+        <p>A long chat can hide important order details. A WhatsApp Flow can present a consistent enquiry form for birthday cakes, cupcakes, brownies or festive hampers. Ask for the occasion, date, flavour, size, eggless preference, pickup or delivery area and cake message in one conversation. Your bakery confirms availability and the final price. <a style="color:var(--green-dark);text-decoration:underline;text-underline-offset:3px;" href="<?= site_url('blog/whatsapp-flows-lead-capture-india') ?>">See a practical WhatsApp enquiry form</a>.</p>
         <article class="card">
           <h3>Cake requirements</h3>
           <ul>
@@ -103,7 +103,7 @@
           <li>Prepare your best-selling products, menu, price list and pickup or delivery policy.</li>
           <li>List the questions customers repeatedly ask and the fields your WhatsApp Flow should collect before staff confirm a cake order.</li>
           <li>Discuss how to pass bespoke requests to the team and share payment links for agreed orders.</li>
-          <li>Test sample conversations in Tamil, Tanglish and English; plan seasonal bulk updates only for customers who opted in.</li>
+          <li>Test sample conversations in Tamil, Tanglish and English; plan seasonal bulk updates only for customers who opted in. <a style="color:var(--green-dark);text-decoration:underline;text-underline-offset:3px;" href="<?= site_url('blog/whatsapp-bulk-messaging-for-retailers-india') ?>">Plan opt-in festival or hamper campaigns</a>.</li>
         </ol>
         <p>See our <a href="<?= site_url('blog/tamil-whatsapp-chatbot') ?>">regional-language chatbot guide</a> and <a href="<?= site_url('channels') ?>">WhatsApp Business API setup guide</a> for more information about onboarding.</p>
       </div>

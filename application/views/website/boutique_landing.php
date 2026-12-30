@@ -78,7 +78,7 @@
     <section>
       <div class="wrap boutique-body">
         <h2>Make WhatsApp enquiries easier to manage</h2>
-        <p>If you sell sarees, kurtis or dresses through Instagram or your shop, start with the questions customers already ask. In a demo, we can show a WhatsApp Flow that collects the product code, preferred colour, size and quantity in one form. Your team confirms the price and stock before accepting the order.</p>
+        <p>If you sell sarees, kurtis or dresses through Instagram or your shop, start with the questions customers already ask. In a demo, we can show a WhatsApp Flow that collects the product code, preferred colour, size and quantity in one form. Your team confirms the price and stock before accepting the order. <a style="color:var(--green-dark);text-decoration:underline;text-underline-offset:3px;" href="<?= site_url('blog/whatsapp-flows-lead-capture-india') ?>">See how a WhatsApp Flow collects enquiry details</a>.</p>
         <article class="card">
           <h3>Price, size, colour and availability</h3>
           <p>Use your product catalogue and current stock information to respond to common enquiries in Tamil, Tanglish or English. When details are missing, ask for the product code or pass the enquiry to your team rather than guessing.</p>
@@ -105,7 +105,7 @@
           <li>Rules for alteration requests, exchanges and staff handoff.</li>
           <li>Your current WhatsApp Business setup and how you confirm payments.</li>
         </ul>
-        <p>We can discuss an appropriate onboarding path for your account before you change your number or setup. See our <a href="<?= site_url('channels') ?>">WhatsApp Business API setup guide</a> and <a href="<?= site_url('blog/whatsapp-chatbot-for-small-business-india') ?>">small-business chatbot guide</a>.</p>
+        <p>We can discuss an appropriate onboarding path for your account before you change your number or setup. See our <a href="<?= site_url('channels') ?>">WhatsApp Business API setup guide</a> and <a href="<?= site_url('blog/whatsapp-chatbot-for-small-business-india') ?>">small-business chatbot guide</a>. <a style="color:var(--green-dark);text-decoration:underline;text-underline-offset:3px;" href="<?= site_url('blog/whatsapp-bulk-messaging-for-retailers-india') ?>">Plan permission-based seasonal collection updates</a> for customers who have opted in.</p>
       </div>
     </section>
     <section>

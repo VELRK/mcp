@@ -39,9 +39,42 @@
           <p><?= htmlspecialchars($faq['a'], ENT_QUOTES, 'UTF-8') ?></p>
           <?php endforeach; ?>
 
+          <?php
+          $guide_ctas = array(
+              'whatsapp-bulk-messaging-for-retailers-india' => array(
+                  'Plan a permission-based WhatsApp campaign',
+                  'Hi Talk AI Pilot, I read your retail campaign guide and would like to discuss bulk messaging for opted-in customers.',
+              ),
+              'whatsapp-flows-lead-capture-india' => array(
+                  'See a WhatsApp enquiry Flow for your business',
+                  'Hi Talk AI Pilot, I read your WhatsApp Flows guide and would like a demo for enquiries or bookings.',
+              ),
+              'whatsapp-business-app-vs-api-india' => array(
+                  'Discuss the right WhatsApp setup',
+                  'Hi Talk AI Pilot, I read your Business App vs API guide and would like to discuss my WhatsApp setup.',
+              ),
+              'whatsapp-chatbot-for-small-business-india' => array(
+                  'See how WhatsApp automation could fit your shop',
+                  'Hi Talk AI Pilot, I read your small-business chatbot guide and would like a demo for my business.',
+              ),
+              'whatsapp-orders-and-upi-payments' => array(
+                  'Discuss your WhatsApp enquiry workflow',
+                  'Hi Talk AI Pilot, I read your WhatsApp orders guide and would like to discuss customer enquiries.',
+              ),
+              'tamil-whatsapp-chatbot' => array(
+                  'See a Tamil or Tanglish WhatsApp chatbot',
+                  'Hi Talk AI Pilot, Tamil/Tanglish-la WhatsApp chatbot demo venum.',
+              ),
+          );
+          $guide_cta = $guide_ctas[$post['slug'] ?? ''] ?? array(
+              'Discuss WhatsApp for your business',
+              'Hi Talk AI Pilot, I would like to discuss WhatsApp for my business.',
+          );
+          $guide_whatsapp_url = 'https://wa.me/917598933686?text='.rawurlencode($guide_cta[1]);
+          ?>
           <div class="blog-cta">
-            <h2 style="color:#fff;margin-top:0;">See it on your own catalogue</h2>
-            <p>WhatsApp or call <a href="tel:+917598933686">+91 75989 33686</a>, or <a href="<?= site_url('contact') ?>">book a demo</a>. You can also message that number on WhatsApp: <a href="https://wa.me/917598933686">wa.me/917598933686</a>.</p>
+            <h2 style="color:#fff;margin-top:0;"><?= htmlspecialchars($guide_cta[0], ENT_QUOTES, 'UTF-8') ?></h2>
+            <p>Call <a href="tel:+917598933686">+91 75989 33686</a>, <a href="<?= site_url('contact') ?>">book a demo</a>, or <a href="<?= htmlspecialchars($guide_whatsapp_url, ENT_QUOTES, 'UTF-8') ?>">message us on WhatsApp</a>.</p>
             <p style="margin:0;"><a href="<?= site_url('pricing') ?>">View plans from ₹999 a month</a> · <a href="<?= site_url('platform') ?>">See the WhatsApp platform</a></p>
           </div>
 
