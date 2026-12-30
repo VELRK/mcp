@@ -38,7 +38,7 @@
               <span class="pulse-dot"></span>
               <?= htmlspecialchars($eyebrow ?? 'Autonomous AI Robot') ?>
             </span>
-            <span class="pill meta"><?= in_array(($active ?? ''), ['contact', 'channels'], true) ? 'WhatsApp Business API' : 'Official Meta Partner Ready' ?></span>
+            <span class="pill meta"><?= in_array(($active ?? ''), ['contact', 'channels', 'about'], true) ? 'WhatsApp Business API' : 'Official Meta Partner Ready' ?></span>
           </div>
 
           <h1><?= htmlspecialchars($title) ?></h1>
@@ -46,7 +46,7 @@
 
           <div class="hero-actions">
             <a class="btn btn-primary btn-lg" href="<?= ($active ?? '') === 'contact' ? '#contact-form' : site_url('contact') ?>">
-              <span><?= in_array(($active ?? ''), ['contact', 'channels'], true) ? 'Request a Demo ↓' : 'Get Started Free →' ?></span>
+              <span><?= in_array(($active ?? ''), ['contact', 'channels', 'about'], true) ? 'Request a Demo ↓' : 'Get Started Free →' ?></span>
             </a>
             <?php if (($active ?? '') !== 'pricing'): ?>
             <a class="btn btn-dark btn-lg" href="<?= site_url('pricing') ?>">
@@ -60,6 +60,10 @@
             <span>✓ Official WhatsApp Cloud API</span>
             <span>✓ Customer consent and approved templates</span>
             <span>✓ Human handoff</span>
+            <?php elseif (($active ?? '') === 'about'): ?>
+            <span>✓ WhatsApp AI chatbot</span>
+            <span>✓ Interactive WhatsApp Flows</span>
+            <span>✓ Consent-based bulk messaging</span>
             <?php elseif (($active ?? '') === 'contact'): ?>
             <span>✓ Tamil, Tanglish &amp; English</span>
             <span>✓ Product enquiries and orders</span>
@@ -468,14 +472,14 @@
       <div class="wrap">
         <div class="cta-box">
           <div>
-            <h2><?= ($active ?? '') === 'contact' ? 'Ready to Discuss WhatsApp Automation?' : (($active ?? '') === 'channels' ? 'Ready to Try WhatsApp Bulk Messaging or Flows?' : 'Ready to Connect Your Channels with Robotic AI?') ?></h2>
+            <h2><?= ($active ?? '') === 'contact' ? 'Ready to Discuss WhatsApp Automation?' : (($active ?? '') === 'channels' ? 'Ready to Try WhatsApp Bulk Messaging or Flows?' : (($active ?? '') === 'about' ? 'See WhatsApp Automation for Your Business' : 'Ready to Connect Your Channels with Robotic AI?')) ?></h2>
             <p>
-              <?= ($active ?? '') === 'contact' ? 'Tell us about your shop and how you handle customer enquiries and orders today.' : (($active ?? '') === 'channels' ? 'Tell us what you want to send, which customer details you need, and how your team follows up. Request a demo for your business.' : 'Join forward-thinking businesses converting chats into orders 24/7 across WhatsApp, Instagram, and Web.') ?>
+              <?= ($active ?? '') === 'contact' ? 'Tell us about your shop and how you handle customer enquiries and orders today.' : (($active ?? '') === 'channels' ? 'Tell us what you want to send, which customer details you need, and how your team follows up. Request a demo for your business.' : (($active ?? '') === 'about' ? 'Tell us which customer enquiries, Flow forms or opted-in campaigns you want to improve.' : 'Join forward-thinking businesses converting chats into orders 24/7 across WhatsApp, Instagram, and Web.')) ?>
             </p>
           </div>
           <div class="cta-actions">
             <a class="btn btn-white btn-lg" href="<?= ($active ?? '') === 'contact' ? '#contact-form' : site_url('contact') ?>">
-              <span><?= in_array(($active ?? ''), ['contact', 'channels'], true) ? 'Request a Demo →' : 'Start Free 14-Day Trial →' ?></span>
+              <span><?= in_array(($active ?? ''), ['contact', 'channels', 'about'], true) ? 'Request a Demo →' : 'Start Free 14-Day Trial →' ?></span>
             </a>
             <a class="btn btn-outline-white" href="<?= site_url('pricing') ?>">
               <span>Explore Pricing Plans</span>
@@ -486,7 +490,7 @@
     </section>
   </main>
 
-  <?php $this->load->view('website/partials/marketing_bottom'); ?>
+  <?php $this->load->view('website/partials/marketing_bottom', array('about_copy' => ($active ?? '') === 'about')); ?>
 
 </body>
 </html>

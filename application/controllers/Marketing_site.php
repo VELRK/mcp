@@ -268,8 +268,8 @@ class Marketing_site extends CI_Controller {
             'seo_key' => 'about',
             'page_variant' => 'about',
             'eyebrow' => 'About Talk AI Pilot',
-            'title' => 'About the WhatsApp AI Sales Chatbot from Talk AI Pilot',
-            'lead' => 'Talk AI Pilot was founded to solve a fundamental problem: businesses lose millions in sales because customer inquiries arrive across WhatsApp, Instagram, and websites faster than human teams can reply.',
+            'title' => 'About Talk AI Pilot: WhatsApp Automation for Business',
+            'lead' => 'Talk AI Pilot helps businesses in India manage repeated customer questions, structured enquiries and relevant updates on WhatsApp with AI chatbots, WhatsApp Flows and opt-in bulk messaging.',
             'hero_img' => 'https://images.unsplash.com/photo-1522071820081-009f0129c71c?auto=format&fit=crop&w=1200&q=80',
             'hero_img_alt' => 'People working together, used as the Talk AI Pilot about page photo',
             'hero_img_width' => 1200,
@@ -277,37 +277,37 @@ class Marketing_site extends CI_Controller {
             'sections' => [
                 [
                     'Our Mission',
-                    'Empower businesses of all sizes to engage customers instantly, operate with 24/7 consistency, and drive conversational commerce with responsible AI.',
-                    ['Sub-second auto-replies', 'Measurable revenue outcomes', 'Human control at every step', 'Direct Meta Cloud API architecture']
+                    'Help business owners reduce repetitive chat work while keeping a person involved when customer requests need a judgement or confirmation.',
+                    ['AI-assisted customer replies', 'Structured customer enquiries', 'Staff follow-up for exceptions', 'Official WhatsApp Cloud API']
                 ],
                 [
                     'What We Build',
-                    'A unified operating system combining omnichannel messaging, autonomous robotic AI, e-commerce checkout, and team CRM.',
-                    ['WhatsApp Cloud API infrastructure', 'Social comment-to-DM pipelines', 'Visual workflow automation', 'In-chat payments & auto PDF invoicing']
+                    'Our WhatsApp products help teams answer questions, collect details in guided forms and send relevant updates to customers who have opted in.',
+                    ['WhatsApp AI chatbot', 'Interactive WhatsApp Flows', 'Consent-based bulk messaging', 'Discuss your existing catalog and integrations during a demo']
                 ],
                 [
                     'How We Operate',
-                    'We believe in transparency, security, and measurable ROI. Your data stays securely in your database, and your team retains complete control.',
-                    ['Zero unofficial scrapers', 'Enterprise data sovereignty', 'Continuous intent tuning', 'Customer success partnership']
+                    'We believe in clear expectations, responsible messaging and collecting only the details needed for a business enquiry.',
+                    ['Official WhatsApp Business Platform', 'Customer consent and opt-out handling', 'Test replies against business information', 'Agree the setup and scope with your team']
                 ],
             ],
             'steps_title' => 'Our Core Product Principles',
             'steps' => [
-                ['Autonomous First', 'Repetitive questions (catalog, price, stock, order status) must resolve in < 0.4 seconds.'],
-                ['Human Centered', 'Staff retain 100% control with 1-click handoff, internal notes, and thread ownership.'],
-                ['Commerce Native', 'Don’t just chat — show product cards, collect UPI payments, and deliver invoices in-thread.'],
-                ['Secure & Compliant', 'Operate exclusively on verified Meta Cloud APIs with ISO 27001 security standards.'],
+                ['Autonomous First', 'Help answer routine questions using current product and business information; response times depend on the setup.'],
+                ['Human Centered', 'Let a person handle complex or sensitive requests and confirm availability before accepting an order or booking.'],
+                ['Commerce Native', 'Use guided WhatsApp Flows to collect the details your staff need before confirming a customer request.'],
+                ['Secure & Compliant', 'Use official WhatsApp Cloud APIs, approved templates as required, and customer consent for outbound campaigns.'],
             ],
             'about_story' => [
-                'Customers expect immediate answers whether they message at 2 PM on a weekday or 2 AM on a Sunday. Yet most businesses struggle across disconnected phones, WhatsApp Web, Instagram DM tabs, spreadsheets, and manual payment links.',
-                'We built Talk AI Pilot to connect those broken pieces. Our autonomous robotic AI agent reads customer intent, checks your live catalog, replies in 0.4s, and sends instant payment links. When a high-value or complex query arises, it gracefully hands over to your team with full history.',
-                'Today, Talk AI Pilot powers over 10 million automated conversations for e-commerce brands, consulting firms, travel agencies, and retailers across India and globally.'
+                'A boutique, bakery or property team often answers the same price, availability and appointment questions throughout the day. When people are busy, customers can be left waiting.',
+                'We built Talk AI Pilot to make that work easier. Use an AI chatbot for routine questions, a WhatsApp Flow to gather structured details, and permission-based bulk messaging for relevant customer updates. Complex requests still need a person.',
+                'Start with one workflow. Bring your business number, the questions customers ask most often and the details your team needs to follow up. We can discuss a demo in Tamil, Tanglish or English.'
             ],
             'about_stats' => [
-                ['10M+', 'conversations automated'],
-                ['0.38s', 'average response latency'],
-                ['6+', 'synchronized channels'],
-                ['99.99%', 'cloud platform uptime'],
+                ['3', 'WhatsApp products'],
+                ['3', 'conversation languages'],
+                ['Meta', 'WhatsApp Cloud API'],
+                ['Human', 'staff follow-up'],
             ],
         ]);
     }

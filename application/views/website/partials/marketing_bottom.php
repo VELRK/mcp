@@ -7,11 +7,13 @@
             <img class="brand-logo-img" src="<?= base_url('assets/images/logo/logo-white.svg') ?>" alt="Talk AI Pilot logo" width="210" height="42" loading="lazy">
           </a>
           <p>
-            Autonomous Robotic AI Auto-Reply &amp; Omnichannel Customer Engagement Platform. Official Meta WhatsApp Cloud API partner architecture for modern commerce.
+            <?= !empty($about_copy) ? 'WhatsApp AI chatbots, interactive Flows and consent-based bulk messaging for businesses in India.' : 'Autonomous Robotic AI Auto-Reply &amp; Omnichannel Customer Engagement Platform. Official Meta WhatsApp Cloud API partner architecture for modern commerce.' ?>
+
           </p>
           <div class="footer-status-pill">
             <span class="pulse-dot"></span>
-            All AI Systems Operational · 99.99% Uptime
+            <?= !empty($about_copy) ? 'Official WhatsApp Cloud API' : 'All AI Systems Operational · 99.99% Uptime' ?>
+
           </div>
         </div>
 
@@ -81,11 +83,13 @@
           </span>
           <span class="comp-badge">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg>
-            256-Bit SSL Encrypted
+            <?= !empty($about_copy) ? 'HTTPS Website' : '256-Bit SSL Encrypted' ?>
+
           </span>
           <span class="comp-badge">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path></svg>
-            ISO 27001 Aligned
+            <?= !empty($about_copy) ? 'Consent-Based Messaging' : 'ISO 27001 Aligned' ?>
+
           </span>
         </div>
         <div>
@@ -95,7 +99,7 @@
 
       <div class="copyright">
         <span>© <?= date('Y') ?> Talk AI Pilot Technologies. All rights reserved.</span>
-        <span>Robotic AI Omnichannel Auto-Reply Engine v4.2.0</span>
+        <span><?= !empty($about_copy) ? 'WhatsApp Business Automation' : 'Robotic AI Omnichannel Auto-Reply Engine v4.2.0' ?></span>
       </div>
     </div>
   </footer>

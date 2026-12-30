@@ -103,11 +103,12 @@ function site_seo_pages()
 		),
 		'about' => array(
 			'path' => 'about',
+			'lastmod' => '2026-12-30',
 			'priority' => '0.6',
 			'software' => false,
 			'faq' => false,
-			'title' => 'About Our WhatsApp AI Chatbot | Talk AI Pilot',
-			'description' => 'Talk AI Pilot Technologies builds a WhatsApp AI sales chatbot for Indian businesses, with English, Tamil and Hindi replies, orders and in-chat payment links.',
+			'title' => 'About Talk AI Pilot | WhatsApp Business Automation',
+			'description' => 'Learn how Talk AI Pilot supports Indian businesses with WhatsApp AI chatbots, interactive Flows and consent-based bulk messaging. Request a demo.',
 		),
 		'services' => array(
 			'path' => 'services',
