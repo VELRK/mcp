@@ -115,7 +115,8 @@
         <?php if (!empty($hero_img)): ?>
         <div class="hero-ui">
           <div class="feature-visual" style="border-radius:24px;box-shadow:0 25px 60px rgba(15,23,42,0.14);">
-            <img src="<?= htmlspecialchars($hero_img) ?>" alt="<?= htmlspecialchars($hero_img_alt ?? $title) ?>" width="<?= (int) ($hero_img_width ?? 1376) ?>" height="<?= (int) ($hero_img_height ?? 768) ?>" style="aspect-ratio:16/11;object-fit:cover;width:100%;">
+            <?php if (!empty($hero_img_webp)): ?><picture><source type="image/webp" srcset="<?= htmlspecialchars($hero_img_webp) ?>"><?php endif; ?><img src="<?= htmlspecialchars($hero_img) ?>" alt="<?= htmlspecialchars($hero_img_alt ?? $title) ?>" width="<?= (int) ($hero_img_width ?? 1376) ?>" height="<?= (int) ($hero_img_height ?? 768) ?>" style="aspect-ratio:16/11;object-fit:cover;width:100%;"><?php if (!empty($hero_img_webp)): ?></picture><?php endif; ?>
+
             <div class="visual-overlay-card">
               <div>
                 <?php if (($active ?? '') === 'channels'): ?>
