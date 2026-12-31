@@ -802,61 +802,61 @@
     </section>
 
     <!-- ============================================================
-         CUSTOMER TESTIMONIALS (Social Proof)
+         ILLUSTRATIVE PRODUCT WORKFLOWS
     ============================================================ -->
     <section class="testimonials-section">
       <div class="wrap">
         <div class="section-head">
-          <span class="kicker">Customer Success</span>
-          <h2>Trusted by Fast-Growing E-Commerce &amp; Service Brands</h2>
-          <p>Read how business leaders replaced delayed customer responses with autonomous robotic AI conversion.</p>
+          <span class="kicker" style="color: var(--ink);">Example Workflows</span>
+          <h2>See How WhatsApp Enquiries Can Work</h2>
+          <p>Three illustrative examples, not customer results. <a href="<?= site_url('contact') ?>" style="text-decoration: underline; text-underline-offset: 3px;">See these workflows in a demo.</a></p>
         </div>
 
         <div class="testi-grid">
           <article class="testi-card">
             <div>
-              <div class="testi-stars">★★★★★</div>
-              <blockquote class="testi-quote">
-                "Our WhatsApp sales exploded by 320% in 45 days. The AI robot answers bridal saree inquiries at 2 AM, shows available silk variants, and collects payment with UPI links while our sales team sleeps."
-              </blockquote>
+              <h3 class="testi-name">Boutique &middot; Product enquiry</h3>
+              <p class="testi-quote">
+                A customer asks in Tamil or Tanglish about a saree colour or size. The chatbot answers from approved business details; a staff member confirms anything uncertain.
+              </p>
             </div>
             <div class="testi-author">
-              <span class="testi-avatar" aria-hidden="true">MS</span>
+              <span class="testi-avatar" aria-hidden="true">01</span>
               <div>
-                <div class="testi-name">Meera Sundaram</div>
-                <div class="testi-title">Founder, Sundaram Silk Handlooms</div>
+                <div class="testi-name">WhatsApp AI Chatbot</div>
+                <div class="testi-title">Illustrative example</div>
               </div>
             </div>
           </article>
 
           <article class="testi-card">
             <div>
-              <div class="testi-stars">★★★★★</div>
-              <blockquote class="testi-quote">
-                "We get thousands of Instagram reel comments asking 'Price please'. Talk AI Pilot automatically DMs each commenter in 0.5s with a personalized discount link. It turned social noise into ₹18 Lakhs in revenue."
-              </blockquote>
+              <h3 class="testi-name">Property team &middot; Site visit request</h3>
+              <p class="testi-quote">
+                A buyer selects a property, preferred visit date and callback time through a WhatsApp Flow. Your team checks availability and confirms the next step.
+              </p>
             </div>
             <div class="testi-author">
-              <span class="testi-avatar" aria-hidden="true">RK</span>
+              <span class="testi-avatar" aria-hidden="true">02</span>
               <div>
-                <div class="testi-name">Rajiv Kapoor</div>
-                <div class="testi-title">Growth Director, UrbanFootwear D2C</div>
+                <div class="testi-name">WhatsApp Flows</div>
+                <div class="testi-title">Illustrative example</div>
               </div>
             </div>
           </article>
 
           <article class="testi-card">
             <div>
-              <div class="testi-stars">★★★★★</div>
-              <blockquote class="testi-quote">
-                "The human handoff is seamless. The AI resolves 85% of order status and warranty questions instantly, and when a VIP customer asks for a personal consultation, our staff steps in with full context."
-              </blockquote>
+              <h3 class="testi-name">Retailer &middot; Seasonal updates</h3>
+              <p class="testi-quote">
+                Send a relevant restock or festival update to customers who have opted in, using approved templates as required. Respect customer opt-outs.
+              </p>
             </div>
             <div class="testi-author">
-              <span class="testi-avatar" aria-hidden="true">PV</span>
+              <span class="testi-avatar" aria-hidden="true">03</span>
               <div>
-                <div class="testi-name">Priya Verma</div>
-                <div class="testi-title">Head of Customer Experience, CareDental</div>
+                <div class="testi-name">WhatsApp Bulk Messaging</div>
+                <div class="testi-title">Illustrative example</div>
               </div>
             </div>
           </article>
