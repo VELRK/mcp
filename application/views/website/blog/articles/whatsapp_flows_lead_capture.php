@@ -17,7 +17,7 @@
 <p>Start with the product reference, preferred size or colour, quantity and collection or delivery preference. Avoid asking for a full address until you actually need it. Tell the shopper that a person will confirm stock and price. See the <a href="<?= site_url('whatsapp-chatbot-for-boutiques') ?>">boutique WhatsApp automation example</a>.</p>
 
 <h2>Example 2: Real estate property enquiries</h2>
-<p>Ask which area and property type the buyer is interested in, their approximate budget range and the preferred day for a visit. Offer a callback option. Do not treat the requested visit as confirmed; a property representative should verify the project and appointment. Keep document uploads or unnecessary personal details out of an initial enquiry.</p>
+<p>Ask which area and property type the buyer is interested in, their approximate budget range and the preferred day for a visit. Offer a callback option. Do not treat the requested visit as confirmed; a property representative should verify the project and appointment. Keep document uploads or unnecessary personal details out of an initial enquiry. See our <a href="<?= site_url('blog/whatsapp-flows-real-estate-site-visits-chennai') ?>">site-visit Flow example for Chennai property teams</a> for a full two-screen form and follow-up checklist.</p>
 
 <h2>Example 3: Coaching and training centres</h2>
 <p>For adult learners or parents and guardians, start with the course of interest, online or classroom preference, preferred batch and callback request. Answer published course and timing questions with the chatbot, then use the Flow to collect the enquiry. A counsellor confirms eligibility, fees and availability. Do not collect a child's identity documents or sensitive information during the first enquiry.</p>

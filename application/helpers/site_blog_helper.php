@@ -14,6 +14,43 @@ function site_blog_posts()
 
 	return array(
 		array(
+			'slug' => 'whatsapp-flows-real-estate-site-visits-chennai',
+			'title' => 'WhatsApp Flows for Real Estate Site Visits in Chennai: A Practical Guide',
+			'meta_title' => 'WhatsApp Flows for Real Estate Site Visits | Chennai',
+			'meta_description' => 'Learn how Chennai builders and property agents use WhatsApp Flows for site-visit requests, Tamil chatbot replies and opt-in follow-up. See a sample enquiry form.',
+			'excerpt' => 'Build a useful property enquiry Flow, collect site-visit preferences and measure confirmed visits without cold messaging or paid ads.',
+			'date' => '2026-12-31',
+			'lastmod' => '2026-12-31',
+			'date_label' => '31 December 2026',
+			'image' => 'assets/seo/blog-whatsapp-flows-real-estate-chennai.png',
+			'image_webp' => 'assets/seo/blog-whatsapp-flows-real-estate-chennai.webp',
+			'image_alt' => 'Illustrated site visit request workflow for real estate teams: property enquiry, preferred date and staff confirmation',
+			'keywords' => 'WhatsApp Flows for real estate Chennai, WhatsApp site visit request, WhatsApp chatbot for real estate Tamil Nadu, property lead qualification',
+			'body_view' => 'website/blog/articles/real_estate_site_visits',
+			'faqs' => array(
+				array(
+					'q' => 'Can a WhatsApp Flow confirm a property site visit automatically?',
+					'a' => 'A Flow can collect the preferred date and time. Unless you have verified live availability and a suitable booking integration, treat the submission as a request that staff must confirm.',
+				),
+				array(
+					'q' => 'What information should a real estate enquiry Flow collect?',
+					'a' => 'Start with the preferred project or area, property type, broad budget and visit or callback preference. Collect only what your team needs and avoid asking for identity or banking documents.',
+				),
+				array(
+					'q' => 'Can I use a WhatsApp chatbot for Tamil and Tanglish property enquiries?',
+					'a' => 'Yes. Talk AI Pilot supports Tamil, Tanglish and English. Test the common questions in all three and send uncertain prices, availability or legal questions to staff.',
+				),
+				array(
+					'q' => 'Can I send project updates to every old property enquiry?',
+					'a' => 'No. Send relevant updates only to recipients who opted in, use the appropriate approved template where required, and honour opt-out requests.',
+				),
+				array(
+					'q' => 'How should a builder measure the success of a site-visit Flow?',
+					'a' => 'Compare unique enquiries, usable Flow submissions, confirmed appointments and attended visits. Count each stage separately; a submitted form does not mean the person visited or purchased.',
+				),
+			),
+		),
+		array(
 			'slug' => 'whatsapp-bulk-messaging-for-retailers-india',
 			'title' => 'WhatsApp Bulk Messaging for Indian Retailers: A Practical Guide',
 			'meta_title' => 'WhatsApp Bulk Messaging for Retailers | Talk AI Pilot',
