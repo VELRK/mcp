@@ -120,7 +120,7 @@ function site_seo_pages()
 		),
 		'contact' => array(
 			'path' => 'contact',
-			'lastmod' => '2026-12-29',
+			'lastmod' => '2026-12-31',
 			'priority' => '0.7',
 			'software' => false,
 			'faq' => false,

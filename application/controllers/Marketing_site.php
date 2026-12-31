@@ -378,17 +378,17 @@ class Marketing_site extends CI_Controller {
             'page_variant' => 'contact',
             'eyebrow' => 'Talk to Our Team',
             'title' => 'Request a WhatsApp AI Chatbot Demo',
-            'lead' => 'Do customers ask about products, prices, stock or orders on WhatsApp? Tell us how your business works and we can discuss a demo of Talk AI Pilot for your shop.',
+            'lead' => 'Tell us what customers ask about on WhatsApp. We can discuss a chatbot for routine questions, a Flow for structured enquiries or permission-based bulk messaging for customer updates.',
             'contact_form' => true,
             'contact_topics' => [
-                ['01', 'WhatsApp Setup', 'Discuss your existing WhatsApp Business number, product enquiries and how to get started.'],
-                ['02', 'Product Enquiries & Orders', 'Explore Tamil, Tanglish and English replies, order collection and payment links for your business.'],
-                ['03', 'Your Team & Workflow', 'Tell us when a staff member needs to take over and what systems your team already uses.'],
+                ['01', 'WhatsApp AI Chatbot', 'Explore replies to routine product, price and stock enquiries in Tamil, Tanglish or English.'],
+                ['02', 'WhatsApp Flows', 'Collect enquiry details or appointment preferences in WhatsApp so your team can confirm the next step.'],
+                ['03', 'Opt-in Bulk Messaging', 'Discuss relevant customer updates using approved message templates and recipient consent.'],
             ],
             'service_outcomes' => [
                 ['Direct WhatsApp Access', 'Prefer chatting? Message our team directly on WhatsApp about your business requirements.'],
                 ['Discuss Your Requirements', 'Share your current sales process so we can identify the right automation options.'],
-                ['Request a Product Demo', 'See how WhatsApp enquiries, orders and payment links could work for your business.']
+                ['Request a Product Demo', 'See a chatbot, enquiry Flow or permission-based campaign tailored to your business.']
             ]
         ]);
     }

@@ -20,6 +20,26 @@
       outline: 2px solid #047857;
       outline-offset: 2px;
     }
+    @media (max-width: 900px) {
+      .stats-band .stats-grid {
+        grid-template-columns: minmax(0, 1fr) !important;
+      }
+      .stats-band .stat-card { min-width: 0; }
+    }
+    @media (max-width: 720px) {
+      #mainNav .nav-inner { gap: 8px; }
+      #mainNav .brand { min-width: 0; flex: 1 1 auto; }
+      #mainNav .brand-logo-img { max-width: 100%; height: auto; }
+      #mainNav .nav-actions { gap: 6px; flex: 0 1 auto; min-width: 0; }
+      #mainNav .nav-actions .btn-primary {
+        min-width: 0;
+        padding: 0 10px;
+        font-size: 12px;
+        white-space: normal;
+        text-align: center;
+      }
+      #mainNav .menu-btn { flex: 0 0 auto; }
+    }
   </style>
   <?= sk_recaptcha_script_tag() ?>
   <?php endif; ?>
@@ -66,7 +86,7 @@
             <span>✓ Consent-based bulk messaging</span>
             <?php elseif (($active ?? '') === 'contact'): ?>
             <span>✓ Tamil, Tanglish &amp; English</span>
-            <span>✓ Product enquiries and orders</span>
+            <span>✓ Structured enquiries with WhatsApp Flows</span>
             <span>✓ Human handoff</span>
             <?php else: ?>
             <span>✓ Multi-Channel Connected</span>
@@ -104,13 +124,13 @@
         <div class="hero-ui">
           <div class="ui-main" style="padding:32px;background:#0d1629;color:#fff;border-color:rgba(255,255,255,0.1);">
             <div style="font-size:12px;font-weight:800;color:#34d399;text-transform:uppercase;letter-spacing:0.08em;margin-bottom:12px;">
-              <?= ($active ?? '') === 'contact' ? 'WhatsApp Sales Workflow' : '⚡ Autonomous Workflow Engine' ?>
+              <?= ($active ?? '') === 'contact' ? 'WhatsApp Automation Workflow' : '⚡ Autonomous Workflow Engine' ?>
             </div>
             <p style="font-size:24px;margin:0 0 14px;color:#fff;font-weight:850;line-height:1.25;">
-              <?= ($active ?? '') === 'contact' ? 'From Customer Enquiry to Order' : 'Turn Customer Messages Into Revenue 24/7' ?>
+              <?= ($active ?? '') === 'contact' ? 'From Customer Enquiry to Follow-up' : 'Turn Customer Messages Into Revenue 24/7' ?>
             </p>
             <p style="color:#94a3b8;font-size:14.5px;line-height:1.65;margin:0 0 20px;">
-              <?= ($active ?? '') === 'contact' ? 'Explore how to answer product questions, collect order details and share payment links while keeping your team involved.' : 'Use AI-assisted replies for customer questions, catalog enquiries and configured payment links, with staff available for follow-up.' ?>
+              <?= ($active ?? '') === 'contact' ? 'Answer routine customer questions, collect the right details in a WhatsApp Flow and send updates to customers who have opted in.' : 'Use AI-assisted replies for customer questions, catalog enquiries and configured payment links, with staff available for follow-up.' ?>
             </p>
             <div style="display:grid;gap:10px;font-size:13px;font-weight:700;">
               <div style="padding:10px 14px;background:rgba(255,255,255,0.06);border-radius:10px;border:1px solid rgba(255,255,255,0.1);display:flex;align-items:center;gap:10px;">
@@ -120,7 +140,7 @@
                 <span style="color:#34d399;">✓</span> <?= ($active ?? '') === 'contact' ? 'Product enquiries in Tamil, Tanglish and English' : 'Instagram DMs, Reels Comments &amp; Stories' ?>
               </div>
               <div style="padding:10px 14px;background:rgba(255,255,255,0.06);border-radius:10px;border:1px solid rgba(255,255,255,0.1);display:flex;align-items:center;gap:10px;">
-                <span style="color:#34d399;">✓</span> <?= ($active ?? '') === 'contact' ? 'Order details and UPI payment links' : 'In-Chat UPI / Razorpay Payment Links &amp; PDF Invoices' ?>
+                <span style="color:#34d399;">✓</span> <?= ($active ?? '') === 'contact' ? 'Interactive Flows and opt-in bulk updates' : 'In-Chat UPI / Razorpay Payment Links &amp; PDF Invoices' ?>
               </div>
             </div>
           </div>
@@ -352,10 +372,10 @@
         <div>
           <span class="kicker">Consultation &amp; Setup</span>
           <h2 style="font-size:clamp(30px,3.8vw,42px);font-weight:900;letter-spacing:-0.035em;margin:12px 0 16px;line-height:1.15;">
-            Plan Your WhatsApp Sales Workflow
+            Plan Your WhatsApp Customer Workflow
           </h2>
           <p style="color:var(--muted);font-size:16.5px;line-height:1.7;margin-bottom:28px;">
-            Tell us what customers ask about and which tasks your team handles manually. We can discuss the best way to automate them.
+            Choose the WhatsApp workflow you want to improve and share a few business details for a tailored demo.
           </p>
 
           <div style="display:grid;gap:14px;margin-bottom:28px;">
@@ -436,7 +456,7 @@
 
             <div style="grid-column:1/-1;display:grid;gap:6px;">
               <label for="message" style="font-size:12px;font-weight:800;color:#334155;">Briefly Describe Your Current Workflow</label>
-              <textarea id="message" name="message" required rows="4" placeholder="What do you sell? What questions or orders do customers send on WhatsApp?" style="width:100%;padding:12px;border-radius:10px;border:1px solid var(--line);font-size:14px;resize:vertical;"></textarea>
+              <textarea id="message" name="message" required rows="4" placeholder="What do customers ask about? Which details do you want to capture or updates do you need to send?" style="width:100%;padding:12px;border-radius:10px;border:1px solid var(--line);font-size:14px;resize:vertical;"></textarea>
             </div>
 
             <div style="grid-column:1/-1;">
@@ -474,7 +494,7 @@
           <div>
             <h2><?= ($active ?? '') === 'contact' ? 'Ready to Discuss WhatsApp Automation?' : (($active ?? '') === 'channels' ? 'Ready to Try WhatsApp Bulk Messaging or Flows?' : (($active ?? '') === 'about' ? 'See WhatsApp Automation for Your Business' : 'Ready to Connect Your Channels with Robotic AI?')) ?></h2>
             <p>
-              <?= ($active ?? '') === 'contact' ? 'Tell us about your shop and how you handle customer enquiries and orders today.' : (($active ?? '') === 'channels' ? 'Tell us what you want to send, which customer details you need, and how your team follows up. Request a demo for your business.' : (($active ?? '') === 'about' ? 'Tell us which customer enquiries, Flow forms or opted-in campaigns you want to improve.' : 'Join forward-thinking businesses converting chats into orders 24/7 across WhatsApp, Instagram, and Web.')) ?>
+              <?= ($active ?? '') === 'contact' ? 'Tell us about your customer enquiries, Flows or opted-in campaigns and how your team follows up.' : (($active ?? '') === 'channels' ? 'Tell us what you want to send, which customer details you need, and how your team follows up. Request a demo for your business.' : (($active ?? '') === 'about' ? 'Tell us which customer enquiries, Flow forms or opted-in campaigns you want to improve.' : 'Join forward-thinking businesses converting chats into orders 24/7 across WhatsApp, Instagram, and Web.')) ?>
             </p>
           </div>
           <div class="cta-actions">
