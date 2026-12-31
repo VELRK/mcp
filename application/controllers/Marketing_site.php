@@ -156,7 +156,8 @@ class Marketing_site extends CI_Controller {
                 [
                     'Real Estate Builders & Property Consultants',
                     'For property teams in Tamil Nadu, use WhatsApp Flows to collect a buyer’s location, property type, budget range and preferred site-visit time in one enquiry. A member of your team can then confirm availability and follow up personally.',
-                    ['AI-assisted replies to common project enquiries in Tamil, Tanglish or English', 'Interactive property enquiry form with location, property type and budget', 'Preferred viewing date and time request, subject to staff confirmation', 'Relevant project updates for customers who opt in to receive them']
+                    ['AI-assisted replies to common project enquiries in Tamil, Tanglish or English', 'Interactive property enquiry form with location, property type and budget', 'Preferred viewing date and time request, subject to staff confirmation', 'Relevant project updates for customers who opt in to receive them'],
+                    ['path' => 'blog/whatsapp-flows-real-estate-site-visits-chennai', 'label' => 'See a practical WhatsApp site-visit Flow for Chennai property teams']
                 ],
                 [
                     'Professional Consulting & B2B Services',

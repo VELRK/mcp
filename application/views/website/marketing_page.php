@@ -231,6 +231,9 @@
               </li>
               <?php endforeach; ?>
             </ul>
+<?php if (!empty($section[3]['path']) && !empty($section[3]['label'])): ?>
+            <p style="margin:16px 0 0;font-size:14px;line-height:1.6;"><a href="<?= htmlspecialchars(site_url($section[3]['path']), ENT_QUOTES, 'UTF-8') ?>"><?= htmlspecialchars($section[3]['label'], ENT_QUOTES, 'UTF-8') ?></a></p>
+<?php endif; ?>
           </article>
           <?php endforeach; ?>
         </div>

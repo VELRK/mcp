@@ -67,7 +67,7 @@ function site_seo_pages()
 		),
 		'solutions' => array(
 			'path' => 'solutions',
-			'lastmod' => '2026-12-29',
+			'lastmod' => '2026-12-31',
 			'priority' => '0.8',
 			'software' => false,
 			'faq' => false,
