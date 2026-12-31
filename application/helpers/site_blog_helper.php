@@ -14,6 +14,43 @@ function site_blog_posts()
 
 	return array(
 		array(
+			'slug' => 'whatsapp-chatbot-for-jewellery-shops-tamil-nadu',
+			'title' => 'WhatsApp Chatbot for Jewellery Shops in Tamil Nadu: A Practical Guide',
+			'meta_title' => 'WhatsApp Chatbot for Jewellery Shops | Tamil Nadu',
+			'meta_description' => 'Learn to handle jewellery enquiries in Tamil, capture bridal visit requests with WhatsApp Flows and send consent-based collection updates.',
+			'excerpt' => 'Turn jewellery enquiries into staff-confirmed showroom visits with accurate replies, a short bridal enquiry Flow and relevant opt-in updates.',
+			'date' => '2027-01-01',
+			'lastmod' => '2027-01-01',
+			'date_label' => '1 January 2027',
+			'image' => 'assets/seo/blog-whatsapp-chatbot-jewellery-tamil-nadu.png',
+			'image_webp' => 'assets/seo/blog-whatsapp-chatbot-jewellery-tamil-nadu.webp',
+			'image_alt' => 'Illustration of a jewellery showroom enquiry: jewellery preferences, WhatsApp Flow request and staff confirmation',
+			'keywords' => 'WhatsApp chatbot for jewellery shops, WhatsApp chatbot jewellery showroom Tamil Nadu, WhatsApp bridal enquiry form, WhatsApp jewellery marketing Chennai',
+			'body_view' => 'website/blog/articles/jewellery_showroom',
+			'faqs' => array(
+				array(
+					'q' => 'Can a WhatsApp chatbot tell customers today\'s gold rate?',
+					'a' => 'Only use a current, approved and time-stamped source. If the rate is unavailable or stale, ask showroom staff to confirm it. A rate alone is not a final jewellery quote.',
+				),
+				array(
+					'q' => 'What should a bridal enquiry Flow ask for?',
+					'a' => 'Ask about occasion, piece type, style, optional budget range and preferred visit or callback. Keep the form short and do not collect identity or bank documents for a routine enquiry.',
+				),
+				array(
+					'q' => 'Does a submitted WhatsApp Flow reserve a showroom appointment?',
+					'a' => 'Not by itself. Unless a verified booking integration reserves availability, the submission is a request that showroom staff must confirm.',
+				),
+				array(
+					'q' => 'Can we send new collection offers to all previous buyers?',
+					'a' => 'No. Send relevant promotions only to recipients who opted in, use appropriate approved templates where required and honour opt-out requests.',
+				),
+				array(
+					'q' => 'Can Talk AI Pilot reply to jewellery questions in Tamil?',
+					'a' => 'Talk AI Pilot supports Tamil, Tanglish and English. Prepare approved showroom information, test replies in each language and direct uncertain price or availability queries to staff.',
+				),
+			),
+		),
+		array(
 			'slug' => 'whatsapp-flows-real-estate-site-visits-chennai',
 			'title' => 'WhatsApp Flows for Real Estate Site Visits in Chennai: A Practical Guide',
 			'meta_title' => 'WhatsApp Flows for Real Estate Site Visits | Chennai',
@@ -57,7 +94,7 @@ function site_blog_posts()
 			'meta_description' => 'Plan permission-based WhatsApp bulk messaging in India, from customer opt-ins and approved templates to festival campaigns, replies and qualified enquiries.',
 			'excerpt' => 'Plan a relevant WhatsApp campaign for opted-in shoppers, choose the right template and measure replies and enquiries rather than message volume.',
 			'date' => '2026-12-30',
-			'lastmod' => '2026-12-30',
+			'lastmod' => '2027-01-01',
 			'date_label' => '30 December 2026',
 			'image' => 'assets/seo/blog-whatsapp-bulk-messaging-retailers.png',
 			'image_webp' => 'assets/seo/blog-whatsapp-bulk-messaging-retailers.webp',

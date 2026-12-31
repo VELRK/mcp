@@ -19,6 +19,7 @@
 <li><strong>Local retail seasonal offers:</strong> send a timely, truthful announcement to interested customers. Explain any limits and the expiry date clearly. Avoid frequent repeat messages to people who do not respond or are no longer interested.</li>
 </ul>
 <p>These are illustrative campaigns, not guaranteed performance results. A retailer in Madurai and a boutique in Chennai may need different products, language and timing. Start with one small group that has genuinely opted in.</p>
+<p>For jewellery businesses planning collection updates, our <a href="<?= site_url('blog/whatsapp-chatbot-for-jewellery-shops-tamil-nadu') ?>">jewellery showroom WhatsApp chatbot guide</a> explains how to collect bridal enquiries, check current rate information and arrange staff-confirmed showroom visits.</p>
 
 <h2>From campaign reply to qualified enquiry</h2>
 <p>A campaign gets attention; the next step determines whether that attention becomes a useful enquiry. A WhatsApp AI chatbot can answer recurring questions using accurate business information, such as shop hours, published prices and product details. An interactive WhatsApp Flow can collect a product reference, quantity or callback preference without a long series of chat messages. Your team should check availability and confirm the next step with the customer.</p>
