@@ -17,6 +17,14 @@
   <link rel="stylesheet" href="<?= base_url('assets/website/css/landing.css') ?>">
   <link rel="stylesheet" href="<?= base_url('assets/website/css/landing-home.css') ?>">
   <style>
+    @media (max-width: 1100px) {
+      .page-home .hero-grid { grid-template-columns: minmax(0, 1fr); }
+      .page-home .hero-grid > div { min-width: 0; }
+    }
+    @media (max-width: 720px) {
+      .page-home .hero-actions .btn { max-width: 100%; white-space: normal; }
+      .page-home .hero-badges .pill { max-width: 100%; }
+    }
     html.lead-modal-open, html.lead-modal-open body { overflow: hidden; }
     .lead-modal { position: fixed; inset: 0; z-index: 500; display: grid; place-items: center; padding: 24px; }
     .lead-modal[hidden] { display: none !important; }

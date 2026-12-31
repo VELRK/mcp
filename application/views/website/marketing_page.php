@@ -14,7 +14,23 @@
   
   <!-- Stylesheet -->
   <link rel="stylesheet" href="<?= base_url('assets/website/css/landing.css') ?>?v=20261228-contact">
-  <?php if (($active ?? '') === 'contact'): ?>
+  <?php if (in_array(($active ?? ''), ['about', 'channels', 'platform', 'services'], true)): ?>
+  <style>
+    @media (max-width: 900px) {
+      .stats-band .stats-grid {
+        grid-template-columns: minmax(0, 1fr) !important;
+      }
+      .stats-band .stat-card { min-width: 0; }
+      .about-story-grid { grid-template-columns: minmax(0, 1fr) !important; gap: 28px !important; }
+      .about-stats-grid { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
+      .about-stats-grid > div { min-width: 0; overflow-wrap: anywhere; }
+    }
+    @media (max-width: 480px) {
+      main .btn { max-width: 100%; white-space: normal; text-align: center; }
+      .about-stats-grid { grid-template-columns: minmax(0, 1fr) !important; }
+    }
+  </style>
+  <?php endif; if (($active ?? '') === 'contact'): ?>
   <style>
     #contact-form .js-contact-ajax :is(input,select,textarea):focus-visible {
       outline: 2px solid #047857;
@@ -153,7 +169,7 @@
     <?php if (!empty($about_story)): ?>
     <section style="background:var(--white);border-top:1px solid var(--line);border-bottom:1px solid var(--line);">
       <div class="wrap">
-        <div style="display:grid;grid-template-columns:1fr 1.3fr;gap:60px;align-items:start;">
+        <div class="about-story-grid" style="display:grid;grid-template-columns:1fr 1.3fr;gap:60px;align-items:start;">
           <div>
             <span class="kicker">Why Talk AI Pilot Exists</span>
             <h2 style="font-size:clamp(30px,3.8vw,42px);font-weight:900;letter-spacing:-0.035em;margin:12px 0 20px;line-height:1.15;">
@@ -171,7 +187,7 @@
         </div>
 
         <?php if (!empty($about_stats)): ?>
-        <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:20px;margin-top:54px;">
+        <div class="about-stats-grid" style="display:grid;grid-template-columns:repeat(4,1fr);gap:20px;margin-top:54px;">
           <?php foreach ($about_stats as $stat): ?>
           <div style="padding:26px 20px;border-radius:16px;background:var(--soft);border:1px solid var(--line);text-align:center;">
             <strong style="display:block;font-size:38px;font-weight:900;color:#059669;letter-spacing:-0.04em;line-height:1.1;margin-bottom:6px;"><?= htmlspecialchars($stat[0]) ?></strong>
