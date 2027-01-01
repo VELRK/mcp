@@ -160,7 +160,7 @@ function site_blog_posts()
 			'meta_description' => 'Simple guide for Indian shop owners: the difference between the WhatsApp Business App and the API, when to switch, and how an AI chatbot fits in.',
 			'excerpt' => 'What the free Business App is good at, when a shop in India should move to the WhatsApp Business API, and where an AI chatbot fits.',
 			'date' => '2026-12-10',
-			'lastmod' => '2026-12-29',
+			'lastmod' => '2027-01-02',
 			'date_label' => '10 December 2026',
 			'image' => 'assets/seo/blog-whatsapp-app-vs-api.png?v=1',
 			'image_webp' => 'assets/seo/blog-whatsapp-app-vs-api.webp',
@@ -170,7 +170,7 @@ function site_blog_posts()
 			'faqs' => array(
 				array(
 					'q' => 'What is the difference between the WhatsApp Business App and the API?',
-					'a' => 'The WhatsApp Business App is the free app on a phone. You type replies, use quick replies, and can send a limited broadcast. The WhatsApp Business API, also called the Cloud API, connects that business number to software so more than one person can reply, and a chatbot can answer from your prices, stock, and shop rules.',
+					'a' => 'The Business App has built-in customer communication tools, including native AI where available. The Cloud API connects your business number to software for workflows such as AI replies, interactive WhatsApp Flows and approved message templates. Choose based on your needs and account eligibility.',
 				),
 				array(
 					'q' => 'Can I keep my existing WhatsApp Business number when connecting the API?',
@@ -178,19 +178,19 @@ function site_blog_posts()
 				),
 				array(
 					'q' => 'How do I get the WhatsApp Business API in India?',
-					'a' => 'Create a Meta Business account, choose a phone number that can receive a verification code, set a display name Meta can review, and connect through a provider on the official WhatsApp Cloud API. Then add the message templates you will send after an open chat ends. Talk AI Pilot can do that connection.',
+					'a' => 'Confirm ownership of your Meta business portfolio and the phone number, check whether coexistence is appropriate, and onboard through a compatible official provider. Test incoming messages and templates before launching a campaign. Talk AI Pilot can discuss the setup for your business.',
 				),
 				array(
 					'q' => 'Does the WhatsApp Business API include the green tick?',
-					'a' => 'No. The green tick is Meta\'s verified badge. It is not turned on by installing the Business App or by connecting the API. Meta reviews notable businesses separately. A shop can sell on WhatsApp without a green tick.',
+					'a' => 'No. Connecting the Cloud API does not automatically give you a verified badge. Meta offers verification products for eligible businesses, including Meta Verified or Meta One where available. Their requirements and charges are separate, and the badge is not guaranteed by a provider.',
 				),
 				array(
 					'q' => 'How much does the WhatsApp Business API cost?',
-					'a' => 'Meta generally charges for delivered business messages, based on message category and the recipient\'s country. Free allowances may apply. Meta Business Agent messages have token-based charges. Check Meta\'s current pricing; Talk AI Pilot\'s software subscription is separate.',
+					'a' => 'Meta charges according to delivered message category and recipient market; service-message allowances may apply and Meta Business Agent replies are priced using tokens. Check the current Meta pricing documentation and the separate software subscription before you connect your number.',
 				),
 				array(
 					'q' => 'Can a small shop use a WhatsApp chatbot without a website?',
-					'a' => 'Yes. The customer stays in WhatsApp. You need a product list with prices and stock, short answers for delivery and shop hours, a number on the WhatsApp Cloud API, and a person who can take over when the question is not routine.',
+					'a' => 'Yes. Start with accurate business information, routine questions, a WhatsApp number and a human contact. If you need more structured details, use a Flow and ask staff to verify the enquiry before confirming any appointment or order.',
 				),
 			),
 		),
