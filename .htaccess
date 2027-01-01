@@ -40,7 +40,7 @@ RewriteRule ^(refund-policy|cancellation-refund)/?$ https://talkaipilot.com/refu
 # Canonical public marketing paths only; never redirect POSTs or application routes.
 RewriteCond %{HTTP_HOST} ^talkaipilot\.com$ [NC]
 RewriteCond %{REQUEST_METHOD} ^(GET|HEAD)$ [NC]
-RewriteRule ^(platform|channels|solutions|whatsapp-chatbot-for-boutiques|pricing|about|services|contact|privacy|terms|refund|blog|blog/whatsapp-business-app-vs-api-india|blog/whatsapp-chatbot-for-small-business-india|blog/whatsapp-orders-and-upi-payments|blog/tamil-whatsapp-chatbot)/$ https://talkaipilot.com/$1 [R=301,L]
+RewriteRule ^(platform|channels|solutions|whatsapp-chatbot-for-boutiques|pricing|about|services|contact|privacy|terms|refund|blog|blog/whatsapp-business-app-vs-api-india|blog/whatsapp-chatbot-for-small-business-india|blog/whatsapp-orders-and-upi-payments|blog/tamil-whatsapp-chatbot|whatsapp-chatbot-for-bakeries|blog/whatsapp-chatbot-cost-india|blog/whatsapp-chatbot-for-salons-tamil-nadu|blog/whatsapp-chatbot-for-jewellery-shops-tamil-nadu|blog/whatsapp-flows-real-estate-site-visits-chennai|blog/whatsapp-bulk-messaging-for-retailers-india|blog/whatsapp-flows-lead-capture-india)/$ https://talkaipilot.com/$1 [R=301,L]
 
 # http://talkaipilot.com → https://talkaipilot.com (skip when a TLS proxy already set X-Forwarded-Proto).
 RewriteCond %{HTTP_HOST} ^talkaipilot\.com$ [NC]
