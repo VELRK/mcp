@@ -33,7 +33,7 @@
         <div class="blog-prose">
           <?php $this->load->view($post['body_view']); ?>
 
-          <h2><?= ($post['slug'] ?? '') === 'whatsapp-chatbot-for-salons-tamil-nadu' ? 'Questions salon owners ask' : (($post['slug'] ?? '') === 'whatsapp-chatbot-for-jewellery-shops-tamil-nadu' ? 'Questions jewellery shop owners ask' : (($post['slug'] ?? '') === 'whatsapp-flows-real-estate-site-visits-chennai' ? 'Questions property teams ask' : 'Questions shop owners ask')) ?></h2>
+          <h2><?= ($post['slug'] ?? '') === 'whatsapp-chatbot-cost-india' ? 'Questions about WhatsApp pricing' : (($post['slug'] ?? '') === 'whatsapp-chatbot-for-salons-tamil-nadu' ? 'Questions salon owners ask' : (($post['slug'] ?? '') === 'whatsapp-chatbot-for-jewellery-shops-tamil-nadu' ? 'Questions jewellery shop owners ask' : (($post['slug'] ?? '') === 'whatsapp-flows-real-estate-site-visits-chennai' ? 'Questions property teams ask' : 'Questions shop owners ask'))) ?></h2>
           <?php foreach ($post['faqs'] as $faq): ?>
           <h3><?= htmlspecialchars($faq['q'], ENT_QUOTES, 'UTF-8') ?></h3>
           <p><?= htmlspecialchars($faq['a'], ENT_QUOTES, 'UTF-8') ?></p>
@@ -41,6 +41,10 @@
 
           <?php
           $guide_ctas = array(
+              'whatsapp-chatbot-cost-india' => array(
+                  'Discuss your WhatsApp budget and workflow',
+                  'Hi Talk AI Pilot, I read your chatbot cost guide and would like to discuss a suitable plan and estimated usage for my business.',
+              ),
               'whatsapp-chatbot-for-salons-tamil-nadu' => array(
                   'Discuss a salon appointment enquiry demo',
                   'Hi Talk AI Pilot, I run a salon and would like a demo for service replies, appointment-request Flows and opted-in updates.',
@@ -87,7 +91,7 @@
           <div class="blog-cta">
             <h2 style="color:#fff;margin-top:0;"><?= htmlspecialchars($guide_cta[0], ENT_QUOTES, 'UTF-8') ?></h2>
             <p>Call <a href="tel:+917598933686">+91 75989 33686</a>, <a href="<?= site_url('contact') ?>">book a demo</a>, or <a href="<?= htmlspecialchars($guide_whatsapp_url, ENT_QUOTES, 'UTF-8') ?>">message us on WhatsApp</a>.</p>
-            <p style="margin:0;"><a href="<?= site_url('pricing') ?>"><?= in_array(($post['slug'] ?? ''), ['whatsapp-flows-real-estate-site-visits-chennai', 'whatsapp-chatbot-for-jewellery-shops-tamil-nadu', 'whatsapp-chatbot-for-salons-tamil-nadu'], true) ? 'View current plans' : 'View plans from ₹999 a month' ?></a> · <a href="<?= site_url('platform') ?>">See the WhatsApp platform</a></p>
+            <p style="margin:0;"><a href="<?= site_url('pricing') ?>"><?= in_array(($post['slug'] ?? ''), ['whatsapp-flows-real-estate-site-visits-chennai', 'whatsapp-chatbot-for-jewellery-shops-tamil-nadu', 'whatsapp-chatbot-for-salons-tamil-nadu', 'whatsapp-chatbot-cost-india'], true) ? 'View current plans' : 'View plans from ₹999 a month' ?></a> · <a href="<?= site_url('platform') ?>">See the WhatsApp platform</a></p>
           </div>
 
           <?php if (!empty($others)): ?>

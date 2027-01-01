@@ -89,6 +89,7 @@
 <p>Meta's API pricing depends on delivered message category and the recipient's market. Free allowances may apply to some service messages; a response powered by Meta Business Agent follows separate token-based pricing. An open customer service window is not a guarantee that every reply costs nothing. Check <a href="https://developers.facebook.com/documentation/business-messaging/whatsapp/pricing">Meta's current pricing documentation</a> for the exact rules, including the distinction between App and API charges.</p>
 
 <p>Compare costs before committing: your estimated monthly delivered message categories, expected AI reply volume, and the separate software plan. Ask what is included, what is usage-based, and how you can stop a campaign. Talk AI Pilot's existing plans are on the <a href="<?= site_url('pricing') ?>">pricing page</a>. No exact per-message cost or free trial is promised in this guide.</p>
+<p>Before choosing, use our <a href="<?= site_url('blog/whatsapp-chatbot-cost-india') ?>">WhatsApp chatbot cost guide for Indian businesses</a> to estimate platform, message and AI fees separately.</p>
 
 <h2>A sensible order</h2>
 

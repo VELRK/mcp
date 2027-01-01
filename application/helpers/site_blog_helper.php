@@ -14,6 +14,43 @@ function site_blog_posts()
 
 	return array(
 		array(
+			'slug' => 'whatsapp-chatbot-cost-india',
+			'title' => 'WhatsApp Chatbot Cost in India: What Businesses Should Budget',
+			'meta_title' => 'WhatsApp Chatbot Cost in India | Talk AI Pilot',
+			'meta_description' => 'Estimate WhatsApp chatbot costs in India: understand platform, message and AI fees, compare quotes, and budget for Flows and opted-in campaigns.',
+			'excerpt' => 'Compare the five costs behind a WhatsApp chatbot quote, estimate your monthly message categories and plan the right workflow before buying.',
+			'date' => '2027-01-04',
+			'lastmod' => '2027-01-04',
+			'date_label' => '4 January 2027',
+			'image' => 'assets/seo/blog-whatsapp-chatbot-cost-india.png',
+			'image_webp' => 'assets/seo/blog-whatsapp-chatbot-cost-india.webp',
+			'image_alt' => 'Illustrated WhatsApp chatbot budget checklist for platform, delivered messages, AI usage and setup costs',
+			'keywords' => 'WhatsApp chatbot cost India, WhatsApp bot cost, WhatsApp Business API pricing India, WhatsApp chatbot pricing, WhatsApp Flows and messaging budget',
+			'body_view' => 'website/blog/articles/whatsapp_chatbot_cost',
+			'faqs' => array(
+				array(
+					'q' => 'How much does a WhatsApp chatbot cost per month in India?',
+					'a' => 'The total depends on the plan, delivered messages, AI usage, configuration and applicable taxes. Request a breakdown for your actual volumes rather than relying on a generic price.',
+				),
+				array(
+					'q' => 'Does Meta charge for incoming WhatsApp messages?',
+					'a' => 'Meta does not bill messages that customers send to businesses on the WhatsApp Business Platform. Software-provider charges may still apply.',
+				),
+				array(
+					'q' => 'Does a chatbot include WhatsApp Flows and bulk messaging?',
+					'a' => 'Not necessarily. Check the plan and how each function is configured. Marketing messages must be suitable for opted-in recipients and approved where necessary.',
+				),
+				array(
+					'q' => 'Are all WhatsApp replies free?',
+					'a' => 'No. Ordinary service messages have a monthly allowance and charges can apply beyond it. Utility templates and Meta Business Agent responses have different billing rules.',
+				),
+				array(
+					'q' => 'Is the cheapest WhatsApp plan always best?',
+					'a' => 'No. Choose a plan based on the workflows your staff actually need, the total cost at your expected volume and whether it can help you capture and qualify enquiries.',
+				),
+			),
+		),
+		array(
 			'slug' => 'whatsapp-chatbot-for-salons-tamil-nadu',
 			'title' => 'WhatsApp Chatbot for Salons in Tamil Nadu: Appointment Enquiry Guide',
 			'meta_title' => 'WhatsApp Chatbot for Salons in Tamil Nadu | Talk AI Pilot',
@@ -197,7 +234,7 @@ function site_blog_posts()
 			'meta_description' => 'Simple guide for Indian shop owners: the difference between the WhatsApp Business App and the API, when to switch, and how an AI chatbot fits in.',
 			'excerpt' => 'What the free Business App is good at, when a shop in India should move to the WhatsApp Business API, and where an AI chatbot fits.',
 			'date' => '2026-12-10',
-			'lastmod' => '2027-01-02',
+			'lastmod' => '2027-01-04',
 			'date_label' => '10 December 2026',
 			'image' => 'assets/seo/blog-whatsapp-app-vs-api.png?v=1',
 			'image_webp' => 'assets/seo/blog-whatsapp-app-vs-api.webp',
