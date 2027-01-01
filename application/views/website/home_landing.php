@@ -1106,6 +1106,7 @@
             <a href="<?= site_url('contact') ?>">Contact Team</a>
             <a href="tel:+917598933686" data-contact-action="call">Call +91 75989 33686</a>
             <a href="mailto:support@talkaipilot.com">Email our team</a>
+            <a href="https://www.instagram.com/talk_ai_pilot/">Talk AI Pilot on Instagram</a>
             <a href="<?= site_url('admin/vendor/login') ?>">Admin &amp; Vendor Login</a>
             <a href="<?= site_url('privacy') ?>">Privacy Policy</a>
             <a href="<?= site_url('terms') ?>">Terms &amp; Conditions</a>

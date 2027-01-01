@@ -2,7 +2,7 @@
 <p>For a small business in India, the best Flow is not the one with the most fields. It is one that collects enough information for your staff to take the next useful action. This guide shows how to design that first enquiry form and combine it with an AI chatbot and permission-based WhatsApp campaigns.</p>
 
 <h2>What is a WhatsApp Flow?</h2>
-<p>A Flow is a structured, interactive experience inside WhatsApp. Meta's <a href="https://developers.facebook.com/docs/whatsapp/guides/interactive-messages/">interactive messaging guide</a> describes Flows for appointment booking, product browsing, customer feedback and lead generation. Instead of asking the same questions one message at a time, you can present relevant choices and a small number of fields together.</p>
+<p>A Flow is a structured, interactive experience inside WhatsApp. Meta's <a href="https://whatsappbusiness.com/products/whatsapp-flows/">WhatsApp Flows overview</a> describes uses such as appointment booking, signups and collecting new enquiries. Instead of asking the same questions one message at a time, you can present relevant choices and a small number of fields together.</p>
 <p>A customer can submit a request through the Flow. That does not mean their requested slot or product is available. Your team should check availability and confirm it before promising a booking or order.</p>
 
 <h2>When to use a chatbot, a Flow or bulk messaging</h2>

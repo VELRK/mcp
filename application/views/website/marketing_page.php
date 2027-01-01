@@ -298,7 +298,7 @@
             <a href="<?= site_url('blog/whatsapp-chatbot-for-small-business-india') ?>">Read the small-business setup guide</a>
           </article>
         </div>
-        <p>For structured in-chat forms, see <a href="https://developers.facebook.com/docs/whatsapp/guides/interactive-messages/">Meta's official guide to interactive messages and WhatsApp Flows</a>.</p>
+        <p>For structured in-chat forms, see <a href="https://whatsappbusiness.com/products/whatsapp-flows/">Meta's official WhatsApp Flows overview</a>.</p>
         <p><a href="<?= site_url('blog/whatsapp-bulk-messaging-for-retailers-india') ?>">Read our WhatsApp bulk messaging guide for Indian retailers</a> to plan consent-based seasonal campaigns and measure enquiries.</p>
         <p><a href="<?= site_url('blog/whatsapp-flows-lead-capture-india') ?>">Read our WhatsApp Flows lead-capture guide for Indian businesses</a> for examples of enquiry forms and how to measure qualified leads.</p>
         <p style="text-align:center;margin-top:28px;"><a class="btn btn-primary" href="<?= site_url('contact') ?>#contact-form">Discuss your WhatsApp campaign or Flow</a></p>
