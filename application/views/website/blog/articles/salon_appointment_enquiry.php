@@ -1,0 +1,31 @@
+<p>When a stylist is working with a client, the salon's WhatsApp may still receive questions. Is hair colouring available? What does a bridal package include? Can I visit on Saturday evening? Each question matters, but it does not always need an immediate phone call.</p>
+<p>A WhatsApp AI chatbot can answer routine questions using the salon's approved service information. A WhatsApp Flow collects structured appointment preferences in the conversation. Your front desk checks the calendar and confirms the visit. Talk AI Pilot provides these two tools and permission-based bulk messaging for customer updates.</p>
+<h2>Start with the enquiries your front desk receives most often</h2>
+<p>Review questions from a typical busy week without copying customer phone numbers or private information. Group them into services offered, indicative prices, business hours, location and appointment requests. Give the chatbot information your team has checked, including when a quote depends on an in-person consultation.</p>
+<p>For a salon in Chennai, a beauty parlour in Madurai or a bridal makeup studio in Coimbatore, an illustrative Tanglish conversation might look like this:</p>
+<p><strong>Customer:</strong> “Saturday evening hair spa slot irukka?”<br>
+<strong>Chatbot:</strong> “Hair spa appointment request collect pannalaam. Unga service, preferred date and time select pannunga. Salon team availability check panni confirm pannuvanga.”</p>
+<p>This example deliberately does not promise a live appointment. For an unusual service, unclear quote or complaint, let a staff member take over rather than letting an automated answer guess. For practical language preparation, read our <a href="<?= site_url('blog/tamil-whatsapp-chatbot') ?>">Tamil WhatsApp chatbot guide</a>.</p>
+<h2>A sample WhatsApp Flow for appointment requests</h2>
+<p>Keep the form short enough to complete while the customer is on the move. This is an illustrative appointment-request design rather than a demonstrated calendar integration.</p>
+<h3>Screen 1: Choose your service</h3>
+<ul><li>Haircut, hair spa, makeup or other; use the salon's actual menu.</li><li>Choose a branch if there is more than one. Your team receives the selected service and location.</li></ul>
+<h3>Screen 2: Choose your preference</h3>
+<ul><li>Preferred day and time window. Let the customer choose “Please call me” if they are unsure.</li><li>Your front desk receives a request, not a reserved slot.</li></ul>
+<h3>Screen 3: Review your request</h3>
+<ul><li>First name, selected preferences and an optional note. Collect only what your team needs.</li><li>Show a clear way to request a human response.</li></ul>
+<p>The confirmation screen should say: “Request received. Our team will check availability and confirm your appointment.” Do not call the appointment confirmed until the salon has actually reserved it.</p>
+<p><a href="https://whatsappbusiness.com/blog/whatsapp-flows-101/">Meta's explanation of WhatsApp Flows</a> distinguishes a form for collecting leads from a booking experience that retrieves live availability through a connected endpoint. If you need fully automatic calendar reservation, verify that integration separately before offering it. A three-screen request form can be useful even for a salon that manages its diary manually.</p>
+<p>For a bridal enquiry, replace the service list with bridal makeup, reception makeup or trial consultation. Ask for the event date and preferred branch or area, then let the team discuss travel, package details and availability. Do not ask for unnecessary photos, personal documents or payment details in the first enquiry.</p>
+<p>See the <a href="<?= site_url('blog/whatsapp-flows-lead-capture-india') ?>">WhatsApp Flows lead capture guide</a> for designing other request forms.</p>
+<h2>Bring interested customers back without sending unwanted messages</h2>
+<p>A festival offer or new service may be relevant to existing customers who agreed to receive promotional updates. Keep that permission separate from an appointment request. Submitting an enquiry does not automatically give your salon permission to send marketing campaigns.</p>
+<p>A salon could invite its opted-in customers to ask about Pongal styling packages. Do not promise a discount, availability or offer expiry unless the salon has approved those details. Send an appropriate approved marketing template when required, include a simple way to decline further offers and promptly respect opt-outs. Do not upload purchased or scraped contact lists.</p>
+<p>On the WhatsApp Business Platform, follow <a href="https://whatsappbusiness.com/policy/">WhatsApp's Business Messaging Policy</a> and applicable template requirements. A customer-initiated conversation and a proactive promotion have different rules. See our <a href="<?= site_url('blog/whatsapp-bulk-messaging-for-retailers-india') ?>">retailer bulk messaging guide</a> for a practical approach.</p>
+<h2>What to check before the first week</h2>
+<p>Ask your front desk to test the enquiry journey with ten fictional situations: ordinary price questions, Tamil and English enquiries, a Tanglish message, a fully booked day, missing service details, a changed preference, a bridal enquiry, a request outside business hours and a customer wanting a human reply.</p>
+<p>Use a simple private worksheet to count the following separately:</p>
+<ul><li>Incoming appointment enquiries and completed request forms.</li><li>Requests your team can contact and qualify.</li><li>Appointments actually confirmed by the front desk.</li><li>Confirmed clients who attend.</li><li>Opted-in campaign replies and opt-outs.</li></ul>
+<p>For example, if 20 people request appointments and ten are confirmed, the request-to-confirmation rate is 50%. This is an illustrative calculation, not a reported customer result. Avoid treating every chat as a booking or claiming that automation increases revenue before measuring results.</p>
+<h2>See an appointment enquiry Flow for your salon</h2>
+<p>Tell us your services, the languages your customers use and how your team confirms bookings. We can discuss a WhatsApp enquiry workflow that fits your current process. <a href="<?= site_url('channels') ?>">Explore our WhatsApp products</a>, or <a href="<?= site_url('contact') ?>#contact-form">request a salon demo</a>.</p>

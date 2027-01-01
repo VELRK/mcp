@@ -67,7 +67,7 @@ function site_seo_pages()
 		),
 		'solutions' => array(
 			'path' => 'solutions',
-			'lastmod' => '2026-12-31',
+			'lastmod' => '2027-01-03',
 			'priority' => '0.8',
 			'software' => false,
 			'faq' => false,
@@ -159,7 +159,7 @@ function site_seo_pages()
 			'title' => 'WhatsApp Automation Guides for India | Talk AI Pilot',
 			'description' => 'Learn how Indian small businesses use WhatsApp AI chatbots, Flows for lead capture, consent-based bulk messaging, and Tamil and Tanglish customer replies.',
 			'keywords' => 'WhatsApp automation guides India, WhatsApp AI chatbot for small business, WhatsApp Flows for lead capture, WhatsApp bulk messaging India, Tamil WhatsApp chatbot',
-			'lastmod' => '2027-01-01',
+			'lastmod' => '2027-01-03',
 		),
 	);
 }

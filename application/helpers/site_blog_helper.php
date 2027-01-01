@@ -14,6 +14,43 @@ function site_blog_posts()
 
 	return array(
 		array(
+			'slug' => 'whatsapp-chatbot-for-salons-tamil-nadu',
+			'title' => 'WhatsApp Chatbot for Salons in Tamil Nadu: Appointment Enquiry Guide',
+			'meta_title' => 'WhatsApp Chatbot for Salons in Tamil Nadu | Talk AI Pilot',
+			'meta_description' => 'Help your salon answer Tamil and English WhatsApp enquiries, collect appointment preferences through Flows and send offers to opted-in customers.',
+			'excerpt' => 'A practical salon enquiry Flow with Tamil, Tanglish and English replies, staff-confirmed appointments and permission-based updates.',
+			'date' => '2027-01-03',
+			'lastmod' => '2027-01-03',
+			'date_label' => '3 January 2027',
+			'image' => 'assets/seo/blog-whatsapp-chatbot-salons-tamil-nadu.png',
+			'image_webp' => 'assets/seo/blog-whatsapp-chatbot-salons-tamil-nadu.webp',
+			'image_alt' => 'Illustration of a salon appointment enquiry workflow: choose service, share preferred time and wait for staff confirmation',
+			'keywords' => 'WhatsApp chatbot for salons Tamil Nadu, WhatsApp Flows for salon bookings, Tamil beauty parlour chatbot, bridal makeup enquiry form',
+			'body_view' => 'website/blog/articles/salon_appointment_enquiry',
+			'faqs' => array(
+				array(
+					'q' => 'Can a WhatsApp chatbot confirm salon appointments automatically?',
+					'a' => 'It can help collect the request. Live reservation requires a reliable calendar or availability integration and validation. Start with staff confirmation unless that integration has been verified for your salon.',
+				),
+				array(
+					'q' => 'Can customers enquire in Tamil or Tanglish?',
+					'a' => 'Talk AI Pilot supports Tamil, Tanglish and English enquiries. Prepare approved service information and test realistic messages in all three before going live.',
+				),
+				array(
+					'q' => 'Does a salon need a separate booking app for its customers?',
+					'a' => 'A native WhatsApp Flow can gather preferences inside WhatsApp. The salon can check its existing diary before confirming. A separate live scheduling integration is not assumed.',
+				),
+				array(
+					'q' => 'Can I send new-service offers to all customers who booked?',
+					'a' => 'No. Send promotional messages only to customers who have given appropriate permission, follow approved template requirements, and honour opt-outs.',
+				),
+				array(
+					'q' => 'What would a Talk AI Pilot demo show?',
+					'a' => 'Ask to see a sample service enquiry, a native appointment-request Flow, and permission-based bulk messaging using fictional customer details. Discuss any integration requirements with the team.',
+				),
+			),
+		),
+		array(
 			'slug' => 'whatsapp-chatbot-for-jewellery-shops-tamil-nadu',
 			'title' => 'WhatsApp Chatbot for Jewellery Shops in Tamil Nadu: A Practical Guide',
 			'meta_title' => 'WhatsApp Chatbot for Jewellery Shops | Tamil Nadu',

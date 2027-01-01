@@ -179,8 +179,9 @@ class Marketing_site extends CI_Controller {
                 ],
                 [
                     'Local Services, Salons & Retail',
-                    'Provide instant pricing, service menu lookups, reservation scheduling, and customer re-engagement.',
-                    ['Service menu and price list sharing in chat', 'Slot booking & technician assignment', 'Post-service review requests with Google Review links', 'Festive offer broadcasts to loyal customers']
+                    'Help salons answer approved service and price enquiries in Tamil, Tanglish or English, collect appointment preferences with a WhatsApp Flow and let your front desk confirm availability.',
+                    ['Approved service menus, indicative prices and opening hours', 'Appointment-request Flow for service and preferred date or time', 'Staff confirmation of the actual appointment or consultation', 'Relevant festive or service updates for customers who opt in'],
+                    ['path' => 'blog/whatsapp-chatbot-for-salons-tamil-nadu', 'label' => 'See a practical WhatsApp appointment enquiry Flow for Tamil Nadu salons']
                 ],
                 [
                     'Multi-Branch & Enterprise Retail',
