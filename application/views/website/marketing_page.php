@@ -32,7 +32,7 @@
   </style>
   <?php endif; if (($active ?? '') === 'contact'): ?>
   <style>
-    #contact-form .js-contact-ajax :is(input,select,textarea):focus-visible {
+    #contact-form .js-contact-ajax :is(input,select,textarea,[data-focus-on-feedback]):focus-visible {
       outline: 2px solid #047857;
       outline-offset: 2px;
     }
@@ -439,7 +439,7 @@
 
           <form class="js-contact-ajax" method="post" action="<?= site_url('contact/save') ?>" style="display:grid;grid-template-columns:1fr 1fr;gap:16px;">
             <?= sk_csrf_field() ?>
-            <div class="site-form-ok js-form-msg" data-form-msg hidden style="grid-column:1/-1;padding:14px;border-radius:10px;background:#ecfdf5;color:#065f46;font-size:14px;font-weight:700;"></div>
+            <div class="site-form-ok js-form-msg" data-form-msg data-focus-on-feedback role="status" aria-live="polite" aria-atomic="true" tabindex="-1" hidden style="grid-column:1/-1;padding:14px;border-radius:10px;background:#ecfdf5;color:#065f46;font-size:14px;font-weight:700;"></div>
 
             <div style="display:grid;gap:6px;">
               <label for="name" style="font-size:12px;font-weight:800;color:#334155;">Full Name *</label>

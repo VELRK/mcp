@@ -1676,7 +1676,7 @@ function site_contact_form_ajax_script($selector = 'form.site-form, form.js-cont
 		.'var action='.$action.';'
 		.'var version='.$version.';'
 		.'var widgetId=null;'
-		.'function showMsg(box,ok,text){if(!box)return;box.hidden=false;box.className=ok?"site-form-ok site-form-full":"site-form-err site-form-full";box.textContent=text||"";box.scrollIntoView({behavior:"smooth",block:"nearest"});}'
+		.'function showMsg(box,ok,text){if(!box)return;box.hidden=false;box.className=ok?"site-form-ok site-form-full":"site-form-err site-form-full";box.textContent=text||"";if(box.hasAttribute("data-focus-on-feedback")){var owner=box.closest("form");var active=document.activeElement;if(active===document.body||(owner&&owner.contains(active))){box.focus({preventScroll:true});}}box.scrollIntoView({behavior:"smooth",block:"nearest"});}'
 		.'function setCsrf(form,hash){if(!hash)return;var c=form.querySelector(\'input[name="csrf_token"]\');if(!c){c=document.createElement("input");c.type="hidden";c.name="csrf_token";form.appendChild(c);}c.value=hash;}'
 		.'function setToken(form,token){var t=form.querySelector(\'input[name="g-recaptcha-response"]\');if(!t){t=document.createElement("input");t.type="hidden";t.name="g-recaptcha-response";form.appendChild(t);}t.value=token||"";}'
 		.'function resetCaptcha(){try{if(widgetId!==null&&window.grecaptcha)grecaptcha.reset(widgetId);}catch(err){}}'
