@@ -34,6 +34,7 @@
       .boutique-hero { padding:40px 0; }
       .boutique-hero-grid { grid-template-columns:1fr; gap:22px; }
       .boutique-hero .btn { width:100%; text-align:center; }
+      .boutique-actions .btn { max-width:100%; min-width:0; white-space:normal; text-align:center; overflow-wrap:anywhere; }
       .boutique-chat { padding:18px; }
       .boutique-nav { gap:10px; }
     }

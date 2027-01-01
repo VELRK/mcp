@@ -34,6 +34,7 @@
       .bakery-hero { padding:40px 0; }
       .bakery-hero-grid { grid-template-columns:1fr; gap:22px; }
       .bakery-hero .btn { width:100%; text-align:center; }
+      .bakery-actions .btn { max-width:100%; min-width:0; white-space:normal; text-align:center; overflow-wrap:anywhere; }
       .bakery-chat { padding:18px; }
       .bakery-nav { gap:10px; }
     }
