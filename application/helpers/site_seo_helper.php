@@ -294,7 +294,7 @@ function site_seo_organization($orgId)
 		'url' => site_seo_origin().'/',
 		'logo' => array(
 			'@type' => 'ImageObject',
-			'url' => site_seo_url('assets/images/logo/organization-logo-256.svg'),
+			'url' => site_seo_url('assets/seo/organization-logo-256.svg'),
 			'width' => 256,
 			'height' => 256,
 		),
