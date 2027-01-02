@@ -218,7 +218,7 @@ class Marketing_site extends CI_Controller {
                         'Product Catalog Integration',
                         'Razorpay UPI Payment Links',
                         'Standard Email Support',
-                        '99.9% Uptime Guarantee'
+                        'Discuss service availability with our team'
                     ]
                 ],
                 [
@@ -248,14 +248,14 @@ class Marketing_site extends CI_Controller {
                         'Multi-Branch Isolation (Enterprise Mode)',
                         'Dedicated Account Manager & Training',
                         'Custom ERP / Shopify / Custom Webhook Sync',
-                        '99.99% Enterprise SLA'
+                        'Discuss enterprise service availability'
                     ]
                 ],
             ],
             'steps_title' => 'Every Talk AI Pilot Plan Includes as Standard',
             'steps' => [
                 ['Official Meta API', 'Direct connectivity to Meta WhatsApp Cloud API with verified infrastructure.'],
-                ['Data Security', '256-bit SSL encryption, ISO 27001 alignment, and isolated tenant databases.'],
+                ['Data Security', 'HTTPS website; discuss your deployment and data security requirements with our team.'],
                 ['Human Handoff', 'Instant 1-click takeover with full conversation context and staff notifications.'],
                 ['Analytics', 'Comprehensive conversion, CSAT, latency, and team performance dashboards.'],
             ],
@@ -324,7 +324,7 @@ class Marketing_site extends CI_Controller {
             'page_variant' => 'services',
             'eyebrow' => 'Bespoke Implementation & Engineering Services',
             'title' => 'WhatsApp Chatbot Setup and Implementation',
-            'lead' => 'Our certified conversational AI architects design, train, connect, and launch your multi-channel automation so you achieve maximum ROI with zero technical friction.',
+            'lead' => 'Our team helps design, configure and launch WhatsApp automation based on your customer enquiries and workflows.',
             'hero_img' => 'https://images.unsplash.com/photo-1551836022-d5d88e9218df?auto=format&fit=crop&w=1200&q=80',
             'hero_img_alt' => 'People in a meeting, illustrating WhatsApp chatbot implementation help',
             'hero_img_width' => 1200,
@@ -356,9 +356,9 @@ class Marketing_site extends CI_Controller {
                     ['Visual workflow builder configuration', 'External CRM & ERP webhook routing', 'Abandoned cart & follow-up drip sequences', 'Custom lead scoring & SLA escalations']
                 ],
                 [
-                    'Staff Training & SLA Maintenance',
+                    'Staff Training & Support',
                     'Empower your team with live training on the unified inbox, human takeover best practices, and dedicated ongoing support.',
-                    ['Agent training sessions & operating guides', 'Weekly intent tuning & conversation audits', 'Dedicated WhatsApp support channel', 'Guaranteed enterprise SLA & 99.99% uptime']
+                    ['Agent training sessions & operating guides', 'Weekly intent tuning & conversation audits', 'Dedicated WhatsApp support channel', 'Discuss service availability and support requirements']
                 ],
             ],
             'steps_title' => 'Our 4-Stage Turnkey Implementation Roadmap',

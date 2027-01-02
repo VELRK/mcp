@@ -1,8 +1,8 @@
   <!-- Top Robotic AI Announcement Banner -->
   <div class="promo">
-    <span class="promo-badge"><span class="pulse-dot"></span> <?= ($active ?? '') === 'about' ? 'WhatsApp Business Automation' : 'Robotic AI v4.2 Active' ?></span>
-    <span>Connected to <strong>Official Meta WhatsApp Cloud API</strong><?= ($active ?? '') === 'about' ? '' : ' &amp; Omnichannel Social Ingestion' ?></span>
-    <a class="promo-link" href="<?= site_url('contact') ?>"><?= ($active ?? '') === 'about' ? 'Request a Demo →' : 'Start 14-Day Free Trial →' ?></a>
+    <span class="promo-badge"><span class="pulse-dot"></span> WhatsApp Business Automation</span>
+    <span>Connected to <strong>WhatsApp Cloud API</strong></span>
+    <a class="promo-link" href="<?= site_url('contact') ?>">Request a Demo →</a>
   </div>
 
   <!-- Header Navigation -->

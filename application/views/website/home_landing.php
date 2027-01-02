@@ -80,7 +80,7 @@
   <!-- Top Robotic AI Announcement Banner -->
   <div class="promo">
     <span class="promo-badge"><span class="pulse-dot"></span> WhatsApp Business Automation</span>
-    <span>Connected to <strong>Official Meta WhatsApp Cloud API</strong> &amp; Omnichannel Social Ingestion</span>
+    <span>Connected to <strong>WhatsApp Cloud API</strong></span>
     <a class="promo-link" href="<?= site_url('contact') ?>">Request a WhatsApp Demo →</a>
   </div>
 
@@ -588,10 +588,10 @@
             </picture>
             <div class="visual-overlay-card">
               <div>
-                <strong>Official Meta Partner Stack</strong>
+                <strong>WhatsApp Business Platform</strong>
                 <small>Direct Cloud API connectivity</small>
               </div>
-              <span class="badge" style="background:#059669">Verified</span>
+              <span class="badge" style="background:#059669">WhatsApp</span>
             </div>
           </div>
         </div>
@@ -929,7 +929,7 @@
                 <li>Multi-Vendor Isolation (SaaS Mode)</li>
                 <li>Dedicated Account Manager</li>
                 <li>Custom ERP / Shopify / Custom Webhook Sync</li>
-                <li>99.99% Enterprise SLA</li>
+                <li>Discuss enterprise service availability</li>
               </ul>
             </div>
             <a class="btn btn-dark" href="<?= site_url('contact') ?>">Talk to Sales</a>
@@ -1044,7 +1044,7 @@
             <img class="brand-logo-img" src="<?= base_url('assets/images/logo/logo-white.svg') ?>" alt="Talk AI Pilot logo" width="210" height="42" loading="lazy">
           </a>
           <p>
-            Autonomous Robotic AI Auto-Reply &amp; Omnichannel Customer Engagement Platform. Official Meta WhatsApp Cloud API partner architecture for modern commerce.
+            WhatsApp AI chatbots, interactive Flows and consent-based bulk messaging for businesses in India.
           </p>
           <div class="footer-status-pill">
             <span class="pulse-dot"></span>
@@ -1139,11 +1139,11 @@
           </span>
           <span class="comp-badge">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path></svg>
-            ISO 27001 Aligned
+            Consent-Based Messaging
           </span>
           <span class="comp-badge">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 14 14"></polyline></svg>
-            24/7 Monitored Cloud
+            Discuss Your Setup
           </span>
         </div>
 
@@ -1262,7 +1262,7 @@
       cardTitle: "Talk AI Pilot Growth Tier · Agency Stack",
       cardPrice: "₹2,999/mo",
       cardThumb: "https://images.unsplash.com/photo-1460925895917-afdab827c52f?auto=format&fit=crop&w=240&q=80",
-      btnPrimary: "Start Free 14-Day Trial",
+      btnPrimary: "Request a Demo",
       btnSecondary: "Speak to Agent"
     }
   };

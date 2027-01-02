@@ -7,12 +7,12 @@
             <img class="brand-logo-img" src="<?= base_url('assets/images/logo/logo-white.svg') ?>" alt="Talk AI Pilot logo" width="210" height="42" loading="lazy">
           </a>
           <p>
-            <?= !empty($about_copy) ? 'WhatsApp AI chatbots, interactive Flows and consent-based bulk messaging for businesses in India.' : 'Autonomous Robotic AI Auto-Reply &amp; Omnichannel Customer Engagement Platform. Official Meta WhatsApp Cloud API partner architecture for modern commerce.' ?>
+            WhatsApp AI chatbots, interactive Flows and consent-based bulk messaging for businesses in India.
 
           </p>
           <div class="footer-status-pill">
             <span class="pulse-dot"></span>
-            <?= !empty($about_copy) ? 'Official WhatsApp Cloud API' : 'All AI Systems Operational · 99.99% Uptime' ?>
+            WhatsApp Cloud API integration
 
           </div>
         </div>
@@ -88,7 +88,7 @@
           </span>
           <span class="comp-badge">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path></svg>
-            <?= !empty($about_copy) ? 'Consent-Based Messaging' : 'ISO 27001 Aligned' ?>
+            Consent-Based Messaging
 
           </span>
         </div>

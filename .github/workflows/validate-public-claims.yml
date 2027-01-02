@@ -1,0 +1,50 @@
+name: Validate public marketing claims (no deployment)
+on:
+  push:
+    branches: ['seo/public-claim-validation-20270102']
+permissions:
+  contents: read
+concurrency:
+  group: public-claim-validation
+  cancel-in-progress: true
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          path: candidate
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: 35575708313aaea6c826f680ae02a5182f289a34
+          persist-credentials: false
+          path: prior
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '22'
+      - name: Lint and render actual public views
+        shell: bash
+        run: |
+          set -euo pipefail
+          php --version
+          mkdir -p "$RUNNER_TEMP/talk-claims"
+          for variant in prior candidate; do
+            for f in application/controllers/Marketing_site.php application/views/website/home_landing.php application/views/website/marketing_page.php application/views/website/partials/marketing_top.php application/views/website/partials/marketing_bottom.php; do php -l "$variant/$f"; done
+            php candidate/tests/seo/isolated-claims-render.php "$PWD/$variant" "$RUNNER_TEMP/talk-claims/$variant" "$variant"
+          done
+      - name: Verify responsive public output and unchanged price/form/navigation
+        shell: bash
+        run: |
+          set -euo pipefail
+          npm install --prefix "$RUNNER_TEMP/talk-browser" --no-save --no-audit --no-fund playwright-core@1.55.0
+          export CHROME_PATH="$(command -v google-chrome || command -v chromium)"
+          python -m http.server 8765 --bind 127.0.0.1 --directory "$RUNNER_TEMP/talk-claims" > "$RUNNER_TEMP/talk-static.log" 2>&1 &
+          pid=$!
+          trap 'kill "$pid" 2>/dev/null || true' EXIT
+          for i in {1..20}; do
+            if curl -fsS http://127.0.0.1:8765/candidate/ >/dev/null; then break; fi
+            sleep 1
+          done
+          node candidate/tests/seo/isolated-claims-browser.cjs

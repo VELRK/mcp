@@ -74,7 +74,7 @@
               <span class="pulse-dot"></span>
               <?= htmlspecialchars($eyebrow ?? 'Autonomous AI Robot') ?>
             </span>
-            <span class="pill meta"><?= in_array(($active ?? ''), ['contact', 'channels', 'about'], true) ? 'WhatsApp Business API' : 'Official Meta Partner Ready' ?></span>
+            <span class="pill meta">WhatsApp Business API</span>
           </div>
 
           <h1><?= htmlspecialchars($title) ?></h1>
@@ -519,7 +519,7 @@
           </div>
           <div class="cta-actions">
             <a class="btn btn-white btn-lg" href="<?= ($active ?? '') === 'contact' ? '#contact-form' : site_url('contact') ?>">
-              <span><?= in_array(($active ?? ''), ['contact', 'channels', 'about'], true) ? 'Request a Demo →' : 'Start Free 14-Day Trial →' ?></span>
+              <span>Request a Demo →</span>
             </a>
             <a class="btn btn-outline-white" href="<?= site_url('pricing') ?>">
               <span>Explore Pricing Plans</span>
