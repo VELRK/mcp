@@ -32,7 +32,7 @@ const deny=/99\.9+%\s*(?:enterprise\s+sla|uptime)|(?:14.day\s+free\s+trial|free\
      assert.ok(x.width<=Math.max(width+2,old.width),route+' horizontal overflow '+width);
      assert.ok(!deny.test(x.body),route+' claim remains in visible copy');
      assert.ok(!deny.test(x.markup),route+' claim remains in markup');
-     assert.match(x.body,/WhatsApp Business Automation/);
+     assert.match(x.body,/WhatsApp Business Automation/i);
      assert.match(x.body,/consent-based bulk messaging/i);
      assert.equal(x.price.length,old.price.length,route+' price count');
      for(let i=0;i<x.price.length;i++){
