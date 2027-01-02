@@ -14,6 +14,43 @@ function site_blog_posts()
 
 	return array(
 		array(
+			'slug' => 'whatsapp-chatbot-for-wholesalers-india',
+			'title' => 'WhatsApp Chatbot for Wholesalers in India: Price Lists and Quote Enquiries',
+			'meta_title' => 'WhatsApp Chatbot for Wholesalers in India | Talk AI Pilot',
+			'meta_description' => 'Help dealers find product details, approved price lists and minimum quantities on WhatsApp, capture quote enquiries and follow up with consent.',
+			'excerpt' => 'Prepare approved wholesale prices, collect item and quantity requests inside WhatsApp and confirm quotations with your sales team.',
+			'date' => '2027-01-05',
+			'lastmod' => '2027-01-05',
+			'date_label' => '5 January 2027',
+			'image' => 'assets/seo/blog-whatsapp-chatbot-for-wholesalers-india.png',
+			'image_webp' => 'assets/seo/blog-whatsapp-chatbot-for-wholesalers-india.webp',
+			'image_alt' => 'Illustrated wholesale enquiry workflow: product information, WhatsApp quote request and staff confirmation',
+			'keywords' => 'WhatsApp chatbot for wholesalers India, WhatsApp price list enquiries, WhatsApp Flows for wholesale quotations, distributor WhatsApp automation',
+			'body_view' => 'website/blog/articles/wholesale_quote_enquiry',
+			'faqs' => array(
+				array(
+					'q' => 'Can a WhatsApp chatbot answer wholesale pricing questions?',
+					'a' => 'It can use the business information it has been configured to access. Only approved and applicable rates should be shared. Make sure outdated or customer-specific prices go to an authorized member of the sales team.',
+				),
+				array(
+					'q' => 'Does WhatsApp Flows place my order automatically?',
+					'a' => 'A Flow can capture item, quantity and other request details. Order acceptance, stock reservation, payment and invoice generation require a separately verified workflow and should not be assumed.',
+				),
+				array(
+					'q' => 'Can I use my existing Excel price list?',
+					'a' => 'Bring a small fictional or redacted sample to the demo so the team can assess the format and update process. The source and synchronization requirements need to be confirmed for your setup.',
+				),
+				array(
+					'q' => 'Can I broadcast the new price list to every retailer?',
+					'a' => 'Only send appropriate approved templates to contacts who have given permission for the relevant messages. Respect opt-outs and Meta\'s rules.',
+				),
+				array(
+					'q' => 'Is a Tamil or Tanglish chatbot useful for distributors in Tamil Nadu?',
+					'a' => 'Yes, customers may prefer to ask product questions in their usual language. Test the actual responses using your common product names, units and regional phrasing before publishing the chatbot.',
+				),
+			),
+		),
+		array(
 			'slug' => 'whatsapp-chatbot-cost-india',
 			'title' => 'WhatsApp Chatbot Cost in India: What Businesses Should Budget',
 			'meta_title' => 'WhatsApp Chatbot Cost in India | Talk AI Pilot',
