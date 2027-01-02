@@ -32,18 +32,28 @@ const deny=/99\.9+%\s*(?:enterprise\s+sla|uptime)|(?:14.day\s+free\s+trial|free\
      assert.ok(x.width<=Math.max(width+2,old.width),route+' horizontal overflow '+width);
      assert.ok(!deny.test(x.body),route+' claim remains in visible copy');
      assert.ok(!deny.test(x.markup),route+' claim remains in markup');
-     assert.match(x.body,/WhatsApp Business Automation/i);
-     assert.match(x.body,/consent-based bulk messaging/i);
+     const standalone=['whatsapp-chatbot-for-boutiques','whatsapp-chatbot-for-bakeries'].includes(route);
+     if(standalone){
+      assert.equal(x.body,old.body,route+' standalone page unchanged');
+      assert.equal(x.markup.replaceAll(local+'/candidate/',local+'/'),old.markup.replaceAll(local+'/prior/',local+'/'),route+' standalone markup unchanged');
+      assert.equal(await page.locator('.promo').count(),0,route+' no shared banner');
+      assert.ok(await page.locator('a[href^="https://wa.me/917598933686?text="]').count(),route+' WhatsApp demo');
+     }else{
+      assert.match(x.body,/WhatsApp Business Automation/i);
+      assert.match(x.body,/consent-based bulk messaging/i);
+     }
      assert.equal(x.price.length,old.price.length,route+' price count');
      for(let i=0;i<x.price.length;i++){
       const a=x.price[i],b=old.price[i];
       for(const k of ['name','amount','desc'])assert.equal(a[k],b[k],route+' price '+k);
       assert.deepEqual(a.items,b.items.map(t=>t==='99.99% Enterprise SLA'?'Discuss enterprise service availability':t==='99.9% Uptime Guarantee'?'Discuss service availability with our team':t),route+' pricing bullets');
      }
-     const promo=page.locator('.promo .promo-link');
-     assert.equal(await promo.count(),1,route+' banner');
-     assert.match(await promo.innerText(),/Request(?: a WhatsApp| a)? Demo/i);
-     assert.ok((await promo.getAttribute('href')).endsWith('/contact'),route+' demo route');
+     if(!standalone){
+      const promo=page.locator('.promo .promo-link');
+      assert.equal(await promo.count(),1,route+' banner');
+      assert.match(await promo.innerText(),/Request(?: a WhatsApp| a)? Demo/i);
+      assert.ok((await promo.getAttribute('href')).endsWith('/contact'),route+' demo route');
+     }
      if(route===''&&width===390){
       const button=page.locator('a[data-lead-open]').first();
       assert.ok(await page.locator('#leadModal').isHidden());
